@@ -1,0 +1,71 @@
+id: tech.orangefox.FoxTerminal
+runtime: org.gnome.Platform
+runtime-version: "50"
+sdk: org.gnome.Sdk
+command: foxterminal
+# Every translation the app ships lives under /app/extra, which Flatpak does
+# not split into a locale extension anyway.
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # GTK4/libadwaita terminal emulator; dri for the GL renderer, network for
+  # SSH sessions, remote Spaces and the AI harnesses.
+  - --share=ipc
+  - --share=network
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  - --own-name=tech.orangefox.FoxTerminal
+  # Core function, both declared in flatpark.yml under dangerous_permissions.
+  # A terminal that cannot see the user's files or reach their container and
+  # SSH tooling is not the application: --filesystem=host is what a shell
+  # opened on a project directory needs, and --talk-name=org.freedesktop.Flatpak
+  # is how a tab attaches to a Podman/Toolbox/Distrobox container or runs the
+  # host's login shell (upstream's own Flatpak grants exactly these two).
+  - --filesystem=host
+  - --talk-name=org.freedesktop.Flatpak
+modules:
+  - name: foxterminal
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 foxterminal-wrapper /app/bin/foxterminal
+      # Upstream builds with prefix /app/foxterminal — meson compiles that path
+      # into the binary (gresource, palettes, translations), so the tree cannot
+      # be moved. This points it at the directory extra-data is unpacked into.
+      - ln -s extra /app/foxterminal
+      - install -Dm644 tech.orangefox.FoxTerminal.desktop /app/share/applications/tech.orangefox.FoxTerminal.desktop
+      # The desktop entry is DBusActivatable, so Flatpak will not export it
+      # without a service file. It starts the wrapper, not the binary, or the
+      # activated instance comes up without its schemas and icons.
+      - install -Dm644 tech.orangefox.FoxTerminal.service /app/share/dbus-1/services/tech.orangefox.FoxTerminal.service
+      - install -Dm644 tech.orangefox.FoxTerminal.metainfo.xml /app/share/metainfo/tech.orangefox.FoxTerminal.metainfo.xml
+      - install -Dm644 tech.orangefox.FoxTerminal.svg /app/share/icons/hicolor/scalable/apps/tech.orangefox.FoxTerminal.svg
+    sources:
+      # The upstream release tarball: a complete FoxTerminal install built by
+      # the project's own CI inside org.gnome.Sdk//50 with prefix
+      # /app/foxterminal, the symlink installed above,
+      # published to their GitLab package registry. Nothing is rebuilt or
+      # patched here — apply_extra only unpacks it.
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: foxterminal.tar.gz
+        only-arches:
+          - x86_64
+        url: https://gitlab.com/api/v4/projects/84122037/packages/generic/foxterminal/0.5.0/foxterminal-0.5.0-x86_64.tar.gz
+        sha256: 991780adf47ce699319b0dd453f6f9eb2140b063d43fd80c0f55fa83479c5835
+        size: 13194285
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: foxterminal-wrapper
+      - type: file
+        path: tech.orangefox.FoxTerminal.service
+      - type: file
+        path: tech.orangefox.FoxTerminal.desktop
+      - type: file
+        path: tech.orangefox.FoxTerminal.metainfo.xml
+      - type: file
+        path: tech.orangefox.FoxTerminal.svg

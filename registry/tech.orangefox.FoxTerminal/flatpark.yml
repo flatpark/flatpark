@@ -1,0 +1,32 @@
+id: tech.orangefox.FoxTerminal
+name: FoxTerminal
+summary: A modern terminal with a sidebar
+website: https://orangefox.tech/
+source_url: https://gitlab.com/OrangeFox/misc/FoxTerminal
+build:
+  manifest: tech.orangefox.FoxTerminal.yml
+  branch: stable
+  mode: extra-data
+catalog:
+  category: System
+  tags:
+    - Terminal
+    - GNOME
+    - Containers
+    - SSH
+    - AI
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  extra_data_first: true
+  # A terminal emulator exists to run the user's own commands, in their own
+  # containers, against their own files. Both permissions are the product, not
+  # a workaround: --filesystem=host is what makes a shell see the working tree
+  # it was opened on, and --talk-name=org.freedesktop.Flatpak is what lets a
+  # tab attach to a Podman/Toolbox/Distrobox container or an SSH host on the
+  # user's session. See the metainfo for the narrower overrides a user can
+  # apply instead.
+  dangerous_permissions:
+    - --filesystem=host
+    - --talk-name=org.freedesktop.Flatpak
