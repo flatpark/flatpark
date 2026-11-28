@@ -1,0 +1,75 @@
+id: cz.viceverse.serein
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: serein
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Network for the Discord API, gateway and voice servers. ipc is needed by X11.
+  - --share=network
+  - --share=ipc
+  # Display. Serein draws with wgpu (hence dri) and opens its login page in
+  # WebKitGTK. Full X11 rather than fallback-x11: on a Wayland compositor
+  # without the data-control protocol (GNOME) the clipboard goes through
+  # XWayland, and "Entire X11 screen" sharing captures the X11 display.
+  - --socket=wayland
+  - --socket=x11
+  - --device=dri
+  # Voice calls: playback, microphone and per-application audio all go through
+  # the PulseAudio socket. Screen sharing through the portal needs no grant.
+  - --socket=pulseaudio
+  # The Discord login is kept in the Secret Service; kwalletd is for KDE
+  # sessions where KWallet answers instead, so the login isn't left in a file.
+  - --talk-name=org.freedesktop.secrets
+  - --talk-name=org.kde.kwalletd6
+  - --talk-name=org.kde.kwalletd5
+  # Message notifications and the tray icon.
+  - --talk-name=org.freedesktop.Notifications
+  - --talk-name=org.kde.StatusNotifierWatcher
+modules:
+  - name: serein
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 serein-wrapper /app/bin/serein
+      - install -Dm644 cz.viceverse.serein.desktop /app/share/applications/cz.viceverse.serein.desktop
+      - install -Dm644 cz.viceverse.serein.metainfo.xml /app/share/metainfo/cz.viceverse.serein.metainfo.xml
+      - install -Dm644 cz.viceverse.serein.png /app/share/icons/hicolor/512x512/apps/cz.viceverse.serein.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: serein.deb
+        only-arches:
+          - x86_64
+        url: https://github.com/ViceVerse-cz/Serein/releases/download/v1.0.0-nightly.20261126.105/serein-v1.0.0-nightly.20261126.105-Linux-ubuntu-26.04-serein_1.0.0.nightly.20261126.105-1_amd64.deb
+        sha256: e13567cef265a7650fd2807cee2f2a8f0bd2efc1af1dea44ab1b5ff883d7cc0d
+        size: 56900564
+      # END MANAGED EXTRA-DATA
+      # Serein's "Entire X11 screen" capture builds a GStreamer `ximagesrc`
+      # element, which the GNOME runtime does not ship. The plugin comes from
+      # Debian's gst-plugins-good; apply_extra keeps only libgstximagesrc.so and
+      # the wrapper adds it to GST_PLUGIN_PATH. trixie, not sid: GStreamer loads
+      # a plugin built for the same or an older minor version than the core's
+      # (a 1.26 build loads on the runtime's 1.28), and trixie stays on 1.26,
+      # whereas sid can move to a newer minor than the runtime has.
+      # BEGIN MANAGED DEBIAN trixie main
+      - type: extra-data
+        filename: gstreamer1.0-plugins-good.deb
+        only-arches:
+          - x86_64
+        url: https://deb.debian.org/debian/pool/main/g/gst-plugins-good1.0/gstreamer1.0-plugins-good_1.26.2-1+deb13u2_amd64.deb
+        sha256: 4f1f5861d3a69b5027a8fcc1e6defbba20261eed8973d21eba490ec96084cc4b
+        size: 2340604
+      # END MANAGED DEBIAN
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: serein-wrapper
+      - type: file
+        path: cz.viceverse.serein.desktop
+      - type: file
+        path: cz.viceverse.serein.metainfo.xml
+      - type: file
+        path: cz.viceverse.serein.png
