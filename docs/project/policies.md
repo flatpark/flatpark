@@ -34,9 +34,10 @@ build repository, or at least at FlatPark, never at upstream.
 the app's process — no `LD_PRELOAD` shim, no patched or replaced files. A wrapper
 may set environment variables or launch flags, and missing libraries may be
 added, but if an open-source app can't work in the sandbox without injected
-code, the fix belongs upstream and the app isn't listed until then. Bugs go to
-upstream, except for apps from a build repository, whose bugs go to that
-repository. **Closed-source apps** may carry an adaptation when there is no other
+code, the fix belongs upstream and the app isn't listed until then. Reports go
+to FlatPark, which passes the app's own bugs on to upstream; an app whose
+upstream approved the package takes them directly, and an app from a build
+repository sends them to that repository. **Closed-source apps** may carry an adaptation when there is no other
 way to make a feature work; it is reviewed, the app's page shows it, and the
 description says plainly what it is and why.
 

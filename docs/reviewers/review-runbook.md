@@ -172,6 +172,11 @@ artifact provenance tier (1/2/3).
   check it shows no host desktop or personal data). None at all
   → the PR body says why; a missing reason, or one that a look at the
   official site or README disproves → warn.
+- **Support links** ([rules](../packagers/basics.md#the-metainfo-and-the-version)):
+  the audit already checks `bugtracker`. Read `help` and `contact` yourself:
+  unless upstream approved an open-source package, neither may send users to
+  upstream for support (a forum, Discussions, a chat invite). A manual or
+  docs page is fine. Wrong → request changes.
 - **`policy:` block vs reality:** `proprietary` accurate; `dangerous_permissions`
   covers the high-risk finish-args actually used.
 - **build-commands:** read every line; flag network fetch, `curl|bash`, writes
@@ -320,6 +325,7 @@ open source · 2 = closed source · ★ = all.
 | 3.8 | Manifest | download host = official vendor domain / upstream, not submitter account | ★ | | |
 | 3.9 | Manifest | Optional caps not pre-granted: documented as `flatpak override` in metainfo; any broad grant kept in `finish-args` justified in the PR | ★ | | |
 | 3.10 | Manifest | PR body says honestly what was built, installed, launched and used, and what wasn't tested | ★ | | |
+| 3.10b | Manifest | Support links: `bugtracker` passes the audit; `help` / `contact` don't send users to an upstream that hasn't approved the package (manual/docs OK) | ★ | | |
 | 3.11 | Manifest | Screenshot present (one `default`), loads, shows this app's current Linux UI, hosted upstream, as a PR attachment or in `registry/<id>/screenshots/`; or its absence justified in the PR body | ★ | | |
 | 4.1 | Runtime | Packaging adds no runtime fetch-and-exec of unpinned code (the unmodified app fetching its own updates/tools into its data dir = OK) | ★ | | |
 | 4.2 | Runtime | `update.command` / resolve script reviewed as code (runs on CI, repo-write) | ★ | | |

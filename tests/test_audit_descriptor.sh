@@ -133,6 +133,43 @@ sed -i 's|  interface: cli|  interface: gui|' "$ti/flatpark.yml"
 $AUDIT "$ti/flatpark.yml" >/dev/null 2>&1 || { echo "FAIL: interface: gui rejected"; exit 1; }
 rm -rf "$ti"
 
+# Support links: the metainfo bugtracker is FlatPark's tracker unless upstream
+# approved an open-source package or a build repository made it.
+bt="$(mktemp -d)"
+mkdir "$bt/com.example.App"; reg="$bt/com.example.App"
+cp "$F/good/flatpark.yml" "$F/good/manifest.yml" "$F/good/com.example.App.svg" "$reg/"
+mi() { printf '<component>\n  <url type="homepage">https://example.com</url>\n%s</component>\n' "$1" > "$reg/com.example.App.metainfo.xml"; }
+FPI='https://github.com/flatpark/flatpark/issues'
+mi "  <url type=\"bugtracker\">$FPI</url>
+"
+$AUDIT "$reg/flatpark.yml" >/dev/null 2>&1 || { echo "FAIL: FlatPark bugtracker rejected"; exit 1; }
+mi ''
+out="$($AUDIT "$reg/flatpark.yml" 2>&1)"; rc=$?
+assert_eq "$rc" "1"
+printf '%s' "$out" | grep -qF 'no <url type="bugtracker">' || { echo "FAIL: missing bugtracker not reported"; exit 1; }
+mi '  <url type="bugtracker">https://github.com/example/app/issues</url>
+'
+sed -i 's/proprietary: true/proprietary: false/' "$reg/flatpark.yml"
+out="$($AUDIT "$reg/flatpark.yml" 2>&1)"; rc=$?
+assert_eq "$rc" "1"
+printf '%s' "$out" | grep -qF "upstream has not approved" || { echo "FAIL: unapproved upstream bugtracker not reported"; exit 1; }
+printf 'catalog:\n  upstream_approved: true\n' >> "$reg/flatpark.yml"
+$AUDIT "$reg/flatpark.yml" >/dev/null 2>&1 || { echo "FAIL: approved upstream bugtracker rejected"; exit 1; }
+sed -i 's/proprietary: false/proprietary: true/' "$reg/flatpark.yml"
+out="$($AUDIT "$reg/flatpark.yml" 2>&1)"; rc=$?
+assert_eq "$rc" "1"
+printf '%s' "$out" | grep -qF "a closed-source package" || { echo "FAIL: closed-source upstream bugtracker not reported"; exit 1; }
+# a build repository (stars_repo names upstream) takes its own issues, never upstream's
+sed -i 's/  upstream_approved: true/  stars_repo: vendor\/app/' "$reg/flatpark.yml"
+sed -i '1a source_url: https://github.com/example/app-release' "$reg/flatpark.yml"
+mi '  <url type="bugtracker">https://github.com/example/app-release/issues</url>
+'
+$AUDIT "$reg/flatpark.yml" >/dev/null 2>&1 || { echo "FAIL: build-repo bugtracker rejected"; exit 1; }
+mi '  <url type="bugtracker">https://github.com/vendor/app/issues</url>
+'
+if $AUDIT "$reg/flatpark.yml" >/dev/null 2>&1; then echo "FAIL: upstream bugtracker accepted for a build repo"; exit 1; fi
+rm -rf "$bt"
+
 # Regression: every shipping registry app must pass (no hard fail)
 for d in "$ROOT"/registry/*/flatpark.yml; do
   $AUDIT "$d" >/dev/null 2>&1 || { echo "FAIL: audit hard-failed on shipping app $d"; $AUDIT "$d"; exit 1; }
