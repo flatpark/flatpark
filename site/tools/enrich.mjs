@@ -12,7 +12,7 @@ import sharp from 'sharp';
 import { requiresOf, installWith } from '../src/lib/requires.mjs';
 import { starsRepoOf, fetchStars } from '../src/lib/stars.mjs';
 import { sectionFor } from '../../scripts/catalog-sections.mjs';
-import { SPAWN_ID, SPAWN_TALK_NAME } from '../../scripts/flatpark-spawn.mjs';
+import { SPAWN_ID } from '../../scripts/flatpark-spawn.mjs';
 
 
 // How a terminal launcher is used is a property of how the app runs, not what
@@ -770,22 +770,14 @@ async function enrichOne(file) {
         out.permissions = toArray(host['finish-args']).map(describePermission).filter(Boolean);
       }
       out.command = m.command || '';
-      // The shared extensions this app mounts. With flatpark-spawn the
-      // Flatpak talk-name is not an occasional flatpak-spawn: every command
-      // its tools run can go to the host, and the page says so.
+      // The shared extensions this app mounts.
       const uses = sharedLinks.uses.get(base.id) ?? [];
       if (uses.length) out.uses = uses;
       // hostCommands: the page says the app (or, for flatpark-spawn itself,
-      // an app using it) can run commands on the host through it.
-      if (base.id === SPAWN_ID) out.hostCommands = true;
-      if (uses.some((u) => u.id === SPAWN_ID)) {
-        out.hostCommands = true;
-        out.permissions = out.permissions.map((p) =>
-          `--${p.flag}=${p.value}` === SPAWN_TALK_NAME
-            ? { ...p, key: 'talk_name.flatpark_spawn', level: 'warning',
-                detail: 'Runs the commands its tools call on the host, as you, through flatpark-spawn' }
-            : p);
-      }
+      // an app using it) can run commands on the host through it once the
+      // user switches it on. The package itself carries no permission for
+      // it (flatpark-spawn 0.3, audit G7).
+      if (base.id === SPAWN_ID || uses.some((u) => u.id === SPAWN_ID)) out.hostCommands = true;
       supportDerived = supportFiles(m, readFileSync(base._manifest, 'utf8'));
       if (toArray(m.tags).includes('proprietary')) out.proprietary = true;
     }

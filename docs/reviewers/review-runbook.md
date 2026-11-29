@@ -135,12 +135,15 @@ artifact provenance tier (1/2/3).
   justification**; declared ones go to a maintainer (NEEDS-HUMAN), who grants
   them when the app's feature needs them. Warn on `--device=all`,
   `--filesystem=home`, needless `--share=network`.
-- **flatpark-spawn:** an app that declares `org.flatpark.Spawn` runs its tools'
-  commands on the host. The audit enforces the shape
-  ([permissions](../packagers/permissions.md#what-the-audit-checks-for-flatpark-spawn));
-  the review decides whether the app gets it at all. Adding an id to
-  `config/flatpark-spawn.yml` is a maintainer's call, made after the app is
-  audited as completely as possible, and never in a contributor's PR.
+- **flatpark-spawn:** an app that declares `org.flatpark.Spawn` can run its
+  tools' commands on the host once the user switches it on. The package must
+  not carry `--talk-name=org.freedesktop.Flatpak`; the audit enforces that and
+  the rest of the shape
+  ([permissions](../packagers/permissions.md#what-the-audit-checks-for-flatpark-spawn)).
+  The review checks that the metainfo says the app starts in its sandbox and
+  gives the commands to switch it on and off, and that its recommended level
+  fits the app
+  ([recommended levels](../packagers/permissions.md#recommended-levels)).
 - **Optional capabilities are opt-in, not pre-granted:** a broad permission that
   the app's *core* feature doesn't need must be absent from `finish-args` and
   instead documented as a `flatpak override` command in the metainfo description

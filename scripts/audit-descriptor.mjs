@@ -14,7 +14,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readManifestHead } from './read-extension-points.mjs';
 import { SECTION_MAP } from './catalog-sections.mjs';
-import { SPAWN_DIRECTORY, SPAWN_ID, SPAWN_TALK_NAME, SPAWN_VERSION, readAllowList } from './flatpark-spawn.mjs';
+import { SPAWN_DIRECTORY, SPAWN_DOCS, SPAWN_ID, SPAWN_VERSION, grantsSpawn, linksCommand } from './flatpark-spawn.mjs';
 
 const file = process.argv[2];
 if (!file) {
@@ -509,19 +509,18 @@ for (const k of packagingKinds) if (!PACKAGING_KINDS.has(k)) fail(`packaging: un
   }
 }
 
-// G7 — flatpark-spawn takes the sandbox apart on purpose: a command an app's
-// tools run goes to the host, as the user. So an app may use it only when the
-// manifest grants it (the talk-name), the PR argues for it (declared in
-// policy.dangerous_permissions and as `kind: host-command`), and a maintainer
-// has put the app on config/flatpark-spawn.yml. The extension point has to be
+// G7 — flatpark-spawn runs the commands an app's tools call on the host, as
+// the user. Since its 0.3 the package never grants that: the app ships without
+// --talk-name=org.freedesktop.Flatpak and the user switches flatpark-spawn on
+// per app (flatpak run --command=flatpark-spawn <app-id> set <app-id>
+// level=...), so the manifest must not carry the permission, and it must put
+// the command in the app's PATH for that. The extension point has to be
 // written the one way that works for every app sharing it
-// (docs/packagers/extensions.md#using-a-shared-extension).
+// (docs/packagers/extensions.md#using-a-shared-extension), and the page says
+// the app can be switched on to run host commands (`kind: host-command`).
 if (appId && appId !== SPAWN_ID) {
   const point = own.points[SPAWN_ID];
   const mentioned = /flatpark-spawn/.test(code);
-  let allowed = [];
-  let allowListError = '';
-  try { allowed = readAllowList(); } catch (e) { allowListError = e.message || String(e); }
   if (point || mentioned) {
     const why = `${appId} uses flatpark-spawn`;
     if (!point) {
@@ -542,22 +541,17 @@ if (appId && appId !== SPAWN_ID) {
       if (!makesDir(code, SPAWN_DIRECTORY)) {
         fail(`${why}: a build command has to mkdir -p /app/${SPAWN_DIRECTORY}, or the app can't start (bwrap can't mount the extension on a missing directory)`);
       }
+      if (!linksCommand(code)) {
+        fail(`${why}: a build command has to ln -s /app/${SPAWN_DIRECTORY}/bin/flatpark-spawn /app/bin/flatpark-spawn, so that users can switch it on with flatpak run --command=flatpark-spawn ${appId} (${SPAWN_DOCS})`);
+      }
     }
-    if (!finishArgs.includes(SPAWN_TALK_NAME)) {
-      fail(`${why}: it needs ${SPAWN_TALK_NAME} in finish-args, without which the extension does nothing`);
-    }
-    if (!dangerousPerms.map(baseFs).includes(SPAWN_TALK_NAME)) {
-      fail(`${why}: ${SPAWN_TALK_NAME} must be declared in policy.dangerous_permissions`);
+    const grant = grantsSpawn(finishArgs);
+    if (grant) {
+      fail(`${why}: finish-args can't carry ${grant}: since flatpark-spawn 0.3 the app ships without org.freedesktop.Flatpak and users switch it on themselves (${SPAWN_DOCS})`);
     }
     if (!packagingKinds.includes('host-command')) {
-      fail(`${why}: packaging: needs a "host-command" entry, so its page says it runs commands on the host`);
+      fail(`${why}: packaging: needs a "host-command" entry, so its page says it can be switched on to run commands on the host`);
     }
-    if (allowListError) fail(`${why}, and the allow-list can't be read: ${allowListError}`);
-    else if (!allowed.includes(appId)) {
-      fail(`${why}, but ${appId} is not on the allow-list (config/flatpark-spawn.yml): a maintainer adds it after auditing the app`);
-    }
-  } else if (allowed.includes(appId)) {
-    warn(`${appId} is on the flatpark-spawn allow-list (config/flatpark-spawn.yml) but doesn't declare ${SPAWN_ID}`);
   }
 }
 

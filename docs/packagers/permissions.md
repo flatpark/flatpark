@@ -125,49 +125,118 @@ Use it rather than writing `flatpak-spawn --host` scripts or bundling another
 host bridge: it is one piece of code, open source and maintained here, and the
 audit below holds every app that uses it to the same rules.
 
-**It takes the sandbox apart, on purpose.** A forwarded command runs on the
-host as the user, with everything the user can reach. Narrowing the app's other
-permissions (no `home`, no `host`) does not contain it. FlatPark allows it
-because users trust FlatPark only as far as they trust the upstream app: a user
-who would install the app on the host with no restrictions wants Flatpak for
-installing and updating it, not for the sandbox. In return, every app that uses
-flatpark-spawn is audited as completely as we can; for a closed-source app from
-a well-known vendor, whose code we can't audit, we guarantee only that we ship
-its build unmodified.
+**It is off until the user switches it on.** The package only makes
+flatpark-spawn available. The app ships without
+`--talk-name=org.freedesktop.Flatpak`, the permission flatpark-spawn needs, so
+it runs in its sandbox like any other app and flatpark-spawn does nothing at
+all. A user who wants the host's tools in the app switches it on for that app,
+and chooses how much of the app's work goes to the host: its
+[level](https://github.com/flatpark/flatpark-spawn#levels).
 
-The app grants it, in its own package:
+| Level | What the app's normal operation runs on the host |
+|---|---|
+| `off` | nothing (without the permission, every app is here) |
+| `explicit` | only what is asked for explicitly: `flatpark-spawn CMD`, `host-spawn`, a terminal's host shell, and shims |
+| `listed` | the above, and the commands listed under `forward` |
+| `fallback` (the default once switched on) | what the sandbox lacks (`git`, `node`, `gh`), and what `forward` lists; the sandbox's own `sh`, `cat`, `python3` stay there |
+| `full` | everything the host has, the host's copy first |
 
-- the extension point, as in [using a shared extension](extensions.md#using-a-shared-extension);
-- `--talk-name=org.freedesktop.Flatpak` in `finish-args`. Without it the
-  extension does nothing, so this is the actual grant;
-- that permission in `policy.dangerous_permissions`, argued in the PR;
-- a `packaging:` entry of kind `host-command`, so its page shows Reduced isolation
+The levels narrow what the app's ordinary work puts on the host. They are not a
+security boundary: an app holding the permission can reach the host itself.
+Only `off` together with removing the permission is one.
+
+**How users switch it on**, with VS Code as the example. The first time, the
+app doesn't have the permission yet, so the command gets it for that one run;
+setting a level then gives the app the permission for good, with
+`flatpak override --user`:
+
+```sh
+flatpak run --talk-name=org.freedesktop.Flatpak --command=flatpark-spawn com.visualstudio.code set com.visualstudio.code level=fallback shims+=git
+```
+
+After that, without `--talk-name`:
+
+```sh
+flatpak run --command=flatpark-spawn com.visualstudio.code check com.visualstudio.code
+flatpak run --command=flatpark-spawn com.visualstudio.code set com.visualstudio.code level=listed forward+=node
+flatpak run --command=flatpark-spawn com.visualstudio.code set com.visualstudio.code level=off
+```
+
+`set` writes the host's `~/.config/flatpark-spawn/config.yaml`, keeping its
+comments, and `level=off` also takes the permission away again. Granting
+`--talk-name=org.freedesktop.Flatpak` in Flatseal or with
+`flatpak override --user --talk-name=org.freedesktop.Flatpak <app-id>` works
+too: the app then runs at the default level, `fallback`, or the one
+config.yaml gives it. Taking it away (`flatpak override --user
+--no-talk-name=org.freedesktop.Flatpak <app-id>`) switches flatpark-spawn off.
+
+**The package** has these, and nothing else for flatpark-spawn:
+
+- the extension point and its mount point, as in
+  [using a shared extension](extensions.md#using-a-shared-extension);
+- the command in the app's `PATH`, which the `flatpak run --command=flatpark-spawn`
+  above needs:
+
+  ```yaml
+  build-commands:
+    - mkdir -p /app/lib/flatpark-spawn
+    - ln -s /app/lib/flatpark-spawn/bin/flatpark-spawn /app/bin/flatpark-spawn
+  ```
+
+- one line in the launcher, before it starts the app:
+
+  ```sh
+  [ -r /app/lib/flatpark-spawn/enable.sh ] && . /app/lib/flatpark-spawn/enable.sh
+  exec /app/extra/vendor/app "$@"
+  ```
+
+  It does nothing when the extension or the permission is missing, and works
+  under `set -eu`. A command the app has to keep running from its own sandbox
+  although the host has one of the same name goes in `FLATPARK_SPAWN_LOCAL`,
+  set in the launcher (`export FLATPARK_SPAWN_LOCAL=python3:ssh`);
+- a `packaging:` entry of kind `host-command`, so its page shows that the app
+  can be switched on to run commands on the host
   ([declaring changes](#declaring-changes-to-how-the-app-runs));
-- its id in [`config/flatpark-spawn.yml`](../../config/flatpark-spawn.yml), the
-  allow-list. A maintainer adds the entry, with the PR that granted it, after
-  reviewing the app. CI treats a change to that file as a change to repository
-  automation, which an outside contributor can't make.
+- **no** `--talk-name=org.freedesktop.Flatpak` in `finish-args` (nor a `.*`
+  name that covers it, nor `--socket=session-bus`): the user grants it, the
+  package can't.
 
-And one line in the launcher, before it starts the app:
+**The metainfo** tells users, in the description:
 
-```sh
-[ -r /app/lib/flatpark-spawn/enable.sh ] && . /app/lib/flatpark-spawn/enable.sh
-exec /app/extra/vendor/app "$@"
+- that the app runs in its sandbox, and flatpark-spawn is off, until they
+  switch it on;
+- what switching it on gives this app, and the command to do it, with the
+  level (and lists) you recommend below;
+- how to switch it off again.
+
+For VS Code:
+
+```xml
+<p>
+  The app runs in its sandbox and can't use the tools installed on your
+  system. To let it run them (git, node, language servers), switch on
+  flatpark-spawn for it:
+</p>
+<p>
+  flatpak run --talk-name=org.freedesktop.Flatpak --command=flatpark-spawn com.visualstudio.code set com.visualstudio.code level=fallback shims+=git
+</p>
+<p>
+  Commands it then runs on the host run as you, outside the sandbox. To switch
+  it off again: flatpak run --command=flatpark-spawn com.visualstudio.code set com.visualstudio.code level=off
+</p>
 ```
 
-It does nothing when the extension or the permission is missing, and works
-under `set -eu`. A command the app has to keep running from its own sandbox
-although the host has one of the same name goes in `FLATPARK_SPAWN_LOCAL`, set
-in the launcher (`export FLATPARK_SPAWN_LOCAL=python3:ssh`).
+#### Recommended levels
 
-The metainfo tells users what this means and how to turn it off:
+The level and lists to put in the metainfo's command, by kind of app. An app
+can differ from its row; say why in the PR.
 
-```sh
-flatpak override --user --no-talk-name=org.freedesktop.Flatpak <app-id>
-```
-
-The app then runs only what its sandbox has, as if flatpark-spawn weren't
-there.
+| Kind of app | Level | Lists | Why |
+|---|---|---|---|
+| AI agent desktop apps | `fallback` | as the app needs | The sandbox's own tools (the runtime's `sh`, coreutils) stay in the sandbox, and what it lacks (`git`, `node`, `mise`, `gh`) comes from the host: less goes to the host by accident than with `full` |
+| IDEs and editors | `fallback` | VS Code and its forks (VS Code, Cursor, Trae, Qoder, Kiro, CodeBuddy, AntigravityIDE): `shims+=git` | Their extension host has no preload library, so the `git` an extension runs reaches the host only through a shim |
+| Terminals and SSH clients | `explicit` | none | They only need to open a shell on the host (an explicit call), not to forward commands on their own |
+| Apps that call one or two host tools | `listed` | `forward+=` those commands, e.g. Enpass `lsof`, `readlink`, `cat`; Aptakube `kubectl`, `aws`, `az`, `gcloud`; tavern `brew` | The smallest surface that covers what the app needs |
 
 #### What the audit checks for flatpark-spawn
 
@@ -181,17 +250,21 @@ mentions `flatpark-spawn`. It then fails the app, saying which, when:
 - the extension point's `version` isn't `'1'`, its `directory` isn't
   `lib/flatpark-spawn`, it has `autodelete: true` or `no-autodownload: true`, or
   no build command runs `mkdir -p /app/lib/flatpark-spawn`;
-- `finish-args` lacks `--talk-name=org.freedesktop.Flatpak`, or
-  `policy.dangerous_permissions` doesn't declare it;
-- `packaging:` has no `host-command` entry;
-- the app's id isn't in `config/flatpark-spawn.yml`.
+- no build command links the command into `PATH`: a symbolic `ln` (`-s`,
+  `-sf`, `--symbolic`) from `/app/lib/flatpark-spawn/bin/flatpark-spawn`
+  (or `${FLATPAK_DEST}/lib/...`, or `../lib/...`) to
+  `/app/bin/flatpark-spawn` or the directory `/app/bin`
+  (or `${FLATPAK_DEST}/bin`). It looks where it looks for the `mkdir`: the
+  manifest and the package's scripts, comments aside. A copy doesn't count:
+  the mount point is empty when the app is built;
+- `finish-args` give the app `org.freedesktop.Flatpak`:
+  `--talk-name=org.freedesktop.Flatpak`, a `--talk-name` or `--own-name`
+  ending in `.*` that covers it, or `--socket=session-bus`. Declaring it in
+  `policy.dangerous_permissions` doesn't change that;
+- `packaging:` has no `host-command` entry.
 
-An app on the allow-list that doesn't use flatpark-spawn yet gets a warning, so
-the grant can be merged before the app switches. A PR that changes the
-allow-list audits the whole catalog, so taking an app off fails it there. An
-app that leaves the registry leaves the list in the same PR:
-`tests/test_registry.sh` fails on an id that isn't in the registry, which would
-otherwise be granted to the next package with that id.
+There is no allow-list of apps: with the permission out of the package, the
+user decides per app, and the review checks the package like any other.
 
 ### The PipeWire socket
 
@@ -247,7 +320,7 @@ and Chinese. The site shows the resulting
 | `injected-code` | An `LD_PRELOAD` library or other code in the app's process | Modified | Closed source only |
 | `file-change` | Files in the vendor's build added, removed or changed | Modified | Closed source only |
 | `runtime-install` | The vendor's installer runs at first launch with parts stood in for or its result changed (running it unmodified is not a change) | Modified | Closed source only |
-| `host-command` | The app can run commands on the host ([flatpark-spawn](#running-commands-on-the-host), or `flatpak-spawn --host`) | Reduced isolation | All, declared |
+| `host-command` | The app can run commands on the host (`flatpak-spawn --host`), or can be switched on to ([flatpark-spawn](#running-commands-on-the-host)) | Reduced isolation | All, declared |
 | `sandbox-off` | The app's own sandbox is turned off (`--no-sandbox`, `WEBKIT_DISABLE_SANDBOX`) | Reduced isolation | All, declared |
 
 `audit-descriptor.mjs` fails a package whose scripts show one of these without

@@ -8,12 +8,18 @@
   <url type="homepage">https://github.com/flatpark/flatpark-spawn</url>
   <description>
     <p>
-      Shared by the apps that declare it. An app that holds the
-      org.freedesktop.Flatpak permission runs the commands its tools call
-      (git, node, gh, the user's own scripts) on the host, in the user's
-      login-shell PATH, as if they were installed in the sandbox. This runs
-      outside the sandbox on purpose; an app without that permission is
-      not affected.
+      Shared by the apps that declare it, and off until you switch it on
+      for one of them. Then the commands that app's tools call (git, node,
+      gh, your own scripts) run on the host, in your login-shell PATH, as if
+      they were installed in the sandbox, as far as the level you choose
+      lets them. This runs outside the sandbox on purpose; an app you have
+      not switched it on for is not affected.
+    </p>
+    <p>
+      To switch it on, for VS Code for example:
+      flatpak run --talk-name=org.freedesktop.Flatpak --command=flatpark-spawn com.visualstudio.code set com.visualstudio.code level=fallback
+      and to switch it off again:
+      flatpak run --command=flatpark-spawn com.visualstudio.code set com.visualstudio.code level=off
     </p>
   </description>
   <releases>

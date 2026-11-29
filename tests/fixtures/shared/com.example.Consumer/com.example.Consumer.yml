@@ -5,7 +5,6 @@ sdk: org.freedesktop.Sdk
 command: consumer
 finish-args:
   - --share=network
-  - --talk-name=org.freedesktop.Flatpak
 add-extensions:
   org.flatpark.Spawn:
     directory: lib/flatpark-spawn
@@ -15,6 +14,7 @@ modules:
     buildsystem: simple
     build-commands:
       - mkdir -p /app/lib/flatpark-spawn
+      - ln -s /app/lib/flatpark-spawn/bin/flatpark-spawn /app/bin/flatpark-spawn
       - install -Dm755 consumer-wrapper /app/bin/consumer
     sources:
       - type: extra-data
