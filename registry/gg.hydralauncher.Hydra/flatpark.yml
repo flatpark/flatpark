@@ -19,4 +19,9 @@ update:
   command: ./resolve-update.sh
 policy:
   proprietary: false
-  dangerous_permissions: []
+  dangerous_permissions:
+    # Game controllers for Big Picture mode and launched games. Chromium's
+    # Gamepad API finds them through udev and opens /dev/input/event*, and
+    # /dev/hidraw* for some controllers, which --device=input doesn't expose
+    # (flatpark#1641).
+    - --device=all

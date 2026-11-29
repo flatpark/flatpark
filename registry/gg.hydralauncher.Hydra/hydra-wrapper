@@ -13,6 +13,15 @@ unset ELECTRON_RUN_AS_NODE
 # inside and outside.
 export TMPDIR="${XDG_RUNTIME_DIR}/app/${FLATPAK_ID}"
 
+# umu-run (Proton through UMU) puts the Steam Linux Runtime under the host's
+# ~/.local/share/umu when it detects Flatpak, and the UMU-Proton it downloads
+# under ~/.local/share/Steam/compatibilitytools.d. Neither is visible in this
+# sandbox, so the runtime landed in a throwaway home and every game failed with
+# "Could not find steamrt4_platform_*" (flatpark#1641). UMU_FOLDERS_PATH moves
+# both into the app's data folder, which pressure-vessel's sub-sandbox sees too.
+# A user override of UMU_FOLDERS_PATH wins.
+export UMU_FOLDERS_PATH="${UMU_FOLDERS_PATH:-${XDG_DATA_HOME}}"
+
 # apply_extra reads the launcher name from the .deb's desktop entry.
 launcher="$(cat /app/extra/launcher 2>/dev/null || true)"
 [ -n "$launcher" ] || launcher=hydralauncher
