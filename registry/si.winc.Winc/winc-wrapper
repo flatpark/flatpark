@@ -1,0 +1,20 @@
+#!/bin/sh
+set -eu
+
+# Winc is the official release binary from the .deb, staged by apply_extra at
+# /app/extra/winc/usr. It links only glibc; it loads libxkbcommon from the
+# runtime and draws in software (softbuffer), so no GPU device is needed. Its
+# settings live in $XDG_CONFIG_HOME/winc, which Flatpak points into
+# ~/.var/app/si.winc.Winc.
+
+# Winc's update check can only point a Flatpak install at its download page;
+# updates come through Flatpak instead. Turn the automatic check off once, on
+# the first start, only if Winc has no settings file yet: a user who turns it
+# back on in Settings keeps that.
+config="${XDG_CONFIG_HOME:-$HOME/.config}/winc/config.json"
+if [ ! -e "$config" ]; then
+  mkdir -p "${config%/*}"
+  printf '{\n  "update": {\n    "autoCheck": false\n  }\n}\n' > "$config"
+fi
+
+exec /app/extra/winc/usr/bin/winc "$@"

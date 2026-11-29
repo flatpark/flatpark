@@ -1,0 +1,71 @@
+id: si.winc.Winc
+# Sdk, not Platform: Winc's Git panel, history, rebase and worktrees run the
+# git command, which only the SDK has. The integrated terminal gets the SDK's
+# shell and tools too. The binary itself links only glibc.
+runtime: org.freedesktop.Sdk
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+command: winc
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Winc draws in software (softbuffer) on Wayland, with X11 as the fallback,
+  # so no GPU device is needed.
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  # A code editor opens projects and files anywhere in the user's home: the
+  # workspace tree, `winc <path>` and recent projects use plain paths, not the
+  # file chooser portal. Declared in flatpark.yml policy.dangerous_permissions.
+  - --filesystem=home
+  # Git push and pull, remote development over SSH, the AI assistant's
+  # providers and the update feed.
+  - --share=network
+  # git and ssh authenticate with the host's SSH agent.
+  - --socket=ssh-auth
+  # Saved credentials (AI provider keys, Git and SSH passwords) go to the
+  # Secret Service keyring.
+  - --talk-name=org.freedesktop.secrets
+modules:
+  - name: winc
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 winc-wrapper /app/bin/winc
+      - install -Dm644 si.winc.Winc.desktop /app/share/applications/si.winc.Winc.desktop
+      - install -Dm644 si.winc.Winc.url-handler.desktop /app/share/applications/si.winc.Winc.url-handler.desktop
+      - install -Dm644 si.winc.Winc.mime.xml /app/share/mime/packages/si.winc.Winc.xml
+      - install -Dm644 si.winc.Winc.metainfo.xml /app/share/metainfo/si.winc.Winc.metainfo.xml
+      - install -Dm644 si.winc.Winc.svg /app/share/icons/hicolor/scalable/apps/si.winc.Winc.svg
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: winc.deb
+        only-arches:
+          - x86_64
+        url: https://github.com/DEEIX-AI/Winc/releases/download/v0.2.0/Winc-0.2.0-linux-x64.deb
+        sha256: ead0b2bcc90958857605cfdd5262d9d5409cfb688c5a5328dac2244ebf17a3ed
+        size: 9655720
+      - type: extra-data
+        filename: winc.deb
+        only-arches:
+          - aarch64
+        url: https://github.com/DEEIX-AI/Winc/releases/download/v0.2.0/Winc-0.2.0-linux-arm64.deb
+        sha256: df47d29afc61b8eddc0efb437aa69d2a5d5e2803f038f4381019c1c0e23bb9a4
+        size: 8980186
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: winc-wrapper
+      - type: file
+        path: si.winc.Winc.desktop
+      - type: file
+        path: si.winc.Winc.url-handler.desktop
+      - type: file
+        path: si.winc.Winc.mime.xml
+      - type: file
+        path: si.winc.Winc.metainfo.xml
+      - type: file
+        path: si.winc.Winc.svg
