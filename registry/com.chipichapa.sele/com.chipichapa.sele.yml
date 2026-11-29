@@ -18,9 +18,17 @@ finish-args:
   # Sele opens, reads and edits arbitrary local repositories. Its upstream
   # Flatpak uses the same grant; see policy.dangerous_permissions and the PR.
   - --filesystem=host
-  # The core provider, Git and terminal paths use flatpak-spawn --host to run
-  # the user's installed/authenticated CLIs and toolchains, not bundled ones.
+  # Since 4.1.1 the agent, Git and terminal paths use flatpak-spawn --host to
+  # run the user's installed/authenticated CLIs and toolchains, not bundled ones.
   - --talk-name=org.freedesktop.Flatpak
+  # The host's SSH agent for SSH remote environments; the socket lives under
+  # /run, which --filesystem=host doesn't cover. Upstream's Flatpak grants it.
+  - --socket=ssh-auth
+  # Provider tokens and the Electron safeStorage key go to the login keyring
+  # (org.freedesktop.secrets; KWallet on KDE, which Chromium picks there).
+  - --talk-name=org.freedesktop.secrets
+  - --talk-name=org.kde.kwalletd5
+  - --talk-name=org.kde.kwalletd6
   - --unset-env=ELECTRON_RUN_AS_NODE
 modules:
   - name: sele
