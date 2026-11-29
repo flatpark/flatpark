@@ -424,6 +424,15 @@ if (manifestName && existsSync(join(dirname(file), manifestName))) {
 
 // G2(a) — sandbox-escape permissions are a hard fail.
 const ESCAPE = ['--talk-name=org.freedesktop.Flatpak', '--filesystem=host', '--filesystem=/'];
+// Write access to flatpak's override files is an escape too: the app can grant
+// itself (or any other app) any permission, the Flatpak talk-name included.
+// Read-only access (a permission viewer) is not.
+const OVERRIDES = [
+  '--filesystem=xdg-data/flatpak', '--filesystem=xdg-data/flatpak/overrides',
+  '--filesystem=~/.local/share/flatpak', '--filesystem=~/.local/share/flatpak/overrides',
+  '--filesystem=/var/lib/flatpak', '--filesystem=/var/lib/flatpak/overrides',
+];
+const isEscape = (fa, base) => ESCAPE.includes(base) || (OVERRIDES.includes(base) && !fa.endsWith(':ro'));
 // G2(b) — broad perms must be declared in policy.dangerous_permissions (warn until schema lands).
 // The PipeWire socket is here because it reaches every camera and other apps'
 // video streams without a portal (docs/packagers/permissions.md#the-pipewire-socket).
@@ -434,7 +443,7 @@ const baseFs = (p) => p.replace(/^(--filesystem=[^:]+):(ro|rw|create)$/, '$1');
 const declared = new Set(dangerousPerms.map(baseFs));
 for (const fa of finishArgs) {
   const base = baseFs(fa);
-  if (ESCAPE.includes(base)) {
+  if (isEscape(fa, base)) {
     // A declared escape permission is an explicit, reviewed exemption: downgrade
     // the hard fail to a warning so it stays visible without blocking the gate.
     if (declared.has(base)) warn(`sandbox-escape permission ${fa} (declared in policy.dangerous_permissions)`);
