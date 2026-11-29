@@ -20,6 +20,24 @@ out="$($AUDIT "$F/bad-escape/flatpark.yml" 2>&1)"; rc=$?
 assert_eq "$rc" "1"
 printf '%s' "$out" | grep -qF "filesystem=host" || { echo "FAIL: escape perm not reported"; exit 1; }
 
+# G2(a): writable flatpak overrides are an escape (the app can grant itself
+# anything); read-only ones are not; declaring downgrades it to a warning.
+ov="$(mktemp -d)"
+cp "$F/good/flatpark.yml" "$F/good/manifest.yml" "$F/good/com.example.App.svg" "$ov/"
+sed -i 's|^  - --socket=wayland|&\n  - --filesystem=xdg-data/flatpak/overrides:create|' "$ov/manifest.yml"
+out="$($AUDIT "$ov/flatpark.yml" 2>&1)"; rc=$?
+assert_eq "$rc" "1"
+printf '%s' "$out" | grep -qF "sandbox-escape permission: --filesystem=xdg-data/flatpak/overrides:create" || { echo "FAIL: writable overrides not reported"; exit 1; }
+sed -i 's|dangerous_permissions: \[\]|dangerous_permissions: ["--filesystem=xdg-data/flatpak/overrides"]|' "$ov/flatpark.yml"
+$AUDIT "$ov/flatpark.yml" >/dev/null 2>&1
+assert_eq "$?" "0"
+sed -i 's|overrides:create|overrides:ro|' "$ov/manifest.yml"
+sed -i 's|dangerous_permissions: \[.*\]|dangerous_permissions: []|' "$ov/flatpark.yml"
+out="$($AUDIT "$ov/flatpark.yml" 2>&1)"; rc=$?
+rm -rf "$ov"
+assert_eq "$rc" "0"
+printf '%s' "$out" | grep -qF "sandbox-escape" && { echo "FAIL: read-only overrides reported as escape"; exit 1; }
+
 # update.command must be a simple relative script path
 out="$($AUDIT "$F/bad-updatecmd/flatpark.yml" 2>&1)"; rc=$?
 assert_eq "$rc" "1"

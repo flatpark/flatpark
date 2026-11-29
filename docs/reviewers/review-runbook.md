@@ -130,8 +130,8 @@ artifact provenance tier (1/2/3).
   auto-reject; a `buildsystem: simple` module that only `cp`s in-repo
   wrapper/desktop/metainfo files is fine (no remote bytes).
 - **finish-args risk scan:** escape perms
-  (`--talk-name=org.freedesktop.Flatpak`, `--filesystem=host`, `--filesystem=/`)
-  are rejected unless declared in `policy.dangerous_permissions` **with a
+  (`--talk-name=org.freedesktop.Flatpak`, `--filesystem=host`, `--filesystem=/`,
+  writable Flatpak override directories) are rejected unless declared in `policy.dangerous_permissions` **with a
   justification**; declared ones go to a maintainer (NEEDS-HUMAN), who grants
   them when the app's feature needs them. Warn on `--device=all`,
   `--filesystem=home`, needless `--share=network`.
@@ -251,8 +251,8 @@ artifact before filing it, not from a reading of the diff.
 
 **AUTO-REJECT (any one):**
 - Compliance / legality violation (piracy, malware, trademark, illegal-to-distribute).
-- Sandbox-escape permission (`--talk-name=org.freedesktop.Flatpak`, `--filesystem=host`/`/`)
-  **not** declared in `policy.dangerous_permissions` with a justification (declared → NEEDS-HUMAN).
+- Sandbox-escape permission (`--talk-name=org.freedesktop.Flatpak`, `--filesystem=host`/`/`,
+  writable Flatpak override directories) **not** declared in `policy.dangerous_permissions` with a justification (declared → NEEDS-HUMAN).
 - A `git` source; an unpinned source (archive/extra-data without sha256;
   extra-data `size: 0`).
 - Tier 3 provenance (opaque third-party / submitter-built binary).

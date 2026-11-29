@@ -90,8 +90,12 @@ instead.
 
 List them under `policy.dangerous_permissions` in `flatpark.yml` and explain each
 in the PR. Reaching outside the sandbox (`--filesystem=host`, `--filesystem=/`,
-`--talk-name=org.freedesktop.Flatpak`) is granted only when it is declared,
-argued in the PR, needed by the app's feature, and reviewed by a maintainer.
+`--talk-name=org.freedesktop.Flatpak`, and write access to Flatpak's override
+files: `xdg-data/flatpak[/overrides]`, `~/.local/share/flatpak[/overrides]`,
+`/var/lib/flatpak[/overrides]`, since an app that can write them can grant
+itself any permission) is granted only when it is declared, argued in the PR,
+needed by the app's feature, and reviewed by a maintainer. Read-only access to
+those directories is not an escape.
 
 [Enpass](../../registry/io.enpass.Enpass/io.enpass.Enpass.yml) is the example.
 It checks which browser is behind its extension's local connection by running
