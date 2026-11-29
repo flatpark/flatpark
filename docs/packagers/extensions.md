@@ -161,7 +161,8 @@ modules:
   (`bwrap: Can't create file /app/lib/flatpark-spawn: Read-only file system`),
   whether or not the extension is installed.
 
-flatpark-spawn asks for more than this; its section in
+flatpark-spawn asks for a little more (the command linked into `PATH`, the
+launcher line, and no permission of its own); its section in
 [permissions](permissions.md#running-commands-on-the-host) has the rest.
 
 ## For agents

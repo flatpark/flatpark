@@ -118,10 +118,12 @@ with `DBusClient._openSocket` in the trace.
 An app that needs a host program (`git`, `lsof`, a CLI it manages) can't run it
 from the sandbox. Use [flatpark-spawn](../permissions.md#running-commands-on-the-host),
 the shared extension that runs the app's commands on the host, rather than a
-script on `PATH` that calls `flatpak-spawn --host`. Either way it costs
-`--talk-name=org.freedesktop.Flatpak`, which lets the app run anything on the
-host: the app must be on flatpark-spawn's allow-list, declare the permission
-and `host-command`, and argue for it in the PR. flatpark-spawn forwards running
+script on `PATH` that calls `flatpak-spawn --host`. With flatpark-spawn the
+package doesn't carry `--talk-name=org.freedesktop.Flatpak`, which lets the app
+run anything on the host: it declares `host-command`, and the user switches
+flatpark-spawn on for the app, and picks how much goes to the host. A script
+calling `flatpak-spawn --host` needs that permission in the package, declared
+and argued for in the PR. flatpark-spawn forwards running
 a command, not looking for one: an app that checks whether a tool exists (a
 `stat` along `PATH`, `which`) before running it still sees the sandbox's
 answer.
