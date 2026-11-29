@@ -1,0 +1,31 @@
+id: si.winc.Winc
+name: Winc
+summary: A lighter, faster desktop code editor
+website: https://winc.si
+source_url: https://github.com/DEEIX-AI/Winc
+build:
+  manifest: si.winc.Winc.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64, aarch64]
+catalog:
+  category: Development
+  tags:
+    - Code Editor
+    - Rust
+    - Git
+    - Terminal
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  # A code editor opens projects and files anywhere in the user's home: the
+  # workspace tree, the command line (`winc <path>`) and recent projects all
+  # use plain paths, not the file chooser portal. Argued in the PR.
+  dangerous_permissions:
+    - --filesystem=home
+packaging:
+  - kind: seeded-config
+    detail:
+      en: "On first start, if Winc has no settings yet, the launcher writes a settings file that turns off the automatic update check; updates come through Flatpak. You can turn it back on in Settings."
+      zh-Hans: "首次启动时，如果 Winc 还没有设置文件，启动器会写入一份关闭自动检查更新的设置；更新通过 Flatpak 进行。可以在设置中重新打开。"
