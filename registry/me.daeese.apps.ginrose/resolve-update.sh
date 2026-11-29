@@ -2,9 +2,17 @@
 # Update resolver for Ginrose.
 #
 # Ginrose's developer publishes the official builds as releases of
-# nunreasonable/ginrose-flatpak (the source is nunreasonable/ginrose). Each
-# release carries two files this package pins, the same two the developer's own
-# Flatpak bundle is made from:
+# nunreasonable/ginrose, the repository that builds Ginrose, Ginrose Studio and
+# Rosemary. (They used to be in nunreasonable/ginrose-flatpak.) The repository
+# holds releases of other products too: Ginrose Studio's (tag
+# studio-v<version>) and the arm64 build of Ginrose (tag
+# ginrose-arm64-<version>, a prerelease). Ginrose's own are tagged
+# v<version>, so /releases/latest can't be used: it would return whichever
+# product was published last.
+#
+# The newest v<version> release is the one picked, by publish date. A release
+# that lacks one of the two files this package pins fails here, instead of
+# falling back to an older release:
 #   ginrose-<version>-x86_64.tar.gz   the launcher and its licence
 #   rosemary-ginrose-x86_64           Ginrose's build of Rosemary, a plain binary
 # The release also has an Arch, Debian and RPM package, FreeBSD builds and the
@@ -13,13 +21,18 @@
 # Prints { version, releaseDate, releaseUrl, sources } as JSON on stdout.
 set -euo pipefail
 
-repo="nunreasonable/ginrose-flatpak"
+repo="nunreasonable/ginrose"
 
 need() { command -v "$1" >/dev/null 2>&1 || { echo "missing command: $1" >&2; exit 1; }; }
 need curl; need jq
 
-rel="$(curl -fsSL ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} \
-        "https://api.github.com/repos/$repo/releases/latest")"
+releases="$(curl -fsSL ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} \
+        "https://api.github.com/repos/$repo/releases?per_page=100")"
+
+rel="$(jq -ce '[.[] | select(.draft == false and .prerelease == false)
+                    | select(.tag_name | test("^v[0-9]+(\\.[0-9]+)*$"))]
+               | sort_by(.published_at) | last // empty' <<<"$releases")"
+[ -n "$rel" ] || { echo "no v<version> release in $repo" >&2; exit 1; }
 
 version="$(jq -r '.tag_name | ltrimstr("v")' <<<"$rel")"
 date="$(jq -r '.published_at' <<<"$rel" | cut -c1-10)"
