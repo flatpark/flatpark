@@ -1,0 +1,56 @@
+id: io.github.sorinirimies.GitKraft
+runtime: org.freedesktop.Platform
+runtime-version: '26.08'
+sdk: org.freedesktop.Sdk
+command: gitkraft
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Display and GPU rendering.
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # Git remotes and forge services.
+  - --share=network
+  - --socket=ssh-auth
+  # Repositories and Git configuration, matching upstream's manifest.
+  - --filesystem=home
+  # Tray icon and notifications, matching upstream's manifest.
+  - --talk-name=org.kde.StatusNotifierWatcher
+  - --talk-name=org.freedesktop.Notifications
+modules:
+  - name: gitkraft
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 gitkraft-wrapper /app/bin/gitkraft
+      - install -Dm644 io.github.sorinirimies.GitKraft.desktop /app/share/applications/io.github.sorinirimies.GitKraft.desktop
+      - install -Dm644 io.github.sorinirimies.GitKraft.metainfo.xml /app/share/metainfo/io.github.sorinirimies.GitKraft.metainfo.xml
+      - install -Dm644 io.github.sorinirimies.GitKraft.svg /app/share/icons/hicolor/scalable/apps/io.github.sorinirimies.GitKraft.svg
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: gitkraft.tar.gz
+        only-arches: [x86_64]
+        url: https://github.com/sorinirimies/gitkraft/releases/download/v1.6.1/gitkraft-x86_64-unknown-linux-gnu.tar.gz
+        sha256: 809a6e3ec477e2f16c8ddeb8e62fc4efb46a64b594ecba8a2aeaab74a8246fad
+        size: 11172835
+      - type: extra-data
+        filename: gitkraft.tar.gz
+        only-arches: [aarch64]
+        url: https://github.com/sorinirimies/gitkraft/releases/download/v1.6.1/gitkraft-aarch64-unknown-linux-gnu.tar.gz
+        sha256: ef6bc8c60d20343678e565be91c8f02b6d12b3c8bb0165d88b5a436ca5fd0d4c
+        size: 10416548
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: gitkraft-wrapper
+      - type: file
+        path: io.github.sorinirimies.GitKraft.desktop
+      - type: file
+        path: io.github.sorinirimies.GitKraft.metainfo.xml
+      - type: file
+        path: io.github.sorinirimies.GitKraft.svg
