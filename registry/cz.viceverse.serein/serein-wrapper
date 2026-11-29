@@ -1,0 +1,18 @@
+#!/bin/sh
+set -eu
+
+# serein is a single native binary staged by apply_extra to /app/extra/serein.
+# It links only libraries that org.gnome.Platform has (GTK 4, WebKitGTK 6,
+# libsoup 3, GStreamer, PulseAudio, ALSA).
+
+# The GNOME runtime's GStreamer has no ximagesrc, which Serein's direct
+# "Entire X11 screen" capture needs. apply_extra keeps Debian's
+# libgstximagesrc.so alone in this directory; GST_PLUGIN_PATH is searched in
+# addition to the runtime's own plugin path.
+export GST_PLUGIN_PATH="/app/extra/gst-plugins${GST_PLUGIN_PATH:+:$GST_PLUGIN_PATH}"
+
+# The login page is a WebKitGTK view. Upstream's own Flatpak sets this for it;
+# the DMABUF renderer can leave WebKit windows blank under some drivers.
+export WEBKIT_DISABLE_DMABUF_RENDERER=1
+
+exec /app/extra/serein "$@"
