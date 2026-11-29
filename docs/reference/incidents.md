@@ -51,6 +51,7 @@ One feature or one piece of desktop integration.
 | Flow | Media controls dead | `launch` symlink gave WebKit a hashed name | #549 | [Bus names](../reviewers/testing-playbook.md#bus-names-tray-media-second-launch) |
 | Harbor | Media keys dead | MPRIS name not granted | #517 | [Bus names](../reviewers/testing-playbook.md#bus-names-tray-media-second-launch) |
 | OpenTubeX | No media controls | Branded bus name not granted | #291 | [Bus names](../reviewers/testing-playbook.md#bus-names-tray-media-second-launch) |
+| OpenTubeX | No tray icon; sign-ins saved as plain text | `org.kde.StatusNotifierWatcher`, the Secret Service and `kwalletd5`/`6` not granted | #1675 | [Bus names](../reviewers/testing-playbook.md#bus-names-tray-media-second-launch), [data survives](../reviewers/testing-playbook.md#data-survives-a-restart) |
 | Stoat, Thorium and 4 more Electron apps | No media controls; windows not grouped | Missing grant; `StartupWMClass` not measured | #561 | [Bus names](../reviewers/testing-playbook.md#bus-names-tray-media-second-launch), [window class](../reviewers/testing-playbook.md#window-class) |
 | PhotoCraft | Windows not grouped | Wrong `StartupWMClass` | #569 | [Window class](../reviewers/testing-playbook.md#window-class) |
 | materialgram | Bots, payments, Instant View broken | No WebKitGTK in the freedesktop runtime | #515 | [Main feature](../reviewers/testing-playbook.md#the-main-feature) |
