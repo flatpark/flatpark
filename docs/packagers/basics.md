@@ -295,13 +295,29 @@ The rest of the metainfo:
   unmodified. A closed-source package that injects code says what it injects
   instead of "unmodified". A package from a [build repository](#build-repositories)
   names that repository and points its support links there.
-- **Support links of a closed-source package** (`policy.proprietary: true`)
-  point at [FlatPark's tracker](https://github.com/flatpark/flatpark/issues):
-  the metainfo `help` (the site's Support row) and `bugtracker` are both
-  `https://github.com/flatpark/flatpark/issues`. The vendor didn't make this
-  package, and a sandbox problem reported to its support desk goes nowhere.
-  `homepage` stays the vendor's site. The exception is a package from a
-  third-party packaging repository, which points at that repository's issues.
+- **Support links** go where someone knows about the package. The metainfo
+  `bugtracker` is not only for our site: GNOME Software and KDE Discover show
+  it as their "Report an issue" button. `help` is the site's Support row.
+  - An open-source package that upstream approved
+    (`catalog.upstream_approved: true`) keeps upstream's links. The developer
+    agreed to the package, and often maintains it.
+  - A package from a [build repository](#build-repositories) points at that
+    repository's issues.
+  - Every other package, including every closed-source one, points
+    `bugtracker` at [FlatPark's tracker](https://github.com/flatpark/flatpark/issues),
+    `https://github.com/flatpark/flatpark/issues`. Upstream never asked for
+    this package, and a vendor didn't make it, so a sandbox problem reported
+    there goes nowhere and costs them time. A bug that turns out to be the
+    app's is passed on during triage (`report-to-upstream`).
+  - For `help`, a closed-source package uses FlatPark's tracker too. An
+    open-source one may keep upstream's user manual or docs, since reading
+    them bothers no one. A page that asks upstream for support (a forum,
+    GitHub Discussions, a support or contact page) does not stay: point `help`
+    at FlatPark's tracker instead, and drop `contact` links to upstream's
+    chat.
+
+  `homepage` and `vcs-browser` stay upstream's. The audit fails a
+  `bugtracker` that is missing or points anywhere else.
 - **`project_license`** is the app's real licence; for closed source,
   `LicenseRef-proprietary=<URL of the vendor's terms>`.
 - **Telemetry** is upstream's feature: someone installing the app already

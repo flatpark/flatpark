@@ -29,8 +29,11 @@ package downloads that release at install time like any other. The app's page
 links to that repository for source and support, because upstream does not
 know about it.
 
-Open-source apps get nothing injected into their process; their bugs are
-reported upstream, or to the build repository for an app that comes from one. A closed-source app occasionally needs an adaptation for a
+Open-source apps get nothing injected into their process. Upstream doesn't
+know about a package it never approved, so its "Report an issue" link goes to
+FlatPark (or to the build repository for an app that comes from one), and a
+bug that turns out to be the app's is passed on to upstream from there. A
+closed-source app occasionally needs an adaptation for a
 feature to work in the sandbox (an `LD_PRELOAD` shim, for example). It is
 reviewed, the app's page shows it, and the description says exactly what it is
 and why.
