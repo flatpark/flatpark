@@ -35,8 +35,16 @@ finish-args:
   # launched from there.
   - --filesystem=xdg-download
   # Gamepads for Big Picture mode and for the games Hydra launches, which run
-  # inside this sandbox. --device=input exposes /dev/input only.
-  - --device=input
+  # inside this sandbox. Big Picture reads them through Chromium's Gamepad API,
+  # which finds controllers through udev, whose database is read from
+  # /run/udev, and opens /dev/input/event*, and /dev/hidraw* for some
+  # controllers, which --device=input doesn't expose (flatpark#1641: no
+  # controller seen with --device=input). Declared in
+  # policy.dangerous_permissions.
+  - --device=all
+  - --filesystem=/run/udev:ro
+  # Not granted: xdg-data/umu, which umu-run asks Flatpak packagers for. The
+  # wrapper keeps umu's runtime and Proton in the app's own data folder instead.
   # Not granted; documented as overrides in the metainfo: game folders outside
   # Downloads, and Steam's own Proton builds under ~/.steam or
   # ~/.local/share/Steam.
