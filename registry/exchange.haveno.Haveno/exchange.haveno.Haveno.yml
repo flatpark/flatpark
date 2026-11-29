@@ -1,0 +1,48 @@
+id: exchange.haveno.Haveno
+runtime: org.freedesktop.Platform
+runtime-version: '26.08'
+sdk: org.freedesktop.Sdk
+command: haveno
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Peer-to-peer exchange, Tor and Monero node connections.
+  - --share=network
+  # JavaFX uses X11 and shared memory for its interface.
+  - --share=ipc
+  - --socket=x11
+  - --device=dri
+  # Trade and chat notifications and sound.
+  - --talk-name=org.freedesktop.Notifications
+  - --socket=pulseaudio
+  # Java's user.home is not redirected by Flatpak; keep wallet data in the sandbox.
+  - --persist=.local/share/Haveno-reto
+modules:
+  - name: haveno
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 haveno-wrapper /app/bin/haveno
+      - install -Dm644 exchange.haveno.Haveno.desktop /app/share/applications/exchange.haveno.Haveno.desktop
+      - install -Dm644 exchange.haveno.Haveno.metainfo.xml /app/share/metainfo/exchange.haveno.Haveno.metainfo.xml
+      - install -Dm644 exchange.haveno.Haveno.png /app/share/icons/hicolor/128x128/apps/exchange.haveno.Haveno.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: haveno.deb
+        only-arches: [x86_64]
+        url: https://github.com/retoaccess1/haveno-reto/releases/download/v1.13.0-reto/haveno-v1.13.0-linux-x86_64-installer.deb
+        sha256: b28b7861bdd5c3cd24ed9b7613dea959e18a333161a471182993f7e75815be99
+        size: 286857244
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: haveno-wrapper
+      - type: file
+        path: exchange.haveno.Haveno.desktop
+      - type: file
+        path: exchange.haveno.Haveno.metainfo.xml
+      - type: file
+        path: exchange.haveno.Haveno.png
