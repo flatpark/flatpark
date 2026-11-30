@@ -127,7 +127,7 @@ Developers who said no to a listing are recorded in
 | MyMusik | `app.mymusik.MyMusik` | [flatpark#1434](https://github.com/flatpark/flatpark/issues/1434) | 2026-11-20 |
 | Bloom | `io.github.oatbiscuit.bloom` | [Developer's FlatPark request](https://github.com/flatpark/flatpark/issues/1456) | 2026-11-21 |
 | OpenXplorer | `io.winspace.Development` | Submitted by its developer in [flatpark#1548](https://github.com/flatpark/flatpark/pull/1548) | 2026-11-24 |
-| HikLens | `io.github.rwnicholas.HikLens` | Approved by construction — submitted and maintained by its own developer ([flatpark#1552](https://github.com/flatpark/flatpark/pull/1552)) | 2026-11-24 |
+| HikLens | `io.github.rwnicholas.HikLens` | Submitted by its developer in [flatpark#1552](https://github.com/flatpark/flatpark/pull/1552) | 2026-11-24 |
 | Handset | `io.github.kennyporto.Handset` | Submitted by its developer in [flatpark#1556](https://github.com/flatpark/flatpark/pull/1556) | 2026-11-26 |
 | MSGA | `com.nisdos.msga` | Submitted by its developer in [flatpark#1651](https://github.com/flatpark/flatpark/pull/1651) | 2026-11-28 |
 | Wickline | `io.github.keptaduona.Wickline` | [keptaduona/wickline#24](https://github.com/keptaduona/wickline/issues/24/) — keptaduona, Wickline's repo owner, approved the listing and added FlatPark to the README as a community-maintained install option | 2026-11-29 |
