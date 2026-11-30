@@ -1,0 +1,61 @@
+id: io.github.ankurk91.rollcopy-desktop-app
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+command: rollcopy
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Rollcopy is a native GPUI application rendering through Vulkan; the
+  # window, input and GPU come from the freedesktop runtime.
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # GPUI implements accessibility through AccessKit's AT-SPI adapter, which
+  # asks org.a11y.Bus where the accessibility bus lives.
+  - --talk-name=org.a11y.Bus
+  # The core function: usbmuxd's socket, the host service that talks to the
+  # iPhone over USB. A single socket file; Rollcopy only reads from the phone.
+  # The sandbox sees the socket as it was at start, and usbmuxd replaces it on
+  # every re-plug, so Rollcopy reaches it through a small relay it starts in a
+  # fresh sandbox via the Flatpak portal (flatpak-spawn, never --host).
+  - --filesystem=/run/usbmuxd
+  # The default destination, ~/Pictures/Rollcopy. Other folders come through
+  # the file chooser portal.
+  - --filesystem=xdg-pictures
+  # The tray icon shown while copies run in the background.
+  - --talk-name=org.kde.StatusNotifierWatcher
+  # No network: Rollcopy works offline, and inside Flatpak it hides its own
+  # update check. Notifications go through the notification portal; Open and
+  # Show in folder through the OpenURI portal.
+modules:
+  - name: rollcopy
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 rollcopy-wrapper /app/bin/rollcopy
+      - install -Dm644 io.github.ankurk91.rollcopy-desktop-app.desktop /app/share/applications/io.github.ankurk91.rollcopy-desktop-app.desktop
+      - install -Dm644 io.github.ankurk91.rollcopy-desktop-app.metainfo.xml /app/share/metainfo/io.github.ankurk91.rollcopy-desktop-app.metainfo.xml
+      - install -Dm644 io.github.ankurk91.rollcopy-desktop-app.svg /app/share/icons/hicolor/scalable/apps/io.github.ankurk91.rollcopy-desktop-app.svg
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: rollcopy.tar.gz
+        only-arches:
+          - x86_64
+        url: https://github.com/ankurk91/rollcopy-desktop-app/releases/download/v0.8.0/rollcopy-0.8.0-x86_64.tar.gz
+        sha256: 07cfd588aa044144b03b181c9f9cf74539c63c752bbf36f032ee3fc20dc910bb
+        size: 122132167
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: rollcopy-wrapper
+      - type: file
+        path: io.github.ankurk91.rollcopy-desktop-app.desktop
+      - type: file
+        path: io.github.ankurk91.rollcopy-desktop-app.metainfo.xml
+      - type: file
+        path: io.github.ankurk91.rollcopy-desktop-app.svg
