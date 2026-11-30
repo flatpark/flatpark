@@ -7,14 +7,15 @@
   <project_license>AGPL-3.0-only</project_license>
   <developer id="com.revertron"><name>Revertron</name></developer>
   <description>
-    <p>Alfis synchronizes a peer-to-peer domain database and lets you manage names and DNS records from a desktop window. The local DNS server listens on 127.0.0.3:15353 by default. Use a DNS client that supports a custom port or configure your system resolver manually.</p>
-    <p>Community package using the official Alfis binary. On first launch the package prepares a private configuration with the high loopback port so DNS can run without privileged port access.</p>
+    <p>Alfis synchronizes a peer-to-peer domain database and lets you manage names and DNS records from a desktop window. This community package uses the official Alfis binary and prepares a private configuration on first launch, allowing DNS to run without privileged port access.</p>
+    <p>Alfis listens for plain DNS on 127.0.0.3:15353 by default. Keep the app open and wait for blockchain synchronization before querying alternative domains. Test the listener with: dig @127.0.0.3 -p 15353 start.ygg AAAA</p>
+    <p>For system-wide resolution, configure a conditional forwarder that supports custom upstream ports. The resolver must share the host network namespace to reach the loopback listener. With dnsmasq, add server=/ygg/127.0.0.3#15353 for the .ygg zone, repeat for other zones as needed, and restart the service. With systemd-resolved, use 127.0.0.3:15353 and a route-only domain such as ~ygg on a dedicated link with its DNS default route disabled. Do not replace your normal network DNS or add Alfis to a shared default-route link.</p>
+    <p>To change the port, edit ~/.var/app/name.alfis.Alfis/data/alfis/alfis.toml, update the forwarding rule, restart Alfis and apply the resolver changes. To undo the setup, remove the rule and apply the change. Resolving .ygg names returns their addresses; connecting to them also requires Yggdrasil connectivity. See the Help link for detailed setup instructions.</p>
   </description>
   <launchable type="desktop-id">name.alfis.Alfis.desktop</launchable>
   <url type="homepage">https://alfis.name/</url>
   <url type="vcs-browser">https://github.com/Revertron/Alfis</url>
   <url type="bugtracker">https://github.com/flatpark/flatpark/issues</url>
-  <url type="help">https://flatpark.org/docs/users/alfis-dns/</url>
   <screenshots>
     <screenshot type="default">
       <caption>Alfis domain editor</caption>
