@@ -1,0 +1,42 @@
+id: name.alfis.Alfis
+runtime: org.freedesktop.Platform
+runtime-version: '26.08'
+sdk: org.freedesktop.Sdk
+command: alfis
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Connect to Alfis peers and serve DNS on the host loopback interface.
+  - --share=network
+  # Open the upstream OpenGL GUI under X11 or XWayland.
+  - --share=ipc
+  - --socket=x11
+  - --device=dri
+modules:
+  - name: alfis
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 alfis-wrapper /app/bin/alfis
+      - install -Dm644 name.alfis.Alfis.desktop /app/share/applications/name.alfis.Alfis.desktop
+      - install -Dm644 name.alfis.Alfis.metainfo.xml /app/share/metainfo/name.alfis.Alfis.metainfo.xml
+      - install -Dm644 name.alfis.Alfis.png /app/share/icons/hicolor/256x256/apps/name.alfis.Alfis.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: alfis.zip
+        only-arches: [x86_64]
+        url: https://github.com/Revertron/Alfis/releases/download/v0.10.0/alfis-linux-amd64-v0.10.0.zip
+        sha256: d7696b2d2c30f7fc42bd8afa115d7cdc0ccc1bbf884f13fb357f6a5857023cce
+        size: 7167585
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: alfis-wrapper
+      - type: file
+        path: name.alfis.Alfis.desktop
+      - type: file
+        path: name.alfis.Alfis.metainfo.xml
+      - type: file
+        path: name.alfis.Alfis.png
