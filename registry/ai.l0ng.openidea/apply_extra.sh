@@ -19,20 +19,12 @@ mv stage/usr openidea/usr
 ln -s "usr/bin/$launcher" openidea/ai.l0ng.openidea
 rm -rf stage openidea.deb
 
-# Support tools are separate pinned downloads; upstream's app stays untouched.
+# uv is a separate pinned support download.
 rm -rf support
 mkdir support
-for archive in git.deb libcurl3t64-gnutls.deb librtmp1.deb libssh2-1t64.deb libnettle8t64.deb libhogweed6t64.deb libldap2.deb libsasl2-2.deb; do
-    [ -f "$archive" ] || { echo "missing support download: $archive" >&2; exit 1; }
-    bsdtar -xOf "$archive" 'data.tar*' | bsdtar --no-same-owner -xf - -C support
-    rm -f "$archive"
-done
-[ -x support/usr/bin/git ] || { echo "Git executable missing" >&2; exit 1; }
 mkdir stage
 bsdtar --no-same-owner -xf uv.tar.gz -C stage
 set -- stage/uv-*/uv
 [ "$#" -eq 1 ] && [ -x "$1" ] || { echo "uv executable missing" >&2; exit 1; }
 mv "$1" support/uv
 rm -rf stage uv.tar.gz
-# Keep only Git's runtime files, not documentation or exported desktop files.
-rm -rf support/usr/share/doc support/usr/share/man support/usr/share/bash-completion support/usr/share/lintian
