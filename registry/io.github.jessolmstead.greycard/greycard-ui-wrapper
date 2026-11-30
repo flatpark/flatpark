@@ -1,0 +1,13 @@
+#!/bin/sh
+set -eu
+
+# greycard's own settings. Only a missing file is written, and only the
+# daily update check is turned off. Check now still works.
+settings="${XDG_CONFIG_HOME:-$HOME/.config}/greycard"
+if [ ! -e "$settings/settings.json" ]; then
+    mkdir -p "$settings"
+    printf '%s\n' '{"update":{"check":false}}' > "$settings/settings.json"
+    chmod 600 "$settings/settings.json"
+fi
+
+exec /app/extra/greycard/bin/greycard-ui "$@"

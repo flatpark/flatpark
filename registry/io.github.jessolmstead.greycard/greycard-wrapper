@@ -1,0 +1,13 @@
+#!/bin/sh
+set -eu
+
+# The same settings file the window reads. A headless export must not
+# be the run that leaves the daily check on.
+settings="${XDG_CONFIG_HOME:-$HOME/.config}/greycard"
+if [ ! -e "$settings/settings.json" ]; then
+    mkdir -p "$settings"
+    printf '%s\n' '{"update":{"check":false}}' > "$settings/settings.json"
+    chmod 600 "$settings/settings.json"
+fi
+
+exec /app/extra/greycard/bin/greycard "$@"

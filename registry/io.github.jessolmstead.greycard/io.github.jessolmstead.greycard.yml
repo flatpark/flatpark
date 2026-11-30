@@ -1,0 +1,61 @@
+id: io.github.jessolmstead.greycard
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+command: greycard-ui
+separate-locales: false
+build-options:
+  no-debuginfo: true
+# Slint draws with the GPU through Dawn, which loads Vulkan, EGL and
+# GL itself. The binaries need fontconfig, libstdc++ and glibc from
+# the runtime. ONNX Runtime and Dawn sit beside the binaries; they
+# look for each other there and nowhere else.
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # A model and the lens database are fetched when the user asks for
+  # one. The daily update check is off on first launch; Check now
+  # only opens the release page.
+  - --share=network
+  # Edits are a sidecar beside each photo. These folders stay
+  # reachable. A folder elsewhere needs a flatpak override.
+  - --filesystem=xdg-pictures
+  - --filesystem=xdg-documents
+  - --filesystem=xdg-download
+modules:
+  - name: greycard
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 greycard-ui-wrapper /app/bin/greycard-ui
+      - install -Dm755 greycard-wrapper /app/bin/greycard
+      - install -Dm644 io.github.jessolmstead.greycard.desktop /app/share/applications/io.github.jessolmstead.greycard.desktop
+      - install -Dm644 io.github.jessolmstead.greycard.metainfo.xml /app/share/metainfo/io.github.jessolmstead.greycard.metainfo.xml
+      - install -Dm644 io.github.jessolmstead.greycard.mime.xml /app/share/mime/packages/io.github.jessolmstead.greycard.xml
+      - install -Dm644 io.github.jessolmstead.greycard.svg /app/share/icons/hicolor/scalable/apps/io.github.jessolmstead.greycard.svg
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: greycard.tar.gz
+        only-arches:
+          - x86_64
+        url: https://github.com/jessolmstead/greycard/releases/download/v0.13.1/greycard-0.13.1-x86_64-linux.tar.gz
+        sha256: e288601f096ad5e115ac90c5beb9a094c4a708f766d38717ad81517c47797935
+        size: 69685238
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: greycard-ui-wrapper
+      - type: file
+        path: greycard-wrapper
+      - type: file
+        path: io.github.jessolmstead.greycard.desktop
+      - type: file
+        path: io.github.jessolmstead.greycard.metainfo.xml
+      - type: file
+        path: io.github.jessolmstead.greycard.mime.xml
+      - type: file
+        path: io.github.jessolmstead.greycard.svg
