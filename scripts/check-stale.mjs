@@ -17,7 +17,9 @@
 //     upload the Linux build, or the second arch, after publishing usually
 //     finish within about two hours; a release with no Linux asset yet is
 //     never counted, so this only has to cover a half-uploaded one),
-//   - it carries an asset that looks like a Linux build (see linuxAsset), and
+//   - it carries an asset that looks like a Linux build for an arch the app
+//     builds (see linuxAsset; an aarch64-only asset doesn't count for an
+//     x86_64-only app, as Decodium ships some releases arm-only), and
 //   - its tag is not numbered lower than the picked one, and
 //   - neither its tag nor its release name matches the app's
 //     `update.stale_ignore` regex, which is how a monorepo says "the other
@@ -53,7 +55,14 @@ if (!resolvedFile) { console.error('usage: check-stale.mjs <resolved.tsv> [--rel
 // purpose — a false hit costs one `stale_ignore` line, a miss costs releases.
 const OTHER = /(win(dows|32|64)?[-_. ]|[-_.]win\b|mac(os)?|darwin|osx|android|ios\b|\.exe$|\.msi$|\.dmg$|\.pkg$|\.apk$|\.ipa$|\.(sig|asc|sha\d*|sha\d*sum|md5|blockmap|zsync|ya?ml|json|txt)$)/i;
 const LINUX = /(linux|\.deb$|\.rpm$|\.appimage$|\.flatpak$|amd64|x86[_-]64|x64|aarch64|arm64)/i;
-function linuxAsset(name) { return LINUX.test(name) && !OTHER.test(name); }
+const ARM = /(aarch64|arm64|armv7|armhf)/i;
+const X86 = /(amd64|x86[_-]64|x64)/i;
+function linuxAsset(name, arches) {
+  if (!LINUX.test(name) || OTHER.test(name)) return false;
+  // Names only an arm arch and the app doesn't build one: not its build.
+  if (!arches.includes('aarch64') && ARM.test(name) && !X86.test(name)) return false;
+  return true;
+}
 
 function unquote(v) {
   v = v.trim();
@@ -76,6 +85,26 @@ function staleIgnore(id) {
   return '';
 }
 
+// build.arches from flatpark.yml (`arches: [x86_64, aarch64]` or a block
+// list), defaulting to x86_64 as the build does.
+function buildArches(id) {
+  const f = join(REGISTRY, id, 'flatpark.yml');
+  if (!existsSync(f)) return ['x86_64'];
+  let section = '', inList = false, out = [];
+  for (const line of readFileSync(f, 'utf8').split('\n')) {
+    const top = line.match(/^([A-Za-z_]+):/);
+    if (top) { section = top[1]; inList = false; continue; }
+    if (section !== 'build') continue;
+    const inline = line.match(/^\s+arches:\s*\[(.*)\]/);
+    if (inline) return inline[1].split(',').map((a) => unquote(a)).filter(Boolean);
+    if (/^\s+arches:\s*$/.test(line)) { inList = true; continue; }
+    const item = inList && line.match(/^\s+-\s*(\S+)/);
+    if (item) { out.push(unquote(item[1])); continue; }
+    if (inList && /^\s+\S/.test(line)) inList = false;
+  }
+  return out.length ? out : ['x86_64'];
+}
+
 const GH = /^https:\/\/github\.com\/([^/]+)\/([^/]+)\/releases\/download\/([^/]+)\//;
 
 const apps = [];
@@ -87,7 +116,7 @@ for (const line of readFileSync(resolvedFile, 'utf8').split('\n')) {
   try { r = JSON.parse(line.slice(tab + 1)); } catch { continue; }
   const m = (r.sources || []).map((s) => GH.exec(s.url || '')).find(Boolean);
   if (!m) continue;
-  apps.push({ id, repo: `${m[1]}/${m[2]}`, tag: decodeURIComponent(m[3]), ignore: staleIgnore(id) });
+  apps.push({ id, repo: `${m[1]}/${m[2]}`, tag: decodeURIComponent(m[3]), ignore: staleIgnore(id), arches: buildArches(id) });
 }
 
 async function graphql(query) {
@@ -165,7 +194,7 @@ function newerReleases(app, info, now = Date.now()) {
     (!r.isPrerelease || picked.isPrerelease) &&
     r.publishedAt > picked.publishedAt &&
     Date.parse(r.publishedAt) < cutoff &&
-    r.assets.some(linuxAsset) &&
+    r.assets.some((n) => linuxAsset(n, app.arches)) &&
     // Published later but numbered lower: a backport or a re-cut of an older
     // line (valhalla re-published v1.7.0 after v1.7.1), not something missed.
     !lower(r.tagName, app.tag) &&
