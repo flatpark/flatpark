@@ -13,7 +13,7 @@ build-options:
 finish-args:
   # Qt 6 + CEF editors. GTK3, NSS, CUPS, ATK, dbus, ALSA, GStreamer and X11
   # come from org.freedesktop.Platform 26.08. libgssapi_krb5.so.2 does not;
-  # apply_extra unpacks it from Debian next to the app.
+  # apply_extra unpacks the krb5-gss prebuilt next to the app.
   - --share=ipc
   - --socket=wayland
   - --socket=fallback-x11
@@ -54,47 +54,15 @@ modules:
         sha256: b497a4d3e2e69ef03f63d6a3521af51f869921fbe2fc49cb5b3b1f59e4cf520d
         size: 483532160
       # END MANAGED EXTRA-DATA
-      # libQt6Network links libgssapi_krb5.so.2 and the runtime has no Kerberos.
-      # scripts/update-debian-pins.mjs re-resolves these from the suite index;
-      # filename minus .deb is the binary package name, and that is the whole
-      # contract. amd64 only: that script reads binary-amd64.
-      # BEGIN MANAGED DEBIAN trixie main
+      # libQt6Network needs GSSAPI, which the runtime does not provide.
+      # Keep this outside the managed app-download block.
       - type: extra-data
-        filename: libgssapi-krb5-2.deb
+        filename: krb5-gss.tar.xz
         only-arches:
           - x86_64
-        url: https://deb.debian.org/debian/pool/main/k/krb5/libgssapi-krb5-2_1.21.3-5+deb13u1_amd64.deb
-        sha256: 30847c1fde4240567d7ed3aeab4f655dd591203758b857e85e824045aae70299
-        size: 138356
-      - type: extra-data
-        filename: libkrb5-3.deb
-        only-arches:
-          - x86_64
-        url: https://deb.debian.org/debian/pool/main/k/krb5/libkrb5-3_1.21.3-5+deb13u1_amd64.deb
-        sha256: 47d71d6a7f2e59b9bae5f89602397594805113b95889ad18fa703cd53abafc97
-        size: 326056
-      - type: extra-data
-        filename: libk5crypto3.deb
-        only-arches:
-          - x86_64
-        url: https://deb.debian.org/debian/pool/main/k/krb5/libk5crypto3_1.21.3-5+deb13u1_amd64.deb
-        sha256: 7da07ee674b47f1f0be7cc89317c25310086a1f1761217d0f72e6ae2c5a69b84
-        size: 81152
-      - type: extra-data
-        filename: libkrb5support0.deb
-        only-arches:
-          - x86_64
-        url: https://deb.debian.org/debian/pool/main/k/krb5/libkrb5support0_1.21.3-5+deb13u1_amd64.deb
-        sha256: 3a0acd8b37955c0e102c756b52c97df2a31f67b96453c35dab70df218d309117
-        size: 33124
-      - type: extra-data
-        filename: libkeyutils1.deb
-        only-arches:
-          - x86_64
-        url: https://deb.debian.org/debian/pool/main/k/keyutils/libkeyutils1_1.6.3-6_amd64.deb
-        sha256: 0b11ad17be0300b63ad4eeb4c6450fed24d34b7b740f23e5363dcb29ee6d5eba
-        size: 9456
-      # END MANAGED DEBIAN
+        url: https://github.com/flatpark/prebuilt/releases/download/krb5-gss-v2/krb5-gss-krb5-gss-v2-fd-26.08-x86_64.tar.xz
+        sha256: 499040be2b155b7a2869cfbe472031bbe336dff887d26809fa54fc5ae318dcf8
+        size: 473004
       - type: file
         path: apply_extra.sh
       - type: file
