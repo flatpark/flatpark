@@ -1,0 +1,29 @@
+id: ai.storyteller.artcraft-launcher
+name: ArtCraft Launcher
+summary: Install, update and launch the Craft App Suite
+website: https://getartcraft.com/
+source_url: https://github.com/storytold/craft-launcher
+build:
+  manifest: ai.storyteller.artcraft-launcher.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64, aarch64]
+catalog:
+  category: Utility
+  upstream_approved: false
+  tags:
+    - Launcher
+    - ArtCraft
+update:
+  command: ./resolve-update.sh
+upstream:
+  manifest: packaging/linux/flatpak/ai.storyteller.artcraft-launcher.bundle.yml
+  accept_missing_permissions:
+    # Host installs go through flatpak-spawn. Without this name the
+    # launcher's own code unpacks the release tarball inside the sandbox.
+    - --talk-name=org.freedesktop.Flatpak
+    # That grant is for files a host install opens by path.
+    - --filesystem=home
+policy:
+  proprietary: false
+  dangerous_permissions: []
