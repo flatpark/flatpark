@@ -20,18 +20,12 @@ finish-args:
   - --allow=devel
   # Tauri focuses the existing instance on a second launch.
   - --own-name=ai.l0ng.openidea.SingleInstance
-add-extensions:
-  org.flatpark.Spawn:
-    directory: lib/flatpark-spawn
-    version: '1'
 modules:
   - name: openidea
     buildsystem: simple
     build-commands:
       - install -Dm755 apply_extra.sh /app/bin/apply_extra
       - install -Dm755 openidea-wrapper /app/bin/openidea
-      - mkdir -p /app/lib/flatpark-spawn
-      - ln -s /app/lib/flatpark-spawn/bin/flatpark-spawn /app/bin/flatpark-spawn
       - ln -s /app/extra/support/uv /app/bin/uv
       - install -Dm644 ai.l0ng.openidea.desktop /app/share/applications/ai.l0ng.openidea.desktop
       - install -Dm644 ai.l0ng.openidea.metainfo.xml /app/share/metainfo/ai.l0ng.openidea.metainfo.xml
