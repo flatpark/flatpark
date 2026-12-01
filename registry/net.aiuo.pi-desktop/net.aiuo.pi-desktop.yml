@@ -1,5 +1,6 @@
 id: net.aiuo.pi-desktop
-runtime: org.freedesktop.Platform
+# The SDK provides Git and development tools for agent commands in the sandbox.
+runtime: org.freedesktop.Sdk
 runtime-version: "26.08"
 sdk: org.freedesktop.Sdk
 # Electron app: layer in the Electron base app, which ships zypak. zypak
@@ -18,7 +19,7 @@ finish-args:
   # own ffmpeg/ANGLE/SwiftShader, app.asar, the bundled agent runtime and the
   # Rust host-core binary; the GTK3, NSS, NSPR, CUPS, ATK, gbm, X11 and
   # libasound stacks the launcher links come from the runtime
-  # (org.freedesktop.Platform 26.08 — the launcher's full DT_NEEDED set is the
+  # (org.freedesktop.Sdk 26.08 — the launcher's full DT_NEEDED set is the
   # standard one every Electron package here was verified against; the
   # host-core binary links only the C runtime).
   - --share=ipc
@@ -35,6 +36,9 @@ finish-args:
   - --socket=pulseaudio
   # Desktop notifications for finished agent runs and approval prompts.
   - --talk-name=org.freedesktop.Notifications
+  # Let SDK Git read the user's identity and settings without modifying them.
+  - --filesystem=~/.gitconfig:ro
+  - --filesystem=xdg-config/git:ro
   # The tray needs a PID-specific D-Bus own-name. A fake PID made orderly
   # shutdown fail in testing, so the PID shim and tray-specific D-Bus grants
   # are removed; the tray is unavailable in this sandbox configuration.
