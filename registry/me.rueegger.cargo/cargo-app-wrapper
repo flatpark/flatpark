@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+
+# Cargo's binary, unmodified, from the install-time extra-data tree. Its
+# translations and settings schema sit in that tree, not under /app/share:
+# CARGO_LOCALEDIR tells Cargo where its translations are (Cargo 51.1 and
+# later read it), GSETTINGS_SCHEMA_DIR is GLib's standard variable for the
+# schema.
+export CARGO_LOCALEDIR=/app/extra/cargo/share/locale
+export GSETTINGS_SCHEMA_DIR=/app/extra/cargo/share/glib-2.0/schemas
+exec /app/extra/cargo/bin/cargo-app "$@"
