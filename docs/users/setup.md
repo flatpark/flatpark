@@ -43,3 +43,6 @@ centre (GNOME Software, KDE Discover).
 
 The remote is signed with one key, and your client checks every download
 against it. [Trust & safety](../project/trust.md) explains what that covers.
+
+For apps not on Flathub, see [using Fedora Flatpaks](fedora.md), a separate
+remote maintained by Fedora.

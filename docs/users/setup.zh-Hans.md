@@ -36,3 +36,5 @@ flatpak install flatpark <app-id>
 每个应用页面都写着它的 id，还有一个"安装"按钮，点一下会复制安装命令。按钮的菜单里还能下载 `.flatpakref` 文件，用软件中心（GNOME Software、KDE Discover）打开即可安装。
 
 整个 remote 用同一把密钥签名，客户端会用它校验每一次下载。[信任与安全](../project/trust.md)说明了这能保证什么。
+
+如果 Flathub 没有你要的应用，可以参考[使用 Fedora Flatpaks](fedora.md)，这是 Fedora 独立维护的 remote。

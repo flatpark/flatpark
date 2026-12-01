@@ -37,6 +37,9 @@ order: 7
 
 ## Reporting a problem
 
+The instructions below are for apps from `flatpark`. If the app comes from
+`fedora`, see [reporting problems with Fedora Flatpaks](fedora.md#reporting-a-problem).
+
 Open an issue with the **App problem** form at
 [github.com/flatpark/flatpark/issues/new/choose](https://github.com/flatpark/flatpark/issues/new/choose).
 It asks for two outputs:

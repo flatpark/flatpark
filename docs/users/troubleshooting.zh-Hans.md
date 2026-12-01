@@ -14,6 +14,8 @@ order: 7
 
 ## 报告问题
 
+下文适用于来自 `flatpark` 的应用。如果应用来自 `fedora`，请参见 [Fedora Flatpaks 的问题反馈](fedora.md)。
+
 在 [github.com/flatpark/flatpark/issues/new/choose](https://github.com/flatpark/flatpark/issues/new/choose) 用 **App problem** 表单开 issue。表单要两段输出：
 
 - `rpak doctor <app-id>`：发行版、桌面、flatpak 配置、override 和应用的下载地址，一次收齐。它不改动任何东西，也不会带上 home 路径和用户名。没装 [rpak](rpak.md) 的话，下载下来直接运行一次就行，表单里有命令。
