@@ -129,6 +129,12 @@ artifact provenance tier (1/2/3).
   ref). A per-app `git`/`archive`/remote source built into `/app` is an
   auto-reject; a `buildsystem: simple` module that only `cp`s in-repo
   wrapper/desktop/metainfo files is fine (no remote bytes).
+- **Existing stack first:** for every support library or tool the package adds
+  (a Debian pin, a second download), check
+  [the stack table](../packagers/prebuilt.md#the-stacks). If a stack already
+  provides it, ask for that stack instead, unless a manifest comment says what
+  the app needs that the stack leaves out. A Debian package from a signed
+  index is a trusted source, but trust alone doesn't make it the right pin.
 - **finish-args risk scan:** escape perms
   (`--talk-name=org.freedesktop.Flatpak`, `--filesystem=host`, `--filesystem=/`,
   writable Flatpak override directories) are rejected unless declared in `policy.dangerous_permissions` **with a
@@ -314,6 +320,7 @@ open source · 2 = closed source · ★ = all.
 | 2.6 | Provenance | Tier: 1 open source / 2 closed source / 3 opaque (→reject) | ★ | | |
 | 3.1 | Manifest | Source types: extra-data with sha256 + size≠0; archive only for an existing archive-consumed prebuilt stack; file→local; no git | ★ | | |
 | 3.1b | Manifest | Only a shared `flatpark/prebuilt` stack lands remote bytes in `/app`; app payload + single-app deps are `extra-data`, not built into the ref | ★ | | |
+| 3.1c | Manifest | A support library or tool that an [existing prebuilt stack](../packagers/prebuilt.md#the-stacks) provides is pinned from that stack, not as a Debian package or second download (unless the stack lacks the part the app uses, said in a manifest comment); a new consumer is added to the stack's "Used by" | 1 | | |
 | 3.2 | Manifest | finish-args has no escape perms (or: declared in `dangerous_permissions` + justified → needs-human); broad perms justified | ★ | | |
 | 3.3 | Manifest | `policy:` block honest: `proprietary` accurate, `dangerous_permissions` vs actual | ★ | | |
 | 3.4 | Manifest | build-commands install-only; no patch/recompile of vendor payload (external wrapper/module/`PATH`-script adaptation OK, reviewed as code); injected code (`LD_PRELOAD` shim etc.) → reject if open-source, metainfo disclosure required if proprietary | ★ | | |

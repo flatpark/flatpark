@@ -512,8 +512,9 @@ What follows from extra-data, and what to do instead:
   would cost CI time and storage on every update. When there is no usable
   official release, the app can come from a [build repository](#build-repositories)
   instead.
-- **A library or tool the runtime lacks:** a second extra-data download (an
-  upstream binary, a Debian package) or a [prebuilt stack](prebuilt.md#when-to-use-one).
+- **A library or tool the runtime lacks:** an [existing prebuilt stack](prebuilt.md#the-stacks)
+  first, else a second extra-data download (an upstream binary, a Debian
+  package) or a new stack ([the order](prebuilt.md#when-to-use-one)).
   Don't compile it into `/app`.
 - **The download must be a stable public URL with fixed bytes.** A URL that
   always serves "the latest" changes under the pin and fails installs until it

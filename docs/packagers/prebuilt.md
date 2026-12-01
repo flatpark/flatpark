@@ -19,28 +19,28 @@ an app.
 
 ## The stacks
 
-As of 2026-11-17. Sizes are the compressed archive. "Mode" is how packages pull
+As of 2026-12-01. Sizes are the compressed archive. "Mode" is how packages pull
 it in (see [archive or extra-data](#archive-module-or-extra-data)).
 
 | Stack | Release | Built on | Size | What it is | Mode | Used by |
 |---|---|---|---|---|---|---|
-| `ayatana-stack` | `ayatana-v2` | GNOME 51 | 0.1 MB | libdbusmenu, ayatana-ido, libayatana-indicator, libayatana-appindicator: the tray library Tauri's `tray-icon` loads | archive | 19 Tauri apps with a tray icon, e.g. AeroFTP, Rayburst, DBX, NyaTerm |
-| `appimage-tools` | `appimage-tools-v2` | fd 26.08 | 0.1 MB | `appimage-offset` and `unsquashfs`: open an AppImage without running it | extra-data | All 25 AppImage packages, e.g. Mark Shot, Compass |
-| `mpv-stack` | `mpv-v3` | GNOME 51 | 1.5 MB | libmpv and the `mpv` player, with libass, libplacebo and libXpresent; Wayland, X11 and DRM output (`mpv-v2` has no X11 output) | archive | Nuvio; SubtitleEdit, PiliPlus still on `mpv-v2` |
-| `libxdo` | `libxdo-v2` | GNOME 51 | <0.1 MB | `libxdo.so.3` (xdotool 3.x) for X11 input automation (the enigo crate) | archive | Vibe |
-| `ffmpeg-full` | `ffmpeg-full-v3` | GNOME 51 | 13.0 MB | FFmpeg 9.0 `ffmpeg`/`ffprobe` with x264, x265, LAME, Rubber Band, libass, VAAPI, NVENC; ships those codec libraries too, so one pin is enough | extra-data | SubtitleEdit |
-| `tesseract` | `tesseract-v2` | GNOME 51 | 1.6 MB | Tesseract 5.5 OCR library and CLI; no language data | extra-data | SubtitleEdit, Stirling PDF |
-| `leptonica` | `leptonica-v2` | GNOME 51 | 1.2 MB | `libleptonica.so.6`, needed by `tesseract` | extra-data | SubtitleEdit, Stirling PDF |
+| `ayatana-stack` | `ayatana-v3` | GNOME 51 | 0.1 MB | libdbusmenu, ayatana-ido, libayatana-indicator, libayatana-appindicator: the tray library Tauri's `tray-icon` loads | archive | 32 Tauri apps with a tray icon, e.g. AeroFTP, DBX, Handy, Voquill; NyaTerm and Alma on `ayatana-v3`, the rest still on `ayatana-v2` (whose aarch64 build is on GNOME 50) |
+| `appimage-tools` | `appimage-tools-v3` | fd 26.08 | 0.1 MB | `appimage-offset` and `unsquashfs`: open an AppImage without running it | extra-data | All 57 AppImage packages, e.g. Compass, Audacity, darktable; 47 still on `appimage-tools-v2`, which has no aarch64 build |
+| `mpv-stack` | `mpv-v3` | GNOME 51 | 1.5 MB | libmpv and the `mpv` player, with libass, libplacebo and libXpresent; Wayland, X11 and DRM output (`mpv-v2` has no X11 output) | archive | Nuvio; SubtitleEdit, PiliPlus, Mornye still on `mpv-v2` |
+| `libxdo` | `libxdo-v2` | GNOME 51 | <0.1 MB | `libxdo.so.3` (xdotool 3.x) for X11 input automation (the enigo crate); not the `xdotool` CLI | archive | Vibe, Handy, NextAI Translator |
+| `ffmpeg-full` | `ffmpeg-full-v3` | GNOME 51 | 13.0 MB | FFmpeg 9.0 `ffmpeg`/`ffprobe` with x264, x265, LAME, Rubber Band, libass, VAAPI, NVENC; ships those codec libraries too, so one pin is enough | extra-data | SubtitleEdit, UU Remote Viewer, FFmpeg |
+| `tesseract` | `tesseract-v2` | GNOME 51 | 1.6 MB | Tesseract 5.5 OCR library and CLI; no language data | extra-data | SubtitleEdit, Stirling PDF, Filee |
+| `leptonica` | `leptonica-v2` | GNOME 51 | 1.2 MB | `libleptonica.so.6`, needed by `tesseract` | extra-data | SubtitleEdit, Stirling PDF, Filee |
 | `uchardet` | `uchardet-v2` | GNOME 51 | 0.1 MB | `libuchardet.so.0`, guesses a text file's encoding | extra-data | SubtitleEdit |
-| `sevenzip` | `sevenzip-v2` | GNOME 51 | 0.5 MB | 7-Zip `7zr`, `.7z` only | extra-data | SubtitleEdit |
+| `sevenzip` | `sevenzip-v2` | GNOME 51 | 0.5 MB | 7-Zip `7zr`, `.7z` only (an app that unpacks other formats needs the full `7z`) | extra-data | SubtitleEdit |
 | `poppler-glib` | `poppler-glib-v2` | GNOME 51 | 1.5 MB | `libpoppler-glib.so.8` and `libpoppler`, PDF rendering for GLib apps | extra-data | Flux, Strata, Hylki, Inua |
-| `cups-client` | `cups-client-v1` | fd 26.08 | 0.3 MB | CUPS 2.4.20 `lp`, `lpstat`, `lpoptions` behind a wrapper that finds the CUPS socket Flatpak mounted; for print dialogs that run them | extra-data | WordCraft, PhotoCraft, PdfCraft, VectorCraft, GridCraft |
+| `cups-client` | `cups-client-v1` | fd 26.08 | 0.3 MB | CUPS 2.4.20 `lp`, `lpstat`, `lpoptions` behind a wrapper that finds the CUPS socket Flatpak mounted; for print dialogs that run them | extra-data | WordCraft, PhotoCraft, PdfCraft, VectorCraft, GridCraft; Bramble Letters, Notes, Values |
 | `sql-clients` | `sql-clients-v1` | fd 25.08 | 0.5 MB | `libmariadb.so.3` with its auth plugins, `libpq.so.5`, `libsybdb.so.5`, `sshpass` | extra-data | [HeidiSQL](../../registry/com.heidisql.HeidiSQL/com.heidisql.HeidiSQL.yml) (on KDE 6.11, a 25.08 base) |
 | `opencv-imgproc` | `opencv-imgproc-v3` | fd 26.08 | 4.4 MB | OpenCV 4.13 core and imgproc | extra-data | WeMeet (loaded by the screen-share hook) |
 | `wemeet-screenshare-hook` | `wemeet-screenshare-hook-v2` | fd 26.08 | 0.1 MB | libportal and the XWayland screen-share hook | archive | WeMeet |
 | `openssl-1.1-compat` | `openssl-1.1-compat-v2` | fd 26.08 | 1.3 MB | `libssl.so.1.1` and `libcrypto.so.1.1` for payloads that predate OpenSSL 3. **1.1.1 is end-of-life**: a last resort | extra-data | Tonghuashun (THS) |
-| `krb5-gss` | `krb5-gss-v2` | fd 26.08 | 0.5 MB | `libgssapi_krb5.so.2` and its load-time closure, for a bundled Qt built with GSSAPI | extra-data | IBKR Desktop, Ely Office |
-| `noto-fonts` | `noto-fonts-v1` | any (`noarch`) | 11.2 MB | Noto Sans CJK Regular (`.ttc`, SC/TC/HK/JP/KR) and Noto Sans Regular, byte-identical to upstream, in `share/fonts` | extra-data | Apps whose toolkit builds its own font database (GPUI, Slint): Navop, FluxDown, Zedis, DBFlux, NyaTerm, MeatShell, Concat, Longbridge |
+| `krb5-gss` | `krb5-gss-v2` | fd 26.08 | 0.5 MB | `libgssapi_krb5.so.2` and its load-time closure, for a bundled Qt built with GSSAPI | extra-data | IBKR Desktop, Ely Office, Euro-Office, ITK-SNAP, NectarLink |
+| `noto-fonts` | `noto-fonts-v1` | any (`noarch`) | 11.2 MB | Noto Sans CJK Regular (`.ttc`, SC/TC/HK/JP/KR) and Noto Sans Regular, byte-identical to upstream, in `share/fonts` | extra-data | Apps whose toolkit builds its own font database (GPUI, Slint): Navop, FluxDown, Zedis, DBFlux, NyaTerm, MeatShell, Concat, Longbridge, bawkseek |
 
 Each stack's manifest in `flatpark/prebuilt` says in its header why it exists,
 what is left out and what to watch for. Read it before pinning the stack.
@@ -51,13 +51,20 @@ Work down this list, and stop at the first that fits:
 
 1. **The runtime has it.** Check before anything else; a different runtime may
    too ([choosing a format](formats/README.md#choosing-the-runtime)).
-2. **Upstream publishes a Linux binary of it.** Pin that as a second
+2. **A stack in [the table above](#the-stacks) has it.** Pin that stack, even
+   when a Debian package or an upstream binary would also work: one shared pin
+   is one thing to re-cut and review, and the next package finds it here. Read
+   the row and the stack's manifest header for what it leaves out (`libxdo`
+   has no `xdotool` CLI, `sevenzip` reads only `.7z`); a stack that lacks the
+   part the app uses doesn't count.
+3. **Upstream publishes a Linux binary of it.** Pin that as a second
    extra-data download.
-3. **A distribution package works.** Pin the Debian package as extra-data in a
+4. **A distribution package works.** Pin the Debian package as extra-data in a
    managed block ([how](formats/deb.md#pinning-a-debian-package-for-a-missing-tool)).
-4. **Prebuilt.** When no usable binary exists (the library has to be built with
-   a particular option, like `ffmpeg` with libass), or when several apps need
-   the same thing. Use the existing stack if there is one; otherwise add one.
+5. **A new prebuilt stack.** When no usable binary exists (the library has to
+   be built with a particular option, like `ffmpeg` with libass), or when
+   several apps need the same thing. Add it to the table, and list each new
+   consumer in its row.
 
 Never compile a dependency inside an app's own manifest. Its bytes would land in
 FlatPark's repository for that one app, and every package needing it would keep
