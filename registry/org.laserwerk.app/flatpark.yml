@@ -1,0 +1,25 @@
+id: org.laserwerk.app
+name: KizamuBeam
+summary: Design for a laser and drive the machine
+website: https://kizamubeam.github.io/kizamubeam/
+source_url: https://github.com/KizamuBeam/kizamubeam
+build:
+  manifest: org.laserwerk.app.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64]
+catalog:
+  category: Graphics
+  upstream_approved: false
+  tags:
+    - Laser
+    - CAM
+    - CAD
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions:
+    # GRBL and the other serial controllers use /dev/ttyUSB* and /dev/ttyACM*.
+    # Only --device=all exposes those nodes.
+    - --device=all
