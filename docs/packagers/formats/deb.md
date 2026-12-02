@@ -107,16 +107,16 @@ from the suite's package index:
 ```yaml
 # BEGIN MANAGED DEBIAN trixie main
 - type: extra-data
-  filename: xclip.deb          # filename minus .deb is the package name
+  filename: libc++1-19.deb      # filename minus .deb is the package name
   only-arches: [x86_64]
-  url: https://deb.debian.org/debian/pool/main/x/xclip/xclip_0.13-4_amd64.deb
-  sha256: 14203d9a…
-  size: 21328
+  url: https://deb.debian.org/debian/pool/main/l/llvm-toolchain-19/libc++1-19_19.1.7-3+b1_amd64.deb
+  sha256: 02caf405…
+  size: 303052
 # END MANAGED DEBIAN
 ```
 
-[Mark Shot](../../../registry/io.github.jswysnemc.MarkShot/apply_extra.sh) pins
-`wl-clipboard`, `xclip` and `libxmu6` this way. Lessons from doing it:
+[Gyroflow](../../../registry/xyz.gyroflow.Gyroflow/apply_extra.sh) pins
+`libc++1-19`, `libc++abi1-19` and `libunwind-19` this way. Lessons from doing it:
 
 - **A stable suite (`trixie`) moves far less than `sid`.** Debian deletes a
   superseded package from the pool at once, and from then until the re-pin job

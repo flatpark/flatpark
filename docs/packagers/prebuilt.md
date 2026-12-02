@@ -19,13 +19,13 @@ an app.
 
 ## The stacks
 
-As of 2026-12-01. Sizes are the compressed archive. "Mode" is how packages pull
+As of 2026-12-02. Sizes are the compressed archive. "Mode" is how packages pull
 it in (see [archive or extra-data](#archive-module-or-extra-data)).
 
 | Stack | Release | Built on | Size | What it is | Mode | Used by |
 |---|---|---|---|---|---|---|
-| `ayatana-stack` | `ayatana-v3` | GNOME 51 | 0.1 MB | libdbusmenu, ayatana-ido, libayatana-indicator, libayatana-appindicator: the tray library Tauri's `tray-icon` loads | archive | 32 Tauri apps with a tray icon, e.g. AeroFTP, DBX, Handy, Voquill; NyaTerm and Alma on `ayatana-v3`, the rest still on `ayatana-v2` (whose aarch64 build is on GNOME 50) |
-| `appimage-tools` | `appimage-tools-v3` | fd 26.08 | 0.1 MB | `appimage-offset` and `unsquashfs`: open an AppImage without running it | extra-data | All 57 AppImage packages, e.g. Compass, Audacity, darktable; 47 still on `appimage-tools-v2`, which has no aarch64 build |
+| `ayatana-stack` | `ayatana-v3` | GNOME 51 | 0.1 MB | libdbusmenu, ayatana-ido, libayatana-indicator, libayatana-appindicator: the tray library used by Tauri and other apps | archive | 32 apps with a tray icon, e.g. AeroFTP, DBX, Handy, Voquill; NyaTerm and Alma on `ayatana-v3`, 30 still on `ayatana-v2` (whose aarch64 build is on GNOME 50) |
+| `appimage-tools` | `appimage-tools-v3` | fd 26.08 | 0.1 MB | `appimage-offset` and `unsquashfs`: open an AppImage without running it | extra-data | 57 packages: 54 AppImages (e.g. Compass, Audacity, darktable), DaVinci Resolve and Studio, and Stirling PDF (other SquashFS payloads); 47 still on `appimage-tools-v2`, which has no aarch64 build |
 | `mpv-stack` | `mpv-v3` | GNOME 51 | 1.5 MB | libmpv and the `mpv` player, with libass, libplacebo and libXpresent; Wayland, X11 and DRM output (`mpv-v2` has no X11 output) | archive | Nuvio; SubtitleEdit, PiliPlus, Mornye still on `mpv-v2` |
 | `libxdo` | `libxdo-v2` | GNOME 51 | <0.1 MB | `libxdo.so.3` (xdotool 3.x) for X11 input automation (the enigo crate); not the `xdotool` CLI | archive | Vibe, Handy, NextAI Translator |
 | `ffmpeg-full` | `ffmpeg-full-v3` | GNOME 51 | 13.0 MB | FFmpeg 9.0 `ffmpeg`/`ffprobe` with x264, x265, LAME, Rubber Band, libass, VAAPI, NVENC; ships those codec libraries too, so one pin is enough | extra-data | SubtitleEdit, UU Remote Viewer, FFmpeg |

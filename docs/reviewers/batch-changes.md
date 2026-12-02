@@ -38,18 +38,21 @@ maintainer, not a quiet exception.
 Automatic version bumps from upstream are not batches; they go through the
 unpack check only.
 
-### Where the catalog is (2026-10)
+### Where the catalog is (2026-12-02)
 
 | Runtime | Version | Base |
 |---|---|---|
 | `org.freedesktop.Platform` | 26.08 | 26.08 |
+| `org.freedesktop.Sdk` | 26.08 (13 apps) | 26.08 |
 | `org.gnome.Platform` | 51 | freedesktop 26.08 |
-| `org.kde.Platform` | 6.11 (HeidiSQL only) | freedesktop 25.08; no 26.08-based branch exists yet |
+| `org.gnome.Sdk` | 51 (Cline, OpenIDEA, thClaws) | freedesktop 26.08 |
+| `org.kde.Platform` | 6.11 (5 apps: HeidiSQL, BearWave, Corvus, Handset, VLC 4 Beta) | freedesktop 25.08; no 26.08-based branch exists yet |
+| `org.kde.Sdk` | 6.11 (OpenModelica) | freedesktop 25.08 |
 
 New apps start on these. A base app's version follows its runtime's
 freedesktop base (`org.electronjs.Electron2.BaseApp` 26.08 for both
 freedesktop 26.08 and GNOME 51 apps); a mismatched base links its own libraries
-against the wrong ICU and others.
+against the wrong ICU and others. RecGo and Mithrandir are still on GNOME 50.
 
 ### Extensions move with their parent
 

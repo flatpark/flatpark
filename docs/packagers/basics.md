@@ -191,10 +191,12 @@ modules:
       # … one `type: file` per packaging file
 ```
 
-- **Runtime.** Every app is on the current major of its runtime:
-  `org.freedesktop.Platform` 26.08, `org.gnome.Platform` 51, or
-  `org.kde.Platform` 6.11. Never an older major for one app. Which one to pick
-  depends on what the payload brings with it; see [choosing a format](formats/README.md).
+- **Runtime.** Use the current major of the app's runtime:
+  `org.freedesktop.Platform` / `org.freedesktop.Sdk` 26.08,
+  `org.gnome.Platform` / `org.gnome.Sdk` 51, or
+  `org.kde.Platform` / `org.kde.Sdk` 6.11. Never an older major for one app.
+  Which one to pick depends on what the payload brings with it; see
+  [choosing a format](formats/README.md).
 - **`apply_extra` must be installed to `/app/bin/apply_extra`.** That path is
   how Flatpak finds it.
 - **The managed block** (`# BEGIN MANAGED EXTRA-DATA` … `# END`) is rewritten
