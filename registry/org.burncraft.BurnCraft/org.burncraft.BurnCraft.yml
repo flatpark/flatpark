@@ -1,0 +1,66 @@
+id: org.burncraft.BurnCraft
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+command: burncraft
+separate-locales: false
+build-options:
+  no-debuginfo: true
+# egui draws with OpenGL and loads GL, EGL, X11 and Wayland itself. The
+# binary needs glibc from the runtime.
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  - --device=all          # USB / serial lasers
+  # An AI outline service, and a Ruida controller on the network.
+  - --share=network       # optional AI outline services
+  - --filesystem=xdg-documents
+  - --filesystem=xdg-download
+  - --filesystem=xdg-pictures
+modules:
+  - name: burncraft
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 burncraft-wrapper /app/bin/burncraft
+      - install -Dm644 org.burncraft.BurnCraft.desktop /app/share/applications/org.burncraft.BurnCraft.desktop
+      - install -Dm644 org.burncraft.BurnCraft.metainfo.xml /app/share/metainfo/org.burncraft.BurnCraft.metainfo.xml
+      - install -Dm644 org.burncraft.BurnCraft.mime.xml /app/share/mime/packages/org.burncraft.BurnCraft.xml
+      - install -Dm644 org.burncraft.BurnCraft.svg /app/share/icons/hicolor/scalable/apps/org.burncraft.BurnCraft.svg
+      - install -Dm644 org.burncraft.BurnCraft.png /app/share/icons/hicolor/512x512/apps/org.burncraft.BurnCraft.png
+      - install -Dm644 org.burncraft.BurnCraft-256.png /app/share/icons/hicolor/256x256/apps/org.burncraft.BurnCraft.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: burncraft.tar.gz
+        only-arches:
+          - x86_64
+        url: https://github.com/amruthwo/BurnCraft/releases/download/v0.1.7/burncraft-0.1.7-linux-x86_64.tar.gz
+        sha256: f37fba6e235dc65541e96ebabced8d6c98bf36720a4eb199b2f48caf23eb67e9
+        size: 10627210
+      - type: extra-data
+        filename: burncraft.tar.gz
+        only-arches:
+          - aarch64
+        url: https://github.com/amruthwo/BurnCraft/releases/download/v0.1.7/burncraft-0.1.7-linux-arm64.tar.gz
+        sha256: f103895fa232fbcd73ab8c64b8a4952e63b6fed2159ee28970a5a979c5b1ee2e
+        size: 10586772
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: burncraft-wrapper
+      - type: file
+        path: org.burncraft.BurnCraft.desktop
+      - type: file
+        path: org.burncraft.BurnCraft.metainfo.xml
+      - type: file
+        path: org.burncraft.BurnCraft.mime.xml
+      - type: file
+        path: org.burncraft.BurnCraft.svg
+      - type: file
+        path: org.burncraft.BurnCraft.png
+      - type: file
+        path: org.burncraft.BurnCraft-256.png

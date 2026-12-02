@@ -1,0 +1,37 @@
+id: org.burncraft.BurnCraft
+name: BurnCraft
+summary: Design, trace and burn with your laser
+website: https://getburncraft.github.io/
+source_url: https://github.com/amruthwo/BurnCraft
+build:
+  manifest: org.burncraft.BurnCraft.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64, aarch64]
+catalog:
+  category: Graphics
+  upstream_approved: false
+  tags:
+    - Laser
+    - Engraver
+    - CAD
+update:
+  command: ./resolve-update.sh
+upstream:
+  manifest: packaging/flatpak/org.burncraft.BurnCraft.yml
+policy:
+  proprietary: false
+  dangerous_permissions:
+    # GRBL talks over a serial port, and the K40 and galvo boards over USB.
+    # A camera used to line the job up is a video device. Only --device=all
+    # exposes those nodes. Upstream's own Flatpak grants the same.
+    - --device=all
+
+# The first launch asks GitHub whether a newer release exists. That file is
+# BurnCraft's own settings, and only when it is absent. An AI outline and a
+# Ruida controller on the network are unchanged.
+packaging:
+  - kind: seeded-config
+    detail:
+      en: "On first launch, turns off BurnCraft's startup update check; Flatpak delivers updates instead. An existing settings file is left as it is."
+      zh-Hans: "首次启动时关闭 BurnCraft 的启动更新检查，改由 Flatpak 负责更新。已有的设置文件保持原样。"
