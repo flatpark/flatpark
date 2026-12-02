@@ -18,6 +18,16 @@ catalog:
     - Streaming
 update:
   command: ./resolve-update.sh
+upstream:
+  # Upstream's own Flatpak bundle manifest; the update sweep reports when its
+  # finish-args drift from ours.
+  manifest: packaging/flatpak/rocks.spotifast.Spotifast.bundle.yml
+  accept_missing_permissions:
+    # Upstream grants the PipeWire socket for Soloist's equalizer and
+    # visualizers. It also opens every camera and other apps' video streams,
+    # so here it is an override documented in the metainfo; playback goes
+    # through --socket=pulseaudio.
+    - --filesystem=xdg-run/pipewire-0
 policy:
   proprietary: false
   dangerous_permissions: []
