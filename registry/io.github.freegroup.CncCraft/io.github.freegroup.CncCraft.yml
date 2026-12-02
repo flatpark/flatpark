@@ -1,0 +1,51 @@
+id: io.github.freegroup.CncCraft
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+command: cnccraft
+separate-locales: false
+build-options:
+  no-debuginfo: true
+# egui draws with OpenGL and loads GL, EGL, X11 and Wayland itself. The
+# binary needs glibc, libstdc++ and libasound from the runtime. It exports
+# G-code to a file and does not open a serial port.
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # A project or an import opened again from the recent list, by its path.
+  - --filesystem=xdg-documents
+  - --filesystem=xdg-download
+modules:
+  - name: cnccraft
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 cnccraft-wrapper /app/bin/cnccraft
+      - install -Dm644 io.github.freegroup.CncCraft.desktop /app/share/applications/io.github.freegroup.CncCraft.desktop
+      - install -Dm644 io.github.freegroup.CncCraft.metainfo.xml /app/share/metainfo/io.github.freegroup.CncCraft.metainfo.xml
+      - install -Dm644 io.github.freegroup.CncCraft.mime.xml /app/share/mime/packages/io.github.freegroup.CncCraft.xml
+      - install -Dm644 io.github.freegroup.CncCraft.png /app/share/icons/hicolor/512x512/apps/io.github.freegroup.CncCraft.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: cnccraft.tar.gz
+        only-arches:
+          - x86_64
+        url: https://github.com/freegroup/CncCraft/releases/download/v2.2.0/CncCraft-2.2.0-linux-x86_64.tar.gz
+        sha256: d1aa0bc0bb277d70c752be305fc25f6571550fd3480e06ddb63847270d041514
+        size: 12416897
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: cnccraft-wrapper
+      - type: file
+        path: io.github.freegroup.CncCraft.desktop
+      - type: file
+        path: io.github.freegroup.CncCraft.metainfo.xml
+      - type: file
+        path: io.github.freegroup.CncCraft.mime.xml
+      - type: file
+        path: io.github.freegroup.CncCraft.png
