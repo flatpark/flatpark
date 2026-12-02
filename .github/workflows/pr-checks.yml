@@ -84,6 +84,10 @@ jobs:
             fi
           done
           exit $rc
+      - name: Validate third-party dependency policies and test updater
+        run: |
+          node scripts/check-dependency-coverage.mjs
+          node --test tests/update-dependency-pins.test.mjs
       - name: Check shield flags against the approvals doc
         run: ./scripts/check-approvals.sh
       - name: Install site deps
