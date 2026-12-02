@@ -11,7 +11,7 @@ cd "$extra_root"
 
 [ -f Antigravity.tar.gz ] || { echo "missing extra-data: Antigravity.tar.gz" >&2; exit 1; }
 
-# org.freedesktop.Platform ships tar + gzip.
+# org.freedesktop.Sdk ships tar + gzip.
 # --no-same-owner: on a system-wide install Flatpak runs apply_extra as root with
 # every capability dropped, so restoring the archive's recorded uid/gid fails and
 # aborts the unpack.
