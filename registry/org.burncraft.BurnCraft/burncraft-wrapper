@@ -1,0 +1,13 @@
+#!/bin/sh
+set -eu
+
+# BurnCraft's own settings. Only a missing file is written, and only the
+# startup update check is turned off. Settings can turn it back on.
+settings="${XDG_CONFIG_HOME:-$HOME/.config}/burncraft"
+if [ ! -e "$settings/settings.json" ]; then
+    mkdir -p "$settings"
+    printf '%s\n' '{"check_updates":false}' > "$settings/settings.json"
+    chmod 600 "$settings/settings.json"
+fi
+
+exec /app/extra/burncraft "$@"
