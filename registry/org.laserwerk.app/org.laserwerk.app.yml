@@ -1,0 +1,58 @@
+id: org.laserwerk.app
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: kizamubeam
+separate-locales: false
+build-options:
+  no-debuginfo: true
+# The official .deb links WebKitGTK 4.1, GTK 3 and libsoup 3. The GNOME 51
+# runtime provides them. The canvas and the 3D view are WebGL in that web
+# view, so they need the GPU.
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # A serial laser. A FluidNC controller on the network uses the socket below.
+  - --device=all
+  # FluidNC on the LAN, the remote control, and a Google Font the user adds.
+  - --share=network
+  # A project opened again from the recent list, by its path.
+  - --filesystem=xdg-documents
+  - --filesystem=xdg-download
+modules:
+  - name: kizamubeam
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 kizamubeam-wrapper /app/bin/kizamubeam
+      - install -Dm644 org.laserwerk.app.desktop /app/share/applications/org.laserwerk.app.desktop
+      - install -Dm644 org.laserwerk.app.metainfo.xml /app/share/metainfo/org.laserwerk.app.metainfo.xml
+      - install -Dm644 org.laserwerk.app.mime.xml /app/share/mime/packages/org.laserwerk.app.xml
+      - install -Dm644 org.laserwerk.app.png /app/share/icons/hicolor/512x512/apps/org.laserwerk.app.png
+      - install -Dm644 org.laserwerk.app-256.png /app/share/icons/hicolor/256x256/apps/org.laserwerk.app.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: kizamubeam.deb
+        only-arches:
+          - x86_64
+        url: https://github.com/KizamuBeam/kizamubeam/releases/download/v2.9.16/KizamuBeam_2.9.16_amd64.deb
+        sha256: df0cd8b91f10b6aa64cfc21c0a200e2cb6b346c3b4c41b6901ce61a890ba7722
+        size: 15759780
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: kizamubeam-wrapper
+      - type: file
+        path: org.laserwerk.app.desktop
+      - type: file
+        path: org.laserwerk.app.metainfo.xml
+      - type: file
+        path: org.laserwerk.app.mime.xml
+      - type: file
+        path: org.laserwerk.app.png
+      - type: file
+        path: org.laserwerk.app-256.png
