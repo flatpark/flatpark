@@ -1,0 +1,31 @@
+id: io.github.kaijungsthoefel.soma
+name: SOMA
+summary: Design parametric 3D models in CadQuery with a coding agent
+website: https://somacad.app/
+source_url: https://github.com/Kai-Jungsthoefel/SOMA
+build:
+  manifest: io.github.kaijungsthoefel.soma.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64]
+catalog:
+  category: Graphics
+  upstream_approved: false
+  tags:
+    - CAD
+    - CadQuery
+    - 3D
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions: []
+
+# The first launch would ask GitHub whether a newer release exists and
+# show a link. That file is SOMA's own settings, and only when it is
+# absent. Sending a model to the coding agent is unchanged.
+packaging:
+  - kind: seeded-config
+    detail:
+      en: "On first launch, turns off SOMA's startup update check; Flatpak delivers updates instead. An existing settings file is left as it is."
+      zh-Hans: "首次启动时关闭 SOMA 的启动更新检查，改由 Flatpak 负责更新。已有的设置文件保持原样。"
