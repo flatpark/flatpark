@@ -1,0 +1,73 @@
+id: me.rueegger.cargo
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: cargo-app
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # The same permissions as Cargo's own Flatpak (me.rueegger.cargo.yml in
+  # the Cargo repository).
+  #
+  # Native GTK4/libadwaita app: Wayland with XWayland fallback, GPU rendering.
+  - --share=ipc
+  - --socket=fallback-x11
+  - --socket=wayland
+  - --device=dri
+  # Cargo is an FTP, FTPS and SFTP client: it connects to the servers the
+  # user enters.
+  - --share=network
+  # The left pane is Cargo's own file browser, not a file chooser: it lists
+  # and writes local folders directly, so the portal cannot stand in. SSH key
+  # files and ~/.ssh/known_hosts (read only) are in the home folder too.
+  # Users can narrow it with `flatpak override` (documented in the metainfo).
+  - --filesystem=home
+  # Removable drives, which the local pane can browse as well.
+  - --filesystem=/media
+  - --filesystem=/run/media
+  # SFTP logins with keys held by the user's SSH agent.
+  - --socket=ssh-auth
+  # Saved passwords are kept in the Secret Service keyring (libsecret).
+  - --talk-name=org.freedesktop.secrets
+modules:
+  - name: cargo
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 cargo-app-wrapper /app/bin/cargo-app
+      - install -Dm644 me.rueegger.cargo.desktop /app/share/applications/me.rueegger.cargo.desktop
+      - install -Dm644 me.rueegger.cargo.metainfo.xml /app/share/metainfo/me.rueegger.cargo.metainfo.xml
+      - install -Dm644 me.rueegger.cargo.png /app/share/icons/hicolor/512x512/apps/me.rueegger.cargo.png
+      # D-Bus activation (the desktop file is DBusActivatable):
+      # Exec=/app/bin/cargo-app is the wrapper above.
+      - install -Dm644 me.rueegger.cargo.service /app/share/dbus-1/services/me.rueegger.cargo.service
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: cargo.tar.xz
+        only-arches:
+          - x86_64
+        url: https://github.com/srueegger/me.rueegger.cargo/releases/download/v51.1/Cargo-51.1-linux-x86_64.tar.xz
+        sha256: 8c32108033a199736fc1fa671e0d710b5c2802b1f15b9b4bbe67b0ce693db533
+        size: 3105920
+      - type: extra-data
+        filename: cargo.tar.xz
+        only-arches:
+          - aarch64
+        url: https://github.com/srueegger/me.rueegger.cargo/releases/download/v51.1/Cargo-51.1-linux-aarch64.tar.xz
+        sha256: 8874bc2b2faeccbf67025b7e7ad72824ac44a61a2681a9c36a7671de6e26ae44
+        size: 2710872
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: cargo-app-wrapper
+      - type: file
+        path: me.rueegger.cargo.desktop
+      - type: file
+        path: me.rueegger.cargo.metainfo.xml
+      - type: file
+        path: me.rueegger.cargo.png
+      - type: file
+        path: me.rueegger.cargo.service

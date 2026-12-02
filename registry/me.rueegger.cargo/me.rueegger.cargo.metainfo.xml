@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>me.rueegger.cargo</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-2.0-only</project_license>
+
+  <name>Cargo</name>
+  <summary>Transfer files between local and remote locations</summary>
+
+  <developer id="me.rueegger">
+    <name>Samuel Rüegger</name>
+  </developer>
+
+  <description>
+    <p>
+      Cargo is a dual-pane file transfer application for GNOME.
+      Connect to FTP, FTPS, and SFTP servers and transfer files
+      with a visual progress queue. Manage your server connections
+      with the built-in site manager.
+    </p>
+    <p>
+      Features include synchronized directory navigation, a pausable
+      transfer queue with individual controls, and SSH key authentication.
+    </p>
+    <p>
+      This package installs the official Linux build from Cargo's GitHub
+      release unmodified. It is maintained by Cargo's developer.
+    </p>
+    <p>
+      Permissions: the left pane is Cargo's own file browser, not a file
+      chooser, so Cargo can read and write your home folder, where your SSH
+      keys and ~/.ssh/known_hosts also live, and removable drives under
+      /media and /run/media. It reaches the network to connect to servers,
+      uses your SSH agent for key logins, and keeps passwords in the system
+      keyring. Cargo's own settings, saved sites and known hosts stay inside
+      the sandbox under ~/.var/app/me.rueegger.cargo. To keep Cargo out of
+      your home folder, revoke it with
+      <code>flatpak override --user --nofilesystem=home me.rueegger.cargo</code>;
+      the left pane then only shows the sandbox.
+    </p>
+  </description>
+
+  <launchable type="desktop-id">me.rueegger.cargo.desktop</launchable>
+
+  <provides>
+    <binary>cargo-app</binary>
+  </provides>
+
+  <screenshots>
+    <screenshot type="default">
+      <caption>Local and remote files side by side, with the transfer queue</caption>
+      <image>https://raw.githubusercontent.com/srueegger/me.rueegger.cargo/main/docs/screenshots/linux-overview-light.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Site Manager with saved connections</caption>
+      <image>https://raw.githubusercontent.com/srueegger/me.rueegger.cargo/main/docs/screenshots/linux-site-manager-light.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Choosing what happens when a file already exists</caption>
+      <image>https://raw.githubusercontent.com/srueegger/me.rueegger.cargo/main/docs/screenshots/linux-conflict-light.png</image>
+    </screenshot>
+  </screenshots>
+
+  <url type="homepage">https://srueegger.github.io/me.rueegger.cargo/</url>
+  <url type="bugtracker">https://github.com/srueegger/me.rueegger.cargo/issues</url>
+  <url type="vcs-browser">https://github.com/srueegger/me.rueegger.cargo</url>
+
+  <branding>
+    <color type="primary" scheme_preference="light">#99c1f1</color>
+    <color type="primary" scheme_preference="dark">#1a5fb4</color>
+  </branding>
+
+  <content_rating type="oars-1.1" />
+
+  <releases>
+    <release version="51.1" date="2026-11-30">
+      <description>
+        <p>Transfers can now be paused, resumed and retried, and Cargo checks SFTP server keys.</p>
+        <ul>
+          <li>Pause, resume, cancel and retry every transfer, or pause and resume all at once</li>
+          <li>Resuming continues where the file stopped, also after a failure; the conflict dialog offers Resume when the destination is smaller than the source, and continues it only if it was written after the source last changed (otherwise the file is overwritten)</li>
+          <li>Transfers run over their own connection, so the file lists stay usable while files are transferred</li>
+          <li>SFTP: server keys are checked against Cargo's own known hosts and ~/.ssh/known_hosts; unknown keys ask for confirmation, a changed key shows a clear warning and revoked keys are refused</li>
+          <li>Speed and remaining time are shown for the running transfer</li>
+          <li>Cargo asks before quitting while transfers are running</li>
+          <li>Fix: disconnecting while transfers were queued made them fail</li>
+          <li>Updated libraries</li>
+        </ul>
+      </description>
+    </release>
+  </releases>
+
+  <requires>
+    <display_length compare="ge">768</display_length>
+  </requires>
+
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </supports>
+</component>
