@@ -23,11 +23,12 @@
       <li>Keyboard-first, light and dark themes, MPRIS integration so media keys and playerctl work, and a system tray icon that keeps playback running when the window is closed.</li>
     </ul>
     <p>Sign-in uses Spotify's own consent page (Authorization Code with PKCE); the app never sees your password. Playing music on this computer needs Spotify Premium. Spotifast is an independent project and is not affiliated with Spotify.</p>
-    <p>Permissions: this package grants display, audio (PulseAudio/PipeWire), network access, the GPU device, MPRIS, the StatusNotifier tray and the Secret Service. Settings and the audio/artwork caches stay inside the sandbox under <code>~/.var/app/rocks.spotifast.Spotifast</code>; the Spotify sign-in grants are kept in the desktop's secret store (Secret Service). No host filesystem access is granted or needed.</p>
+    <p>Permissions: this package grants display, audio (PulseAudio/PipeWire), network access, the GPU device, MPRIS and the StatusNotifier tray. Settings and the audio/artwork caches stay inside the sandbox under <code>~/.var/app/rocks.spotifast.Spotifast</code>; the Spotify sign-in grants are sealed with a key from the Secret portal, so the app has no access to the desktop keyring. A sign-in saved by an older version is not carried over; sign in again once. No host filesystem access is granted or needed.</p>
     <p>Optional overrides:</p>
     <ul>
       <li>Silence the tray and rely on MPRIS only: <code>flatpak override --user --no-talk-name=org.kde.StatusNotifierWatcher rocks.spotifast.Spotifast</code></li>
       <li>Desktop notifications (not used by default): <code>flatpak override --user --talk-name=org.freedesktop.Notifications rocks.spotifast.Spotifast</code></li>
+      <li>Soloist's equalizer and visualizers talk to PipeWire directly. That access also lets the app open any camera and other apps' video streams; enable it only if you use them: <code>flatpak override --user --filesystem=xdg-run/pipewire-0 rocks.spotifast.Spotifast</code></li>
     </ul>
   </description>
   <screenshots>

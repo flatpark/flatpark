@@ -31,13 +31,20 @@ finish-args:
   # under the connection's unique name, so it owns no well-known name and
   # needs only the watcher.
   - --talk-name=org.kde.StatusNotifierWatcher
-  # The Spotify grants (refresh token, librespot credential) live in the
-  # platform secret store, as in upstream's own Flatpak manifest.
-  - --talk-name=org.freedesktop.secrets
   # Older Flatpak versions leave XDG_STATE_HOME unset; keep upstream's fallback
   # state directory (session, history, logs) durable.
   - --persist=.local/state
   # Deliberately not granted:
+  #   --talk-name=org.freedesktop.secrets -> since 0.17.3 the Spotify grants
+  #                                 are sealed with a key from the Secret
+  #                                 portal (crmne/spotifast#1369); the Secret
+  #                                 Service name would expose the whole keyring
+  #   --filesystem=xdg-run/pipewire-0 -> upstream grants it for Soloist, the
+  #                                 private audio route behind the equalizer
+  #                                 and visualizers; the socket also opens
+  #                                 every camera and other apps' streams
+  #                                 (docs/packagers/permissions.md#the-pipewire-socket),
+  #                                 so it is an override in the metainfo
   #   --filesystem=home / =host  -> settings, session state and the
   #                                 audio/artwork cache live under the
   #                                 redirected XDG dirs in
