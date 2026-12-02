@@ -4,10 +4,10 @@ import { mkdtempSync, mkdirSync, copyFileSync, readFileSync, writeFileSync, rmSy
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
-import { createServer } from 'node:http';
+import { Readable } from 'node:stream';
 import { createHash } from 'node:crypto';
 import { ROOT, loadCoverage, parseManifest } from '../scripts/check-dependency-coverage.mjs';
-import { refresh, resolveDependency, compareVersions, defaultIO } from '../scripts/update-dependency-pins.mjs';
+import { refresh, resolveDependency, compareVersions, createIO, defaultIO } from '../scripts/update-dependency-pins.mjs';
 
 const DIGEST = 'a'.repeat(64), SIZE = 1234;
 // Offline provider fixtures are independent of the live registry: adding an
@@ -27,7 +27,7 @@ const release = (d, tag, digest = DIGEST) => ({ tag_name: tag, draft: false, pre
 }) });
 const wheel = (v, suffix = '-cp312-cp312-win_amd64.whl', yanked = false) => {
   const filename = `numpy-${v}${suffix}`;
-  return { filename, url: `https://files.pythonhosted.org/packages/ab/cd/${filename}`, packagetype:'bdist_wheel', yanked, size: SIZE, digests: { sha256: DIGEST } };
+  return { filename, url: `https://files.pythonhosted.org/packages/ab/cd/${'0'.repeat(60)}/${filename}`, packagetype:'bdist_wheel', yanked, size: SIZE, digests: { sha256: DIGEST } };
 };
 const mock = {
   async json(url) {
@@ -118,7 +118,7 @@ test('a failed dependency rolls back its entire app but not unrelated apps', asy
     if(url.includes('/astral-sh/uv/')){const r=release(policy('uv'),'0.13.12');r.assets.pop();return r;}
     if(url.includes('/yt-dlp/yt-dlp/'))throw new Error('mock metadata failure');
     return mock.json(url);
-  },download:async url=>url.includes('pythonhosted.org')?{sha256:'b'.repeat(64),size:SIZE}:mock.download(url)};
+  },download:async url=>new URL(url).hostname === 'files.pythonhosted.org'?{sha256:'b'.repeat(64),size:SIZE}:mock.download(url)};
   const preview=await refresh({root,io,log:quiet,dryRun:true});
   assert.deepEqual(snapshot(root),before);
   const result=await refresh({root,io,log:quiet});
@@ -205,14 +205,113 @@ test('app updater cannot erase or revert separately managed dependency pins',asy
   for(const [i,p] of after.entries()) for(const k of ['url','sha256','size']) assert.equal(p[k],depPins[i][k]);
 });
 
-// Exercise the real streaming download/hash implementation without contacting
-// any external service or executing a downloaded binary.
-test('real download streams bytes, hashes them and rejects non-2xx',async t=>{
-  const body=Buffer.from('flatpark dependency test\n'.repeat(100));
-  const server=createServer((req,res)=>{if(req.url==='/payload'){res.write(body.subarray(0,100));res.end(body.subarray(100));}else{res.writeHead(404);res.end();}});
-  await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);});
-  t.after(()=>new Promise(resolve=>server.close(resolve)));
-  const url=`http://127.0.0.1:${server.address().port}`;
-  assert.deepEqual(await defaultIO.download(url+'/payload'),{sha256:createHash('sha256').update(body).digest('hex'),size:body.length});
-  await assert.rejects(defaultIO.download(url+'/missing'),/HTTP 404/);
+// Exercise the real request policy and streaming hash code with an offline
+// transport. Production requests must never allow a loopback test server.
+function response(statusCode, chunks = [], headers = {}) {
+  return Object.assign(Readable.from(chunks), { statusCode, headers });
+}
+const releaseURL = 'https://github.com/astral-sh/uv/releases/download/0.13.12/uv-x86_64-unknown-linux-gnu.tar.gz';
+const assetURL = 'https://release-assets.githubusercontent.com/github-production-release-asset/123/abc?sig=example';
+test('download follows one approved CDN redirect, streams bytes and checks HTTP status', async () => {
+  const body = Buffer.from('flatpark dependency test\n'.repeat(100)), calls = [];
+  const io = createIO(async (origin, options) => {
+    calls.push({ origin, ...options });
+    if (origin === 'https://github.com') return response(302, [], { location: assetURL });
+    if (origin === 'https://release-assets.githubusercontent.com') return response(200, [body.subarray(0,100), body.subarray(100)]);
+    return response(404);
+  }, 'test-token');
+  assert.deepEqual(await io.download(releaseURL), {sha256:createHash('sha256').update(body).digest('hex'),size:body.length});
+  assert.deepEqual(calls.map(c => [c.origin,c.path]), [
+    ['https://github.com',new URL(releaseURL).pathname],
+    ['https://release-assets.githubusercontent.com',new URL(assetURL).pathname+new URL(assetURL).search],
+  ]);
+  assert.ok(calls.every(c => !c.headers.authorization));
+  await assert.rejects(io.download(wheel('2.5.5').url), /HTTP 404/);
+});
+test('only approved HTTPS origins and resource paths can reach the transport', async () => {
+  let calls = 0;
+  const io = createIO(async () => { calls++; throw new Error('unexpected network request'); }, 'test-token');
+  for (const url of [
+    'http://127.0.0.1/payload', 'https://127.0.0.1/payload', 'https://[::1]/payload',
+    'https://files.pythonhosted.org.example.com/packages/wheel.whl',
+    'https://example.com/files.pythonhosted.org/packages/wheel.whl',
+    'https://files.pythonhosted.org@example.com/packages/wheel.whl',
+    'https://user:pass@files.pythonhosted.org/packages/wheel.whl',
+    'https://files.pythonhosted.org:444/packages/wheel.whl',
+    'https://files.pythonhosted.org:443/packages/wheel.whl',
+    releaseURL + '?unexpected=1', releaseURL + '#fragment',
+    'https://github.com/astral-sh/uv/releases/download/0.13.12/../payload',
+    releaseURL.replace('/releases/', '/junk/../releases/'),
+    'https://nodejs.org/dist/v24.23.0/node-v24.22.2-linux-x64.tar.xz',
+    'https://files.pythonhosted.org/packages/not-a-wheel', assetURL,
+    'file:///etc/passwd',
+  ]) await assert.rejects(io.download(url), /invalid HTTPS URL|unexpected|unapproved/);
+  await assert.rejects(io.json('https://api.github.com/user'), /unexpected GitHub API path/);
+  await assert.rejects(io.json('https://api.github.com/repos/a/b/releases/latest?secret=1'), /unexpected query/);
+  assert.equal(calls,0);
+  // The actual production IO also rejects before opening a socket.
+  await assert.rejects(defaultIO.download('http://127.0.0.1/payload'), /invalid HTTPS URL/);
+});
+test('redirects cannot escape approved CDN or chain; only GitHub API receives auth', async () => {
+  for (const location of ['https://127.0.0.1/github-production-release-asset/123/abc',
+    'https://release-assets.githubusercontent.com.example.com/github-production-release-asset/123/abc',
+    'http://release-assets.githubusercontent.com/github-production-release-asset/123/abc',
+    'https://release-assets.githubusercontent.com/unexpected', releaseURL]) {
+    let calls=0;
+    const io=createIO(async () => { calls++; return response(302, [], {location}); }, 'test-token');
+    await assert.rejects(io.download(releaseURL), /invalid HTTPS URL|unexpected|unapproved/);
+    assert.equal(calls,1);
+  }
+  let calls=0;
+  const chain=createIO(async () => { calls++; return response(302, [], {location:assetURL}); });
+  await assert.rejects(chain.download(releaseURL), /unexpected upstream redirect/);
+  assert.equal(calls,2);
+  const seen=[];
+  const io=createIO(async (origin, options) => {
+    seen.push({origin,...options});
+    return response(200,[Buffer.from('{}')]);
+  }, 'test-token');
+  await io.json('https://api.github.com/repos/astral-sh/uv/releases/latest');
+  await io.json('https://pypi.org/pypi/numpy/json');
+  await io.json('https://nodejs.org/dist/index.json');
+  assert.equal(seen[0].headers.authorization,'Bearer test-token');
+  assert.ok(seen.slice(1).every(c=>!c.headers.authorization));
+  const redirects=createIO(async () => response(302, [], {location:assetURL}), 'test-token');
+  await assert.rejects(redirects.json('https://api.github.com/repos/astral-sh/uv/releases/latest'), /unexpected upstream redirect/);
+  await assert.rejects(redirects.download(wheel('2.5.5').url), /unexpected upstream redirect/);
+});
+test('unsafe upstream asset metadata is rejected even when it publishes digest and size', async t => {
+  const root=fixture(t), before=snapshot(root);
+  const io={...mock,json:async()=>{
+    const r=release(policy('uv'),'0.13.12');
+    r.assets[0].browser_download_url=r.assets[0].browser_download_url.replace('https://github.com/','https://github.com.example.com/');
+    return r;
+  },download:async()=>{throw new Error('must not download');}};
+  const result=await refresh({root,ids:['uv'],io,log:quiet});
+  assert.deepEqual(result.changed,[]); assert.match(result.errors[0],/unexpected download URL/);
+  assert.deepEqual(snapshot(root),before);
+});
+test('manifest parser rejects arbitrary property names and duplicate managed fields', () => {
+  const start='# BEGIN MANAGED DEPENDENCY uv\n- type: extra-data\n  filename: uv.tar.gz\n';
+  for (const field of ['__proto__','constructor','prototype']) assert.throws(()=>parseManifest(start+`  ${field}: poisoned\n# END MANAGED DEPENDENCY\n`),/unexpected field/);
+  assert.throws(()=>parseManifest(start+'  filename: other.tar.gz\n# END MANAGED DEPENDENCY\n'),/duplicate field/);
+  const pin=parseManifest(start+'  url: https://github.com/example\n  size: 12\n  sha256: '+DIGEST+'\n# END MANAGED DEPENDENCY\n').sources[0];
+  assert.deepEqual(Object.keys(pin.fields).sort(),['filename','sha256','size','url']);
+});
+test('repository and project policies cannot encode traversal or another origin', t => {
+  const root=fixture(t);
+  for (const [id,field,values] of [
+    ['uv','repo',['../uv','astral-sh/..','https://example.com/uv','astral-sh%2fother/uv']],
+    ['numpy','project',['..','../numpy','numpy?secret=1','https://example.com/numpy']],
+  ]) {
+    const path=join(root,'registry',policy(id).app,'dependencies.json');
+    const original=readFileSync(path,'utf8');
+    for (const value of values) {
+      const entries=JSON.parse(original); entries[0][field]=value;
+      writeFileSync(path,JSON.stringify(entries));
+      assert.throws(()=>loadCoverage(root),/invalid GitHub repo|invalid wheel selector/);
+    }
+    writeFileSync(path,original);
+  }
+  assert.equal(loadCoverage(root).config.length,5);
 });

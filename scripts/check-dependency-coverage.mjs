@@ -44,8 +44,16 @@ export function parseManifest(text) {
     arches = false;
     if ((m = t.match(/^only-arches:\s*\[([^\]]+)\]$/))) { cur.arches = m[1].split(',').map(value); continue; }
     if ((m = t.match(/^(filename|url|sha256|size):\s*(.+)$/))) {
-      if (cur.fields[m[1]] !== undefined && cur.block?.startsWith('dependency:')) fail(`duplicate field ${m[1]} in ${cur.block}`);
-      cur[m[1]] = value(m[2]); cur.fields[m[1]] = i; continue;
+      if (Object.hasOwn(cur.fields, m[1]) && cur.block?.startsWith('dependency:')) fail(`duplicate field ${m[1]} in ${cur.block}`);
+      // Explicit assignments keep manifest input from selecting object properties.
+      const v = value(m[2]);
+      switch (m[1]) {
+        case 'filename': cur.filename = v; cur.fields.filename = i; break;
+        case 'url': cur.url = v; cur.fields.url = i; break;
+        case 'sha256': cur.sha256 = v; cur.fields.sha256 = i; break;
+        case 'size': cur.size = v; cur.fields.size = i; break;
+      }
+      continue;
     }
     if (cur.block?.startsWith('dependency:')) fail(`unexpected field in ${cur.block}: ${t}`);
   }
@@ -55,7 +63,8 @@ export function parseManifest(text) {
 }
 
 const validName = /^[A-Za-z0-9_.-]+$/;
-const isRepo = (r) => /^[\w.-]+\/[\w.-]+$/.test(r || '');
+const isRepo = (r) => typeof r === 'string' && /^[\w.-]+\/[\w.-]+$/.test(r) && r.split('/').every(p => p !== '.' && p !== '..');
+const isProject = (p) => typeof p === 'string' && /^[A-Za-z0-9](?:[A-Za-z0-9_.-]*[A-Za-z0-9])?$/.test(p);
 // Same controlled descriptor shape used by read-descriptor.mjs and
 // audit-descriptor.mjs. Only build.manifest is needed here; upstream.manifest
 // and the app directory's name are not substitutes for it.
@@ -101,7 +110,7 @@ export function loadCoverage(root = ROOT) {
         if (!d || typeof d !== 'object' || 'app' in d || !/^[a-z0-9-]+$/.test(d.id || '') || entries.has(d.id) || !Array.isArray(d.sources) || !d.sources.length) fail(`${dir.name}: invalid or duplicate dependency: ${d?.id}`);
         if (!['github', 'pypi', 'node'].includes(d.provider)) fail(`${dir.name}/${d.id}: unknown provider`);
         if (d.provider === 'github' && !isRepo(d.repo)) fail(`${d.id}: invalid GitHub repo`);
-        if (d.provider === 'pypi' && (!validName.test(d.project || '') || !/^-[\w.-]+\.whl$/.test(d.wheelSuffix || ''))) fail(`${d.id}: invalid wheel selector`);
+        if (d.provider === 'pypi' && (!isProject(d.project) || !/^-[\w.-]+\.whl$/.test(d.wheelSuffix || ''))) fail(`${d.id}: invalid wheel selector`);
         if (d.provider === 'node' && (!Number.isInteger(d.major) || d.major < 1)) fail(`${d.id}: invalid major`);
         const keys = new Set();
         for (const s of d.sources) {

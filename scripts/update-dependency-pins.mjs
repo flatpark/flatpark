@@ -4,6 +4,7 @@
 // An unqualified dependency ID is accepted when unique in the registry.
 import { writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { get as httpsGet } from 'node:https';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ROOT, key, loadCoverage } from './check-dependency-coverage.mjs';
@@ -20,26 +21,106 @@ export function compareVersions(a, b) {
 }
 const unique = (list, label) => { if (list.length !== 1) fail(`${label}: expected one match, got ${list.length}`); return list[0]; };
 const basename = (url) => new URL(url).pathname.split('/').pop();
-function urlOn(url, host) {
+// A URL from a policy, release response or Location header is not a trusted
+// request destination. Select a fixed HTTPS origin and validate the resource
+// path for the specific provider before opening a connection.
+function httpsURL(url) {
+  if (typeof url !== 'string' || !url.startsWith('https://') || /[\s\\\x00-\x1f\x7f]/.test(url)) fail('invalid HTTPS URL');
   const u = new URL(url);
-  if (u.protocol !== 'https:' || u.hostname !== host || u.port || u.username || u.password || u.search || u.hash || /\s/.test(url)) fail(`unexpected download URL: ${url}`);
+  if (u.protocol !== 'https:' || u.port || u.username || u.password || u.hash || url !== u.href) fail('invalid HTTPS URL');
+  return u;
+}
+function urlOn(url, host) {
+  const u = httpsURL(url);
+  if (u.hostname !== host || u.search) fail('unexpected download URL');
   return url;
 }
-async function request(url, github = false) {
-  const headers = github ? { accept: 'application/vnd.github+json', ...(process.env.GITHUB_TOKEN ? { authorization: `Bearer ${process.env.GITHUB_TOKEN}` } : {}) } : {};
-  const r = await fetch(url, { headers, signal: AbortSignal.timeout(180_000), redirect: github ? 'error' : 'follow' });
-  if (!r.ok) fail(`HTTP ${r.status}: ${url}`);
-  return r;
+function target(url, kind, redirected = false) {
+  const u = httpsURL(url), p = u.pathname;
+  let origin;
+  // Only release downloads may redirect, once, to GitHub's asset CDN. The
+  // signed query string is needed there; it is never logged or stored as a pin.
+  if (redirected) {
+    if (!/^\/github-production-release-asset(?:-[a-f0-9]+)?\/[A-Za-z0-9_./-]+$/.test(p)) fail('unexpected release asset redirect path');
+    switch (u.hostname) {
+      case 'release-assets.githubusercontent.com': origin = 'https://release-assets.githubusercontent.com'; break;
+      case 'objects.githubusercontent.com': origin = 'https://objects.githubusercontent.com'; break;
+      default: fail('unapproved release asset redirect host');
+    }
+  } else {
+    if (u.search) fail('unexpected query in upstream URL');
+    switch (u.hostname) {
+      case 'api.github.com':
+        if (kind !== 'json' || !/^\/repos\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/releases\/latest$/.test(p)) fail('unexpected GitHub API path');
+        origin = 'https://api.github.com'; break;
+      case 'pypi.org':
+        if (kind !== 'json' || !/^\/pypi\/[A-Za-z0-9_.-]+\/json$/.test(p)) fail('unexpected PyPI API path');
+        origin = 'https://pypi.org'; break;
+      case 'nodejs.org':
+        if (!(kind === 'json' && p === '/dist/index.json') &&
+            !(kind === 'text' && /^\/dist\/v\d+(?:\.\d+)+\/SHASUMS256\.txt$/.test(p)) &&
+            !(kind === 'download' && /^\/dist\/v(\d+(?:\.\d+)+)\/node-v\1-linux-(?:x64|arm64)\.tar\.xz$/.test(p))) fail('unexpected Node.js path');
+        origin = 'https://nodejs.org'; break;
+      case 'github.com':
+        if (kind !== 'download' || !/^\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/releases\/download\/v?\d+(?:\.\d+)*\/[A-Za-z0-9_.-]+$/.test(p)) fail('unexpected GitHub release path');
+        origin = 'https://github.com'; break;
+      case 'files.pythonhosted.org':
+        if (kind !== 'download' || !/^\/packages\/[a-f0-9]{2}\/[a-f0-9]{2}\/[a-f0-9]{60}\/[A-Za-z0-9_.-]+\.whl$/.test(p)) fail('unexpected PyPI wheel path');
+        origin = 'https://files.pythonhosted.org'; break;
+      default: fail('unapproved upstream host');
+    }
+  }
+  return { origin, path: p + u.search };
 }
-export const defaultIO = {
-  json: async (url) => (await request(url, new URL(url).hostname === 'api.github.com')).json(),
-  text: async (url) => (await request(url)).text(),
-  download: async (url) => {
-    const r = await request(url), h = createHash('sha256'); let size = 0;
-    for await (const chunk of r.body) { h.update(chunk); size += chunk.length; }
-    return { sha256: h.digest('hex'), size };
-  },
-};
+function openHTTPS(origin, options) {
+  return new Promise((resolve, reject) => {
+    // The origin is a literal selected above; the separately validated path
+    // cannot change the hostname, protocol, port or request headers.
+    const req = httpsGet(origin, options, resolve);
+    req.once('error', reject);
+  });
+}
+export function createIO(open = openHTTPS, token = process.env.GITHUB_TOKEN) {
+  async function request(url, kind) {
+    let next = target(url, kind);
+    const signal = AbortSignal.timeout(180_000);
+    for (let hop = 0; ; hop++) {
+      const { origin, path } = next;
+      const headers = { 'user-agent': 'FlatPark dependency-pins' };
+      if (origin === 'https://api.github.com') {
+        headers.accept = 'application/vnd.github+json';
+        if (token) headers.authorization = `Bearer ${token}`;
+      }
+      const r = await open(origin, { path, headers, signal });
+      if ([301, 302, 303, 307, 308].includes(r.statusCode)) {
+        const location = r.headers.location;
+        r.destroy();
+        if (hop || origin !== 'https://github.com' || kind !== 'download' || typeof location !== 'string') fail('unexpected upstream redirect');
+        next = target(location, kind, true);
+        continue;
+      }
+      if (r.statusCode < 200 || r.statusCode >= 300) {
+        r.destroy(); fail(`HTTP ${r.statusCode}: ${origin}`);
+      }
+      return r;
+    }
+  }
+  async function text(url, kind) {
+    const r = await request(url, kind), chunks = [];
+    for await (const chunk of r) chunks.push(chunk);
+    return Buffer.concat(chunks).toString('utf8');
+  }
+  return {
+    json: async (url) => JSON.parse(await text(url, 'json')),
+    text: async (url) => text(url, 'text'),
+    download: async (url) => {
+      const r = await request(url, 'download'), h = createHash('sha256'); let size = 0;
+      for await (const chunk of r) { h.update(chunk); size += chunk.length; }
+      return { sha256: h.digest('hex'), size };
+    },
+  };
+}
+export const defaultIO = createIO();
 function releaseVersion(tag) {
   const v = String(tag || '').replace(/^v/, '');
   if (!numeric(v)) fail(`not a numeric stable tag: ${tag}`);
@@ -54,12 +135,14 @@ function ghTag(url, repo) {
   return decodeURIComponent(parts[0]);
 }
 function candidate(url, version, digest, size) {
+  target(url, 'download');
   if (digest != null && !sha(digest)) fail(`invalid upstream SHA256: ${url}`);
   if (size != null && (!Number.isSafeInteger(size) || size <= 0)) fail(`invalid upstream size: ${url}`);
   return { url, version, sha256: digest, size };
 }
 async function github(d, io) {
-  const rel = await io.json(`${GH}/repos/${d.repo}/releases/latest`);
+  const [owner, repo] = d.repo.split('/').map(encodeURIComponent);
+  const rel = await io.json(`${GH}/repos/${owner}/${repo}/releases/latest`);
   if (rel.draft !== false || rel.prerelease !== false) fail(`${d.id}: unexpected release`);
   const v = releaseVersion(rel.tag_name);
   return d.sources.map(s => {
@@ -71,7 +154,7 @@ async function github(d, io) {
   });
 }
 async function pypi(d, io) {
-  const data = await io.json(`https://pypi.org/pypi/${d.project}/json`);
+  const data = await io.json(`https://pypi.org/pypi/${encodeURIComponent(d.project)}/json`);
   // Project's latest release can drop this Python ABI. Select newest stable,
   // non-yanked compatible wheel, not simply info.version.
   for (const v of Object.keys(data.releases || {}).filter(numeric).sort((a,b) => compareVersions(b,a))) {
