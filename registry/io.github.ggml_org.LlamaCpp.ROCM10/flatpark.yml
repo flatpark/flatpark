@@ -1,6 +1,6 @@
 id: io.github.ggml_org.LlamaCpp.ROCM10
 name: llama.cpp (ROCm 10)
-summary: Run local language models with ROCm 10 GPU acceleration
+summary: Run local language models with AMD ROCm 10 acceleration
 website: https://llama.app
 source_url: https://github.com/ggml-org/llama.cpp
 build:
@@ -9,10 +9,16 @@ build:
   mode: extra-data
   arches: [x86_64]
 catalog:
-  category: Development
-  tags: [AI, LLM, Inference, ROCm]
+  interface: web
+  category: AI
+  tags: [AI, LLM, Inference, ROCm, AMD]
 update:
   command: ./resolve-update.sh
+  # The resolver follows the stable release's nightly-tag.txt pointer to
+  # the b<N> build upstream picked for it; the newer b<N> builds are the
+  # nightly channel and are skipped on purpose. Should the pointer go
+  # away, the resolver fails instead (stable releases carry no Linux asset).
+  stale_ignore: '^b[0-9]+$'
 policy:
   proprietary: false
   dangerous_permissions:
