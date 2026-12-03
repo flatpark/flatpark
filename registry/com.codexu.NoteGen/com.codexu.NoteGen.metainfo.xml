@@ -30,6 +30,7 @@
       <li>Attach files from anywhere by typing a path rather than picking them in the file dialog: <code>flatpak override --user --filesystem=home com.codexu.NoteGen</code></li>
     </ul>
     <p>Two things behave differently inside the sandbox: the in-app updater cannot replace the packaged build, so new upstream releases arrive as Flatpak updates instead, and MCP servers or Skills that launch an external command find only the tools that the Flatpak runtime ships.</p>
+    <p>This package sets <code>WEBKIT_DISABLE_DMABUF_RENDERER=1</code>, which avoids a blank window on some GPUs but takes a slower rendering path. To try the faster one: <code>flatpak override --user --env=WEBKIT_DISABLE_DMABUF_RENDERER=0 com.codexu.NoteGen</code>. To go back: <code>flatpak override --user --reset com.codexu.NoteGen</code>.</p>
   </description>
   <launchable type="desktop-id">com.codexu.NoteGen.desktop</launchable>
   <categories>

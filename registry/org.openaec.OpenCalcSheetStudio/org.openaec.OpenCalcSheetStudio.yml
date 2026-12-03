@@ -26,6 +26,10 @@ finish-args:
   # window.print()); the direct-to-PDF export is not offered on Linux. The GTK
   # print dialog lists printers over IPP to the CUPS socket.
   - --socket=cups
+  # WebKitGTK's DMABUF renderer paints a blank window under many drivers inside
+  # the sandbox. The window is opaque ("transparent": false) and the app sets no
+  # WEBKIT_ variable of its own. Override with WEBKIT_DISABLE_DMABUF_RENDERER=0.
+  - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
   # Not granted; the metainfo documents the override:
   #   org.freedesktop.secrets: only the optional ERPNext connection keeps its
   #   API secret in the keyring (erpnext.rs).

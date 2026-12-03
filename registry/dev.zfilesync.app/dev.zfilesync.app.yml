@@ -37,6 +37,9 @@ finish-args:
   - --filesystem=xdg-run/tray-icon:create
   # Sync errors and conflicts are reported as desktop notifications.
   - --talk-name=org.freedesktop.Notifications
+  # WebKitGTK's DMABUF renderer paints a blank window under many drivers inside
+  # the sandbox; use the compositing path unless the user set it.
+  - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
   # tauri-plugin-single-instance 2.4.2 owns dev.zfilesync.app.SingleInstance,
   # which is under the app id and so needs no --own-name.
 modules:

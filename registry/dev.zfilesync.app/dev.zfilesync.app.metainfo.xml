@@ -25,6 +25,7 @@
     <p>Permissions: besides display, GPU, a tray icon and notifications, this package grants your home directory, the removable-media mounts (/media, /run/media), /mnt and GNOME's network mounts. ZFileSync watches the folders of each pair by path for as long as it runs, which a folder picked through the file chooser can't provide, so a pair outside these locations won't sync. In practice this means ZFileSync can read and write everything in your home directory.</p>
     <p>To keep it to fewer folders, remove the home grant and add the ones you sync, for example: <code>flatpak override --user --nofilesystem=home --filesystem=~/Documents dev.zfilesync.app</code>. A pair somewhere else needs that folder added the same way. Undo it with <code>flatpak override --user --reset dev.zfilesync.app</code>.</p>
     <p>The "Launch on system startup" setting doesn't start ZFileSync at login in this package: a login entry would point to a path that only exists inside the sandbox, so the package keeps it out of your autostart folder. To start it at login, add <code>flatpak run dev.zfilesync.app</code> to your desktop's startup applications.</p>
+    <p>This package sets <code>WEBKIT_DISABLE_DMABUF_RENDERER=1</code>, which avoids a blank window on some GPUs but takes a slower rendering path. To try the faster one: <code>flatpak override --user --env=WEBKIT_DISABLE_DMABUF_RENDERER=0 dev.zfilesync.app</code>. To go back: <code>flatpak override --user --reset dev.zfilesync.app</code>.</p>
   </description>
   <screenshots>
     <screenshot type="default">

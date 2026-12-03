@@ -20,6 +20,9 @@ finish-args:
   # Tauri's tray icon registers with the watcher using its unique bus name.
   - --talk-name=org.kde.StatusNotifierWatcher
   - --filesystem=xdg-run/tray-icon:create
+  # Use WebKit's compositing renderer for the opaque Tauri window. An override
+  # remains available for drivers that require the DMABUF path.
+  - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
 modules:
   # Tauri's tray loads AppIndicator dynamically; GNOME does not provide it.
   - name: ayatana-stack

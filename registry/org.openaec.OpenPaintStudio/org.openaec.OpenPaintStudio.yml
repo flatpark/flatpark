@@ -18,6 +18,10 @@ finish-args:
   - --socket=fallback-x11
   # WebKitGTK renders the canvas with the GPU.
   - --device=dri
+  # WebKitGTK's DMABUF renderer paints a blank window under many drivers inside
+  # the sandbox. The window is opaque (no "transparent" in tauri.conf.json), so
+  # it is turned off by default; override with WEBKIT_DISABLE_DMABUF_RENDERER=0.
+  - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
   # Deliberately not granted:
   #   Files: opening goes through an <input type=file> (WebKitGTK's
   #   GtkFileChooserNative) and saving through tauri-plugin-dialog (rfd 0.16,

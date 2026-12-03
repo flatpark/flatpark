@@ -18,6 +18,9 @@ finish-args:
   - --socket=x11
   - --device=dri
   - --talk-name=org.freedesktop.Notifications
+  # WebKitGTK's DMABUF renderer paints a blank window under many drivers inside
+  # the Flatpak sandbox; the compositing path is the reliable default here.
+  - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
 modules:
   - name: drawx
     buildsystem: simple

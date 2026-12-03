@@ -21,10 +21,4 @@ set -eu
 #   flatpak override --user --env=NYATERM_FONTCONFIG_FILE=/path/to/fonts.conf com.kang.nyaterm
 export FONTCONFIG_FILE="${NYATERM_FONTCONFIG_FILE:-/app/etc/fonts/fonts.conf}"
 
-# Local terminal tabs run $SHELL, which inside the sandbox would be the
-# runtime's shell. nyaterm-host-shell opens the user's login shell on the host
-# instead; see the comments in it. A shell path set on a connection in the app
-# still runs inside the sandbox.
-export SHELL=/app/bin/nyaterm-host-shell
-
 exec /app/extra/nyaterm/nyaterm "$@"

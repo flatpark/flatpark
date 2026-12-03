@@ -28,6 +28,9 @@ finish-args:
   - --device=all
   # The keyring, as upstream's manifest grants it.
   - --talk-name=org.freedesktop.secrets
+  # WebKitGTK's DMABUF renderer paints a blank web view under many drivers inside
+  # the Flatpak sandbox; disabling it is the reliable default.
+  - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
 modules:
   - name: hiresti
     buildsystem: simple

@@ -6,11 +6,6 @@ set -eu
 export HOME="$XDG_DATA_HOME/home"
 mkdir -p "$HOME" "$XDG_DATA_HOME/ntws"
 
-# IBKR bundles its own Qt; this Flatpak grants X11 (not Wayland), so force the
-# xcb platform plugin (Qt otherwise auto-selects wayland from WAYLAND_DISPLAY,
-# which it doesn't ship, and aborts).
-export QT_QPA_PLATFORM=xcb
-
 jre_home=/app/extra/jre
 export INSTALL4J_JAVA_HOME_OVERRIDE="$jre_home"
 # The GSSAPI shim goes LAST: the payload's bundled libQt6Network needs

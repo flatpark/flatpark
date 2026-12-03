@@ -21,6 +21,10 @@ finish-args:
   # The local REST API for the MCP server binds 127.0.0.1:9742 (api.rs); a
   # host MCP client reaches it only through the shared network namespace.
   - --share=network
+  # WebKitGTK's DMABUF renderer paints a blank window under many drivers inside
+  # the sandbox. The window is opaque and the app sets no WEBKIT_ variable of its
+  # own. Override with WEBKIT_DISABLE_DMABUF_RENDERER=0 to use it.
+  - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
   # Not granted; the metainfo documents the overrides:
   #   org.freedesktop.secrets: only "Sign in with OpenAEC" stores tokens in
   #   the keyring (accounts.rs), and sign-in works only when an administrator

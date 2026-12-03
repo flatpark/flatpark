@@ -17,6 +17,7 @@
     <p>Many games on the store are Windows builds. The launcher runs those through GE-Proton, which it downloads by itself the first time you launch one. Proton also needs 32-bit libraries, which come from Flathub; install them once with <code>flatpak install flathub org.freedesktop.Platform.Compat.i386//26.08 org.freedesktop.Platform.GL32.default//26.08</code>. Games with kernel-level anti-cheat may not run on Linux at all.</p>
     <p>Games are installed in the Games folder in your home folder, the launcher's default, which this package can reach. To install them somewhere else, such as a second drive, grant that folder first, for example <code>flatpak override --user --filesystem=/mnt/games com.epicgames.eglv2</code>. Remove such grants with <code>flatpak override --user --reset com.epicgames.eglv2</code>.</p>
     <p>Updates come through Flatpak, not through the launcher's own updater.</p>
+    <p>This package sets <code>WEBKIT_DISABLE_DMABUF_RENDERER=1</code>, which avoids a blank window on some GPUs but takes a slower rendering path. To try the faster one: <code>flatpak override --user --env=WEBKIT_DISABLE_DMABUF_RENDERER=0 com.epicgames.eglv2</code>. To go back: <code>flatpak override --user --reset com.epicgames.eglv2</code>.</p>
   </description>
   <screenshots>
     <screenshot type="default">

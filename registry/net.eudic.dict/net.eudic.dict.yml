@@ -11,15 +11,19 @@ finish-args:
   - --share=network
   # The bundled Qt 5 build supplies the X11 platform plugin only.
   - --socket=x11
-  # Only the xcb platform plugin ships; a host QT_QPA_PLATFORM=wayland would
-  # make Qt abort, so drop the inherited value and let the wrapper default it.
-  - --unset-env=QT_QPA_PLATFORM
   - --socket=pulseaudio
   - --device=dri
   # Qt 5 owns org.kde.StatusNotifierItem-<pid>-<n>. The wrapper execs eudic,
   # so it is PID 2 in the sandbox; a wrapper step that forks would break the tray.
   - --talk-name=org.kde.StatusNotifierWatcher
   - --own-name=org.kde.StatusNotifierItem-2-1
+  # Let Xcursor find host and user themes without forcing a particular theme or size;
+  # Flatpak exposes ~/.local/share/icons and /usr/share/icons under /run/host.
+  - --env=XCURSOR_PATH=/run/host/user-share/icons:/run/host/share/icons:/usr/share/icons
+  # Only the xcb platform plugin ships; a host QT_QPA_PLATFORM=wayland would make
+  # Qt abort. This value replaces the host's; a user's
+  # `flatpak override --env=QT_QPA_PLATFORM=...` still wins.
+  - --env=QT_QPA_PLATFORM=xcb
 modules:
   - name: eudic
     buildsystem: simple

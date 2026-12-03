@@ -32,6 +32,11 @@ finish-args:
   - --filesystem=home
   # Serial ports.
   - --device=all
+  # WebKitGTK's DMABUF renderer paints a blank window under many drivers inside
+  # the Flatpak sandbox; the compositing path is the reliable default here. The
+  # window is opaque, so turning it off costs nothing. Written as a default so
+  # `flatpak override --env=WEBKIT_DISABLE_DMABUF_RENDERER=0` still takes it back.
+  - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
 modules:
   - name: voltius
     buildsystem: simple

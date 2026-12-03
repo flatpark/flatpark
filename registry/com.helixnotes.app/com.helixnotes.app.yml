@@ -39,6 +39,11 @@ finish-args:
   #   --filesystem=home            -> keep a vault anywhere under $HOME
   #   --filesystem=~/Sync/Notes    -> or just the one folder you actually use
   - --filesystem=xdg-documents
+  # WebKitGTK's DMABUF renderer paints a blank window under many drivers inside
+  # the Flatpak sandbox; the compositing path is the reliable default here. The
+  # app's main window is opaque, so turning it off is safe. Written as a default
+  # so a `flatpak override --env=WEBKIT_DISABLE_DMABUF_RENDERER=0` can take it back.
+  - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
 modules:
   # The Tauri tray-icon dlopen-s libayatana-appindicator and PANICS if it is
   # missing; the GNOME runtime does not ship it.

@@ -21,6 +21,7 @@
       <li>Publish messages and export captured traffic.</li>
     </ul>
     <p>Permissions: this package keeps a tight sandbox by default — network (for broker connections), display, GPU, and read-write access to your Downloads and Documents folders. MQTT Viewer opens an in-process file chooser rather than the desktop portal, so those two folders are what its export and Protobuf-descriptor dialogs can reach; no broad home access is granted. Connections, message history and settings live inside the sandbox under ~/.var/app/app.mqttviewer.MQTTViewer. To open .proto descriptors kept elsewhere, grant that directory with <code>flatpak override --user --filesystem=~/path/to/protos app.mqttviewer.MQTTViewer</code>. Updates are delivered by Flatpak; the in-app updater reports new versions but does not modify the read-only install.</p>
+    <p>This package sets <code>WEBKIT_DISABLE_DMABUF_RENDERER=1</code>, which avoids a blank window on some GPUs but takes a slower rendering path. To try the faster one: <code>flatpak override --user --env=WEBKIT_DISABLE_DMABUF_RENDERER=0 app.mqttviewer.MQTTViewer</code>. To go back: <code>flatpak override --user --reset app.mqttviewer.MQTTViewer</code>.</p>
   </description>
   <content_rating type="oars-1.1"/>
   <categories>

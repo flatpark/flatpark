@@ -17,8 +17,8 @@ which toolkit the app uses before copying a fix from another one.
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| The window opens blank or white on some GPUs | WebKitGTK's DMABUF renderer fails in the sandbox with many drivers | `export WEBKIT_DISABLE_DMABUF_RENDERER=1` in the wrapper ([Tabularis](../../../registry/dev.tabularis.Tabularis/tabularis-wrapper)) |
-| On GNOME 51 a `transparent: true` window shows the desktop through it, all of it or only the parts that haven't changed; content only flashes while scrolling | Most likely WebKitGTK 2.54's compositor, which redraws only each frame's damaged regions: a transparent window shows the desktop wherever nothing was redrawn (Rayburst's upstream traced it there). How often depends on the app and on the acceleration setting; see below | Lowers the odds, doesn't fix it: keep acceleration on, `WEBKIT_DISABLE_DMABUF_RENDERER="${WEBKIT_DISABLE_DMABUF_RENDERER:-0}"` and the same for `WEBKIT_DISABLE_COMPOSITING_MODE` ([ArtCraft](../../../registry/ai.artcraft.app/artcraft-wrapper)) |
+| The window opens blank or white on some GPUs | WebKitGTK's DMABUF renderer fails in the sandbox with many drivers | `--env=WEBKIT_DISABLE_DMABUF_RENDERER=1` in `finish-args`, explained in the metainfo ([workaround variables](../basics.md#workaround-variables-are-explained-in-the-metainfo)) |
+| On GNOME 51 a `transparent: true` window shows the desktop through it, all of it or only the parts that haven't changed; content only flashes while scrolling | Most likely WebKitGTK 2.54's compositor, which redraws only each frame's damaged regions: a transparent window shows the desktop wherever nothing was redrawn (Rayburst's upstream traced it there). How often depends on the app and on the acceleration setting; see below | Lowers the odds, doesn't fix it: keep acceleration on by setting neither `WEBKIT_DISABLE_DMABUF_RENDERER` nor `WEBKIT_DISABLE_COMPOSITING_MODE` |
 | On GNOME 51 an opaque window's web content dies when switching views; afterwards every start shows an empty window | The same unaccelerated path crashes `WebKitWebProcess`; the crash leaves IndexedDB in a state that kills it on every start | Same fix. To recover a user, delete `~/.var/app/<id>/data/<tauri identifier>/databases` |
 
 - Check the app's `src-tauri/tauri.conf.json` for `transparent` before choosing
@@ -39,8 +39,9 @@ which toolkit the app uses before copying a fix from another one.
   `UseDamagingInformationForCompositing` feature through `WebKitSettings`, as
   Rayburst does (`src-tauri/src/webkit.rs`; rayburst#650, #705), or use an
   opaque window. Point upstream at that.
-- WebKit reads these variables by value, so `0` means "don't disable". Writing
-  them as `${VAR:-0}` leaves `flatpak override --env=VAR=1` to the user.
+- WebKit reads these variables by value, so `0` means "don't disable". A
+  value in `finish-args` still leaves `flatpak override --env=VAR=…` to the
+  user; an `export` in the wrapper does not.
 - To see whether the web process is alive: `cat /proc/<app pid>/task/*/children`.
   Only a `WebKitNetworkProcess` left means the content process died.
 - Forcing X11 (`GDK_BACKEND=x11`) doesn't help with any of these; they are not
@@ -50,7 +51,7 @@ which toolkit the app uses before copying a fix from another one.
   `WEBKIT_DISABLE_DMABUF_RENDERER`, forces DMA-BUF in shared-memory mode and
   paints on the CPU unless its own "hardware rendering" setting is on
   (`src-tauri/src/webkit.rs`). Grep the app's startup code for `WEBKIT_`
-  before adding a wrapper variable, and test with none set
+  before setting a variable, and test with none set
   (`flatpak run --command=<binary>`) as well.
 
 ### The interface is tiny on a HiDPI screen

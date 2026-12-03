@@ -117,10 +117,10 @@ builds its payload against the same KDE runtime.
 ### Things to check in a self-contained AppImage
 
 - **Which Qt platform plugins it ships.** Many carry only `xcb`. Then use
-  `--socket=x11` (not `fallback-x11`, which withholds X11 on a Wayland session),
-  `--unset-env=QT_QPA_PLATFORM` in `finish-args`, and
-  `QT_QPA_PLATFORM="${QT_QPA_PLATFORM:-xcb}"` in the wrapper, so a user override
-  still wins. Qt 5 bundles often ship the Wayland plugin without
+  `--socket=x11` (not `fallback-x11`, which withholds X11 on a Wayland session)
+  and `--env=QT_QPA_PLATFORM=xcb` in `finish-args`: a session-wide
+  `QT_QPA_PLATFORM=wayland` doesn't reach the app, and a user override still
+  wins ([environment variables](../basics.md#environment-variables-go-in-the-manifest)). Qt 5 bundles often ship the Wayland plugin without
   `libQt5WaylandClient`, which fails the same way; pin those to `xcb` too.
 - **What it deliberately leaves out.** AppImages leave the display, GL, fonts,
   glib and audio stacks to the host. Those are exactly what the freedesktop

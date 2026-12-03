@@ -18,6 +18,9 @@ finish-args:
   # The single-instance plugin registers its bus name under the sandbox; the
   # grant keeps a second launch from dying with "could not acquire name".
   - --own-name=com.meowtec.imgo.SingleInstance
+  # WebKitGTK's DMABUF renderer renders a blank window under many drivers inside
+  # the Flatpak sandbox; the compositing path is the reliable default here.
+  - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
   # No filesystem grant by default: files picked through the Tauri file-chooser
   # portal need no grant, and the app has no fixed output directory. Broader
   # access (xdg-pictures, xdg-download, home) is documented as overrides in the

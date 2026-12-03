@@ -29,6 +29,9 @@ finish-args:
   # Tray icon: Avalonia registers an org.kde.StatusNotifierItem name.
   - --talk-name=org.kde.StatusNotifierWatcher
   - --own-name=org.kde.*
+  # App pages render in WebKitGTK, whose DMABUF renderer comes up blank on many
+  # drivers in the sandbox; Root sets no WEBKIT_ variable itself.
+  - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
   # Not granted by default, opt in per the metainfo:
   #   --device=all  -> camera for video calls
 modules:

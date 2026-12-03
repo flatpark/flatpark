@@ -27,6 +27,9 @@ finish-args:
   # Older Flatpak versions leave XDG_STATE_HOME unset; keep the fallback state
   # directory (session, history, logs and credential markers) durable.
   - --persist=.local/state
+  # Point gettext at the message catalogues compiled from the release tarball in
+  # apply_extra, unless the caller explicitly overrode ZAPTIDE_LOCALEDIR.
+  - --env=ZAPTIDE_LOCALEDIR=/app/extra/share/locale
   # Deliberately not granted:
   #   --filesystem=home / =host -> attachments go through the file-chooser portal
   #   --device=all              -> video calls use the XDG Camera portal

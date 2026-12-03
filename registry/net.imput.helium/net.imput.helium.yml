@@ -40,6 +40,14 @@ finish-args:
   - --own-name=org.mpris.MediaPlayer2.chromium.*
   - --filesystem=xdg-download
   - --persist=.pki
+  # Upstream's wrapper asks packagers to set this, so bug reports show where the
+  # build came from.
+  - --env=CHROME_VERSION_EXTRA=flatpark
+  # chrome://restart re-execs the browser. CHROME_WRAPPER has to name the
+  # wrapper or the re-exec would bypass it (zypak README, "Usage with a wrapper
+  # script").
+  - --env=CHROME_WRAPPER=/app/bin/helium
+  - --env=ZYPAK_SPAWN_LATEST_ON_REEXEC=1
   # No GSettings backend is shipped, so proxy settings configured on the host
   # desktop are not read. A proxy is configured with --proxy-server in
   # ~/.var/app/net.imput.helium/config/helium-flags.conf, which the launcher

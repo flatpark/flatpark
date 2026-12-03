@@ -41,6 +41,9 @@ finish-args:
   # authenticates those CLIs. This is deliberately declared in flatpark.yml
   # policy.dangerous_permissions and requires human review.
   - --talk-name=org.freedesktop.Flatpak
+  # WebKitGTK's DMABUF renderer paints a blank window under many drivers inside
+  # the Flatpak sandbox; disabling it is the reliable default.
+  - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
   # Deliberately NOT granted by default (documented as opt-in in the metainfo):
   #   --filesystem=home        -> open existing host projects at their real paths
   #   --filesystem=~/.ssh:ro   -> reuse host SSH keys for git remotes

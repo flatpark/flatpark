@@ -26,6 +26,11 @@ finish-args:
   # System tray (Tauri tray-icon), used for background transfers.
   - --talk-name=org.kde.StatusNotifierWatcher
   - --filesystem=xdg-run/tray-icon:create
+  # WebKitGTK's DMABUF renderer paints a blank window under many drivers inside
+  # the sandbox. The app's own fallback for this only runs in its AppImage, so
+  # the package sets it. A value the user set with
+  # `flatpak override --env=WEBKIT_DISABLE_DMABUF_RENDERER=0` is kept.
+  - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
   # tauri-plugin-single-instance 2.4.3 owns <identifier>.SingleInstance; the
   # identifier is the app id, so Flatpak's own-name default already covers it.
   # No filesystem grant: uploads and downloads go through the file chooser

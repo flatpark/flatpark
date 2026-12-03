@@ -30,6 +30,7 @@
       <li>Use the GPU for canvas rendering on a discrete card that needs a different device node than the default one: <code>flatpak override --user --device=all dev.openpencil.OpenPencil</code></li>
     </ul>
     <p>Two things behave differently inside the sandbox: the in-app updater cannot replace the packaged build, so new upstream releases arrive as Flatpak updates instead, and the desktop agent integrations and MCP server that launch an external command find only the tools the Flatpak runtime ships, not the ones installed on your host.</p>
+    <p>This package sets <code>WEBKIT_DISABLE_DMABUF_RENDERER=1</code>, which avoids a blank window on some GPUs but takes a slower rendering path. To try the faster one: <code>flatpak override --user --env=WEBKIT_DISABLE_DMABUF_RENDERER=0 dev.openpencil.OpenPencil</code>. To go back: <code>flatpak override --user --reset dev.openpencil.OpenPencil</code>.</p>
   </description>
   <launchable type="desktop-id">dev.openpencil.OpenPencil.desktop</launchable>
   <categories>

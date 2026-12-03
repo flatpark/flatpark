@@ -24,12 +24,8 @@ set -eu
 #   GNOME 51, accelerated off   dies on the first tool switch
 #   GNOME 51, accelerated on    renders, switches tools, opens documents
 #
-# Same inversion as the transparent-window case in #364. WebKitGTK reads the
-# value here rather than only the variable's presence, so 0 leaves the
-# accelerated path on; ${VAR:-0} keeps
-#   flatpak override --user --env=WEBKIT_DISABLE_DMABUF_RENDERER=1 com.stirlingpdf.StirlingPDF
-# available for hardware where the unaccelerated path is the one that works.
-export WEBKIT_DISABLE_DMABUF_RENDERER="${WEBKIT_DISABLE_DMABUF_RENDERER:-0}"
+# So the package sets no WEBKIT_ variable; the metainfo gives the override for
+# hardware where the unaccelerated path is the one that works.
 
 # Ghostscript, qpdf and tesseract, staged under /app/extra/cli by apply_extra. The
 # engine probes for these by name when it starts and enables the tools that need
@@ -37,9 +33,5 @@ export WEBKIT_DISABLE_DMABUF_RENDERER="${WEBKIT_DISABLE_DMABUF_RENDERER:-0}"
 # the app and the JVM keep linking against the runtime alone.
 PATH="/app/extra/cli/bin:$PATH"
 export PATH
-
-# The engine lists the OCR languages it offers from this directory, and tesseract
-# reads its models and output presets from it.
-export TESSDATA_PREFIX="${TESSDATA_PREFIX:-/app/extra/cli/tesseract/share/tessdata}"
 
 exec /app/extra/bin/stirling-pdf "$@"

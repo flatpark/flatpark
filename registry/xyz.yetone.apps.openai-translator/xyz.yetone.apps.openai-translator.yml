@@ -19,6 +19,9 @@ finish-args:
   # The Tauri tray publishes its icon through a host-visible runtime directory.
   - --talk-name=org.kde.StatusNotifierWatcher
   - --filesystem=xdg-run/tray-icon:create
+  # Prefer X11, the backend tested for clipboard and text insertion.
+  # On Wayland sessions this requires XWayland; users may override GDK_BACKEND.
+  - --env=GDK_BACKEND=x11
 modules:
   # GNOME 51 does not ship the tray library or libxdo.so.3 required by enigo.
   - name: ayatana-stack

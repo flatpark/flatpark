@@ -27,6 +27,16 @@ finish-args:
   - --device=all
   # RDP audio redirection (PulseAudio), as upstream.
   - --socket=pulseaudio
+  # CJK fonts, part 2 (part 1, FONTCONFIG_FILE, is in the wrapper): Slint has to
+  # rasterize with the family MeatShell asked for, and it resolves that through
+  # its own, separate font database, a fontdb instance that scans hard-coded
+  # directories (/usr/share/fonts, $HOME/.fonts, $HOME/.local/share/fonts) and
+  # never consults FONTCONFIG_FILE. Inside the sandbox none of those holds a CJK
+  # face: the runtime ships none and $HOME is a tmpfs. So the family resolves but
+  # the glyphs do not, and every CJK character still renders as a tofu box.
+  # SLINT_DEFAULT_FONT is Slint's own knob for loading a font directory, which is
+  # how the bundled face reaches the renderer. A user-set value wins.
+  - --env=SLINT_DEFAULT_FONT=/app/extra/noto-fonts/share/fonts
   # Deliberately NOT granted by default (the app works without them; users opt in
   # per the metainfo notes via `flatpak override`):
   #   --filesystem=~/.ssh:ro   -> "Import ~/.ssh/config" and reusing host keys

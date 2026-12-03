@@ -36,6 +36,10 @@ finish-args:
   - --socket=cups
   - --system-talk-name=org.freedesktop.Avahi
   - --filesystem=~/.cups:ro
+  # Upstream's switch for the in-app update check. Updates come from FlatPark
+  # through flatpak update; the app's own Flatpak update path needs
+  # flatpak-spawn --host, which this package does not grant.
+  - --env=BRAMBLE_NO_UPDATE_CHECK=1
   # Files: no filesystem grant, as upstream ships it. Open, Save and Insert go
   # through the file-chooser portal, and a file opened from the file manager
   # is handed over through the document portal.

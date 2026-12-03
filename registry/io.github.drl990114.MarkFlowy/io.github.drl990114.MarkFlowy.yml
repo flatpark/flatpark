@@ -22,6 +22,9 @@ finish-args:
   # (~/notes, a git checkout, ...) are opt-in via `flatpak override`; the
   # commands are in the AppStream description.
   - --filesystem=xdg-documents
+  # WebKitGTK's DMABUF renderer paints a blank window under many drivers inside the
+  # Flatpak sandbox. Disabling it is the reliable default for a WebKitGTK app.
+  - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
   # No tray: the binary carries no StatusNotifier/appindicator dependency, so
   # neither the ayatana-stack module nor xdg-run/tray-icon is needed here.
 modules:

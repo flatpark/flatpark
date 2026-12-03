@@ -9,6 +9,12 @@ build-options:
 finish-args:
   # Download models and serve the loopback HTTP API and browser interface.
   - --share=network
+  # Upstream honors XDG_CACHE_HOME; Flatpak makes this private and persistent.
+  # Keep the server local; flags and explicit environment settings still win.
+  - --env=LLAMA_ARG_HOST=127.0.0.1
+  - --env=LLAMA_ARG_PORT=8080
+  # Select CPU inference by default.
+  - --env=LLAMA_ARG_DEVICE=none
 modules:
   - name: llama
     buildsystem: simple

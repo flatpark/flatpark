@@ -23,6 +23,10 @@ finish-args:
   # the extension catalog (extensionService.ts, raw.githubusercontent.com) and
   # tauri-plugin-updater's release check.
   - --share=network
+  # WebKitGTK's DMABUF renderer paints a blank window under many drivers inside
+  # the sandbox. The window is opaque and the app sets no WEBKIT_ variable of its
+  # own. Override with WEBKIT_DISABLE_DMABUF_RENDERER=0 to use it.
+  - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
   # No --own-name: tauri-plugin-single-instance 2.4.3 (Cargo.lock; main.rs,
   # a second launch focuses the running window) owns the Tauri identifier plus
   # .SingleInstance, org.openaec.planner.SingleInstance. The app id is that

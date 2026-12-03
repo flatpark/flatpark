@@ -29,6 +29,7 @@
       <li>A database that listens on a Unix socket rather than TCP: <code>flatpak override --user --filesystem=/run/postgresql:ro dev.navop.Navop</code></li>
     </ul>
     <p>Two things behave differently inside the sandbox: the built-in local terminal runs the shell from the Flatpak runtime rather than your host shell, and in-app updates cannot replace the packaged build — new upstream releases arrive as Flatpak updates instead.</p>
+    <p>This package sets <code>WEBKIT_DISABLE_DMABUF_RENDERER=1</code>, which avoids a blank window on some GPUs but takes a slower rendering path. To try the faster one: <code>flatpak override --user --env=WEBKIT_DISABLE_DMABUF_RENDERER=0 dev.navop.Navop</code>. To go back: <code>flatpak override --user --reset dev.navop.Navop</code>.</p>
   </description>
   <launchable type="desktop-id">dev.navop.Navop.desktop</launchable>
   <categories>

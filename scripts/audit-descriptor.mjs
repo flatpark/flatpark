@@ -539,6 +539,34 @@ for (const k of packagingKinds) if (!PACKAGING_KINDS.has(k)) fail(`packaging: un
   }
 }
 
+// G6b — a fixed environment value belongs in finish-args (--env=NAME=value), not
+// in a launcher script: there `export` runs after `flatpak override --env` and
+// `flatpak run --env` and overwrites them, so a user can't change it, and it
+// can't be seen without reading the script (docs/packagers/basics.md#environment-variables-go-in-the-manifest).
+// Values built from other variables, PATH-style lists and anything inside an
+// if/case stay in the script; only top-level literal assignments are checked.
+{
+  const LIST_VARS = new Set(['PATH', 'LD_LIBRARY_PATH', 'LD_PRELOAD']);
+  try {
+    for (const f of readdirSync(dir)) {
+      if (/\.(xml|png|svg|desktop|md|ya?ml|json|c|cjs|js|py)$/.test(f) || f === 'apply_extra.sh' || f === 'resolve-update.sh') continue;
+      let text;
+      try { text = readText(join(dir, f)); } catch { continue; }
+      if (!text.startsWith('#!')) continue;
+      text.split('\n').forEach((line, i) => {
+        const m = /^export ([A-Za-z_]\w*)=(.*)$/.exec(line);
+        if (!m || LIST_VARS.has(m[1])) return;
+        let v = m[2].trim();
+        if (v.length >= 2 && v[0] === v.at(-1) && `"'`.includes(v[0])) v = v.slice(1, -1);
+        const dflt = new RegExp(`^\\$\\{${m[1]}:?-([^}$\`]*)\\}$`).exec(v);
+        if (dflt || !/[$`\\]/.test(v)) {
+          fail(`${f}:${i + 1}: ${m[1]} has a fixed value; set it in finish-args as --env=${m[1]}=${dflt ? dflt[1] : v} (docs/packagers/basics.md#environment-variables-go-in-the-manifest)`);
+        }
+      });
+    }
+  } catch { /* ignore */ }
+}
+
 // G7 — flatpark-spawn runs the commands an app's tools call on the host, as
 // the user. Since its 0.3 the package never grants that: the app ships without
 // --talk-name=org.freedesktop.Flatpak and the user switches flatpark-spawn on

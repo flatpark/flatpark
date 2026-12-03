@@ -278,12 +278,68 @@ validator rejects larger); resize with `ffmpeg` or `rsvg-convert` from the SDK.
 
 ### The wrapper
 
-A short `sh` script installed as `/app/bin/<command>`. It sets environment
-variables and flags the app needs in the sandbox, then `exec`s the vendor's
-binary from `/app/extra`. Keep it to that: anything that writes files, patches
-the payload or preloads code changes the packaging level and must be declared.
-Say why each line is there in a comment; the next packager reads the wrapper
-first.
+A short `sh` script installed as `/app/bin/<command>`. It passes the flags the
+app needs in the sandbox, sets the few variables the manifest can't, then
+`exec`s the vendor's binary from `/app/extra`. Keep it to that: anything that
+writes files, patches the payload or preloads code changes the packaging level
+and must be declared. Say why each line is there in a comment; the next
+packager reads the wrapper first.
+
+#### Environment variables go in the manifest
+
+Set a variable with a fixed value in `finish-args` as `--env=NAME=value`, with
+a comment saying why, not as an `export` in the wrapper:
+
+- **The user can change it.** `flatpak override --env=NAME=…` and
+  `flatpak run --env=NAME=…` win over `finish-args`. An `export` in the wrapper
+  runs after both and overwrites them, so a user can't turn a workaround off
+  ([#1754](https://github.com/flatpark/flatpark/issues/1754)).
+- **It can be seen.** `flatpak info --show-permissions` and override editors
+  such as Flatseal list it; nobody has to read a script.
+
+A value from `finish-args` also replaces the host's: a `QT_QPA_PLATFORM=wayland`
+set for the whole session doesn't reach an app pinned to `xcb`, which is usually
+what the pin is for.
+
+`audit-descriptor.mjs` fails a launcher script that exports a fixed value at
+its top level. Only what `finish-args` can't express stays in the wrapper, with
+a comment saying why it isn't in the manifest:
+
+- a value built from another variable: `TMPDIR="$XDG_RUNTIME_DIR/app/$FLATPAK_ID"`,
+  `HF_HOME="$XDG_DATA_HOME/huggingface"`;
+- a path added to an existing list: `LD_LIBRARY_PATH`, `PATH`;
+- a choice made at launch, such as Wayland or X11 by `WAYLAND_DISPLAY`;
+- `unset` of a variable that leaks in from the host (`ELECTRON_RUN_AS_NODE`).
+
+#### Workaround variables are explained in the metainfo
+
+A variable that works around a bug (a renderer, a display backend, a locale)
+is right for the app and driver versions it was tested with. When either
+changes, it can stop being needed or start doing harm: dbx sets
+`WEBKIT_DISABLE_DMABUF_RENDERER` itself per GPU, and the package's forced value
+broke its window on GNOME ([#1754](https://github.com/flatpark/flatpark/issues/1754)).
+
+- Grep the app's startup code for the variable first. An app that sets it
+  itself needs nothing from the package.
+- When the package sets one, the metainfo says what it does, what removing it
+  costs, and how to try without it. A variable left out on purpose, for
+  hardware where it helps, gets the same: the symptom and the override that
+  fixes it.
+
+```xml
+<p>This package sets WEBKIT_DISABLE_DMABUF_RENDERER=1, which avoids a blank
+   window on some GPUs but renders more slowly. To try GPU rendering:
+   <code>flatpak override --user --env=WEBKIT_DISABLE_DMABUF_RENDERER=0 com.example.App</code>.
+   To go back: <code>flatpak override --user --reset com.example.App</code>.</p>
+```
+
+Undo with `--reset`, or by setting the package's value again.
+`--unset-env=NAME` doesn't restore the package's value: it removes the
+variable from the app's environment altogether.
+
+Variables that are part of how the package works (`TMPDIR`, a data directory)
+need the manifest comment only; the metainfo mentions one only when a user
+might want it changed, such as an update check turned off.
 
 ### The metainfo and the version
 
@@ -291,7 +347,9 @@ Flatpak has no version field for extra-data. **The version lives in the
 metainfo**, as the newest `<release version="…" date="…">` entry, and that is
 what the updater compares against. A new package starts with one `<release>`
 for the version it pins. The description is shown on the app's page, so it is
-also where opt-in `flatpak override` commands and any disclosed change go.
+also where opt-in `flatpak override` commands, the
+[workaround variables](#workaround-variables-are-explained-in-the-metainfo)
+and any disclosed change go.
 
 The rest of the metainfo:
 

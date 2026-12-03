@@ -12,7 +12,6 @@ finish-args:
   # Bundled Qt's working desktop platform is xcb; IPC is for X11 shared memory.
   - --socket=x11
   - --share=ipc
-  - --unset-env=QT_QPA_PLATFORM
   # Play audio forwarded from Android through the desktop sound server.
   - --socket=pulseaudio
   # Like com.genymobile.scrcpy, use network + direct devices + private ADB
@@ -33,6 +32,9 @@ finish-args:
   - --own-name=org.kde.StatusNotifierItem-2-1
   # Tray messages use the desktop notification service.
   - --talk-name=org.freedesktop.Notifications
+  # The bundled Qt 5 has xcb; its Wayland plugins lack libQt5WaylandClient.
+  # A user's explicit Flatpak environment override still takes precedence.
+  - --env=QT_QPA_PLATFORM=xcb
 modules:
   - name: qtscrcpy
     buildsystem: simple
