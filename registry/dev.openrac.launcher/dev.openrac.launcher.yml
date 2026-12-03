@@ -1,0 +1,69 @@
+id: dev.openrac.launcher
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: openrac-launcher
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # The launcher is Tauri (webkit2gtk-4.1, GTK 3); the games it starts are
+  # native SDL ports that draw through Wayland or X11 with OpenGL or Vulkan.
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # Game sound.
+  - --socket=pulseaudio
+  # Gamepads: the games read controllers through evdev and libudev, inside
+  # this sandbox. --device=input exposes /dev/input only (Flatpak 1.15.6 or
+  # later); controllers that need /dev/hidraw are an override in the metainfo.
+  - --device=input
+  # Decompilation progress from bytematch.dev, the mod hub on openrac.dev and
+  # GitHub, mod updates and online co-op.
+  - --share=network
+  # The install folder: the launcher makes ~/OpenRAC at its first start and
+  # keeps every game's set-up there (what it extracts from the disc, the
+  # prepared levels, mods). Without the grant it would be lost on exit.
+  - --filesystem=~/OpenRAC:create
+  # "Save report" writes a crash report .zip to Downloads without a dialog.
+  - --filesystem=xdg-download
+  # Not granted: the folder with the user's disc images is picked through the
+  # file chooser portal, which grants that folder alone. Discord Rich Presence
+  # is an override in the metainfo.
+modules:
+  - name: openrac
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 openrac-wrapper /app/bin/openrac-launcher
+      - install -Dm644 dev.openrac.launcher.desktop /app/share/applications/dev.openrac.launcher.desktop
+      - install -Dm644 dev.openrac.launcher.metainfo.xml /app/share/metainfo/dev.openrac.launcher.metainfo.xml
+      - install -Dm644 dev.openrac.launcher.png /app/share/icons/hicolor/512x512/apps/dev.openrac.launcher.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: app.deb
+        only-arches:
+          - x86_64
+        url: https://github.com/OpenRAC/OpenRAC/releases/download/launcher-v1.1.0/OpenRAC.Launcher_1.1.0_amd64.deb
+        sha256: 42b14cc6076c072a0236fccfccba4444876bdc6796bd8e9a8b3af61f8fa75a85
+        size: 193028636
+      - type: extra-data
+        filename: app.deb
+        only-arches:
+          - aarch64
+        url: https://github.com/OpenRAC/OpenRAC/releases/download/launcher-v1.1.0/OpenRAC.Launcher_1.1.0_arm64.deb
+        sha256: e6f486f42db50477fba98cbc39449b08f0e0491757dfea1cfb7a873f9407841e
+        size: 173616580
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: openrac-wrapper
+      - type: file
+        path: dev.openrac.launcher.desktop
+      - type: file
+        path: dev.openrac.launcher.metainfo.xml
+      - type: file
+        path: dev.openrac.launcher.png

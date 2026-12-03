@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>dev.openrac.launcher</id>
+  <launchable type="desktop-id">dev.openrac.launcher.desktop</launchable>
+  <name>OpenRAC</name>
+  <developer id="dev.openrac">
+    <name>The OpenRAC contributors</name>
+  </developer>
+  <summary>Set up and play the decompiled Ratchet &amp; Clank games from your own discs</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <!-- The launcher and tools are GPL-3.0-or-later; the game ports it carries
+       are GPL-3.0 or MIT, per directory (upstream's LICENSE.md). -->
+  <project_license>GPL-3.0-or-later AND MIT</project_license>
+  <url type="homepage">https://openrac.dev</url>
+  <url type="bugtracker">https://github.com/flatpark/flatpark/issues</url>
+  <url type="help">https://github.com/OpenRAC/OpenRAC/blob/develop/launcher/README.md#using-the-launcher</url>
+  <url type="vcs-browser">https://github.com/OpenRAC/OpenRAC</url>
+  <description>
+    <p>OpenRAC is a matching decompilation and native PC port of the PlayStation 2 Ratchet &amp; Clank games, in the spirit of OpenGOAL for Jak and Daxter. Its launcher sets a game up from your own disc image, prepares its levels and plays the native port. Nothing is emulated, and no game code or assets are included: you supply your own discs.</p>
+    <ul>
+      <li>Ratchet &amp; Clank (PAL v2.00 and NTSC-U) and Going Commando (USA v1.01, USA v2.00 and Europe) are playable; the other games of the series can be browsed and set up where their projects support it.</li>
+      <li>Pick the folder with your disc images (ISO or CHD); the launcher finds each disc by its boot program.</li>
+      <li>Saves with a save editor, backups, and import from a PCSX2 memory card.</li>
+      <li>Mods and texture packs from the mod hub on openrac.dev, crash reports and logs.</li>
+    </ul>
+    <p>This is a community package. It repackages, unmodified, the official Linux .deb from the OpenRAC releases at github.com/OpenRAC/OpenRAC, downloaded at install time and updated from their releases with "flatpak update". The launcher's start-up check for a newer launcher is turned off in its settings before the first start, since Flatpak brings new releases; "Check now" in Settings still asks. Please report problems with this package to FlatPark first.</p>
+    <p>Each game's set-up is kept in the OpenRAC folder in your home folder, as with upstream's own packages; saves and settings stay in the app's own data folder. The disc folder you pick is opened through the file chooser, which gives the app that folder alone. In this package, desktop shortcuts and "Add to Steam" don't work, and the level editor can't use a Godot installed on your system.</p>
+    <p>Optional capabilities are not granted by default; enable the ones you need with "flatpak override":</p>
+    <ul>
+      <li>Discord Rich Presence needs Discord's local socket. For the Discord app on your system: <code>flatpak override --user --filesystem=xdg-run/discord-ipc-0 dev.openrac.launcher</code>. For the Flatpak Discord: <code>flatpak override --user --filesystem=xdg-run/app/com.discordapp.Discord dev.openrac.launcher</code>. Start Discord before OpenRAC.</li>
+      <li>Controllers that the games only find through /dev/hidraw: <code>flatpak override --user --device=all dev.openrac.launcher</code></li>
+      <li>Undo them: <code>flatpak override --user --reset dev.openrac.launcher</code></li>
+    </ul>
+    <p>Ratchet &amp; Clank is a trademark of Sony Interactive Entertainment. OpenRAC is an unofficial fan project, not affiliated with or endorsed by Sony or Insomniac Games.</p>
+  </description>
+  <categories>
+    <category>Game</category>
+    <category>ActionGame</category>
+  </categories>
+  <keywords>
+    <keyword>Ratchet &amp; Clank</keyword>
+    <keyword>decompilation</keyword>
+    <keyword>PlayStation 2</keyword>
+    <keyword>PC port</keyword>
+    <keyword>mods</keyword>
+  </keywords>
+  <content_rating type="oars-1.1">
+    <content_attribute id="violence-cartoon">moderate</content_attribute>
+    <content_attribute id="violence-fantasy">moderate</content_attribute>
+  </content_rating>
+  <screenshots>
+    <screenshot type="default">
+      <image>https://raw.githubusercontent.com/OpenRAC/OpenRAC/develop/launcher/docs/screenshots/game.jpg</image>
+      <caption>A game's page: set-up steps, saves and crash reports</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/OpenRAC/OpenRAC/develop/launcher/docs/screenshots/mods.jpg</image>
+      <caption>The Mods tab: get mods, add one, switch them on</caption>
+    </screenshot>
+  </screenshots>
+  <releases>
+    <release version="1.1.0" date="2026-11-18">
+      <url type="details">https://github.com/OpenRAC/OpenRAC/releases/tag/launcher-v1.1.0</url>
+      <description></description>
+    </release>
+  </releases>
+</component>

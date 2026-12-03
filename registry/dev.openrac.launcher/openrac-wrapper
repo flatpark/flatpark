@@ -1,0 +1,29 @@
+#!/bin/sh
+set -eu
+
+# OpenRAC Launcher is a Tauri (WebKitGTK) app staged by apply_extra under
+# /app/extra/openrac/usr, with its resource tree (the game ports, tools and
+# bundled Python) beside the binary. Its window is opaque and it has no tray.
+#
+# The launcher sets WebKitGTK's rendering variables itself before its window
+# opens (core/src/webkit.rs: shared-memory buffers and no compositing on
+# Wayland with NVIDIA, on SteamOS and under gamescope, or with its own "Safe
+# rendering" setting), so the wrapper sets none.
+
+# The launcher looks for a new release of itself at every start and offers to
+# install it, which a Flatpak can't take: flatpak update brings new releases.
+# Its own setting turns the start-up check off (Settings, "checkUpdates" in
+# launcher.json; "Check now" still works). Written only before the first
+# start; a settings file that exists is never touched.
+config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/dev.openrac.launcher"
+settings="$config_dir/launcher.json"
+if [ ! -e "$settings" ]; then
+  mkdir -p "$config_dir"
+  seed="$(mktemp "$config_dir/.flatpark-launcher.XXXXXX")"
+  printf '{\n  "checkUpdates": false\n}\n' > "$seed"
+  # Publish the file without replacing one another start wrote meanwhile.
+  ln "$seed" "$settings" 2>/dev/null || [ -e "$settings" ]
+  rm -f "$seed"
+fi
+
+exec /app/extra/openrac/usr/bin/dev.openrac.launcher "$@"
