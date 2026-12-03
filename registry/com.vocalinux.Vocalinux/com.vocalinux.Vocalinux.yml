@@ -1,0 +1,98 @@
+id: com.vocalinux.Vocalinux
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: vocalinux
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # First-run model downloads and explicitly configured remote speech services.
+  - --share=network
+  # GTK on Wayland, and xdotool/clipboard support for X11 and XWayland clients.
+  - --socket=wayland
+  - --socket=x11
+  - --share=ipc
+  # Microphone capture and audio feedback over PulseAudio or PipeWire-Pulse.
+  - --socket=pulseaudio
+  # Vulkan acceleration for the bundled whisper.cpp engine.
+  - --device=dri
+  # Desktop input method, notifications and tray availability checks.
+  - --talk-name=org.freedesktop.IBus
+  - --talk-name=org.freedesktop.Notifications
+  - --talk-name=org.kde.StatusNotifierWatcher
+  - --talk-name=org.gnome.Shell
+modules:
+  - name: vocalinux
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 vocalinux-wrapper /app/bin/vocalinux
+      - install -Dm644 com.vocalinux.Vocalinux.desktop /app/share/applications/com.vocalinux.Vocalinux.desktop
+      - install -Dm644 com.vocalinux.Vocalinux.metainfo.xml /app/share/metainfo/com.vocalinux.Vocalinux.metainfo.xml
+      - install -Dm644 com.vocalinux.Vocalinux*.svg -t /app/share/icons/hicolor/scalable/apps
+    sources:
+      # Tools for extracting the AppImage without executing its stub.
+      - type: extra-data
+        filename: appimage-tools.tar.xz
+        only-arches:
+          - x86_64
+        url: https://github.com/flatpark/prebuilt/releases/download/appimage-tools-v3/appimage-tools-appimage-tools-v3-fd-26.08-x86_64.tar.xz
+        sha256: 2ad7847e871c2f7f24506ecf202ea971ab684aaa457e2f6a594f6bfac96f1297
+        size: 57508
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: Vocalinux.AppImage
+        only-arches:
+          - x86_64
+        url: https://github.com/VocaHQ/vocalinux/releases/download/v0.19.0/Vocalinux-0.19.0-x86_64.AppImage
+        sha256: 52851e5e66fbb3ef7e5f4adea51c4b11b8722f29ecd433c9babb7076dd01d291
+        size: 110553592
+      # END MANAGED EXTRA-DATA
+      # Text insertion on X11/XWayland and clipboard support in the sandbox.
+      # BEGIN MANAGED DEBIAN trixie main
+      - type: extra-data
+        filename: libxdo3.deb
+        only-arches:
+          - x86_64
+        url: https://deb.debian.org/debian/pool/main/x/xdotool/libxdo3_3.20160805.1-5.1_amd64.deb
+        sha256: d634e25d2b50af140ee9f44bab507fcfb665f3556fd483faefdb56e85598cc12
+        size: 30996
+      - type: extra-data
+        filename: wl-clipboard.deb
+        only-arches:
+          - x86_64
+        url: https://deb.debian.org/debian/pool/main/w/wl-clipboard/wl-clipboard_2.2.1-2_amd64.deb
+        sha256: 9c655956ef2139fdfb0479b02e09ee92de811f88d1f67c2482091b80b5842792
+        size: 32244
+      - type: extra-data
+        filename: xdotool.deb
+        only-arches:
+          - x86_64
+        url: https://deb.debian.org/debian/pool/main/x/xdotool/xdotool_3.20160805.1-5.1_amd64.deb
+        sha256: 98ac8681533b01020c7288fb2e9de403d586747dab48cfd58e04cb00d0c44fb1
+        size: 51488
+      - type: extra-data
+        filename: xsel.deb
+        only-arches:
+          - x86_64
+        url: https://deb.debian.org/debian/pool/main/x/xsel/xsel_1.2.1-1_amd64.deb
+        sha256: 110d78faa29d4ec395894d5441795f706e1ef0b1ef8728a6c39b2600d207f783
+        size: 19944
+      # END MANAGED DEBIAN
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: com.vocalinux.Vocalinux-microphone-off.svg
+      - type: file
+        path: com.vocalinux.Vocalinux-microphone-process.svg
+      - type: file
+        path: com.vocalinux.Vocalinux-microphone.svg
+      - type: file
+        path: com.vocalinux.Vocalinux.desktop
+      - type: file
+        path: com.vocalinux.Vocalinux.metainfo.xml
+      - type: file
+        path: com.vocalinux.Vocalinux.svg
+      - type: file
+        path: vocalinux-wrapper
