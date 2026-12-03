@@ -7,8 +7,8 @@ set -eu
 # the per-app data dir, so the app's config and saved connections stay in the
 # sandbox with no redirection needed.
 
-# WebKitGTK's DMABUF renderer renders a blank window under many drivers inside
-# the Flatpak sandbox; the compositing path is the reliable default here.
-export WEBKIT_DISABLE_DMABUF_RENDERER=1
+# No WEBKIT_DISABLE_DMABUF_RENDERER here: Tabularis sets it to 1 itself on
+# Wayland, against a Wayland protocol-error crash (src-tauri/src/lib.rs,
+# v0.34.0).
 
 exec /app/extra/tabularis "$@"

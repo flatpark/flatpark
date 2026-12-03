@@ -9,9 +9,8 @@ set -eu
 # ~/.var/app/net.processone.fluux, so the app's data and settings need no
 # redirection.
 
-# WebKitGTK's DMABUF renderer paints a blank window under many drivers inside
-# the Flatpak sandbox. A value the user set
-# (flatpak override --env=WEBKIT_DISABLE_DMABUF_RENDERER=0) is kept.
-export WEBKIT_DISABLE_DMABUF_RENDERER="${WEBKIT_DISABLE_DMABUF_RENDERER-1}"
+# No WEBKIT_DISABLE_DMABUF_RENDERER here: Fluux sets it to 1 itself, always,
+# in a static constructor before WebKitGTK starts (apps/fluux/src-tauri/src/
+# main.rs, v0.19.0), so a wrapper value never reached the app.
 
 exec /app/extra/fluux/net.processone.fluux "$@"

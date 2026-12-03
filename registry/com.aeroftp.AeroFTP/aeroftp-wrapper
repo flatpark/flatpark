@@ -11,10 +11,8 @@ set -eu
 # data dir, so the connection profiles and the encrypted vault stay inside the
 # sandbox.
 
-# WebKitGTK's DMABUF renderer paints a blank window under many drivers inside
-# the Flatpak sandbox; the compositing path is the reliable default here. A
-# value the user set (flatpak override --env=WEBKIT_DISABLE_DMABUF_RENDERER=0)
-# is kept, as AeroFTP's own startup does since axpdev-lab/aeroftp#1258.
-export WEBKIT_DISABLE_DMABUF_RENDERER="${WEBKIT_DISABLE_DMABUF_RENDERER-1}"
+# No WEBKIT_DISABLE_DMABUF_RENDERER here: AeroFTP sets it to 1 itself when
+# unset (configure_linux_dmabuf_renderer in src-tauri/src/lib.rs, v4.2.8) and
+# keeps a value the user set, since axpdev-lab/aeroftp#1258.
 
 exec /app/extra/aeroftp/bin/aeroftp "$@"
