@@ -7,10 +7,14 @@ set -eu
 # binary dlopen-s for its tray icon and which the manifest builds into /app/lib
 # (the GNOME runtime does not ship it).
 
-# WebKitGTK's DMABUF renderer paints a blank window under many drivers inside the
-# Flatpak sandbox — the same blank-screen failure users hit running the upstream
-# .deb/AppImage directly. Disabling it is the reliable default. dbx itself checks
-# this env var (it ships the workaround for the bare .deb too).
-export WEBKIT_DISABLE_DMABUF_RENDERER=1
+# Do not export WEBKIT_DISABLE_DMABUF_RENDERER here. dbx picks it per driver at
+# startup (NVIDIA proprietary, Nouveau, software-only GPUs, known PCI quirks)
+# and leaves DMABuf on for AMD/Intel Mesa; /dev/nvidiactl, /proc/driver/nvidia
+# and /sys/class/drm are all visible in the sandbox, so that detection works
+# here. Forcing it off breaks GNOME Wayland: dbx makes the main window
+# transparent there ("floating frame"), and WebKitGTK's shared-memory renderer
+# only repaints damaged regions of a transparent window, so the UI collapses to
+# a strip (flatpark#1754, upstream t8y2/dbx#11777). A user-set value still
+# passes through.
 
 exec /app/extra/dbx "$@"
