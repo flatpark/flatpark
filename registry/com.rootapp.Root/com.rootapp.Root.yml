@@ -1,16 +1,19 @@
 id: com.rootapp.Root
-runtime: org.freedesktop.Platform
-runtime-version: "26.08"
-sdk: org.freedesktop.Sdk
+# GNOME for WebKitGTK: Root shows app pages, checkout and video embeds in
+# webkit2gtk-4.1 (2.36 or newer), which the freedesktop runtime lacks.
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
 command: root
 separate-locales: false
 build-options:
   no-debuginfo: true
 finish-args:
-  # Root is a .NET (Avalonia, NativeAOT) app with an embedded DotNetBrowser
-  # Chromium for app pages and a LiveKit engine for calls. The AppImage carries
-  # its own Chromium, Skia, HarfBuzz and LiveKit libraries; the GTK3, NSS,
-  # ALSA, CUPS, gbm, X11 and fontconfig stacks they link come from the runtime.
+  # Root is a .NET (Avalonia, NativeAOT) app with a LiveKit engine for calls.
+  # Since 0.9.170 app pages use the system WebKitGTK (Avalonia NativeWebView)
+  # instead of a bundled DotNetBrowser Chromium. The AppImage carries its own
+  # Skia, HarfBuzz and LiveKit libraries; WebKitGTK, GTK3, X11 and fontconfig
+  # come from the runtime.
   - --share=ipc
   # The whole app: Root's servers, calls and app pages.
   - --share=network
@@ -60,16 +63,16 @@ modules:
         filename: root.nupkg
         only-arches:
           - x86_64
-        url: https://installer.rootapp.com/installer/Linux/X64/Root-0.9.167-linux-full.nupkg
-        sha256: 2948fafdf4f45011f3c7685ea2dc751659832518342eebb10a7f1efd86f706ec
-        size: 510828148
+        url: https://installer.rootapp.com/installer/Linux/X64/Root-0.9.171-linux-full.nupkg
+        sha256: ff938ea6fa67fb42d91405c2d365978064571b7c48c01a8d4dee930d0a1d69c3
+        size: 255151265
       - type: extra-data
         filename: root.nupkg
         only-arches:
           - aarch64
-        url: https://installer.rootapp.com/installer/Linux/Arm64/Root-0.9.167-linux-full.nupkg
-        sha256: 3d337b713f2876be5bbf493d0cad853b183a46ec990888682a94587e81be9bd5
-        size: 487388411
+        url: https://installer.rootapp.com/installer/Linux/Arm64/Root-0.9.171-linux-full.nupkg
+        sha256: fbbacca32a5a8850b1c9ae51002fe6a51a3d3968a482da07d070f80533fceab7
+        size: 223506460
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-# Runs offline at install time inside org.freedesktop.Platform. Root's Linux
+# Runs offline at install time inside org.gnome.Platform. Root's Linux
 # build is a type-2 AppImage (an ELF stub with a SquashFS appended). The pinned
 # download is the Velopack full package of the same release, a zip whose only
 # payload is that AppImage at lib/app/Root.AppImage. The AppImage is unpacked
@@ -37,7 +37,6 @@ esac
 # The binary the AppImage's own desktop entry names (Exec=Root). Checked here
 # so a layout change fails the update check instead of shipping a broken app.
 [ -x squashfs-root/usr/bin/Root ] || { echo "usr/bin/Root not found in the AppImage" >&2; exit 1; }
-[ -d squashfs-root/usr/bin/chromium ] || { echo "embedded Chromium not found in the AppImage" >&2; exit 1; }
 mv squashfs-root root
 
 rm -rf lib appimage-tools.tar.xz appimage-tools
