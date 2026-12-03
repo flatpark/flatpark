@@ -23,8 +23,8 @@ of the same release is simpler.
 
 Start from one of these:
 
-- [Mark Shot](../../../registry/io.github.jswysnemc.MarkShot/apply_extra.sh):
-  Qt 6 with its own Qt, freedesktop runtime, plus Debian-pinned clipboard tools.
+- [Decodium](../../../registry/io.github.iu8lmc.Decodium/apply_extra.sh):
+  Qt 6 with its own Qt, freedesktop runtime, keeping the whole AppDir.
 - [Compass](../../../registry/org.tunaos.compass/compass-wrapper): a
   self-contained app started through the AppDir's own `AppRun`.
 - [AlterSend](../../../registry/com.altersend.AlterSend/apply_extra.sh): an
@@ -92,8 +92,7 @@ rm -rf appimage-tools app.AppImage appimage-tools.tar.xz
   another way. Bundled binaries usually locate their libraries through an
   `$ORIGIN/../lib` RUNPATH and their plugins through a `qt.conf` next to them,
   which only work while `usr/bin`, `usr/lib` and `usr/plugins` stay siblings.
-- **Missing pieces go next to the tree, not into it.** Mark Shot's app looks for
-  plugins at a path the bundle doesn't use, so `apply_extra.sh` adds a symlink
+- **Missing pieces go next to the tree, not into it.** Add a needed symlink
   beside the vendor's files rather than moving them.
 
 ### Starting the app
@@ -106,8 +105,7 @@ starts it.
   resolves the name through the link, so a renamed binary still works).
 - **`AppRun` is a script that only sets variables and starts the app:**
   `exec` it ([Compass](../../../registry/org.tunaos.compass/compass-wrapper)),
-  or set the same variables in the wrapper and run the binary
-  ([Mark Shot](../../../registry/io.github.jswysnemc.MarkShot/mark-shot-wrapper)).
+  or set the same variables in the wrapper and run the binary.
 - **A linuxdeploy AppDir with `apprun-hooks/`:** the GTK hook points GTK,
   GdkPixbuf, GSettings and GObject introspection at the bundled GTK, and forces
   `GDK_BACKEND=x11`. If the app runs on the runtime's GTK, put it on the GNOME

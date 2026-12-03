@@ -136,7 +136,7 @@ before the PR. Each item links to the page that explains it.
   `.deb` linked to the system Qt ([choosing a format](../formats/README.md#the-qt-exception)).
 - Bundled Qt with only the `xcb` plugin: `--socket=x11`,
   `--unset-env=QT_QPA_PLATFORM`, `QT_QPA_PLATFORM="${QT_QPA_PLATFORM:-xcb}"`
-  ([Mark Shot](../../../registry/io.github.jswysnemc.MarkShot/mark-shot-wrapper)).
+  ([QtScrcpy](../../../registry/io.github.barry_ran.QtScrcpy/qtscrcpy-wrapper)).
 - A bundled Qt may lack the portal platform theme; its file dialogs then see
   only the granted folders.
 

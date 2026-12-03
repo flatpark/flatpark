@@ -25,16 +25,16 @@ often the better choice.
 ## The Qt exception
 
 A Qt app's tarball or `.deb` is linked against a system Qt, so it needs
-`org.kde.Platform`. That is a large runtime most users don't have, and only one
-app in the catalog uses it. Worse, a Qt binary built for a distribution often
+`org.kde.Platform`. That is a large runtime most users don't have, and few
+apps in the catalog use it. Worse, a Qt binary built for a distribution often
 crashes on the KDE runtime's Qt (see the details below). If upstream also ships
 an AppImage that **carries its own Qt**, unpack that instead and run it on
 `org.freedesktop.Platform`: nothing Qt comes from the runtime, and the app needs
 only the small base every Flatpak user already has.
 
 The reference package is
-[Mark Shot](../../../registry/io.github.jswysnemc.MarkShot/io.github.jswysnemc.MarkShot.yml)
-(Qt 6); its manifest explains each choice.
+[Decodium](../../../registry/io.github.iu8lmc.Decodium/io.github.iu8lmc.Decodium.yml)
+(Qt 6); its manifest and unpack script explain each choice.
 
 ## For agents
 
@@ -46,6 +46,7 @@ The reference package is
 | Self-contained (its own toolkit or Qt) | `org.freedesktop.Platform` 26.08 | Mark Shot, [Compass](../../../registry/org.tunaos.compass/org.tunaos.compass.yml) |
 | GTK 3/4, libadwaita, WebKitGTK (Tauri, Wails) | `org.gnome.Platform` 51 | [Tabularis](../../../registry/dev.tabularis.Tabularis/dev.tabularis.Tabularis.yml), [Grab](../../../registry/io.github.linuxuser67.Grab/io.github.linuxuser67.Grab.yml) |
 | Linked to a system Qt, no self-contained build | `org.kde.Platform` 6.11, only after testing | [HeidiSQL](../../../registry/com.heidisql.HeidiSQL/com.heidisql.HeidiSQL.yml) |
+| Development tools needed inside the sandbox | The corresponding `org.freedesktop.Sdk`, `org.gnome.Sdk` or `org.kde.Sdk` | [Trae CN](../../../registry/com.bytedance.TraeCN/com.bytedance.TraeCN.yml), [Cline](../../../registry/bot.cline.app/bot.cline.app.yml), [OpenModelica](../../../registry/org.openmodelica.OpenModelica/org.openmodelica.OpenModelica.yml) |
 
 Find what the binary links before choosing: unpack the download and run
 `readelf -d <binary> | grep NEEDED` on the main binary and its bundled
@@ -63,10 +64,11 @@ of those instead of going through the GOT, so the two diverge: the process dies
 in `QApplication`'s constructor, and once past that, `qobject_cast` inside the
 Qt libraries stops matching — windows close as soon as they open. Environment
 variables don't reach it. A self-contained payload never consults the runtime's
-Qt and is unaffected. Mark Shot's manifest has the full trace.
+Qt and is unaffected.
 
 HeidiSQL works on the KDE runtime because it is a Lazarus app talking to Qt
-through `libQt6Pas`, not a C++ Qt program; it is the exception, not a model.
+through `libQt6Pas`, not a C++ Qt program. Corvus works because upstream
+builds its payload against the same KDE runtime.
 
 ### Things to check in a self-contained AppImage
 
