@@ -115,7 +115,7 @@ A shared extension belongs to no app. Every app that declares its extension
 point mounts it, on whatever runtime the app uses. FlatPark has one,
 [flatpark-spawn](../../registry/org.flatpark.Spawn/flatpark.yml), which lets an
 app run the host's command-line tools
-([running commands on the host](permissions.md#running-commands-on-the-host)).
+([README](https://github.com/flatpark/flatpark-spawn)).
 
 - **It has no parent.** `build.shared: true` takes the place of `build.extends`,
   and the two exclude each other. Its page is filed under Extensions, lists the
@@ -161,10 +161,6 @@ modules:
   (`bwrap: Can't create file /app/lib/flatpark-spawn: Read-only file system`),
   whether or not the extension is installed.
 
-flatpark-spawn asks for a little more (the command linked into `PATH`, the
-launcher line, and no permission of its own); its section in
-[permissions](permissions.md#running-commands-on-the-host) has the rest.
-
 ## For agents
 
 ### What the audit checks
@@ -203,8 +199,7 @@ it when:
 arch the extension is.
 
 An app that declares a shared extension is checked by the rules of that
-extension; for flatpark-spawn, see
-[permissions](permissions.md#what-the-audit-checks-for-flatpark-spawn).
+extension.
 
 ### How it builds
 

@@ -142,15 +142,12 @@ artifact provenance tier (1/2/3).
   justification**; declared ones go to a maintainer (NEEDS-HUMAN), who grants
   them when the app's feature needs them. Warn on `--device=all`,
   `--filesystem=home`, needless `--share=network`.
-- **flatpark-spawn:** an app that declares `org.flatpark.Spawn` can run its
-  tools' commands on the host once the user switches it on. The package must
-  not carry `--talk-name=org.freedesktop.Flatpak`; the audit enforces that and
-  the rest of the shape
-  ([permissions](../packagers/permissions.md#what-the-audit-checks-for-flatpark-spawn)).
-  The review checks that the metainfo says the app starts in its sandbox and
-  gives the commands to switch it on and off, and that its recommended level
-  fits the app
-  ([recommended levels](../packagers/permissions.md#recommended-levels)).
+- **Development tools on the Sdk:** an IDE, editor or coding agent whose
+  features run git or a toolchain should be on the Sdk matching its Platform,
+  with read-only git config and `--socket=ssh-auth`, not bundling git and not
+  forwarding host commands through scripts of its own
+  ([development tools](../packagers/formats/README.md#development-tools)).
+  A new bridge script that forwards every host command → request changes.
 - **Optional capabilities are opt-in, not pre-granted:** a broad permission that
   the app's *core* feature doesn't need must be absent from `finish-args` and
   instead documented as a `flatpak override` command in the metainfo description

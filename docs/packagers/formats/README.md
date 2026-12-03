@@ -46,7 +46,7 @@ The reference package is
 | Self-contained (its own toolkit or Qt) | `org.freedesktop.Platform` 26.08 | Mark Shot, [Compass](../../../registry/org.tunaos.compass/org.tunaos.compass.yml) |
 | GTK 3/4, libadwaita, WebKitGTK (Tauri, Wails) | `org.gnome.Platform` 51 | [Tabularis](../../../registry/dev.tabularis.Tabularis/dev.tabularis.Tabularis.yml), [Grab](../../../registry/io.github.linuxuser67.Grab/io.github.linuxuser67.Grab.yml) |
 | Linked to a system Qt, no self-contained build | `org.kde.Platform` 6.11, only after testing | [HeidiSQL](../../../registry/com.heidisql.HeidiSQL/com.heidisql.HeidiSQL.yml) |
-| Development tools needed inside the sandbox | The corresponding `org.freedesktop.Sdk`, `org.gnome.Sdk` or `org.kde.Sdk` | [Trae CN](../../../registry/com.bytedance.TraeCN/com.bytedance.TraeCN.yml), [Cline](../../../registry/bot.cline.app/bot.cline.app.yml), [OpenModelica](../../../registry/org.openmodelica.OpenModelica/org.openmodelica.OpenModelica.yml) |
+| IDEs, editors, coding agents, and other development tools that run git or a toolchain | The Sdk matching the Platform above: `org.freedesktop.Sdk`, `org.gnome.Sdk` or `org.kde.Sdk` ([below](#development-tools)) | [Claude Desktop](../../../registry/com.anthropic.ClaudeDesktop/com.anthropic.ClaudeDesktop.yml), [Trae CN](../../../registry/com.bytedance.TraeCN/com.bytedance.TraeCN.yml), [Cline](../../../registry/bot.cline.app/bot.cline.app.yml), [OpenModelica](../../../registry/org.openmodelica.OpenModelica/org.openmodelica.OpenModelica.yml) |
 
 Find what the binary links before choosing: unpack the download and run
 `readelf -d <binary> | grep NEEDED` on the main binary and its bundled
@@ -54,6 +54,50 @@ libraries. Every `NEEDED` library has to come from the runtime, the
 payload, or `flatpark/prebuilt`. Choose the smallest runtime that covers them;
 GNOME and KDE are both much larger than freedesktop, and an app is only worth
 one if it uses what they add.
+
+### Development tools
+
+An IDE, an editor or a coding agent whose features run `git` or a toolchain
+(a repository panel, diffs, an agent task that commits, a build) takes the Sdk
+that matches the Platform it would otherwise use: `org.freedesktop.Sdk` for
+Electron and self-contained payloads, `org.gnome.Sdk` for GTK and WebKitGTK
+(Tauri) ones. The Platform runtimes have no `git`; the Sdk ships it, with
+`ssh`, `python3`, `make` and the compilers, inside the sandbox. Tools from the
+Sdk work the same on every host and need no permission to leave the sandbox.
+The freedesktop one is shared with VS Code and the other freedesktop 26.08
+development packages, so most users already have it, and the larger download
+is worth it for an app that uses these tools. An app that doesn't stays on the
+Platform.
+
+Such a package:
+
+- doesn't bundle its own `git` (from Debian packages or elsewhere): the Sdk's
+  is maintained, and works on both architectures;
+- doesn't write a host bridge: no scripts on `PATH` that forward commands
+  through `flatpak-spawn --host`, and no `--talk-name=org.freedesktop.Flatpak`
+  for that. A bridge makes the app's tools whatever the host happens to have,
+  and on an Sdk runtime the sandbox's own copies would quietly win anyway
+  ([running commands on the host](../permissions.md#running-commands-on-the-host));
+- grants git its settings read-only, and the host's SSH agent, as
+  [Claude Desktop](../../../registry/com.anthropic.ClaudeDesktop/com.anthropic.ClaudeDesktop.yml)
+  does:
+
+  ```yaml
+  finish-args:
+    # git identity and settings for the Sdk's git. Read-only: `git config
+    # --global` writes by rename, which a bind-mounted single file can't take.
+    - --filesystem=~/.gitconfig:ro
+    - --filesystem=xdg-config/git:ro
+    # git over SSH with the host's agent.
+    - --socket=ssh-auth
+  ```
+
+Test it through the app before submitting: open a repository in its git panel,
+or have the agent run a task that commits, and push to an SSH remote.
+
+Some older packages forward every host command through a script of their own
+instead. They stay as they are for now and will move to the Sdk later; don't
+copy them.
 
 ### Why a distribution's Qt binary fails on the KDE runtime
 
