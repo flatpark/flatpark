@@ -1,0 +1,71 @@
+id: io.github.d2phap.imageglass
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+command: imageglass
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # ImageGlass 10 is a .NET NativeAOT / Avalonia build: one ImageGlass
+  # executable plus the SkiaSharp, HarfBuzzSharp and Magick.NET native
+  # libraries beside it. The freedesktop runtime supplies the X11 client
+  # libraries, fontconfig, libgomp and ICU it loads.
+  - --share=ipc
+  # Avalonia's Linux backend is X11 only (upstream lists "Linux Desktop X11");
+  # on a Wayland session it runs through XWayland. Not fallback-x11, which
+  # withholds X11 on Wayland.
+  - --socket=x11
+  - --device=dri
+  # Pictures is where an image viewer works by default. Read-write: rotate,
+  # crop, resize and save, rename and delete act on the file in place, and
+  # ImageGlass lists the other images in the opened file's folder. Images
+  # elsewhere open through the file chooser portal (that one file only);
+  # browsing other folders is an override in the metainfo.
+  - --filesystem=xdg-pictures
+  # "Delete" moves the file to the trash by writing ~/.local/share/Trash
+  # directly (the freedesktop trash spec), not through a portal. Without this
+  # grant the file would land in the sandbox's private home and be lost.
+  - --filesystem=xdg-data/Trash
+  # Print is on the default toolbar; ImageGlass sends the job to CUPS through
+  # the runtime's libcups (10.1; 10.0 used the runtime's lpr). The desktop's
+  # print dialog goes through the print portal and needs no grant.
+  - --socket=cups
+  # "Open file location" reveals the file in the file manager.
+  - --talk-name=org.freedesktop.FileManager1
+  # The slideshow keeps the screen awake by resetting the idle timer.
+  - --talk-name=org.freedesktop.ScreenSaver
+  # Left out, with overrides in the metainfo: network (the update notice and
+  # the anonymous usage message sent with it; updates come from this remote),
+  # pulseaudio (the slideshow notification sound) and
+  # org.freedesktop.Flatpak (upstream's manifest uses it to run external
+  # tools and xdg-open on the host through flatpak-spawn --host).
+modules:
+  - name: imageglass
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 imageglass-wrapper /app/bin/imageglass
+      - install -Dm644 io.github.d2phap.imageglass.desktop /app/share/applications/io.github.d2phap.imageglass.desktop
+      - install -Dm644 io.github.d2phap.imageglass.metainfo.xml /app/share/metainfo/io.github.d2phap.imageglass.metainfo.xml
+      - install -Dm644 io.github.d2phap.imageglass.svg /app/share/icons/hicolor/scalable/apps/io.github.d2phap.imageglass.svg
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: imageglass.tar.gz
+        only-arches:
+          - x86_64
+        url: https://github.com/d2phap/ImageGlass/releases/download/10.1.0.1128-beta/ImageGlass_10.1.0.1128-beta_linux-x64.tar.gz
+        sha256: dc101cf76b2d7620e6bf0498e4029ec99e85895e32f6745807d11b9315d882b2
+        size: 45005108
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: imageglass-wrapper
+      - type: file
+        path: io.github.d2phap.imageglass.desktop
+      - type: file
+        path: io.github.d2phap.imageglass.metainfo.xml
+      - type: file
+        path: io.github.d2phap.imageglass.svg
