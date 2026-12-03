@@ -2,13 +2,9 @@
 set -eu
 
 # paint.js is an Electron app staged by apply_extra to /app/extra/paintdotjs
-# from the AppDir inside the upstream AppImage. zypak-wrapper (from the Electron
+# from the upstream Debian package. zypak-wrapper (from the Electron
 # base app) keeps Chromium's sandbox working inside Flatpak.
 unset ELECTRON_RUN_AS_NODE
-
-# What the AppDir's own AppRun sets, for the libraries it carries for older
-# hosts (libnotify, libXtst, libXss, the appindicator trio).
-export LD_LIBRARY_PATH="/app/extra/paintdotjs/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 
 # No --class: the main window's class and Wayland app_id are the product name,
 # paintdotjs, which the desktop file's StartupWMClass matches.
