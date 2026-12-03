@@ -591,7 +591,8 @@ in `registry/<id>/dependencies.json`:
 There are three providers:
 
 - `github`: the newest non-prerelease release of `repo`. `asset` is the exact
-  asset name; `{version}` stands for the tag without its `v`.
+  asset name; `{version}` stands for the tag without its `v`. For Ghostscript,
+  `tagFormat: "ghostscript"` checks the compact tag against the dotted snap version.
 - `pypi`: the newest stable, non-yanked release of `project` that has a wheel
   ending in `wheelSuffix` (`-cp312-cp312-win_amd64.whl`). `series` (`"2.2"`)
   keeps it on that release line.

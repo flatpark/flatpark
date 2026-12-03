@@ -65,7 +65,8 @@ function target(url, kind, redirected = false) {
             !(kind === 'download' && /^\/dist\/v(\d+(?:\.\d+)+)\/node-v\1-linux-(?:x64|arm64)\.tar\.xz$/.test(p))) fail('unexpected Node.js path');
         origin = 'https://nodejs.org'; break;
       case 'github.com':
-        if (kind !== 'download' || !/^\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/releases\/download\/v?\d+(?:\.\d+)*\/[A-Za-z0-9_.-]+$/.test(p)) fail('unexpected GitHub release path');
+        if (kind !== 'download' || (!/^\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/releases\/download\/v?\d+(?:\.\d+)*\/[A-Za-z0-9_.-]+$/.test(p) &&
+            !/^\/ArtifexSoftware\/ghostpdl-downloads\/releases\/download\/gs\d+\/gs_\d+\.\d{2}\.\d+_amd64_snap\.tgz$/.test(p))) fail('unexpected GitHub release path');
         origin = 'https://github.com'; break;
       case 'files.pythonhosted.org':
         if (kind !== 'download' || !/^\/packages\/[a-f0-9]{2}\/[a-f0-9]{2}\/[a-f0-9]{60}\/[A-Za-z0-9_.-]+\.whl$/.test(p)) fail('unexpected PyPI wheel path');
@@ -129,6 +130,14 @@ function releaseVersion(tag) {
   if (!numeric(v)) fail(`not a numeric stable tag: ${tag}`);
   return v;
 }
+// Ghostscript tags omit the dots (gs10080), but the snap name carries
+// the unambiguous version (10.08.0). Validate both together.
+function githubVersion(d, tag, name) {
+  if (d.tagFormat !== 'ghostscript') return releaseVersion(tag);
+  const m = /^gs_(\d+\.\d{2}\.\d+)_amd64_snap\.tgz$/.exec(name);
+  if (!m || tag !== `gs${m[1].replaceAll('.', '')}`) fail(`${d.id}: mismatched Ghostscript tag/asset`);
+  return m[1];
+}
 function ghTag(url, repo) {
   urlOn(url, 'github.com');
   const prefix = `/${repo}/releases/download/`, path = new URL(url).pathname;
@@ -147,7 +156,9 @@ async function github(d, io) {
   const [owner, repo] = d.repo.split('/').map(encodeURIComponent);
   const rel = await io.json(`${GH}/repos/${owner}/${repo}/releases/latest`);
   if (rel.draft !== false || rel.prerelease !== false) fail(`${d.id}: unexpected release`);
-  const v = releaseVersion(rel.tag_name);
+  const v = d.tagFormat === 'ghostscript'
+    ? githubVersion(d, rel.tag_name, unique((rel.assets || []).filter(a => /^gs_\d+\.\d{2}\.\d+_amd64_snap\.tgz$/.test(a.name)), `${d.id} snap`).name)
+    : releaseVersion(rel.tag_name);
   return d.sources.map(s => {
     const name = s.asset.replaceAll('{version}', v);
     const a = unique((rel.assets || []).filter(a => a.name === name), `${d.id}/${s.arch} ${name}`);
@@ -195,7 +206,7 @@ export async function resolveDependency(d, app, io = defaultIO) {
 }
 function currentVersion(d, p) {
   switch (d.provider) {
-    case 'github': return releaseVersion(ghTag(p.url, d.repo));
+    case 'github': return githubVersion(d, ghTag(p.url, d.repo), basename(p.url));
     case 'pypi': {
       const name = basename(urlOn(p.url, 'files.pythonhosted.org')), prefix = `${d.project}-`;
       if (!name.startsWith(prefix) || !name.endsWith(d.wheelSuffix)) fail(`${d.id}: unexpected current wheel`);
