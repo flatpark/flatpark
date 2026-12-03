@@ -26,9 +26,9 @@ ones.
 
 | Stack | Release | Built on | Size | What it is | Mode | Used by |
 |---|---|---|---|---|---|---|
-| `ayatana-stack` | `ayatana-v3` | GNOME 51 | 0.1 MB | libdbusmenu, ayatana-ido, libayatana-indicator, libayatana-appindicator: the tray library used by Tauri and other apps | archive | Apps with a tray icon, e.g. AeroFTP, DBX, Handy, Voquill, NyaTerm, Alma; move pins off `ayatana-v2`, whose aarch64 build is on GNOME 50 |
-| `appimage-tools` | `appimage-tools-v3` | fd 26.08 | 0.1 MB | `appimage-offset` and `unsquashfs`: open an AppImage without running it | extra-data | AppImage packages (e.g. Compass, Audacity, darktable) and other SquashFS payloads (DaVinci Resolve, Stirling PDF); move pins off `appimage-tools-v2`, which has no aarch64 build |
-| `mpv-stack` | `mpv-v3` | GNOME 51 | 1.5 MB | libmpv and the `mpv` player, with libass, libplacebo and libXpresent; Wayland, X11 and DRM output (`mpv-v2` has no X11 output) | archive | Nuvio, SubtitleEdit, PiliPlus, Mornye |
+| `ayatana-stack` | `ayatana-v3` | GNOME 51 | 0.1 MB | libdbusmenu, ayatana-ido, libayatana-indicator, libayatana-appindicator: the tray library used by Tauri and other apps | archive | Apps with a tray icon, e.g. AeroFTP, DBX, Handy, Voquill, NyaTerm, Alma |
+| `appimage-tools` | `appimage-tools-v3` | fd 26.08 | 0.1 MB | `appimage-offset` and `unsquashfs`: open an AppImage without running it | extra-data | AppImage packages (e.g. Compass, Audacity, darktable) and other SquashFS payloads (DaVinci Resolve, Stirling PDF) |
+| `mpv-stack` | `mpv-v3` | GNOME 51 | 1.5 MB | libmpv and the `mpv` player, with libass, libplacebo and libXpresent; Wayland, X11 and DRM output | archive | Nuvio, SubtitleEdit, PiliPlus, Mornye |
 | `libxdo` | `libxdo-v2` | GNOME 51 | <0.1 MB | `libxdo.so.3` (xdotool 3.x) for X11 input automation (the enigo crate); not the `xdotool` CLI | archive | Vibe, Handy, NextAI Translator |
 | `ffmpeg-full` | `ffmpeg-full-v3` | GNOME 51 | 13.0 MB | FFmpeg 9.0 `ffmpeg`/`ffprobe` with x264, x265, LAME, Rubber Band, libass, VAAPI, NVENC; ships those codec libraries too, so one pin is enough | extra-data | SubtitleEdit, UU Remote Viewer, FFmpeg |
 | `tesseract` | `tesseract-v2` | GNOME 51 | 1.6 MB | Tesseract 5.5 OCR library and CLI; no language data | extra-data | SubtitleEdit, Stirling PDF, Filee |
@@ -123,8 +123,13 @@ modules:
       - cp -a ./. /app/
     sources:
       - type: archive
-        url: https://github.com/flatpark/prebuilt/releases/download/ayatana-v2/ayatana-stack-ayatana-v2-gnome-51-x86_64.tar.xz
-        sha256: 1051a537f22d335eb79557b8c5a610a12c326712dac74032de8e76e78b876fdc
+        only-arches: [x86_64]
+        url: https://github.com/flatpark/prebuilt/releases/download/ayatana-v3/ayatana-stack-ayatana-v3-gnome-51-x86_64.tar.xz
+        sha256: 21b02738793af6cd8d3355a1c5008697096b3000c9d2a4d7dfdbc43375a70056
+      - type: archive
+        only-arches: [aarch64]
+        url: https://github.com/flatpark/prebuilt/releases/download/ayatana-v3/ayatana-stack-ayatana-v3-gnome-51-aarch64.tar.xz
+        sha256: b9f9cb632dc4456dd3711059df72e4fc92b30f59b688e411ab7c6df9a2bb7c27
   - name: app
     # …
 ```
