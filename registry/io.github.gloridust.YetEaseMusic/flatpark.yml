@@ -27,6 +27,14 @@ catalog:
     - Flutter
 update:
   command: ./resolve-update.sh
+# The update sweep fetches this file from source_url's default branch and opens
+# an issue when its finish-args or modules differ. It does not edit this package.
+upstream:
+  manifest: app/linux/flatpak/flatpak-flutter.yml
+  accept_extra_permissions:
+    # The ksni tray owns org.kde.StatusNotifierItem-<pid>-<n>; without it the
+    # tray fails to spawn and closing the window quits the app.
+    - --own-name=org.kde.*
 policy:
   proprietary: false
   dangerous_permissions: []

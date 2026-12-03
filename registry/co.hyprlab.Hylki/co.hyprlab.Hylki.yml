@@ -13,9 +13,9 @@
 # nothing about it is turned off here.
 #
 # Finish-args follow upstream's own manifest (co.hyprlab.Hylki.yml in
-# hyprlab/hylki), cut to what reading and sending mail needs. Every other grant
-# upstream makes is for an optional feature and is documented as a
-# `flatpak override` line in the metainfo.
+# hyprlab/hylki), except grants that would let the app reach outside the
+# sandbox: writing into host integration folders, the GNOME Files bus name and
+# write access to ~/.gnupg. Those stay `flatpak override` lines in the metainfo.
 id: co.hyprlab.Hylki
 runtime: org.gnome.Platform
 runtime-version: "51"
@@ -37,6 +37,51 @@ finish-args:
   # The deb bundles no Google OAuth client: Google accounts sign in through
   # GNOME Online Accounts, which hands the app its tokens over D-Bus.
   - --talk-name=org.gnome.OnlineAccounts
+  # The new-mail sound (upstream #292), as upstream's manifest.
+  - --socket=pulseaudio
+  # The optional tray icon (upstream #116); absent on plain GNOME. As
+  # upstream's manifest.
+  - --talk-name=org.kde.StatusNotifierWatcher
+  # Desktop integration, as upstream's manifest: the "Open Online Accounts" and
+  # "Open GNOME Contacts" buttons, whether the desktop shows event reminders
+  # itself (#715), the dock badge resend (#353), attachment previews in the
+  # GNOME file previewer (#625), and Microsoft sign-in on a managed device
+  # (#329).
+  - --talk-name=org.gnome.Settings
+  - --talk-name=org.gnome.Contacts
+  - --talk-name=org.gnome.Evolution-alarm-notify
+  - --talk-name=com.canonical.Unity
+  - --talk-name=org.gnome.NautilusPreviewer
+  - --talk-name=com.microsoft.identity.broker1
+  # GNOME Contacts address books: Evolution Data Server and its SQLite caches,
+  # read-only. As upstream.
+  - --talk-name=org.gnome.evolution.dataserver.*
+  - --filesystem=xdg-data/evolution:ro
+  - --filesystem=xdg-cache/evolution:ro
+  - --filesystem=xdg-config/evolution:ro
+  # OpenPGP (#133): the host's gpg-agent socket, and the keyring read-only.
+  # Upstream grants ~/.gnupg read-write; that would let the app point the
+  # host's gpg-agent at any program (pinentry-program), so imports stay an
+  # override.
+  - --filesystem=xdg-run/gnupg
+  - --filesystem=~/.gnupg:ro
+  # Accounts and settings of the earlier Vireo and Veem names, and
+  # Thunderbird's address books for Contacts > Import, read-only. As upstream.
+  - --filesystem=~/.var/app/co.hyprlab.Vireo:ro
+  - --filesystem=~/.var/app/com.getveem.Veem:ro
+  - --filesystem=~/.var/app/org.mozilla.thunderbird:ro
+  - --filesystem=~/.var/app/org.mozilla.Thunderbird:ro
+  # The chosen app icon is written over the app's icon name in the user's
+  # icon folder (Settings > App icon). As upstream.
+  - --filesystem=xdg-data/icons/hicolor:create
+  # The dock and app grid pick up the chosen icon from a copy of the app's
+  # launcher in the user's applications folder. As upstream.
+  - --filesystem=xdg-data/applications:create
+  # "Send by email" from a file manager passes file paths inside a mailto:
+  # URI, so home and removable drives are readable (#90). As upstream.
+  - --filesystem=home:ro
+  - --filesystem=/run/media:ro
+  - --filesystem=/media:ro
 modules:
   - name: hylki
     buildsystem: simple

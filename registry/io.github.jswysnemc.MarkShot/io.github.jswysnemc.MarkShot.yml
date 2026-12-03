@@ -52,11 +52,12 @@ finish-args:
   # X-KDE-DBUS-Restricted-Interfaces=org.kde.KWin.ScreenShot2 declaration.
   # Deliberately NOT granted: org.kde.KWin itself, which Mark Shot uses to load
   # a KWin script for window geometry (hover-to-select on Plasma); that would
-  # let the sandbox run code inside the compositor. Upstream's manifest also
-  # lists com.canonical.AppMenu.Registrar (no global menu here) and
-  # org.freedesktop.portal.Desktop (always reachable), neither of which is
-  # needed.
+  # let the sandbox run code inside the compositor.
   - --talk-name=org.kde.KWin.ScreenShot2
+  # Listed as upstream's manifest does; harmless (no global menu here, and
+  # portals are always reachable).
+  - --talk-name=com.canonical.AppMenu.Registrar
+  - --talk-name=org.freedesktop.portal.Desktop
 modules:
   - name: mark-shot
     buildsystem: simple

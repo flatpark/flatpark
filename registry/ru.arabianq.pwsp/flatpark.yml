@@ -32,6 +32,21 @@ catalog:
     - Rust
 update:
   command: ./resolve-update.sh
+# The update sweep fetches this file from source_url's default branch and opens
+# an issue when its finish-args or modules differ. It does not edit this package.
+upstream:
+  manifest: packages/flatpak/ru.arabianq.pwsp.yaml
+  accept_missing_permissions:
+    # Write access to all of home can change shell startup files, a way out
+    # of the sandbox. Sounds outside Music/PWSP are added through the
+    # file chooser.
+    - --filesystem=home
+  accept_extra_permissions:
+    # The folder PWSP creates and watches by default is Music/PWSP.
+    - --filesystem=xdg-music
+    # soundpad://sound/url/<address> links download into Music/PWSP. Upstream
+    # dropped the grant in its Flathub preparation (d4d16f6, #64).
+    - --share=network
 policy:
   proprietary: false
   dangerous_permissions:
@@ -42,3 +57,5 @@ policy:
     # The socket also lets the app see and link every other stream; see
     # docs/packagers/permissions.md#the-pipewire-socket.
     - --filesystem=xdg-run/pipewire-0
+    # Every device node: the global hotkeys read keyboards through evdev.
+    - --device=all

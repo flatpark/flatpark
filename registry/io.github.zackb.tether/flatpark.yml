@@ -14,6 +14,21 @@ catalog:
   tags: [iPhone, iOS, Messages, Notifications, Bluetooth]
 update:
   command: ./resolve-update.sh
+# The update sweep fetches this file from source_url's default branch and opens
+# an issue when its finish-args or modules differ. It does not edit this package.
+upstream:
+  manifest: packaging/flatpak/io.github.zackb.tether.yml
+  accept_extra_permissions:
+    # The tray icon registers as org.kde.StatusNotifierItem-<pid>-1, which
+    # Flatpak can only grant through the org.kde prefix.
+    - --talk-name=org.kde.StatusNotifierWatcher
+    - --own-name=org.kde.*
+  accept_missing_modules:
+    # gtk-layer-shell and btmgmt come from pinned Debian packages as extra-data.
+    - gtk-layer-shell
+    - bluez-btmgmt
+    # Header-only, needed only to compile the release this package installs.
+    - nlohmann-json
 policy:
   proprietary: false
   dangerous_permissions: []

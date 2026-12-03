@@ -31,15 +31,22 @@ finish-args:
   - --env=RUSTICL_ENABLE=radeonsi,iris,nouveau
   - --env=QT_QPA_PLATFORM=xcb
   # A project references media by path and re-opening it needs those paths to
-  # still be reachable. These are the standard media locations; footage on an
-  # external drive, or Blackmagic USB panels, are opt-in overrides documented in
-  # the metainfo (deliberately NOT granted here).
+  # still be reachable. These are the standard media locations; Blackmagic USB
+  # panels are an opt-in override documented in the metainfo.
   - --filesystem=xdg-desktop
   - --filesystem=xdg-documents
   - --filesystem=xdg-download
   - --filesystem=xdg-music
   - --filesystem=xdg-pictures
   - --filesystem=xdg-videos
+  # Public, as upstream: another standard media location.
+  - --filesystem=xdg-public-share
+  # Footage on external drives and on network shares mounted through GVfs
+  # (SMB), as upstream's manifest.
+  - --filesystem=/media
+  - --filesystem=/run/media
+  - --filesystem=/mnt
+  - --filesystem=xdg-run/gvfs
   # Resolve keeps its config, cache and gallery under literal ~/ paths; persist
   # them into the app's own directory so they survive a restart.
   - --persist=.local/share/DaVinciResolve

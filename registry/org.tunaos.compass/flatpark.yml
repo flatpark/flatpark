@@ -16,6 +16,10 @@ catalog:
     - Wayland
 update:
   command: ./resolve-update.sh
+# The update sweep fetches this file from source_url's default branch and opens
+# an issue when its finish-args or modules differ. It does not edit this package.
+upstream:
+  manifest: packaging/flatpak/org.tunaos.compass.yaml
 policy:
   proprietary: false
   dangerous_permissions:
@@ -26,6 +30,8 @@ policy:
     # user answers Allow Once or Always Allow (compass/src/host_commands.rs).
     # Without this Compass can search but cannot launch.
     - --talk-name=org.freedesktop.Flatpak
+    # Read-only home, for File Search's index, as upstream.
+    - --filesystem=home:ro
 # What the package does beyond copying the vendor's files, declared at the
 # packaging level. See docs/packagers/playbook.md (golden rule 1).
 packaging:

@@ -19,6 +19,19 @@ catalog:
     - ShareX
 update:
   command: ./resolve-update.sh
+# The update sweep fetches this file from source_url's default branch and opens
+# an issue when its finish-args or modules differ. It does not edit this package.
+upstream:
+  manifest: flatpak/com.xerahs.XerahS.yml
+  accept_extra_permissions:
+    # The X11 grant the payload needs; upstream lists only fallback-x11.
+    - --socket=x11
+    # Screen recording spawns gst-launch-1.0 pipewiresrc on the ScreenCast
+    # node, which needs the default PipeWire socket; declared high-risk. The
+    # recorder's system-audio and microphone options use pulsesrc. Upstream
+    # never had either line in its manifest.
+    - --filesystem=xdg-run/pipewire-0
+    - --socket=pulseaudio
 policy:
   proprietary: false
   dangerous_permissions:

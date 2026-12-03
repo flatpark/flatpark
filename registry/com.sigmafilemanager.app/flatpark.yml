@@ -16,6 +16,33 @@ catalog:
     - Open source
 update:
   command: ./resolve-update.sh
+# The update sweep fetches this file from source_url's default branch and opens
+# an issue when its finish-args or modules differ. It does not edit this package.
+upstream:
+  manifest: flatpak/com.sigma-file-manager.app.yml
+  accept_missing_permissions:
+    # The whole host filesystem, a way out of the sandbox. Home and the three
+    # mount points are granted instead; the metainfo documents the host
+    # override.
+    - --filesystem=host
+    # The bus daemon's own interface reaches past the sandbox's bus filter.
+    - --talk-name=org.freedesktop.DBus
+    # "Launch at login" would write an autostart entry with the in-sandbox
+    # path, which the host cannot run.
+    - --filesystem=xdg-config/autostart:create
+  accept_extra_permissions:
+    # Home plus the three mount points: a file manager browses a tree, which
+    # the document portal cannot back. The narrow replacement for host.
+    - --filesystem=home
+    # Audio and video files preview inside the WebKit view.
+    - --socket=pulseaudio
+  accept_missing_modules:
+    # The tray's AppIndicator libraries come from FlatPark's prebuilt
+    # ayatana-stack instead of being built here.
+    - libayatana-appindicator-gtk3
+  accept_extra_modules:
+    # FlatPark's prebuilt AppIndicator libraries, as extra-data.
+    - ayatana-stack
 policy:
   proprietary: false
   dangerous_permissions:

@@ -17,6 +17,18 @@ catalog:
     - Flutter
 update:
   command: ./resolve-update.sh
+# The update sweep fetches this file from source_url's default branch and opens
+# an issue when its finish-args or modules differ. It does not edit this package.
+upstream:
+  manifest: linux/packaging/com.zarz.mornye.yml
+  accept_missing_modules:
+    # libmpv and its libraries come from FlatPark's prebuilt mpv stack.
+    - libass
+    - libplacebo
+    - libmpv
+  accept_extra_modules:
+    # FlatPark's prebuilt libmpv stack, as extra-data.
+    - mpv-stack
 policy:
   proprietary: false
   dangerous_permissions: []

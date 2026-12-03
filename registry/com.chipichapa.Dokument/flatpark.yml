@@ -14,7 +14,28 @@ catalog:
   tags: [PDF, Documents, Scanning, GNOME]
 update:
   command: ./resolve-update.sh
+# The update sweep fetches this file from source_url's default branch and opens
+# an issue when its finish-args or modules differ. It does not edit this package.
+upstream:
+  manifest: build-aux/flatpak/com.chipichapa.Dokument.json
+  accept_missing_modules:
+    # Built by upstream and shipped inside the pinned archive (lib/, bin/,
+    # etc/sane.d, share/poppler).
+    - popplerdata
+    - poppler
+    - exempi
+    - djvulibre
+    - libusb
+    - sane-backends
+    - avahi
+    - sane-airscan
 policy:
   proprietary: false
   dangerous_permissions:
     - --device=all
+    # Read-only home, so documents passed by path open, as upstream.
+    - --filesystem=home:ro
+    # Removable drives, read-only, and GVfs mounts, as upstream.
+    - --filesystem=/media:ro
+    - --filesystem=/run/media:ro
+    - --filesystem=xdg-run/gvfs

@@ -31,10 +31,16 @@ finish-args:
   # Open/Save go through the file-chooser portal. Pictures is granted so
   # files passed by path from the command line keep working.
   - --filesystem=xdg-pictures
+  # Cursor theme: winit loads the pointer from an Xcursor theme itself where
+  # the compositor lacks cursor-shape, and the sandbox has none (upstream
+  # #2450). Points it at the host's themes under /run/host.
+  - --env=XCURSOR_PATH=/run/host/user-share/icons:/run/host/share/icons
+  # Fonts a font manager activates into ~/.fonts, read-only, as upstream.
+  - --filesystem=~/.fonts:ro
+  # Update checks, the optional --control automation server and a CUPS
+  # server named by address, as upstream.
+  - --share=network
   # Deliberately not granted:
-  #   --share=network          -> the optional --control automation server
-  #                               listens on 127.0.0.1 inside the sandbox; the
-  #                               metainfo documents the override that exposes it
   #   --filesystem=home / host -> everything else goes through the portals
 modules:
   # lp, lpstat and lpoptions from FlatPark's prebuilt cups-client stack: the

@@ -274,22 +274,21 @@
     <p>
       Permissions: the display (Wayland, with X11 as a fallback), the GPU for
       the message view, the network for your mail servers, the system keyring
-      for passwords and sign-in tokens, and GNOME Online Accounts, which is how
-      Google accounts sign in. Files are attached and saved through the system
-      file chooser, and attachments open in your other apps through the desktop
-      portal. A few optional features need more access and are off by default;
-      enable the ones you need with "flatpak override":
+      for passwords and sign-in tokens, GNOME Online Accounts, which is how
+      Google accounts sign in, audio for the new-mail sound, the tray, GNOME
+      Contacts address books and Thunderbird's, read-only, the GnuPG agent and,
+      read-only, your keyring, the desktop's Settings, reminder, dock and file
+      previewer services, Microsoft sign-in on managed devices, your icon and
+      applications folders for the chosen app icon, and read-only access to your home folder and
+      removable drives for "Send by email" from a file manager. Files are
+      attached and saved through the system file chooser, and attachments open
+      in your other apps through the desktop portal. A few features need write
+      access outside the sandbox and are off by default; enable the ones you
+      need with "flatpak override":
     </p>
     <ul>
-      <li>New-mail sound: <code>flatpak override --user --socket=pulseaudio co.hyprlab.Hylki</code></li>
-      <li>Tray icon: <code>flatpak override --user --talk-name=org.kde.StatusNotifierWatcher co.hyprlab.Hylki</code></li>
-      <li>GNOME Contacts address books: <code>flatpak override --user --talk-name=org.gnome.evolution.dataserver.* --talk-name=org.gnome.Contacts --filesystem=xdg-data/evolution:ro --filesystem=xdg-cache/evolution:ro --filesystem=xdg-config/evolution:ro co.hyprlab.Hylki</code></li>
-      <li>OpenPGP with your GnuPG keyring and agent: <code>flatpak override --user --filesystem=~/.gnupg --filesystem=xdg-run/gnupg co.hyprlab.Hylki</code></li>
-      <li>The "Open Online Accounts" button: <code>flatpak override --user --talk-name=org.gnome.Settings co.hyprlab.Hylki</code></li>
-      <li>"Send by email" from a file manager, which passes file paths rather than files: <code>flatpak override --user --filesystem=home:ro --filesystem=/run/media:ro --filesystem=/media:ro co.hyprlab.Hylki</code></li>
+      <li>Importing OpenPGP keys into your GnuPG keyring: <code>flatpak override --user --filesystem=~/.gnupg co.hyprlab.Hylki</code></li>
       <li>The GNOME Files extension: <code>flatpak override --user --talk-name=org.gnome.Nautilus --filesystem=xdg-data/nautilus-python/extensions:create co.hyprlab.Hylki</code></li>
-      <li>Showing another app icon in the dock and app grid: <code>flatpak override --user --filesystem=xdg-data/icons/hicolor:create --filesystem=xdg-data/applications:create co.hyprlab.Hylki</code></li>
-      <li>Microsoft sign-in on a managed device (Conditional Access): <code>flatpak override --user --talk-name=com.microsoft.identity.broker1 co.hyprlab.Hylki</code></li>
       <li>Undo all of these: <code>flatpak override --user --reset co.hyprlab.Hylki</code></li>
     </ul>
   </description>

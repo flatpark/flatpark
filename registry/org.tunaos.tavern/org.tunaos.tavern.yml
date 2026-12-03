@@ -26,13 +26,16 @@ finish-args:
   # Read inside the sandbox, never written: the host brew's signed API cache
   # (formula.jws.json, cask.jws.json), which saves downloading the catalog
   # again (tavern/backend_cache.py), and the installed taps
-  # (tavern/taps.py). Tavern's own Flatpak grants all of home read-write and
-  # all of /home/linuxbrew; it reads nothing else there, and writes go
-  # through brew on the host or the file chooser portal.
+  # (tavern/taps.py). /home/linuxbrew read-only, as upstream's manifest.
+  # Upstream also grants all of home read-write; Tavern reads nothing else
+  # there, and writes go through brew on the host or the file chooser portal.
   - --filesystem=~/.cache/Homebrew:ro
-  - --filesystem=/home/linuxbrew/.linuxbrew/Homebrew:ro
+  - --filesystem=/home/linuxbrew:ro
   # GNOME Shell search: "Search Homebrew packages" from the overview.
   - --own-name=org.tunaos.tavern.SearchProvider
+  # Keeps brew from updating itself on every command, as upstream's manifest
+  # (the app also sets it for each brew run, src/brew_env.py).
+  - --env=HOMEBREW_NO_AUTO_UPDATE=1
 modules:
   - name: tavern
     buildsystem: simple

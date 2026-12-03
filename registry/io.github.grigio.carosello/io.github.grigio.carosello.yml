@@ -27,6 +27,14 @@ finish-args:
   - --filesystem=xdg-pictures:ro
   - --filesystem=xdg-videos:ro
   - --filesystem=xdg-download:ro
+  # Remote and virtual mounts (sftp, smb, ...) through GVfs: gvfs holds the
+  # mount points, gvfsd the daemon sockets. As upstream's manifest.
+  - --filesystem=xdg-run/gvfs
+  - --filesystem=xdg-run/gvfsd
+  - --talk-name=org.gtk.vfs
+  - --talk-name=org.gtk.vfs.*
+  # The keyring, as upstream's manifest grants it.
+  - --talk-name=org.freedesktop.secrets
 modules:
   - name: carosello
     buildsystem: simple

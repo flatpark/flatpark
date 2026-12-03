@@ -35,6 +35,14 @@ finish-args:
   - --filesystem=xdg-documents
   - --filesystem=xdg-download
   - --filesystem=xdg-pictures
+  # External disks and USB sticks: through the file-chooser portal an xref
+  # attached from a disk would be saved with a sandbox-only path. Ubuntu and
+  # Debian mount under /media, Fedora and Arch under /run/media. As upstream.
+  - --filesystem=/media
+  - --filesystem=/run/media
+  # The off-by-default AI assistant keeps its API keys in the keyring
+  # (core/ai/secrets.py), as upstream.
+  - --talk-name=org.freedesktop.secrets
 modules:
   - name: ingecad
     buildsystem: simple

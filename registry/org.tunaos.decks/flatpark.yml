@@ -17,6 +17,19 @@ catalog:
     - GNOME
 update:
   command: ./resolve-update.sh
+# The update sweep fetches this file from source_url's default branch and opens
+# an issue when its finish-args or modules differ. It does not edit this package.
+upstream:
+  manifest: flathub/org.tunaos.decks.json
+  accept_extra_permissions:
+    # Granted since the package was added (#1033), for images placed on slides.
+    - --filesystem=xdg-pictures
+  accept_missing_modules:
+    # The app module: another name here.
+    - decks-rust
+  accept_extra_modules:
+    # The app module: wrapper plus the extra-data release tarball.
+    - decks
 policy:
   proprietary: false
   dangerous_permissions: []

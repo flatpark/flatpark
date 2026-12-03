@@ -29,12 +29,15 @@ finish-args:
   - --filesystem=xdg-pictures
   - --filesystem=xdg-videos
   - --filesystem=xdg-music
+  # The usual mount points of external drives, where footage often lives, as
+  # upstream (#107): a project refers to its media by absolute path.
+  - --filesystem=/media
+  - --filesystem=/run/media
+  - --filesystem=/mnt
+  # The optional Whisper speech-to-text model downloads, update checks and
+  # the --control automation server, as upstream.
+  - --share=network
   # Deliberately not granted:
-  #   --share=network          -> needed only to download the optional Whisper
-  #                               speech-to-text models (off by default); the
-  #                               metainfo documents the override. The optional
-  #                               --control automation server listens on
-  #                               127.0.0.1 inside the sandbox either way
   #   --filesystem=home / host -> everything else goes through the portals
 modules:
   - name: filmcraft

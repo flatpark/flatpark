@@ -19,6 +19,20 @@ catalog:
     - WiFi
 update:
   command: ./resolve-update.sh
+# The update sweep fetches this file from source_url's default branch and opens
+# an issue when its finish-args or modules differ. It does not edit this package.
+upstream:
+  manifest: packaging/flatpak/org.problem_child.CanonEOSUtility.yml
+  accept_extra_permissions:
+    # Videos is one of the standard media locations users pick from.
+    - --filesystem=xdg-videos
+    # Settings and saved pairings are written to ~/.config/canon-eos-utility-linux;
+    # without this they are lost on restart.
+    - --persist=.config/canon-eos-utility-linux
+  accept_missing_modules:
+    # Upstream builds the Python dependencies (zeroconf, exif); this package
+    # installs the release tarball. Unverified that the tarball carries them.
+    - python3-modules
 policy:
   proprietary: false
   dangerous_permissions: []

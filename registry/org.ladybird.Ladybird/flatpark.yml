@@ -27,6 +27,59 @@ catalog:
     - Browser Engine
 update:
   command: ./resolve-update.sh
+# The update sweep fetches this file from source_url's default branch and opens
+# an issue when its finish-args or modules differ. It does not edit this package.
+upstream:
+  manifest: Meta/CMake/flatpak/org.ladybird.Ladybird.json
+  accept_missing_permissions:
+    # Gamepads in web pages. Flatpak before 1.15.6 (Ubuntu 24.04, Debian 12)
+    # refuses to install an app that asks for "input", so it stays an override
+    # the metainfo documents.
+    - --device=input
+    # The whole session bus reaches org.freedesktop.Flatpak too, a way out of
+    # the sandbox. The browser needs only Notifications (granted), the portals
+    # (always reachable) and its own id.
+    - --socket=session-bus
+  accept_extra_permissions:
+    # Web notifications, in place of the whole session bus.
+    - --talk-name=org.freedesktop.Notifications
+  accept_missing_modules:
+    # Upstream builds the browser and its libraries from source; this package
+    # installs upstream's .deb build of the same release.
+    - simdjson
+    - simdutf
+    - gn
+    - angle
+    - icu
+    - libpsl
+    - vulkan-memory-allocator
+    - brotli
+    - dav1d
+    - libyuv
+    - libavif
+    - libwebp
+    - skia
+    - libedit
+    - fast-float
+    - sdl3
+    - libdwarf
+    - zstd
+    - cpptrace
+    - openssl
+    - ffmpeg
+    - mimalloc
+    - llvm-libc
+    - wuffs
+    - pdfjs
+    - zmij
+    - nghttp3
+    - ngtcp2
+    - curl
+    # The app module: another name here.
+    - Ladybird
+  accept_extra_modules:
+    # The app module: wrapper plus the extra-data .deb.
+    - ladybird
 policy:
   proprietary: false
   dangerous_permissions: []

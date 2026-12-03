@@ -17,6 +17,22 @@ catalog:
     - GTK
 update:
   command: ./resolve-update.sh
+# The update sweep fetches this file from source_url's default branch and opens
+# an issue when its finish-args or modules differ. It does not edit this package.
+upstream:
+  manifest: io.github.grigio.carosello.yml
+  accept_missing_permissions:
+    # Read-write access to the whole host, so sibling files anywhere can be
+    # browsed and trashed; it can change shell startup files, a way out of the
+    # sandbox. Pictures, Videos and Downloads are granted read-only instead.
+    - --filesystem=host:rw
+  accept_extra_permissions:
+    # The narrow, read-only replacement for upstream's host grant.
+    - --filesystem=xdg-pictures:ro
+    - --filesystem=xdg-videos:ro
+    - --filesystem=xdg-download:ro
 policy:
   proprietary: false
-  dangerous_permissions: []
+  dangerous_permissions:
+    # GVfs mounts (sftp, smb, ...), as upstream's manifest.
+    - --filesystem=xdg-run/gvfs

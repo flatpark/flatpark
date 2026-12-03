@@ -17,7 +17,15 @@ catalog:
     - Stem Separation
 update:
   command: ./resolve-update.sh
+# The update sweep fetches this file from source_url's default branch and opens
+# an issue when its finish-args or modules differ. It does not edit this package.
+upstream:
+  manifest: Audionaut/Builds/Flatpak/app.audionaut.Audionaut.yml
 policy:
   proprietary: false
   dangerous_permissions:
     - --filesystem=home
+    # PipeWire's own socket: it reaches every camera and every other app's
+    # streams without a portal (docs/packagers/permissions.md#the-pipewire-socket).
+    # Granted because upstream's manifest grants it for the audio path.
+    - --filesystem=xdg-run/pipewire-0

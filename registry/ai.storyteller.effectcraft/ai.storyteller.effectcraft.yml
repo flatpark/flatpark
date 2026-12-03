@@ -26,15 +26,15 @@ finish-args:
   # media by absolute path, and the portal exposes only the project file, so
   # the usual media folders are granted for footage and audio to resolve
   # (upstream's xdg-pictures-only grant reports them missing: filmcraft#107).
+  # Documents as upstream, for projects and Render Queue output there.
   - --filesystem=xdg-pictures
   - --filesystem=xdg-videos
   - --filesystem=xdg-music
+  - --filesystem=xdg-documents
+  # The optional segmentation and face-tracking model downloads, update
+  # checks and the --control automation server, as upstream.
+  - --share=network
   # Deliberately not granted:
-  #   --share=network          -> needed only to download the optional
-  #                               segmentation and face-tracking models; the
-  #                               metainfo documents the override. The optional
-  #                               --control automation server listens on
-  #                               127.0.0.1 inside the sandbox either way
   #   --filesystem=home / host -> everything else goes through the portals
 modules:
   - name: effectcraft

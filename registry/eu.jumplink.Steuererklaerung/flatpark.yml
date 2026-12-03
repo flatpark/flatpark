@@ -20,6 +20,22 @@ catalog:
     - Invoice
 update:
   command: ./resolve-update.sh
+# The update sweep fetches this file from source_url's default branch and opens
+# an issue when its finish-args or modules differ. It does not edit this package.
+upstream:
+  manifest: eu.jumplink.Steuererklaerung.json
+  accept_missing_permissions:
+    # Upstream installs its tree under /app; this package unpacks the same
+    # release tree to /app/extra/app and sets the variable to the catalogues
+    # there (below).
+    - --env=GJSIFY_LOCALE_DIR=/app/share/locale
+  accept_missing_modules:
+    # Upstream builds it into its Flatpak; this package installs upstream's
+    # release tree for Flatpak as extra-data instead of building.
+    - opencode
+  accept_extra_permissions:
+    # The locale directory of upstream's tree in this package's layout.
+    - --env=GJSIFY_LOCALE_DIR=/app/extra/app/share/locale
 policy:
   proprietary: false
   dangerous_permissions: []

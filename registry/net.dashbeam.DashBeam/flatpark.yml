@@ -17,6 +17,32 @@ catalog:
     - Tauri
 update:
   command: ./resolve-update.sh
+# The update sweep fetches this file from source_url's default branch and opens
+# an issue when its finish-args or modules differ. It does not edit this package.
+upstream:
+  manifest: flatpak/net.dashbeam.DashBeam.yml
+  accept_missing_permissions:
+    # The optional "Send with DashBeam" entry writes into GNOME Files' scripts
+    # folder, a host integration directory. Not granted.
+    - --filesystem=xdg-data/nautilus/scripts:create
+  accept_extra_permissions:
+    # The directory the tray library writes its icon files to.
+    - --filesystem=xdg-run/tray-icon:create
+    # Incoming and finished transfer notifications. Upstream's manifest
+    # dropped this after the pinned release (d6e4e89).
+    - --talk-name=org.freedesktop.Notifications
+    # tauri-plugin-single-instance's bus name, so a second launch hands over.
+    - --own-name=com.dashbeam.desktop.SingleInstance
+    # Arbitrary send/receive paths and drag-and-drop with GTK's own dialogs
+    # (dashbeam#228).
+    - --filesystem=home
+  accept_missing_modules:
+    # The tray's AppIndicator libraries come from FlatPark's prebuilt
+    # ayatana-stack instead of being built here.
+    - libayatana-appindicator-gtk3
+  accept_extra_modules:
+    # FlatPark's prebuilt AppIndicator libraries, as extra-data.
+    - ayatana-stack
 policy:
   proprietary: false
   dangerous_permissions:

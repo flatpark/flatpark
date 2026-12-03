@@ -15,10 +15,17 @@ finish-args:
   # is what makes that work.
   - --share=ipc
   - --socket=x11
-  # GPU-accelerated Compose rendering and mpv's hardware decoding.
-  - --device=dri
+  # GPU-accelerated Compose rendering and mpv's hardware decoding; upstream's
+  # manifest grants every device.
+  - --device=all
   # Playback.
   - --socket=pulseaudio
+  # PipeWire's own socket, read-only, as upstream's manifest grants it.
+  - --filesystem=xdg-run/pipewire-0:ro
+  # Keep the screen awake during playback, as upstream. SessionManager is from
+  # the release after 0.1.41-alpha (GNOME's idle inhibitor).
+  - --talk-name=org.freedesktop.ScreenSaver
+  - --talk-name=org.gnome.SessionManager
   # Catalog and metadata services, Trakt and account sync, add-ons and the
   # streams they return.
   - --share=network
@@ -33,9 +40,15 @@ finish-args:
   # so a signed-in account survives a restart without sharing the host's
   # ~/.java with every other Java app.
   - --persist=.java
-  # Not granted by default — the app works without it; opt in per the
-  # metainfo:
-  #   --filesystem=xdg-run/discord-ipc-0   -> Discord rich presence
+  # Discord rich presence: the socket of a native Discord client, and of
+  # Discord installed as a Flatpak. As upstream's manifest.
+  - --filesystem=xdg-run/discord-ipc-0
+  - --filesystem=xdg-run/app/com.discordapp.Discord:create
+  # The loader path and data directories upstream's manifest sets, in this
+  # package's layout: the mpv stack under /app/lib and the .deb's tree under
+  # /app/extra/nuvio (upstream's /app/opt/Nuvio).
+  - --env=LD_LIBRARY_PATH=/app/lib:/app/lib64:/app/extra/nuvio/lib
+  - --env=XDG_DATA_DIRS=/app/share:/usr/share
 modules:
   # The player bridge links libmpv.so.2, which the .deb leaves to the system
   # (Depends: libmpv2) and the GNOME runtime doesn't ship. The prebuilt stack

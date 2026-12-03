@@ -22,9 +22,26 @@ catalog:
     - Rust
 update:
   command: ./resolve-update.sh
+# The update sweep fetches this file from source_url's default branch and opens
+# an issue when its finish-args or modules differ. It does not edit this package.
+upstream:
+  manifest: packaging/flatpak/io.github.yituorou.meatshell.yml
+  accept_missing_permissions:
+    # Write access to all of home can change shell startup files, a way out
+    # of the sandbox. SFTP browsing of the host home is an override
+    # the metainfo documents.
+    - --filesystem=home
+    # Upstream's one-click updater installs bundles through flatpak-spawn
+    # --host, a full sandbox escape. FlatPark ships updates itself.
+    - --talk-name=org.freedesktop.Flatpak
+  accept_missing_modules:
+    # FreeRDP for RDP sessions; not shipped here (see x11 above).
+    - freerdp
 policy:
   proprietary: false
-  dangerous_permissions: []
+  dangerous_permissions:
+    # Every device node, for serial sessions (/dev/ttyUSB*, /dev/ttyACM*).
+    - --device=all
 
 # What this package does around the vendor's build; shown on the site as the
 # packaging level. See docs/packagers/playbook.md (golden rule 1).

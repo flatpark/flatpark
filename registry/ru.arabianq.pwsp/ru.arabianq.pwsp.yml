@@ -19,18 +19,26 @@ finish-args:
   # The daemon creates the virtual microphone and links nodes in the PipeWire
   # graph through the default socket (pw_context_connect), which only this
   # grant provides; it is declared under policy.dangerous_permissions. Playback
-  # to the user's speakers and to the virtual microphone uses the same socket,
-  # so the PulseAudio socket is not needed.
+  # to the user's speakers and to the virtual microphone uses the same socket.
   - --filesystem=xdg-run/pipewire-0
+  # The PulseAudio socket, and the daemon's runtime directories shared with
+  # the host, as upstream's manifest.
+  - --socket=pulseaudio
+  - --filesystem=xdg-run/pwsp:create
+  - --filesystem=xdg-run/app/ru.arabianq.pwsp:create
   # The folder PWSP creates and watches by default is Music/PWSP. Folders
   # added with the file chooser need no grant.
   - --filesystem=xdg-music
   # `soundpad://sound/url/<address>` links hand the GUI an address to download
   # into Music/PWSP, which is the only thing the network is used for.
   - --share=network
-  # Not granted: --device=input, which the global hotkeys read keyboards
-  # through (evdev). Those nodes are root:input, so the hotkeys also need the
-  # user in the input group; the metainfo description gives both steps.
+  # Global hotkeys read keyboards through evdev, as upstream. Those nodes are
+  # root:input, so the hotkeys also need the user in the input group; the
+  # metainfo description says so.
+  - --device=all
+  # Portals are always reachable; listed as upstream's manifest does.
+  - --talk-name=org.freedesktop.portal.Desktop
+  - --talk-name=org.freedesktop.portal.Documents
 modules:
   - name: pwsp
     buildsystem: simple

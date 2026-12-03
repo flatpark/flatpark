@@ -26,17 +26,21 @@ finish-args:
   - --share=network
   - --socket=wayland
   - --socket=fallback-x11
-  # GPU-accelerated rendering.
-  - --device=dri
+  # GPU-accelerated rendering, and the webcam that scans a peer's QR code.
+  # As upstream's manifest.
+  - --device=all
   # Where received files land. The app writes them to the XDG downloads
   # directory unless the user picks another folder, and that write is not a
   # dialog — without this grant an incoming transfer has nowhere to go.
   # Choosing a different destination, and picking files to send, both go through
   # the file-chooser portal and need no grant of their own.
   - --filesystem=xdg-download
-  # Not granted by default — the app works without them; opt in per the metainfo:
-  #   --device=all       -> scan a peer's QR code with a webcam (the paste-the-
-  #                         code path needs nothing)
+  # Device identity and paired devices. The Electron main process keeps them in
+  # a hardcoded ~/.config/AlterSend (runtime.ts: os.homedir() + .config, not
+  # XDG_CONFIG_HOME), so without this grant they are lost on every restart. As
+  # upstream's manifest (altersend#55).
+  - --filesystem=~/.config/AlterSend:create
+  # Not granted by default — the app works without it; opt in per the metainfo:
   #   --filesystem=home  -> let received files go anywhere under $HOME without
   #                         confirming a folder through the portal each time
   # Strip a leaked ELECTRON_RUN_AS_NODE from the sandbox env so the binary — and

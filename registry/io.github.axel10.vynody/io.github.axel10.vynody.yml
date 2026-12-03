@@ -11,7 +11,7 @@ finish-args:
   # takes both display sockets.
   - --share=ipc
   - --socket=wayland
-  - --socket=fallback-x11
+  - --socket=x11
   - --device=dri
   # The Rust audio core opens ALSA and PulseAudio directly.
   - --socket=pulseaudio
@@ -42,8 +42,17 @@ finish-args:
   # LAN lyric and music sharing announces and discovers peers over mDNS through
   # the host's Avahi daemon.
   - --system-talk-name=org.freedesktop.Avahi
-  # Deliberately withheld: no home or host filesystem access, no notifications,
-  # no device access beyond the GPU.
+  # The rest of upstream's list: notifications, the freedesktop tray watcher
+  # and StatusNotifierItem names, and org.mpris.MediaPlayer2.Player. The app
+  # sends no notifications and the tray uses the names above, so these change
+  # nothing; they are granted so the manifests match.
+  - --talk-name=org.mpris.MediaPlayer2.Player
+  - --talk-name=org.freedesktop.Notifications
+  - --talk-name=org.freedesktop.StatusNotifierWatcher
+  - --own-name=org.kde.StatusNotifierItem.*
+  - --own-name=org.freedesktop.StatusNotifierItem.*
+  # Deliberately withheld: no home or host filesystem access, no device access
+  # beyond the GPU.
 modules:
   - name: vynody
     buildsystem: simple

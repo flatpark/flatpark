@@ -21,6 +21,8 @@ finish-args:
   # Single instance, CLI activation and the services the engine exports
   # (org.tunaos.compass.WindowTracker, ...).
   - --own-name=org.tunaos.compass.*
+  # Listed as upstream's manifest does; portals are always reachable.
+  - --talk-name=org.freedesktop.portal.Desktop
   # On GNOME, window switching, clipboard history and paste go through
   # Compass's GNOME Shell extension when the user has installed it. Its objects
   # live on the Shell's own bus connection, so the talk-name is the Shell's.
@@ -28,6 +30,9 @@ finish-args:
   - --talk-name=org.gnome.Shell
   # Compass's tray icon, and Search Tray reading other applications' icons.
   - --talk-name=org.kde.StatusNotifierWatcher
+  # Screen readers: accesskit learns from org.a11y.Bus whether one is running;
+  # without it Orca reads nothing (upstream #305). As upstream's manifest.
+  - --talk-name=org.a11y.Bus
   # Power off, reboot, suspend, lock and log out. Every action is still
   # subject to logind's polkit policy.
   - --system-talk-name=org.freedesktop.login1
@@ -53,8 +58,9 @@ finish-args:
   - --filesystem=/var/lib/flatpak/exports/share/icons:ro
   - --filesystem=/var/lib/flatpak/app:ro
   - --filesystem=/home/linuxbrew/.linuxbrew/share/applications:ro
-  # Not granted: --filesystem=home:ro, which only File Search uses. The
-  # metainfo description gives the `flatpak override` that turns it on.
+  # File Search indexes the folders in its "Search paths" preference, home by
+  # default. Read-only, as upstream.
+  - --filesystem=home:ro
 modules:
   - name: compass
     buildsystem: simple
