@@ -17,6 +17,25 @@ catalog:
     - Configuration
 update:
   command: ./resolve-update.sh
+# The update sweep fetches this file from source_url's default branch and opens
+# an issue when its finish-args or modules differ. It does not edit this package.
+upstream:
+  manifest: flatpak/com.ccswitch.desktop.yml
+  accept_extra_permissions:
+    # "Launch at login" would write an autostart entry with the in-sandbox path,
+    # which the host cannot run.
+    - --nofilesystem=xdg-config/autostart
+  accept_missing_modules:
+    # The tray's AppIndicator libraries come from FlatPark's prebuilt
+    # ayatana-stack instead of being built here.
+    - intltool
+    - libayatana-ido
+    - libdbusmenu-gtk3
+    - libayatana-indicator
+    - libayatana-appindicator
+  accept_extra_modules:
+    # FlatPark's prebuilt AppIndicator libraries, as extra-data.
+    - ayatana-stack
 policy:
   proprietary: false
   dangerous_permissions:

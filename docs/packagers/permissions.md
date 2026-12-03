@@ -219,7 +219,7 @@ upstream:
     - --share=network
 ```
 
-`manifest` is a path in the repository at `source_url`, which has to be an
+`manifest` is a path (`.yml` or `.json`) in the repository at `source_url`, which has to be an
 `https://github.com/owner/repo` URL. The update sweep fetches that file
 from the default branch twice a day and opens an issue when the finish-args,
 the module names, or a shared module's archive URL differ.
@@ -237,6 +237,14 @@ Two ways to close it, both a pull request:
   `accept_missing_permissions` or the module name to `accept_missing_modules`,
   with a comment saying why. A permission this package grants and upstream
   does not goes in `accept_extra_permissions`.
+
+A permission FlatPark never follows upstream on, across a family of packages
+or all of them, goes in [`config/upstream-manifest-filter.yml`](../../config/upstream-manifest-filter.yml)
+instead of every package's accept list: under `missing_permissions` or
+`extra_permissions`, with `apps:` app-id globs to scope it and a comment saying
+why. ArtCraft's self-updater grants (`--talk-name=org.freedesktop.Flatpak` and
+its versions folder) are recorded there for `ai.storyteller.*` and
+`ai.artcraft.*`.
 
 Only a module that is an archive on both sides has its URL compared. The app's
 own module is a directory upstream and an extra-data tarball here, and that

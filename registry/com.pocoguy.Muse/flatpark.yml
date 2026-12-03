@@ -13,6 +13,28 @@ catalog:
   tags: [Music, Audio, Player, YouTube, GTK]
 update:
   command: ./resolve-update.sh
+# The update sweep fetches this file from source_url's default branch and opens
+# an issue when its finish-args or modules differ. It does not edit this package.
+upstream:
+  manifest: com.pocoguy.Muse.yaml
+  accept_missing_permissions:
+    # The whole session bus, for MPRIS: it reaches org.freedesktop.Flatpak too,
+    # a way out of the sandbox. This package owns the one MPRIS name the app
+    # registers instead; the metainfo documents the override for pausing
+    # other players.
+    - --socket=session-bus
+  accept_extra_permissions:
+    # The one MPRIS name the app registers, in place of the whole session bus.
+    - --own-name=org.mpris.MediaPlayer2.Mixtapes
+  accept_missing_modules:
+    # Pinned as extra-data inside the app module here instead of built.
+    - nodejs-runtime
+    - yt-dlp
+    # The app module: another name here.
+    - muse
+  accept_extra_modules:
+    # The app module: the release tarball plus pinned yt-dlp and Node.
+    - mixtapes
 policy:
   proprietary: false
   dangerous_permissions: []

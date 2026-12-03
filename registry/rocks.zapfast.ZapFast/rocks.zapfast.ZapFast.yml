@@ -17,8 +17,9 @@ finish-args:
   - --share=network
   - --socket=wayland
   - --socket=fallback-x11
-  # egui/glow rendering.
-  - --device=dri
+  # egui/glow rendering, and the cameras for one-to-one video calls (upstream
+  # b9825b9): Flatpak has no narrower permission for Video4Linux devices.
+  - --device=all
   # Voice messages and video/audio attachments, both playback and recording.
   # --socket=pulseaudio also covers PipeWire.
   - --socket=pulseaudio
@@ -42,7 +43,6 @@ finish-args:
   #   --filesystem=home / =host -> attachments are picked and saved through the
   #                                file-chooser portal, which needs no static
   #                                filesystem access
-  #   --device=all              -> no camera; there are no calls in the app
 modules:
   - name: zapfast
     buildsystem: simple

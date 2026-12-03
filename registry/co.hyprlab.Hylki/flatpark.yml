@@ -18,9 +18,40 @@ catalog:
     - Open source
 update:
   command: ./resolve-update.sh
+# The update sweep fetches this file from source_url's default branch and opens
+# an issue when its finish-args or modules differ. It does not edit this package.
+upstream:
+  manifest: co.hyprlab.Hylki.yml
+  accept_missing_permissions:
+    # Write access to ~/.gnupg lets the app set the host gpg-agent's
+    # pinentry-program, a way to run any program on the host. Granted
+    # read-only instead; the metainfo documents the override for imports.
+    - --filesystem=~/.gnupg
+    # A Python file in nautilus-python's folder runs inside GNOME Files, outside
+    # the sandbox. The metainfo documents the override.
+    - --filesystem=xdg-data/nautilus-python/extensions:create
+    # GNOME Files' bus name also carries its file operations (copy, move,
+    # delete anywhere in home), a way around the filesystem grants. Only the
+    # Files extension's restart uses it.
+    - --talk-name=org.gnome.Nautilus
+  accept_missing_modules:
+    # libpoppler-glib comes from FlatPark's prebuilt poppler-glib stack.
+    - popplerdata
+    - poppler
+    # Upstream builds Hunspell dictionaries for spell check; this package does
+    # not ship them.
+    - hunspell-dictionaries
+  accept_extra_permissions:
+    # The keyring read-only, in place of upstream's read-write grant above.
+    - --filesystem=~/.gnupg:ro
 policy:
   proprietary: false
-  dangerous_permissions: []
+  dangerous_permissions:
+    # Read-only home and removable drives: "Send by email" from a file manager
+    # passes file paths (#90). As upstream.
+    - --filesystem=home:ro
+    - --filesystem=/run/media:ro
+    - --filesystem=/media:ro
 # No `packaging:` entries: the package starts Hyprlab's binary unmodified. The
 # prebuilt poppler-glib library beside it is support-files, which the site
 # derives from the manifest.

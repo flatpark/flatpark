@@ -19,6 +19,16 @@ catalog:
     - CLI
 update:
   command: ./resolve-update.sh
+# The update sweep fetches this file from source_url's default branch and opens
+# an issue when its finish-args or modules differ. It does not edit this package.
+upstream:
+  manifest: packaging/flatpak/org.flatpark.Cellar.yml
+  accept_extra_permissions:
+    # Pictures, Music and Videos are linked into each prefix's user profile,
+    # with Documents and Downloads, in place of Desktop.
+    - --filesystem=xdg-pictures
+    - --filesystem=xdg-music
+    - --filesystem=xdg-videos
 policy:
   proprietary: false
   dangerous_permissions:
@@ -28,3 +38,6 @@ policy:
     # Cellar manages the prefixes of FlatPark Wine apps, which live in each
     # app's data folder; it writes nothing else there.
     - --filesystem=~/.var/app
+    # Every device node: USB keys, gamepads and other devices some Windows
+    # programs talk to, as upstream (the Bottles Flatpak it replaces does too).
+    - --device=all

@@ -19,17 +19,18 @@ finish-args:
   # X socket even when the GUI itself is on Wayland.
   - --socket=x11
   - --socket=pulseaudio
-  # GPU only. Devices a particular Windows program needs (USB keys, gamepads)
-  # and Bottles import are overrides, documented in the metainfo.
-  - --device=dri
+  # The GPU, and the devices some Windows programs talk to (USB keys,
+  # gamepads), as upstream's manifest.
+  - --device=all
   # The host folders Wine links into each new prefix's user profile, so
-  # Windows programs use them as their own. Not xdg-desktop: Wine would link
-  # Desktop too, and installer shortcuts would land on the host desktop.
+  # Windows programs use them as their own. Desktop as upstream's manifest:
+  # Wine links it too, so installer shortcuts land on the host desktop.
   - --filesystem=xdg-documents
   - --filesystem=xdg-download
   - --filesystem=xdg-pictures
   - --filesystem=xdg-music
   - --filesystem=xdg-videos
+  - --filesystem=xdg-desktop:create
   # Host menu launchers for prefix apps (`cellar desktop`, the GUI's launcher
   # button) go to ~/.local/share/applications.
   - --filesystem=xdg-data/applications:create
@@ -37,6 +38,11 @@ finish-args:
   # prefixes, which Cellar manages through each app's own cellar, and the run
   # locks and agent socket the two sandboxes share (they don't share /tmp).
   - --filesystem=~/.var/app
+  # Read-only, to import bottles from the Bottles Flatpak (the narrower path's
+  # mode wins over ~/.var/app above) and prefixes of a cellar installed on the
+  # host. As upstream's manifest.
+  - --filesystem=~/.var/app/com.usebottles.bottles/data/bottles:ro
+  - --filesystem=~/.local/share/cellar/prefixes:ro
   # Installed apps, per user and system-wide, read-only: to find FlatPark Wine
   # apps (share/cellar/cellar.toml in their deploy) and run each one's own
   # cellar. This covers org.winehq.Wine too, the "system" runner (an app, so it

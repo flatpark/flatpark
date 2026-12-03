@@ -14,9 +14,11 @@ finish-args:
   - --device=dri
   # Network access for AI models, Shiny live server, and package installations
   - --share=network
-  # HostBridge runs R/Python/Julia/Quarto on the host via flatpak-spawn --host
-  - --talk-name=org.freedesktop.Flatpak
-  # Projects live anywhere under home; host kernels must see the same paths
+  # An optional system-wide config, read-only, as upstream's manifest. /etc is
+  # reserved by Flatpak, so this grant only matches upstream; the sandbox's
+  # /etc is the runtime's.
+  - --filesystem=/etc/imladris:ro
+  # Projects live anywhere under home.
   - --filesystem=home
 modules:
   - name: imladris

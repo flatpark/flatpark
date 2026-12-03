@@ -20,10 +20,40 @@ catalog:
     - Audio
 update:
   command: ./resolve-update.sh
+# The update sweep fetches this file from source_url's default branch and opens
+# an issue when its finish-args or modules differ. It does not edit this package.
+upstream:
+  manifest: com.blackmagic.Resolve.yaml
+  accept_extra_permissions:
+    # Resolve's bundled Qt has no Wayland plugin. Upstream dropped this line
+    # when its installer moved from Qt to GTK4 (6b6a1de); kept here for Resolve.
+    - --env=QT_QPA_PLATFORM=xcb
+  accept_missing_modules:
+    # libGLU comes from a pinned Debian .deb as extra-data.
+    - glu-9
+    # Shipped inside the pinned resolve-flatpak archive (libcrypt/,
+    # installer/, vendor/requests).
+    - libxcrypt
+    - installer
+    - python3-requests
+    # unsquashfs comes from FlatPark's prebuilt appimage-tools as extra-data.
+    - squashfs-tools
+    # Disabled in upstream's manifest; nothing is built.
+    - onetbb
+  accept_extra_modules:
+    # The app module: wrapper plus the extra-data payload.
+    - resolve
 policy:
   proprietary: true
   extra_data_first: true
-  dangerous_permissions: []
+  dangerous_permissions:
+    # External drives (/media, /run/media, /mnt), read-write: footage on an
+    # external drive, as upstream's manifest.
+    - --filesystem=/media
+    - --filesystem=/run/media
+    - --filesystem=/mnt
+    # GVfs mounts (SMB and other network shares), as upstream's manifest.
+    - --filesystem=xdg-run/gvfs
 
 # What this package does around the vendor's build; shown on the site as the
 # packaging level. See docs/packaging-playbook.md (golden rule 1).

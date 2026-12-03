@@ -21,7 +21,13 @@ update:
   command: ./resolve-update.sh
 policy:
   proprietary: false
-  dangerous_permissions: []
+  dangerous_permissions:
+    # Metrolist's Linux audio output is a native PipeWire client: it connects
+    # to the session's pipewire-0 socket itself (upstream #5583), with Java
+    # Sound only as a degraded fallback. The socket also opens every camera
+    # and other apps' video streams to the sandbox
+    # (docs/packagers/permissions.md#the-pipewire-socket).
+    - --filesystem=xdg-run/pipewire-0
 upstream:
   # Upstream's own Flatpak manifest builds from source; this package pins the
   # official AppImage as extra-data, so module names differ on purpose. The

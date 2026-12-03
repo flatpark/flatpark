@@ -27,8 +27,14 @@ finish-args:
   - --socket=wayland
   # GPU-accelerated Compose rendering and FFmpeg's VA-API decoding.
   - --device=dri
-  # Playback.
+  # Playback. From the release after 14.0.1, Metrolist sends PCM straight to
+  # the host's PipeWire daemon through libpipewire (upstream #5583, the GNOME
+  # runtime ships the library); without the socket it falls back to Java Sound
+  # over PulseAudio for the session and shows a notice each launch. Output is
+  # the app's core feature, so the socket is granted, with the cost noted in
+  # flatpark.yml: it also opens every camera and other apps' streams.
   - --socket=pulseaudio
+  - --filesystem=xdg-run/pipewire-0
   # YouTube Music, lyrics and artwork services.
   - --share=network
   # The signed-in account's credentials are kept in the desktop keyring
@@ -38,6 +44,10 @@ finish-args:
   # is outside the org.mpris.MediaPlayer2.<app-id>.* names Flatpak allows by
   # default.
   - --own-name=org.mpris.MediaPlayer2.metrolist
+  # Playback progress on the taskbar icon (upstream #5511): the Unity
+  # LauncherEntry API that KDE's and other docks implement.
+  - --talk-name=com.canonical.Unity
+  - --talk-name=com.canonical.Unity.LauncherEntry
   # Tray icon (StatusNotifierItem). The bundled tray library owns
   # org.kde.StatusNotifierItem-<pid>-<n>; the app is process 2 in the sandbox
   # and registers one icon, so the name is always -2-1 (seen with

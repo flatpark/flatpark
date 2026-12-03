@@ -1,0 +1,20 @@
+# Permissions FlatPark has decided never to follow upstream's Flatpak manifest
+# on. scripts/check-upstream-manifests.mjs treats each one as accepted, for
+# every package or only for the app-id globs in `apps`, so the packages do not
+# repeat it in their own `upstream.accept_*` lists. A decision about one
+# package still belongs in that package's flatpark.yml.
+#
+#   missing_permissions: upstream grants it, FlatPark does not
+#   extra_permissions:   FlatPark grants it, upstream does not
+#
+# Each entry has a comment saying why. See
+# docs/packagers/permissions.md#when-upstreams-flatpak-manifest-changes.
+missing_permissions:
+  # ArtCraft's apps update themselves through the ArtCraft launcher, which
+  # installs versions on the host with flatpak-spawn and reads its pins from
+  # this folder. FlatPark ships the updates, so neither is granted.
+  - permission: --talk-name=org.freedesktop.Flatpak
+    apps: [ai.storyteller.*, ai.artcraft.*]
+  - permission: --filesystem=xdg-data/ArtCraft/versions:ro
+    apps: [ai.storyteller.*, ai.artcraft.*]
+extra_permissions: []

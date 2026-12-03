@@ -17,9 +17,19 @@ catalog:
     - Modeling
 update:
   command: ./resolve-update.sh
+# The update sweep fetches this file from source_url's default branch and opens
+# an issue when its finish-args or modules differ. It does not edit this package.
+upstream:
+  manifest: packaging/flatpak/org.sculptforge.SculptForge.yml
+  accept_extra_permissions:
+    # Turns off the daily update banner; FlatPark delivers updates.
+    - --env=SF_NO_UPDATE_CHECK=1
 policy:
   proprietary: false
   dangerous_permissions:
     # Models name textures and other files beside them. The portal grant covers
     # only the file the user picks.
     - --filesystem=home
+    # Every device node, for a SpaceMouse read as a joystick from /dev/input;
+    # "input" alone would stop the app installing on Flatpak before 1.15.6.
+    - --device=all

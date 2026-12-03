@@ -17,14 +17,17 @@ finish-args:
   - --share=network
   - --socket=wayland
   - --socket=fallback-x11
-  # Audio out via PipeWire/PulseAudio. NOTE: bit-perfect / exclusive playback to
-  # a USB DAC needs raw device access (the Rust audio core links libusb). That is
-  # NOT granted by default to keep the sandbox tight; enable it per-user with
-  #   flatpak override --user --device=all com.hiresti.player
-  # (documented in the metainfo). Normal playback works without it.
+  # Audio out via PipeWire/PulseAudio.
   - --socket=pulseaudio
-  # libGL for WebKit rendering and the GL spectrum visualizer.
-  - --device=dri
+  # PipeWire's own socket, as upstream's manifest grants it for the audio
+  # pipeline.
+  - --filesystem=xdg-run/pipewire-0
+  # Bit-perfect, exclusive playback to a USB DAC (the Rust audio core links
+  # libusb), and the GPU for WebKit and the GL spectrum visualizer. As
+  # upstream's manifest.
+  - --device=all
+  # The keyring, as upstream's manifest grants it.
+  - --talk-name=org.freedesktop.secrets
 modules:
   - name: hiresti
     buildsystem: simple

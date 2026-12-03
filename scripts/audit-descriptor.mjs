@@ -143,8 +143,8 @@ if (shared && extendsId) fail('build.shared and build.extends exclude each other
 // so the shape is a gate rather than a warning.
 if (upstreamSeen) {
   if (!upstreamManifest) fail('upstream.manifest is required when upstream: is set');
-  else if (!/^[A-Za-z0-9._+/-]+\.ya?ml$/.test(upstreamManifest) || upstreamManifest.split('/').includes('..')) {
-    fail(`upstream.manifest must be a relative .yml path inside the upstream repo, got: ${upstreamManifest}`);
+  else if (!/^[A-Za-z0-9._+/-]+\.(ya?ml|json)$/.test(upstreamManifest) || upstreamManifest.split('/').includes('..')) {
+    fail(`upstream.manifest must be a relative .yml or .json path inside the upstream repo, got: ${upstreamManifest}`);
   }
   if (!/^https:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(sourceUrl)) {
     fail('upstream: source_url must be an https://github.com/owner/repo URL');

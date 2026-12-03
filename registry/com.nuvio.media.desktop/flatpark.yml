@@ -20,6 +20,32 @@ catalog:
     - Compose
 update:
   command: ./resolve-update.sh
+# The update sweep fetches this file from source_url's default branch and opens
+# an issue when its finish-args or modules differ. It does not edit this package.
+upstream:
+  manifest: scripts/linux/nuvio-flatpak.yml
+  accept_missing_permissions:
+    # Java's AWT is X11 only and the player bridge embeds mpv and WebKitGTK
+    # through X11, forcing GDK onto x11; the app runs on XWayland and nothing
+    # in it uses a Wayland socket (see the manifest).
+    - --socket=wayland
+    # Upstream installs the .deb tree under /app/opt/Nuvio; this package sets
+    # the same loader path with /app/extra/nuvio/lib instead (below).
+    - --env=LD_LIBRARY_PATH=/app/lib:/app/lib64:/app/opt/Nuvio/lib
+  accept_extra_modules:
+    # libmpv from FlatPark's prebuilt mpv stack; the .deb leaves it to the
+    # system.
+    - mpv-stack
+  accept_extra_permissions:
+    # Upstream's loader path in this package's layout.
+    - --env=LD_LIBRARY_PATH=/app/lib:/app/lib64:/app/extra/nuvio/lib
 policy:
   proprietary: false
-  dangerous_permissions: []
+  dangerous_permissions:
+    # Every device node, cameras and USB devices included.
+    # Granted because upstream's manifest grants it (mpv's hardware decoding).
+    - --device=all
+    # PipeWire's own socket: it reaches every camera and every other app's
+    # streams without a portal (docs/packagers/permissions.md#the-pipewire-socket).
+    # Read-only changes nothing for a socket. Granted because upstream does.
+    - --filesystem=xdg-run/pipewire-0

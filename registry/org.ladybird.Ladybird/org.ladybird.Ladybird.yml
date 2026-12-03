@@ -33,8 +33,12 @@ finish-args:
   # only other names the browser uses are the portal (always reachable) and
   # its own org.ladybird.Ladybird (an app may always own its own id).
   - --talk-name=org.freedesktop.Notifications
-  # Not granted: --device=input (upstream grants it, for gamepads); the
-  # metainfo documents the override.
+  # Passkey ceremonies scan for the phone over BlueZ, as upstream's manifest.
+  # From the release after 2026.48.2.
+  - --system-talk-name=org.bluez
+  # Not granted: --device=input (upstream grants it, for gamepads). Flatpak
+  # before 1.15.6 refuses to install an app that asks for it; the metainfo
+  # documents the override.
 modules:
   - name: ladybird
     buildsystem: simple

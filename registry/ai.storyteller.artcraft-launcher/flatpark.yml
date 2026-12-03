@@ -19,10 +19,10 @@ update:
 upstream:
   manifest: packaging/linux/flatpak/ai.storyteller.artcraft-launcher.bundle.yml
   accept_missing_permissions:
-    # Host installs go through flatpak-spawn. Without this name the
-    # launcher's own code unpacks the release tarball inside the sandbox.
-    - --talk-name=org.freedesktop.Flatpak
-    # That grant is for files a host install opens by path.
+    # Write access to all of home can change shell startup files, a way out
+    # of the sandbox. Upstream grants it for files its host installs
+    # (through flatpak-spawn) open by path; this package does not install on
+    # the host.
     - --filesystem=home
 policy:
   proprietary: false

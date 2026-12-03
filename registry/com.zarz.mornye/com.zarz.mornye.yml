@@ -21,19 +21,30 @@ finish-args:
   - --share=network
   # The library scanner reads local music folders, and the default download
   # folder is ~/Music/Mornye. Only the XDG music directory is granted; a library
-  # elsewhere is an opt-in override documented in the metainfo.
-  - --filesystem=xdg-music
+  # elsewhere is an opt-in override documented in the metainfo. :create, as
+  # upstream, so the download folder works on a home without ~/Music yet.
+  - --filesystem=xdg-music:create
   # MPRIS: media keys and the shell's now-playing widget. The first instance
   # owns org.mpris.MediaPlayer2.mornye, a second one
   # org.mpris.MediaPlayer2.mornye.instance<pid>; the wildcard covers both.
   - --own-name=org.mpris.MediaPlayer2.mornye.*
   # Desktop notifications (flutter_local_notifications).
   - --talk-name=org.freedesktop.Notifications
-  # Saved credentials (flutter_secure_storage/libsecret) need no grant: inside
-  # Flatpak libsecret keeps them in a file keyring under the app's data
-  # directory, unlocked through the Secret portal.
-  # Deliberately withheld: home or host filesystem access, the Discord IPC
-  # socket (opt-in override in the metainfo).
+  # Saved credentials (flutter_secure_storage/libsecret). Inside Flatpak
+  # libsecret keeps them in a file keyring under the app's data directory,
+  # unlocked through the Secret portal; the host keyring is granted as
+  # upstream's manifest does.
+  - --talk-name=org.freedesktop.secrets
+  # Downloads, as upstream's manifest.
+  - --filesystem=xdg-download
+  # The first instance's MPRIS name, as upstream lists it; the wildcard below
+  # covers it too.
+  - --own-name=org.mpris.MediaPlayer2.mornye
+  # Discord rich presence: the socket of a native Discord client, and of
+  # Discord installed as a Flatpak. As upstream's manifest.
+  - --filesystem=xdg-run/discord-ipc-0
+  - --filesystem=xdg-run/app/com.discordapp.Discord/discord-ipc-0
+  # Deliberately withheld: home or host filesystem access.
 modules:
   # Mornye plays through media_kit, which dlopen()s libmpv.so.2 and falls back
   # to GStreamer when it is missing; the .deb doesn't carry libmpv, and the

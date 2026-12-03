@@ -16,6 +16,16 @@ finish-args:
   - --share=network
   - --system-talk-name=org.freedesktop.Avahi
   - --env=SANE_CONFIG_DIR=/app/etc/sane.d
+  # Read-only access to home, removable drives and GVfs mounts, so documents
+  # passed by path open wherever they live, as upstream's manifest.
+  - --filesystem=home:ro
+  - --filesystem=/media:ro
+  - --filesystem=/run/media:ro
+  - --filesystem=xdg-run/gvfs
+  - --filesystem=xdg-run/gvfsd
+  - --talk-name=org.gtk.vfs.*
+  # Audio, as upstream's manifest grants it.
+  - --socket=pulseaudio
 modules:
   - name: dokument
     buildsystem: simple

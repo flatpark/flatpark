@@ -20,8 +20,14 @@ finish-args:
   - --talk-name=org.freedesktop.secrets
   # Vibration on phones (Librem 5, feedbackd).
   - --talk-name=org.sigxcpu.Feedback
-  # The end-of-session notification goes through the notification portal,
-  # which GLib picks inside a sandbox: no bus grant needed.
+  # MPRIS: the media control shows the running session's time. Flatpak
+  # already lets an app own MPRIS names under its own id; listed as upstream's
+  # manifest does.
+  - --own-name=org.mpris.MediaPlayer2.io.github.janekbt.Meditate
+  # The end-of-session notification. GLib picks the notification portal inside
+  # a sandbox; the bus names are granted as upstream's manifest does.
+  - --talk-name=org.freedesktop.Notifications
+  - --talk-name=org.gtk.Notifications
   # The database and settings live in the per-app data dir: no filesystem grant.
 modules:
   - name: meditate

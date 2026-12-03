@@ -32,6 +32,13 @@ finish-args:
   # The containers picker lists and enters Podman containers over the
   # user's Podman socket.
   - --filesystem=xdg-run/podman
+  # Host PTS namespace and container sockets, as upstream's manifest.
+  - --device=all
+  # Ghostty registers its GTK application under its upstream app id; without
+  # owning that name the single-instance guard fails and the app exits, as
+  # upstream's manifest says.
+  - --own-name=com.mitchellh.ghostty
+  - --talk-name=com.mitchellh.ghostty
 modules:
   - name: blueshell
     buildsystem: simple

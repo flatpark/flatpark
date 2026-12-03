@@ -17,6 +17,29 @@ catalog:
     - Engineering
 update:
   command: ./resolve-update.sh
+# The update sweep fetches this file from source_url's default branch and opens
+# an issue when its finish-args or modules differ. It does not edit this package.
+upstream:
+  manifest: packaging/flatpak/org.ingecad.IngeCAD.yml
+  accept_missing_permissions:
+    # Write access to all of home can change shell startup files, a way out
+    # of the sandbox. Documents, Downloads, Pictures and removable
+    # drives are granted instead; the metainfo documents the home override.
+    - --filesystem=home
+  accept_extra_permissions:
+    # The narrow replacement for upstream's home grant.
+    - --filesystem=xdg-documents
+    - --filesystem=xdg-download
+    - --filesystem=xdg-pictures
+  accept_missing_modules:
+    # Upstream builds them from source; the pinned release archive bundles
+    # libkrb5 in _internal/ and dwg2dxf/dxf2dwg in _internal/vendor/libredwg.
+    - krb5
+    - libredwg
 policy:
   proprietary: false
-  dangerous_permissions: []
+  dangerous_permissions:
+    # Removable drives, read-write: xrefs attached from a disk keep their real
+    # path. As upstream.
+    - --filesystem=/media
+    - --filesystem=/run/media

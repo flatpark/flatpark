@@ -23,6 +23,9 @@ finish-args:
   - --share=ipc
   # wgpu GPU compositor (Vulkan, or GL as a fallback).
   - --device=dri
+  # Screen readers: AccessKit publishes the window over AT-SPI on the
+  # accessibility bus; without it Orca cannot see the app. As upstream (#4612).
+  - --talk-name=org.a11y.Bus
   # Printing. craft-print lists printers with lpstat, reads the default with
   # lpoptions and sends jobs with lp. The runtime has libcups and lpr, not
   # those tools, and without the CUPS socket the Print dialog stays empty.
@@ -37,10 +40,10 @@ finish-args:
   # line, Open Recent, saving next to the original) keep working there.
   - --filesystem=xdg-documents
   - --filesystem=xdg-download
+  # Update checks, the optional --control automation server and a CUPS
+  # server named by address, as upstream.
+  - --share=network
   # Deliberately not granted:
-  #   --share=network          -> the optional --control automation server
-  #                               listens on 127.0.0.1 inside the sandbox; the
-  #                               metainfo documents the override that exposes it
   #   --filesystem=home / host -> everything else goes through the portals
 modules:
   # lp, lpstat and lpoptions from FlatPark's prebuilt cups-client stack: the

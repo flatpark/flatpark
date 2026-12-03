@@ -18,6 +18,44 @@ catalog:
     - Editor
 update:
   command: ./resolve-update.sh
+# The update sweep fetches this file from source_url's default branch and opens
+# an issue when its finish-args or modules differ. It does not edit this package.
+upstream:
+  manifest: installer/flatpak/dk.nikse.subtitleedit.yaml
+  accept_missing_permissions:
+    # The wrapper sets it to a directory under XDG_CACHE_HOME instead.
+    - --env=DOTNET_BUNDLE_EXTRACT_BASE_DIR=/var/cache/.net
+  accept_missing_modules:
+    # Upstream builds these from source. Here libmpv and its libraries come from
+    # the prebuilt mpv stack, and ffmpeg (with x264 and libass), leptonica,
+    # tesseract, uchardet and 7zr from prebuilt stacks as extra-data;
+    # eng.traineddata is pinned from tessdata.
+    - harfbuzz
+    - libass
+    - uchardet
+    - libplacebo
+    - rubberband
+    - mujs
+    - x264
+    - ffmpeg
+    - libXpresent
+    - hwdata
+    - libdisplay-info
+    - libmpv
+    - leptonica
+    - tesseract
+    - tessdata-eng
+    - sevenzip
+    # Not shipped here yet: Noto Sans CJK (CJK interface text), OpenBLAS
+    # (the CrispASR speech-to-text engine) and libvoikko with its Finnish
+    # dictionary (Finnish spell check). Pending prebuilt stacks.
+    - noto-cjk-fonts
+    - openblas
+    - libvoikko
+    - voikko-fi-dict
+  accept_extra_modules:
+    # FlatPark's prebuilt libmpv stack, as extra-data.
+    - mpv-stack
 policy:
   proprietary: false
   # Matches upstream's own flathub manifest verbatim: subtitle/video files are

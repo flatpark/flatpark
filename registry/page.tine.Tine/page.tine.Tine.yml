@@ -21,9 +21,14 @@ finish-args:
   # graph without going through the picker each time can opt in with a
   # `flatpak override` — documented in the metainfo.
   #
-  # No --share=network either: Tine is local-first, and updates are delivered by
-  # Flatpak rather than the bundled Tauri updater. Opening a link from a note
-  # goes through the OpenURI portal, which needs no network permission here.
+  # Network, as upstream's manifest: the in-app update check against GitHub.
+  # Opening a link from a note goes through the OpenURI portal.
+  - --share=network
+  # Desktop notifications and the tray watcher (#625), as upstream. The tray
+  # also needs libayatana-appindicator, which this package does not ship yet,
+  # so the app still shows its window instead of a tray icon.
+  - --talk-name=org.freedesktop.Notifications
+  - --talk-name=org.kde.StatusNotifierWatcher
 modules:
   - name: tine
     buildsystem: simple

@@ -18,6 +18,18 @@ catalog:
     - Open source
 update:
   command: ./resolve-update.sh
+# The update sweep fetches this file from source_url's default branch and opens
+# an issue when its finish-args or modules differ. It does not edit this package.
+upstream:
+  manifest: packaging/flatpak/io.github.killown.flux.yml
+  accept_missing_modules:
+    # poppler comes from FlatPark's prebuilt poppler-glib stack as extra-data.
+    - poppler
+    # Upstream builds VTE (the terminal pane) and the Nerd Font symbols (icon
+    # glyphs); this package does not. Unverified whether the runtime or the
+    # release tarball covers them.
+    - vte
+    - nerd-fonts-symbols
 policy:
   proprietary: false
   # The grants of upstream's own Flatpak manifest

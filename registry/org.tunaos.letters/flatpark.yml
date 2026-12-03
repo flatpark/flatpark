@@ -17,6 +17,24 @@ catalog:
     - GNOME
 update:
   command: ./resolve-update.sh
+# The update sweep fetches this file from source_url's default branch and opens
+# an issue when its finish-args or modules differ. It does not edit this package.
+upstream:
+  manifest: flathub/org.tunaos.letters.json
+  accept_extra_permissions:
+    # Granted since the package was added (#1031), for images in documents.
+    - --filesystem=xdg-pictures
+  accept_missing_modules:
+    # Upstream builds an en-US Hunspell dictionary for spell check; this
+    # package does not ship one.
+    - hunspell-en-us
+    # The app module: another name here.
+    - letters-rust
+  accept_extra_modules:
+    # The app module: wrapper plus the extra-data release tarball.
+    - letters
 policy:
   proprietary: false
-  dangerous_permissions: []
+  dangerous_permissions:
+    # GVfs mounts, as upstream's manifest.
+    - --filesystem=xdg-run/gvfs

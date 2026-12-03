@@ -17,6 +17,17 @@ catalog:
     - OpenPGP
 update:
   command: ./resolve-update.sh
+# The update sweep fetches this file from source_url's default branch and opens
+# an issue when its finish-args or modules differ. It does not edit this package.
+upstream:
+  manifest: packaging/flatpak/net.processone.fluux.yaml
+  accept_missing_modules:
+    # The tray's AppIndicator libraries come from FlatPark's prebuilt
+    # ayatana-stack instead of being built here.
+    - libayatana-appindicator-gtk3
+  accept_extra_modules:
+    # FlatPark's prebuilt AppIndicator libraries, as extra-data.
+    - ayatana-stack
 policy:
   proprietary: false
   dangerous_permissions: []

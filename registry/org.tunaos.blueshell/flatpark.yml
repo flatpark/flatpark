@@ -17,6 +17,22 @@ catalog:
     - Containers
 update:
   command: ./resolve-update.sh
+# The update sweep fetches this file from source_url's default branch and opens
+# an issue when its finish-args or modules differ. It does not edit this package.
+upstream:
+  manifest: flatpak/org.tunaos.blueshell.yml
+  accept_missing_permissions:
+    # The wrapper sets it to where apply_extra unpacks the tree.
+    - --env=GHOSTTY_RESOURCES_DIR=/app/share/ghostty
+  accept_missing_modules:
+    # Upstream builds Ghostty, its dependencies and ptyxis-agent from source;
+    # this package installs upstream's release tarball.
+    - dependencies
+    - ptyxis-agent
+    - ghostty
+  accept_extra_modules:
+    # The app module: wrapper plus the extra-data release tarball.
+    - blueshell
 policy:
   proprietary: false
   dangerous_permissions:
@@ -31,6 +47,9 @@ policy:
     # includes elsewhere in $HOME, the file the user edits for any Ghostty.
     # Never writable: the sandbox-local config overrides it.
     - --filesystem=home:ro
+    # Every device node: the host PTS namespace and container sockets, as
+    # upstream's manifest.
+    - --device=all
 # What the package does beyond copying the vendor's files, declared at the
 # packaging level. See docs/packagers/playbook.md (golden rule 1).
 packaging:

@@ -17,16 +17,19 @@ finish-args:
   # SOCKS5/HTTP proxy — the client's core transport.
   - --share=network
   - --socket=wayland
-  # X11 fallback for non-Wayland sessions. It also gives arboard a clipboard
-  # backend on compositors that do not implement wlr-data-control (GNOME), where
-  # its native Wayland clipboard path has nothing to talk to.
-  - --socket=fallback-x11
+  # X11 alongside Wayland, as upstream: RDP sessions run FreeRDP's X11 client,
+  # which needs an X display on Wayland sessions too. It also gives arboard a
+  # clipboard backend on compositors without wlr-data-control (GNOME).
+  - --socket=x11
   # femtovg needs a GPU for the OpenGL/EGL context.
   - --device=dri
+  # Serial sessions (/dev/ttyUSB*, /dev/ttyACM* and similar), as upstream.
+  - --device=all
+  # RDP audio redirection (PulseAudio), as upstream.
+  - --socket=pulseaudio
   # Deliberately NOT granted by default (the app works without them; users opt in
   # per the metainfo notes via `flatpak override`):
   #   --filesystem=~/.ssh:ro   -> "Import ~/.ssh/config" and reusing host keys
-  #   --device=all             -> serial sessions (/dev/ttyUSB*, /dev/ttyACM*)
   #   --filesystem=home        -> browse the host home tree in the SFTP panel and
   #                               drag-and-drop uploads from a host file manager
   # Otherwise local files are picked through rfd's XDG desktop portal backend,
