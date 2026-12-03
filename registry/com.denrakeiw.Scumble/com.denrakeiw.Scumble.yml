@@ -1,0 +1,90 @@
+id: com.denrakeiw.Scumble
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+# Electron app: layer in the Electron base app, which ships zypak. zypak
+# redirects Chromium's SUID sandbox onto the Flatpak sandbox so the app keeps an
+# internal sandbox (the wrapper runs it via zypak-wrapper). The id is the one
+# upstream used for its own Flatpak submission; the payload is the vendor's
+# release AppImage, fetched as extra-data.
+base: org.electronjs.Electron2.BaseApp
+base-version: "26.08"
+command: scumble
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Electron 44 image editor. The AppDir carries Chromium, its own ffmpeg,
+  # SwiftShader and the onnxruntime Node addon; the GTK3, NSS, CUPS, ATK, X11,
+  # ALSA and dbus stacks it links come from the runtime (verified against the
+  # NEEDED sets of the binary, libffmpeg and the onnxruntime addon, 0 missing).
+  # The runtime's /usr/bin/curl is what the app's "requests through the
+  # system's curl" setting finds.
+  - --share=ipc
+  # Cloud model providers (through the user's API key), model downloads, a
+  # remote ComfyUI, and a local ComfyUI on localhost, which needs the shared
+  # network namespace.
+  - --share=network
+  - --socket=wayland
+  - --socket=fallback-x11
+  # WebGL2 canvas and GPU rasterisation.
+  - --device=dri
+  # API keys and a remote ComfyUI's secret are encrypted with Electron's
+  # safeStorage: Secret Service, or KWallet on KDE, where Chromium picks
+  # KWallet itself (the wrapper leaves KDE alone). Without a keyring the app
+  # stores them in plain text.
+  - --talk-name=org.freedesktop.secrets
+  - --talk-name=org.kde.kwalletd5
+  - --talk-name=org.kde.kwalletd6
+  # No filesystem grant: opening images, saving exports and .scumble documents
+  # all go through the file chooser portal; everything else (settings, autosave,
+  # models, recipes, plugins) lives in the app's own config directory.
+  # Pictures and Documents are documented as opt-in overrides in the metainfo.
+  # Strip a leaked ELECTRON_RUN_AS_NODE from the sandbox env so the binary — and
+  # zypak's spawned zygote children, which the wrapper's own `unset` cannot
+  # reach — always start as the GUI app rather than as plain Node.
+  - --unset-env=ELECTRON_RUN_AS_NODE
+modules:
+  - name: scumble
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 scumble-wrapper /app/bin/scumble
+      - install -Dm644 com.denrakeiw.Scumble.desktop /app/share/applications/com.denrakeiw.Scumble.desktop
+      - install -Dm644 com.denrakeiw.Scumble.metainfo.xml /app/share/metainfo/com.denrakeiw.Scumble.metainfo.xml
+      - install -Dm644 com.denrakeiw.Scumble.mime.xml /app/share/mime/packages/com.denrakeiw.Scumble.xml
+      - install -Dm644 com.denrakeiw.Scumble.png /app/share/icons/hicolor/512x512/apps/com.denrakeiw.Scumble.png
+    sources:
+      # The offline AppImage extractor (appimage-offset + unsquashfs) from
+      # https://github.com/flatpark/prebuilt. A second extra-data source because
+      # apply_extra runs in a sandbox that binds only the runtime /usr and
+      # /app/extra. Kept OUTSIDE the managed block, which the updater rebuilds
+      # from the resolver output.
+      - type: extra-data
+        filename: appimage-tools.tar.xz
+        only-arches:
+          - x86_64
+        url: https://github.com/flatpark/prebuilt/releases/download/appimage-tools-v2/appimage-tools-appimage-tools-v2-fd-26.08-x86_64.tar.xz
+        sha256: 01ff0b363031060c3d9877bc61b026a1a7422308fd9e5cfda53cc24971b12304
+        size: 57220
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: app.AppImage
+        only-arches:
+          - x86_64
+        url: https://github.com/scumble-app/scumble/releases/download/v0.1.60/scumble-0.1.60.AppImage
+        sha256: defbf216c73449b56a81ae70df93dca7d886e312802ed7727775fde3dc34e10a
+        size: 159824547
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: scumble-wrapper
+      - type: file
+        path: com.denrakeiw.Scumble.desktop
+      - type: file
+        path: com.denrakeiw.Scumble.metainfo.xml
+      - type: file
+        path: com.denrakeiw.Scumble.mime.xml
+      - type: file
+        path: com.denrakeiw.Scumble.png
