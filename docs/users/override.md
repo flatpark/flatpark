@@ -90,21 +90,6 @@ only that feature stops (for Enpass, the browser extension):
 flatpak override --user --no-talk-name=org.freedesktop.Flatpak io.enpass.Enpass
 ```
 
-An app that uses flatpark-spawn says so on its page. It starts in its sandbox;
-you can switch flatpark-spawn on for it, and then the commands its tools run
-(`git`, `node` and the like) run on your system, as you. With VS Code as the
-example, the first time:
-
-```sh
-flatpak run --talk-name=org.freedesktop.Flatpak --command=flatpark-spawn com.visualstudio.code set com.visualstudio.code level=fallback
-```
-
-`level=off` instead switches it off again and takes the permission away
-(`flatpak run --command=flatpark-spawn com.visualstudio.code set com.visualstudio.code level=off`);
-so does the override above. `check com.visualstudio.code` in place of `set …`
-shows what it is set to. The levels are in flatpark-spawn's
-[README](https://github.com/flatpark/flatpark-spawn#levels).
-
 **The app forgets its settings.** If you turned off one of its folders (in
 Flatseal, say), Flatpak puts an empty temporary folder in its place and the app
 loses what it writes there. Check `--show`, and remove that entry or `--reset`.
