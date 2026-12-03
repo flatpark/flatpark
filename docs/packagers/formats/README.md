@@ -25,7 +25,7 @@ often the better choice.
 ## The Qt exception
 
 A Qt app's tarball or `.deb` is linked against a system Qt, so it needs
-`org.kde.Platform`. That is a large runtime most users don't have, and only five
+`org.kde.Platform`. That is a large runtime most users don't have, and few
 apps in the catalog use it. Worse, a Qt binary built for a distribution often
 crashes on the KDE runtime's Qt (see the details below). If upstream also ships
 an AppImage that **carries its own Qt**, unpack that instead and run it on
