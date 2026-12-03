@@ -4,7 +4,7 @@ runtime-version: "26.08"
 sdk: org.freedesktop.Sdk
 # Electron app: layer in the Electron base app, which ships zypak, so Chromium
 # keeps its internal sandbox inside Flatpak (the wrapper runs it via
-# zypak-wrapper). The payload is still the vendor's own AppImage, fetched as
+# zypak-wrapper). The payload is still the vendor's own Debian package, fetched as
 # extra-data.
 base: org.electronjs.Electron2.BaseApp
 base-version: "26.08"
@@ -48,24 +48,13 @@ modules:
       - install -Dm644 net.paintjs.Paintjs.mime.xml /app/share/mime/packages/net.paintjs.Paintjs.xml
       - install -Dm644 net.paintjs.Paintjs.png /app/share/icons/hicolor/512x512/apps/net.paintjs.Paintjs.png
     sources:
-      # The offline AppImage extractor (appimage-offset + unsquashfs) from
-      # flatpark/prebuilt. Kept outside the managed block, which the updater
-      # rewrites from the resolver output.
-      - type: extra-data
-        filename: appimage-tools.tar.xz
-        only-arches:
-          - x86_64
-        url: https://github.com/flatpark/prebuilt/releases/download/appimage-tools-v2/appimage-tools-appimage-tools-v2-fd-26.08-x86_64.tar.xz
-        sha256: 01ff0b363031060c3d9877bc61b026a1a7422308fd9e5cfda53cc24971b12304
-        size: 57220
       # BEGIN MANAGED EXTRA-DATA
       - type: extra-data
-        filename: paintdotjs.AppImage
-        only-arches:
-          - x86_64
-        url: https://github.com/LabyStudio/paintdotjs/releases/download/v2.5.1/paintdotjs-2.5.1-linux-x86_64.AppImage
-        sha256: 91930d09ee99b8e885819fa71025dd9008fa8b956d8bd8e0c56485d5a456f138
-        size: 151597278
+        filename: paintdotjs.deb
+        only-arches: [x86_64]
+        url: https://github.com/LabyStudio/paintdotjs/releases/download/v2.5.1/paintdotjs-2.5.1-linux-amd64.deb
+        sha256: ced53f16a1a9138310bd91a49745069239aaa1d2f87963240e5e814fd651108e
+        size: 121863904
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh
