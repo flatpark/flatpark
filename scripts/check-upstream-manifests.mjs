@@ -8,7 +8,12 @@
 // difference. It never edits a manifest.
 //
 //   node scripts/check-upstream-manifests.mjs [--registry DIR] [--app ID]
-//        [--upstream-file PATH] [--alert]
+//        [--upstream-file PATH] [--filter-file PATH] [--alert]
+//
+// config/upstream-manifest-filter.yml lists permissions maintainers decided
+// never to follow upstream on (a sandbox escape, the whole home directory),
+// for every package or for app-id globs, so each package does not repeat them
+// in its own accept lists. --filter-file points elsewhere; the tests use it.
 //
 // Exit 1 when a checked app differs or its upstream file could not be read.
 // With --alert the same findings are written to ci-alert issues (one per app,
@@ -22,11 +27,17 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
+// A trailing `# comment` is not part of the value, as in YAML: upstreams
+// annotate finish-args that way (`- --share=network  # IMAP/SMTP`).
 function unquote(v) {
   v = v.trim();
-  if (v === '' || v === '~' || v === 'null') return '';
   const c = v[0];
-  if ((c === '"' || c === "'") && v[v.length - 1] === c) return v.slice(1, -1);
+  if (c === '"' || c === "'") {
+    const end = v.indexOf(c, 1);
+    if (end > 0) return v.slice(1, end);
+  }
+  v = v.replace(/\s+#.*$/, '');
+  if (v === '' || v === '~' || v === 'null') return '';
   return v;
 }
 
@@ -87,6 +98,7 @@ function parseDescriptor(text) {
 // archive/git URLs those sources pin. Enough to see a new permission, a new
 // helper module, or a helper's tarball moving. Not a general YAML parser:
 // Flatpak manifests in this check are block lists of scalars and maps.
+// An upstream .json manifest goes through parseJsonManifest instead.
 function parseManifest(text) {
   const finish = [];
   const modules = [];
@@ -138,7 +150,7 @@ function parseManifest(text) {
         const rest = s.slice(2);
         const named = rest.match(/^name:\s*(.*)$/);
         module = {
-          name: named ? unquote(named[1]) : unquote(rest),
+          name: named ? unquote(named[1]) : moduleRef(unquote(rest)),
           types: new Set(),
           urls: [],
         };
@@ -162,6 +174,124 @@ function parseManifest(text) {
   }
   if (inModules) closeModule();
   return { finish, modules };
+}
+
+// Upstreams that keep a .json manifest (the GNOME Builder default) get the
+// same fields. flatpak-builder reads JSON with comments, so whole-line `//`
+// comments and `/* */` blocks are dropped first; a `//` inside a string, such
+// as a URL, is left alone.
+function stripJsonComments(text) {
+  let out = '';
+  let inString = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (inString) {
+      out += c;
+      if (c === '\\') out += text[++i] ?? '';
+      else if (c === '"') inString = false;
+    } else if (c === '"') {
+      inString = true;
+      out += c;
+    } else if (c === '/' && text[i + 1] === '/') {
+      while (i < text.length && text[i] !== '\n') i++;
+      out += '\n';
+    } else if (c === '/' && text[i + 1] === '*') {
+      i = text.indexOf('*/', i + 2);
+      if (i < 0) break;
+      i++;
+    } else out += c;
+  }
+  return out;
+}
+
+function parseJsonManifest(text) {
+  const doc = JSON.parse(stripJsonComments(text));
+  const finish = Array.isArray(doc['finish-args']) ? doc['finish-args'].map(String) : [];
+  const modules = [];
+  for (const entry of Array.isArray(doc.modules) ? doc.modules : []) {
+    if (typeof entry === 'string') {
+      modules.push({ name: moduleRef(entry), types: new Set(), urls: [] });
+      continue;
+    }
+    if (!entry || !entry.name) continue;
+    const mod = { name: String(entry.name), types: new Set(), urls: [] };
+    for (const src of Array.isArray(entry.sources) ? entry.sources : []) {
+      if (!src || typeof src !== 'object') continue;
+      if (src.type) mod.types.add(String(src.type));
+      if ((src.type === 'archive' || src.type === 'git') && src.url) mod.urls.push(String(src.url));
+    }
+    modules.push(mod);
+  }
+  return { finish, modules };
+}
+
+function parseAnyManifest(text) {
+  return text.trimStart().startsWith('{') ? parseJsonManifest(text) : parseManifest(text);
+}
+
+// config/upstream-manifest-filter.yml:
+//
+//   missing_permissions:      # upstream grants it, FlatPark does not
+//     - permission: --talk-name=org.freedesktop.Flatpak
+//       apps: [ai.storyteller.*, ai.artcraft.*]   # optional; every app if absent
+//   extra_permissions: []     # FlatPark grants it, upstream does not
+//
+// A comment above each entry says why. Same small-YAML approach as the
+// descriptor: only these keys are read.
+function parseFilter(text) {
+  const rules = { missing: [], extra: [] };
+  const keys = { missing_permissions: 'missing', extra_permissions: 'extra' };
+  let list = null;
+  let rule = null;
+  let inApps = false;
+  for (const raw of text.split('\n')) {
+    const line = raw.replace(/\r$/, '');
+    if (!line.trim() || /^\s*#/.test(line)) continue;
+    const indent = indentOf(line);
+    const s = line.trim();
+    if (indent === 0) {
+      const m = s.match(/^([A-Za-z0-9_]+):/);
+      list = m && keys[m[1]] ? rules[keys[m[1]]] : null;
+      rule = null;
+      inApps = false;
+      continue;
+    }
+    if (!list) continue;
+    const item = s.match(/^-\s+permission:\s*(.*)$/);
+    if (item) {
+      rule = { permission: unquote(item[1]), apps: [] };
+      list.push(rule);
+      inApps = false;
+      continue;
+    }
+    if (!rule) continue;
+    const apps = s.match(/^apps:\s*(.*)$/);
+    if (apps) {
+      const v = apps[1].replace(/\s+#.*$/, '').trim();
+      if (v.startsWith('[')) rule.apps = v.replace(/^\[|\]$/g, '').split(',').map(unquote).filter(Boolean);
+      inApps = v === '';
+      continue;
+    }
+    if (inApps && s.startsWith('- ')) rule.apps.push(unquote(s.slice(2)));
+  }
+  return rules;
+}
+
+function globMatch(glob, id) {
+  const re = new RegExp(`^${glob.split('*').map((part) => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*')}$`);
+  return re.test(id);
+}
+
+function filteredBy(rules, id) {
+  return rules
+    .filter((rule) => !rule.apps.length || rule.apps.some((glob) => globMatch(glob, id)))
+    .map((rule) => rule.permission);
+}
+
+// A module given as a file to include (`- shared-modules/glu/glu-9.json`) is
+// known by that file's name, `glu-9`, so an accept list can name it plainly.
+function moduleRef(name) {
+  return name.replace(/^.*\//, '').replace(/\.(json|ya?ml)$/, '');
 }
 
 function without(items, gone) {
@@ -275,7 +405,7 @@ function alertBody(app, descriptor) {
     lines('A shared module pins a different archive', sources),
     lines('This package grants permissions upstream does not', app.extraPermissions),
     lines('This package builds modules upstream does not', app.extraModules),
-    'A permission on its own may not be enough: the WordCraft print dialog needed `lpstat` and `lp` as well as the CUPS socket, and those tools are a module. Add the tool with the permission, or record a deliberate omission in `upstream:` in `flatpark.yml` with a comment saying why.',
+    'A permission on its own may not be enough: the WordCraft print dialog needed `lpstat` and `lp` as well as the CUPS socket, and those tools are a module. Add the tool with the permission, or record a deliberate omission in `upstream:` in `flatpark.yml` with a comment saying why. A permission FlatPark never follows upstream on, for a whole family of packages or every one, goes in `config/upstream-manifest-filter.yml` instead.',
     '',
     'This issue closes itself once the manifests agree.',
   ].join('\n');
@@ -319,13 +449,20 @@ function runAlert(command, key, title, body) {
 }
 
 function parseArgs(argv) {
-  const opts = { registry: join(ROOT, 'registry'), app: '', upstreamFile: '', alert: false };
+  const opts = {
+    registry: join(ROOT, 'registry'),
+    app: '',
+    upstreamFile: '',
+    filterFile: join(ROOT, 'config/upstream-manifest-filter.yml'),
+    alert: false,
+  };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === '--alert') opts.alert = true;
     else if (arg === '--registry') opts.registry = argv[++i];
     else if (arg === '--app') opts.app = argv[++i];
     else if (arg === '--upstream-file') opts.upstreamFile = argv[++i];
+    else if (arg === '--filter-file') opts.filterFile = argv[++i];
     else {
       process.stderr.write(`unknown argument: ${arg}\n`);
       process.exit(2);
@@ -343,6 +480,9 @@ function parseArgs(argv) {
 }
 
 const opts = parseArgs(process.argv.slice(2));
+const filter = opts.filterFile && existsSync(opts.filterFile)
+  ? parseFilter(readFileSync(opts.filterFile, 'utf8'))
+  : { missing: [], extra: [] };
 const ids = readdirSync(opts.registry, { withFileTypes: true })
   .filter((entry) => entry.isDirectory())
   .map((entry) => entry.name)
@@ -376,7 +516,14 @@ for (const id of ids) {
   }
 
   const ours = parseManifest(oursText);
-  const upstream = parseManifest(upstreamText);
+  let upstream;
+  try {
+    upstream = parseAnyManifest(upstreamText);
+  } catch (error) {
+    app.error = `upstream manifest is not valid JSON: ${error.message || error}`;
+    checked.push({ app, descriptor });
+    continue;
+  }
   if (!upstream.finish.length && !upstream.modules.length) {
     app.error = 'upstream manifest has no finish-args and no modules';
     checked.push({ app, descriptor });
@@ -385,8 +532,8 @@ for (const id of ids) {
   const permissions = diffLists(
     ours.finish,
     upstream.finish,
-    descriptor.acceptMissingPermissions,
-    descriptor.acceptExtraPermissions,
+    [...descriptor.acceptMissingPermissions, ...filteredBy(filter.missing, id)],
+    [...descriptor.acceptExtraPermissions, ...filteredBy(filter.extra, id)],
   );
   const modules = diffLists(
     ours.modules.map((mod) => mod.name),

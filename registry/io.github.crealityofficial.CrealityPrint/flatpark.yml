@@ -17,6 +17,27 @@ catalog:
     - Creality
 update:
   command: ./resolve-update.sh
+upstream:
+  manifest: flatpak/io.github.crealityofficial.CrealityPrint.yml
+  accept_missing_modules:
+    # Upstream builds the slicer and its dependencies from source; the AppImage
+    # pinned here carries its own libraries and takes the rest from the GNOME
+    # runtime.
+    - gst-plugins-good
+    - glu
+    - kde-extra-cmake-modules
+    - libspnav
+    - libdeflate
+    - liblerc
+    - libbz2
+    - usrsctp
+    - libx264
+    - creality_wxwidgets
+    - creality_deps
+    - CrealityPrint
+  accept_extra_modules:
+    # The app module, named in lower case here.
+    - crealityprint
 policy:
   proprietary: false
   dangerous_permissions:
