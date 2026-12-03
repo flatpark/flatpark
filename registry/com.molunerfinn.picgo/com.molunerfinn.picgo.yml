@@ -1,0 +1,80 @@
+# The id is upstream's own electron-builder appId (com.molunerfinn.picgo).
+id: com.molunerfinn.picgo
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+# Electron app: use the Electron base app, which ships zypak. zypak redirects
+# Chromium's SUID sandbox onto the Flatpak sandbox, so the app keeps an internal
+# sandbox (the wrapper runs it via zypak-wrapper) instead of --no-sandbox.
+base: org.electronjs.Electron2.BaseApp
+base-version: "26.08"
+command: picgo
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Electron 38 image uploader. The .deb bundles Chromium with its own
+  # ffmpeg/ANGLE/SwiftShader and the app.asar; the GTK3, NSS, CUPS, ATK, ALSA,
+  # dbus, gbm and X11 stacks it links come from the runtime (checked against the
+  # binary's NEEDED set, none missing).
+  - --share=ipc
+  # Uploading to image hosts and object storage is the app. The network share
+  # also lets editors (Typora, Obsidian, VS Code plugins) reach PicGo's local
+  # upload server on 127.0.0.1:36677.
+  - --share=network
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # "Upload succeeded" notifications.
+  - --talk-name=org.freedesktop.Notifications
+  # Tray icon (the upload menu). Measured with --log-session-bus: this build
+  # registers with the watcher under its unique connection name and never
+  # asks to own an org.kde.StatusNotifierItem-* name, so the watcher grant
+  # alone is enough.
+  - --talk-name=org.kde.StatusNotifierWatcher
+  # Editors hand PicGo's upload server the paths of the images in a note
+  # (Typora's own image folder under ~/.config, an Obsidian vault, a VS Code
+  # workspace), and PicGo reads them from disk by path, with no file chooser in
+  # between. Read-only: PicGo never writes next to the images, only to its own
+  # data under ~/.var/app. Declared in flatpark.yml.
+  - --filesystem=home:ro
+  # Strip a leaked ELECTRON_RUN_AS_NODE from the sandbox env so the binary, and
+  # zypak's spawned zygote children that the wrapper's `unset` can't reach,
+  # always start as the GUI app rather than as plain Node.
+  - --unset-env=ELECTRON_RUN_AS_NODE
+modules:
+  - name: picgo
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 picgo-wrapper /app/bin/picgo
+      - install -Dm644 com.molunerfinn.picgo.desktop /app/share/applications/com.molunerfinn.picgo.desktop
+      - install -Dm644 com.molunerfinn.picgo.metainfo.xml /app/share/metainfo/com.molunerfinn.picgo.metainfo.xml
+      - install -Dm644 com.molunerfinn.picgo.png /app/share/icons/hicolor/512x512/apps/com.molunerfinn.picgo.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: picgo.deb
+        only-arches:
+          - x86_64
+        url: https://github.com/Molunerfinn/PicGo/releases/download/v3.0.4/PicGo-3.0.4-amd64.deb
+        sha256: 457c2653b6acae8b306e7de6af87c5412afca0a7a946dd2a756b05077a27ee9e
+        size: 126716116
+      - type: extra-data
+        filename: picgo.deb
+        only-arches:
+          - aarch64
+        url: https://github.com/Molunerfinn/PicGo/releases/download/v3.0.4/PicGo-3.0.4-arm64.deb
+        sha256: 5491065dbf1536e1d0faa0ba83a9bada0d192741e6d1ca1410055015a8db23a1
+        size: 119566432
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: picgo-wrapper
+      - type: file
+        path: com.molunerfinn.picgo.desktop
+      - type: file
+        path: com.molunerfinn.picgo.metainfo.xml
+      - type: file
+        path: com.molunerfinn.picgo.png

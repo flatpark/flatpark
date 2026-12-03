@@ -1,0 +1,27 @@
+id: com.molunerfinn.picgo
+name: PicGo
+summary: Upload images to image hosts and object storage
+website: https://picgo.app/
+source_url: https://github.com/Molunerfinn/PicGo
+build:
+  manifest: com.molunerfinn.picgo.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64, aarch64]
+catalog:
+  category: Utility
+  tags:
+    - Image
+    - Upload
+    - Markdown
+    - Typora
+    - Obsidian
+    - Electron
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions:
+    # Read-only home: editors pass PicGo's upload server image paths in the
+    # user's notes, which PicGo reads by path without a file chooser.
+    - --filesystem=home:ro

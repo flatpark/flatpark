@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.molunerfinn.picgo</id>
+  <name>PicGo</name>
+  <summary>Upload images to image hosts and object storage</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <developer id="com.molunerfinn">
+    <name>Molunerfinn</name>
+  </developer>
+  <url type="homepage">https://picgo.app/</url>
+  <url type="bugtracker">https://github.com/flatpark/flatpark/issues</url>
+  <url type="help">https://docs.picgo.app/gui/guide/getting-started</url>
+  <url type="vcs-browser">https://github.com/Molunerfinn/PicGo</url>
+  <description>
+    <p>This is a community package that repackages the official PicGo Linux build unmodified.</p>
+    <p>PicGo uploads images in one step and copies the resulting link to the clipboard, in Markdown, HTML, as a plain URL or in a template of your own, so you can paste it straight into whatever you are writing.</p>
+    <ul>
+      <li>Uploads to PicGo Cloud, GitHub, SM.MS, Imgur, Qiniu, Tencent Cloud COS, UPYUN and Alibaba Cloud OSS.</li>
+      <li>Upload by dragging files onto the window, picking them, or from the clipboard.</li>
+      <li>Keeps an album of everything you uploaded, with copy, rename and delete.</li>
+      <li>Runs a local upload server on port 36677 that Typora, Obsidian, VS Code, MarkText, SiYuan and other editors use as their image upload backend.</li>
+    </ul>
+    <p>Two things work differently in this package:</p>
+    <ul>
+      <li>Plugins can't be installed. PicGo installs them with npm, which the package doesn't include, so the plugin page reports that npm is not installed. That includes the S3, Cloudflare R2 and MinIO uploaders, which are plugins.</li>
+      <li>Clipboard uploads need the built-in clipboard. PicGo's default clipboard reader is a script that runs wl-paste or xclip, which the package doesn't include. Turn on Settings → Upload Workflow → "Use Builtin Clipboard to Upload".</li>
+    </ul>
+    <p>Permissions: this package grants network access (for uploading, and for the local server editors talk to), display, GPU, notifications and the tray icon, and read-only access to your home folder, because editors hand PicGo the paths of the images in your notes and PicGo reads them from there. It writes only to its own data folder. An editor that passes a path outside your home folder (in /tmp, for example) gets a failed upload.</p>
+    <p>PicGo may say a new version is available. Updates come through Flatpak; update with "flatpak update" instead of downloading it.</p>
+  </description>
+  <launchable type="desktop-id">com.molunerfinn.picgo.desktop</launchable>
+  <categories>
+    <category>Utility</category>
+    <category>Graphics</category>
+  </categories>
+  <keywords>
+    <keyword>image</keyword>
+    <keyword>upload</keyword>
+    <keyword>uploader</keyword>
+    <keyword>markdown</keyword>
+    <keyword>typora</keyword>
+    <keyword>obsidian</keyword>
+  </keywords>
+  <content_rating type="oars-1.1" />
+  <recommends>
+    <control>keyboard</control>
+    <control>pointing</control>
+  </recommends>
+  <provides>
+    <binary>picgo</binary>
+  </provides>
+  <screenshots>
+    <screenshot type="default">
+      <caption>The album of uploaded images</caption>
+      <image>https://pics.molunerfinn.com/picgo/album-v3.jpg</image>
+    </screenshot>
+  </screenshots>
+  <releases>
+    <release version="3.0.4" date="2026-11-13">
+      <description></description>
+    </release>
+  </releases>
+</component>
