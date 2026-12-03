@@ -2,12 +2,12 @@
 <schemalist>
   <schema id="io.github.Antux912012.RecGo" path="/io/github/Antux912012/RecGo/">
     <key name="video-codec" type="s">
-      <default>'vp9'</default>
+      <default>'h264'</default>
       <summary>Video codec for recording</summary>
       <description>The video codec used for encoding: vp8, vp9, h264, h265, or av1.</description>
     </key>
     <key name="container-format" type="s">
-      <default>'webm'</default>
+      <default>'mp4'</default>
       <summary>Container format</summary>
       <description>Container file format: webm, mp4, or mkv.</description>
     </key>
@@ -22,19 +22,119 @@
       <description>Shape mask for webcam: rectangle, square, or circle.</description>
     </key>
     <key name="webcam-pos-x" type="d">
-      <default>0.82</default>
+      <default>0.76</default>
       <summary>Webcam X position</summary>
       <description>Normalized horizontal position of the webcam overlay (0.0 to 1.0).</description>
     </key>
     <key name="webcam-pos-y" type="d">
-      <default>0.78</default>
+      <default>0.68</default>
       <summary>Webcam Y position</summary>
       <description>Normalized vertical position of the webcam overlay (0.0 to 1.0).</description>
     </key>
     <key name="webcam-scale" type="d">
       <default>0.24</default>
       <summary>Webcam overlay scale</summary>
-      <description>Scale factor of webcam overlay relative to the screen width (0.1 to 0.5).</description>
+      <description>Scale factor of webcam overlay relative to the screen width (0.1 to 0.65).</description>
+    </key>
+    <key name="countdown-seconds" type="u">
+      <default>3</default>
+      <summary>Countdown duration</summary>
+      <description>Delay in seconds before recording begins (0 to 300).</description>
+    </key>
+    <key name="custom-countdown-seconds" type="u">
+      <default>15</default>
+      <summary>Custom countdown duration</summary>
+      <description>Remembered custom countdown duration in seconds.</description>
+    </key>
+    <key name="mic-enabled" type="b">
+      <default>true</default>
+      <summary>Microphone enabled</summary>
+      <description>Whether microphone audio capture is active.</description>
+    </key>
+    <key name="gpu-compositing" type="b">
+      <default>true</default>
+      <summary>GPU compositing</summary>
+      <description>Prefer GStreamer OpenGL compositor (glvideomixer) when available.</description>
+    </key>
+    <key name="target-fps" type="u">
+      <default>30</default>
+      <summary>Target frame rate</summary>
+      <description>Maximum capture and recording frame rate (24, 30, or 60 FPS).</description>
+    </key>
+    <key name="performance-mode" type="s">
+      <default>'balanced'</default>
+      <summary>Performance profile</summary>
+      <description>Hardware resource profile: low-power (older hardware / 720p), balanced, or quality.</description>
+    </key>
+    <key name="webcam-mirror" type="b">
+      <default>false</default>
+      <summary>Mirror webcam horizontally</summary>
+      <description>Flip webcam video horizontally like a mirror.</description>
+    </key>
+    <key name="webcam-auto-enhance" type="b">
+      <default>false</default>
+      <summary>Auto low-light enhancement</summary>
+      <description>Automatically balance exposure and white balance for dim environments.</description>
+    </key>
+    <key name="webcam-brightness" type="d">
+      <default>0.0</default>
+      <summary>Webcam brightness</summary>
+      <description>Brightness offset (-0.5 to 0.5).</description>
+    </key>
+    <key name="webcam-contrast" type="d">
+      <default>1.0</default>
+      <summary>Webcam contrast</summary>
+      <description>Contrast multiplier (0.5 to 2.0).</description>
+    </key>
+    <key name="webcam-saturation" type="d">
+      <default>1.0</default>
+      <summary>Webcam saturation</summary>
+      <description>Color saturation multiplier (0.0 to 2.0).</description>
+    </key>
+    <key name="webcam-warmth" type="d">
+      <default>0.0</default>
+      <summary>Webcam color warmth</summary>
+      <description>Color temperature shift from cool (-1.0) to warm (+1.0).</description>
+    </key>
+    <key name="webcam-gamma" type="d">
+      <default>1.0</default>
+      <summary>Webcam exposure / gamma</summary>
+      <description>Midtone exposure lift / gamma curve (0.5 to 2.0).</description>
+    </key>
+    <key name="webcam-sharpness" type="d">
+      <default>0.0</default>
+      <summary>Webcam sharpness</summary>
+      <description>Unsharp mask sharpening amount (0.0 to 1.0).</description>
+    </key>
+    <key name="webcam-denoise" type="d">
+      <default>0.0</default>
+      <summary>Webcam noise reduction</summary>
+      <description>Temporal noise reduction strength for grainy low-light webcams (0.0 to 1.0).</description>
+    </key>
+    <key name="webcam-zoom" type="d">
+      <default>1.0</default>
+      <summary>Webcam digital zoom</summary>
+      <description>Center digital zoom multiplier (1.0 to 2.5).</description>
+    </key>
+    <key name="webcam-border" type="b">
+      <default>true</default>
+      <summary>Webcam mask border</summary>
+      <description>Draw a crisp white border around the webcam overlay mask.</description>
+    </key>
+    <key name="webcam-shadow" type="b">
+      <default>true</default>
+      <summary>Webcam mask drop shadow</summary>
+      <description>Draw a soft drop shadow behind the webcam overlay mask.</description>
+    </key>
+    <key name="enabled-cameras" type="as">
+      <default>[]</default>
+      <summary>Enabled camera IDs</summary>
+      <description>List of enabled camera device identifiers (empty = auto-select first available).</description>
+    </key>
+    <key name="enabled-microphones" type="as">
+      <default>[]</default>
+      <summary>Enabled microphone IDs</summary>
+      <description>List of enabled microphone source identifiers (empty = default system microphone).</description>
     </key>
     <key name="shortcut-start-stop" type="s">
       <default>'&lt;Control&gt;&lt;Alt&gt;&lt;Shift&gt;R'</default>
