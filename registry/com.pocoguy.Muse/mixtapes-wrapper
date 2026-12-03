@@ -1,4 +1,9 @@
 #!/bin/sh
 # Resolve playback/download helpers inside the sandbox; FFmpeg comes from GNOME.
 export PATH="/app/extra/helpers:$PATH"
+# The binary links OpenSSL 4 (libssl.so.4); the runtime ships OpenSSL 3. The
+# runtime's openssl.cnf loads an engine OpenSSL 4 cannot, failing every TLS
+# connection, so use the stack's own config.
+export LD_LIBRARY_PATH="/app/extra/openssl-4/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export OPENSSL_CONF=/app/extra/openssl-4/etc/openssl.cnf
 exec /app/extra/usr/bin/mixtapes "$@"
