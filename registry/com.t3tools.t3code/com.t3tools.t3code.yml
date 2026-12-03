@@ -1,0 +1,59 @@
+id: com.t3tools.t3code
+runtime: org.freedesktop.Sdk
+runtime-version: '26.08'
+sdk: org.freedesktop.Sdk
+base: org.electronjs.Electron2.BaseApp
+base-version: '26.08'
+command: t3code
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --share=ipc
+  - --device=dri
+  # Agent services, remote connections, and project networking.
+  - --share=network
+  # Keep the SDK Git identity without granting write access to host settings.
+  - --filesystem=~/.gitconfig:ro
+  - --filesystem=xdg-config/git:ro
+  # Electron secure storage on GNOME and KDE.
+  - --talk-name=org.freedesktop.secrets
+  - --talk-name=org.kde.kwalletd5
+  - --talk-name=org.kde.kwalletd6
+  - --unset-env=ELECTRON_RUN_AS_NODE
+modules:
+  - name: t3code
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 t3code-wrapper /app/bin/t3code
+      - install -Dm644 com.t3tools.t3code.desktop /app/share/applications/com.t3tools.t3code.desktop
+      - install -Dm644 com.t3tools.t3code.metainfo.xml /app/share/metainfo/com.t3tools.t3code.metainfo.xml
+      - install -Dm644 com.t3tools.t3code.png /app/share/icons/hicolor/512x512/apps/com.t3tools.t3code.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: t3code.deb
+        only-arches: [x86_64]
+        url: https://github.com/pingdotgg/t3code/releases/download/v0.1.13/T3-Code-0.1.13-amd64.deb
+        sha256: 630dfe9d041b42622d9e5d5b1138b3f1068136eb12af85ec34d491e33aeaa061
+        size: 208526808
+      - type: extra-data
+        filename: t3code.deb
+        only-arches: [aarch64]
+        url: https://github.com/pingdotgg/t3code/releases/download/v0.1.13/T3-Code-0.1.13-arm64.deb
+        sha256: 34ce948112c9d52891464fac2d4f61ddaabf94bbf1c706902156b822e32151d7
+        size: 198006584
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: t3code-wrapper
+      - type: file
+        path: com.t3tools.t3code.desktop
+      - type: file
+        path: com.t3tools.t3code.metainfo.xml
+      - type: file
+        path: com.t3tools.t3code.png
