@@ -111,6 +111,7 @@ export function loadCoverage(root = ROOT) {
         if (!['github', 'pypi', 'node'].includes(d.provider)) fail(`${dir.name}/${d.id}: unknown provider`);
         if (d.provider === 'github' && !isRepo(d.repo)) fail(`${d.id}: invalid GitHub repo`);
         if (d.provider === 'pypi' && (!isProject(d.project) || !/^-[\w.-]+\.whl$/.test(d.wheelSuffix || ''))) fail(`${d.id}: invalid wheel selector`);
+        if (d.series !== undefined && (d.provider !== 'pypi' || typeof d.series !== 'string' || !/^\d+(?:\.\d+)*$/.test(d.series))) fail(`${d.id}: invalid series`);
         if (d.provider === 'node' && (!Number.isInteger(d.major) || d.major < 1)) fail(`${d.id}: invalid major`);
         const keys = new Set();
         for (const s of d.sources) {

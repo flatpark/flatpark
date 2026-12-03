@@ -13,6 +13,9 @@ const GH = 'https://api.github.com';
 const fail = (m) => { throw new Error(m); };
 const sha = (s) => /^[0-9a-f]{64}$/.test(s || '');
 const numeric = (v) => /^\d+(?:\.\d+)*$/.test(v || '');
+// An optional "series" ("2.2") keeps a pin on that line, for a dependency whose
+// next minor the app has not been checked against.
+const inSeries = (v, series) => series === undefined || v === series || v.startsWith(`${series}.`);
 export function compareVersions(a, b) {
   if (!numeric(a) || !numeric(b)) fail(`unsupported stable version: ${a}, ${b}`);
   const x = a.split('.').map(Number), y = b.split('.').map(Number);
@@ -157,7 +160,7 @@ async function pypi(d, io) {
   const data = await io.json(`https://pypi.org/pypi/${encodeURIComponent(d.project)}/json`);
   // Project's latest release can drop this Python ABI. Select newest stable,
   // non-yanked compatible wheel, not simply info.version.
-  for (const v of Object.keys(data.releases || {}).filter(numeric).sort((a,b) => compareVersions(b,a))) {
+  for (const v of Object.keys(data.releases || {}).filter(v => numeric(v) && inSeries(v, d.series)).sort((a,b) => compareVersions(b,a))) {
     const name = `${d.project}-${v}${d.wheelSuffix}`;
     const files = data.releases[v].filter(f => f.filename === name && f.packagetype === 'bdist_wheel' && f.yanked === false);
     if (!files.length) continue;
@@ -165,7 +168,7 @@ async function pypi(d, io) {
     if (basename(urlOn(f.url, 'files.pythonhosted.org')) !== name || !sha(f.digests?.sha256)) fail(`${name}: unexpected wheel metadata`);
     return [candidate(f.url, v, f.digests.sha256, f.size)];
   }
-  fail(`${d.id}: no compatible stable wheel`);
+  fail(`${d.id}: no compatible stable wheel${d.series ? ` in series ${d.series}` : ''}`);
 }
 const nodeArch = { x86_64: 'x64', aarch64: 'arm64' };
 async function node(d, io) {

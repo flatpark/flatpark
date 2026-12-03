@@ -142,6 +142,18 @@ test('independent source URL change without published size/hash is still downloa
   await refresh({root,ids:['uv'],io,log:quiet});
   assert.equal(called,2); assert.match(readFileSync(manifest(root,policy('uv').app),'utf8'),/\/releases\/download\/0\.13\.12\//);
 });
+test('a pypi series keeps the pin on that release line', async t => {
+  const frozen=loadCoverage(fixture(t)), d={...policy('numpy'),series:'2.2'};
+  const io={...mock,json:async()=>({releases:{'2.5.5':[wheel('2.5.5')],'2.2.6':[wheel('2.2.6')],'2.2.5':[wheel('2.2.5')],'2.20.0':[wheel('2.20.0')]}})};
+  assert.equal((await resolveDependency(d,frozen.apps.get(d.app),io))[0].version,'2.2.6');
+  await assert.rejects(resolveDependency({...d,series:'9'},frozen.apps.get(d.app),io),/no compatible stable wheel in series 9/);
+  const root=fixture(t),path=join(root,'registry',d.app,'dependencies.json'),original=readFileSync(path,'utf8');
+  for (const series of ['2.x','',2.2]) {
+    const entries=JSON.parse(original); entries[0].series=series;
+    writeFileSync(path,JSON.stringify(entries));
+    assert.throws(()=>loadCoverage(root),/invalid series/);
+  }
+});
 test('no downgrade and no prerelease',async t=>{
   const root=fixture(t),before=snapshot(root);
   const down=await refresh({root,ids:['uv'],io:{...mock,json:async()=>release(policy('uv'),'0.12.0')},log:quiet});

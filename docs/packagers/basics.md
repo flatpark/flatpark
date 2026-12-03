@@ -201,7 +201,9 @@ modules:
   whole by the updater. Anything else inside it is lost on the next update, so
   a fixed second download (a prebuilt tool, a fonts archive) goes *outside* the
   block. Debian packages pinned as extra-data have their own block,
-  `# BEGIN MANAGED DEBIAN <suite> <components>`, re-pinned by a separate job.
+  `# BEGIN MANAGED DEBIAN <suite> <components>`, re-pinned by a separate job,
+  and so do third-party downloads that opt in to
+  [dependency pins](#dependency-pins).
 - **`size` must be right.** Flatpak checks it before the checksum. When you
   change a URL by hand, change `sha256` and `size` together; a wrong size
   builds fine and fails only at install ("Wrong size for extra data").
@@ -503,6 +505,49 @@ merged by hand. Keep the resolver: when the upstream PR doesn't come,
 `debian-pins.yml` re-pins the managed Debian blocks on its own schedule, because
 Debian deletes a superseded package from its pool and new installs would fail
 on the download while the app itself hasn't changed.
+
+### Dependency pins
+
+A second download that has its own releases (a tool such as `uv` or `yt-dlp`, a
+Node.js runtime, a Python wheel) stays on whatever version it was pinned at:
+the app's resolver only moves the app. To keep it current, wrap its sources in
+`# BEGIN MANAGED DEPENDENCY <id>` … `# END MANAGED DEPENDENCY` and describe it
+in `registry/<id>/dependencies.json`:
+
+```json
+[
+  {
+    "id": "uv",
+    "provider": "github",
+    "repo": "astral-sh/uv",
+    "sources": [
+      { "filename": "uv.tar.gz", "arch": "x86_64", "asset": "uv-x86_64-unknown-linux-gnu.tar.gz" },
+      { "filename": "uv.tar.gz", "arch": "aarch64", "asset": "uv-aarch64-unknown-linux-gnu.tar.gz" }
+    ]
+  }
+]
+```
+
+There are three providers:
+
+- `github`: the newest non-prerelease release of `repo`. `asset` is the exact
+  asset name; `{version}` stands for the tag without its `v`.
+- `pypi`: the newest stable, non-yanked release of `project` that has a wheel
+  ending in `wheelSuffix` (`-cp312-cp312-win_amd64.whl`). `series` (`"2.2"`)
+  keeps it on that release line.
+- `node`: the newest LTS release of Node.js `major`.
+
+`dependency-pins.yml` re-resolves them weekly. It unpacks every changed pin with
+the app's `apply_extra.sh` on each architecture, then opens a PR for a human to
+merge; it never bumps the app's version. The block holds only `extra-data`
+sources, one per entry in `sources`, and
+`scripts/check-dependency-coverage.mjs` (run by pr-checks) fails when the block
+and the policy disagree.
+
+Leave a download out when its version is held on purpose, and say why in a
+manifest comment (an ABI the app's code needs, a release that broke it). A
+policy that could take the app onto a release line nobody has checked gets a
+`series`, as `com.epri.OpenDSS` does for numpy.
 
 ### Limits
 
