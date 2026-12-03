@@ -1,0 +1,54 @@
+id: io.github.siddheshgunjal.TokenFlow
+runtime: org.gnome.Platform
+runtime-version: '51'
+sdk: org.gnome.Sdk
+command: tokenflow
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Upstream grants home access, network, display, GPU, keyring and tray.
+  - --share=ipc
+  - --share=network
+  - --socket=wayland
+  - --socket=x11
+  - --device=dri
+  - --talk-name=org.freedesktop.secrets
+  - --talk-name=org.kde.StatusNotifierWatcher
+  - --filesystem=home
+  # Tauri tray icon and single-instance coordination.
+  - --own-name=io.github.siddheshgunjal.TokenFlow.SingleInstance
+modules:
+  - name: tokenflow
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 tokenflow-wrapper /app/bin/tokenflow
+      - install -Dm644 io.github.siddheshgunjal.TokenFlow.desktop /app/share/applications/io.github.siddheshgunjal.TokenFlow.desktop
+      - install -Dm644 io.github.siddheshgunjal.TokenFlow.metainfo.xml /app/share/metainfo/io.github.siddheshgunjal.TokenFlow.metainfo.xml
+      - install -Dm644 io.github.siddheshgunjal.TokenFlow.png /app/share/icons/hicolor/512x512/apps/io.github.siddheshgunjal.TokenFlow.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: tokenflow.deb
+        only-arches: [x86_64]
+        url: https://github.com/siddheshgunjal/TokenFlow/releases/download/v0.3.2/TokenFlow-0.3.2-linux-x86_64.deb
+        sha256: 2b1cfd336ac20a745dc104355b04b5661c9f67fd84e0ab12605a670ddff906ce
+        size: 12003566
+      - type: extra-data
+        filename: tokenflow.deb
+        only-arches: [aarch64]
+        url: https://github.com/siddheshgunjal/TokenFlow/releases/download/v0.3.2/TokenFlow-0.3.2-linux-aarch64.deb
+        sha256: d6ffa9626f72c8954d5822339eace38f2b42953d839c43553d160a6b5561a8cb
+        size: 12285656
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: tokenflow-wrapper
+      - type: file
+        path: io.github.siddheshgunjal.TokenFlow.desktop
+      - type: file
+        path: io.github.siddheshgunjal.TokenFlow.metainfo.xml
+      - type: file
+        path: io.github.siddheshgunjal.TokenFlow.png
