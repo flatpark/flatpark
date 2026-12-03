@@ -25,6 +25,9 @@ finish-args:
   # Second launch hands its file to the running window. The name is the Tauri
   # identifier in lower case, not the Flatpak app id.
   - --own-name=org.openaec.openpdfstudio.SingleInstance
+  # WebKitGTK's DMABUF renderer paints a blank window under many drivers inside
+  # the sandbox. Override with WEBKIT_DISABLE_DMABUF_RENDERER=0 to use it.
+  - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
 modules:
   - name: open-pdf-studio
     buildsystem: simple

@@ -18,6 +18,11 @@ finish-args:
   - --socket=wayland
   - --socket=fallback-x11
   - --device=dri
+  # WebKitGTK's DMABUF renderer paints a blank window under many drivers inside
+  # the Flatpak sandbox — disabling it is the reliable default for Tauri apps
+  # here. The binary also self-applies session-aware NVIDIA workarounds via the
+  # webkit2gtk-nvidia-quirk crate.
+  - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
   # No filesystem grant: the app only reads the network and draws the graph;
   # files are written via the file dialog (xdg-desktop-portal), never by
   # browsing host paths. No tray either — the binary has no

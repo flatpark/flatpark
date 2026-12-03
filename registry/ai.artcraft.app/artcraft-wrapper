@@ -12,10 +12,7 @@ set -eu
 #   DMABUF off                        window draws wrong
 #   DMABUF on, compositing on         renders correctly
 #
-# ${VAR:-0} rather than plain assignment, so a user whose driver does need the
-# unaccelerated path can take it back:
-#   flatpak override --user --env=WEBKIT_DISABLE_DMABUF_RENDERER=1 ai.artcraft.app
-export WEBKIT_DISABLE_DMABUF_RENDERER="${WEBKIT_DISABLE_DMABUF_RENDERER:-0}"
-export WEBKIT_DISABLE_COMPOSITING_MODE="${WEBKIT_DISABLE_COMPOSITING_MODE:-0}"
+# So the package sets no WEBKIT_ variable; the metainfo gives the override for
+# hardware where the unaccelerated path is the one that works.
 
 exec /app/extra/artcraft/bin/artcraft "$@"

@@ -44,6 +44,10 @@ finish-args:
   - --talk-name=org.freedesktop.secrets
   - --talk-name=org.kde.kwalletd6
   - --talk-name=org.kde.kwalletd5
+  # WebKitGTK's DMABUF renderer paints a blank window under many drivers inside
+  # the Flatpak sandbox. Disabling it is the reliable default; a
+  # `flatpak override --env=` can still switch it back on.
+  - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
 add-extensions:
   # 32-bit runtime libraries and GL drivers for Proton.
   org.freedesktop.Platform.Compat.i386:

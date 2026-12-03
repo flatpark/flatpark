@@ -25,6 +25,9 @@ finish-args:
   # Provider API keys are stored through the Secret Service (the app links
   # against keyring), which lives on the session bus outside the sandbox.
   - --talk-name=org.freedesktop.secrets
+  # WebKitGTK's DMABUF renderer paints a blank window under many drivers inside the
+  # Flatpak sandbox. Disabling it is the reliable default for a WebKitGTK app.
+  - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
   # No filesystem grant. Design documents are opened and saved through the
   # file-chooser portal, which hands the app just the file you picked; the
   # editor's own state and settings live under

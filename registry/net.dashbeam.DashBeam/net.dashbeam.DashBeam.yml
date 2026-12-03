@@ -35,6 +35,12 @@ finish-args:
   - --filesystem=home
   # Downloads, as upstream's manifest (home below already covers it).
   - --filesystem=xdg-download
+  # WebKitGTK's DMABUF renderer paints a blank window under many drivers inside the
+  # Flatpak sandbox. The main window is opaque, so disabling it is the reliable
+  # default; this still leaves
+  #   flatpak override --user --env=WEBKIT_DISABLE_DMABUF_RENDERER=0 net.dashbeam.DashBeam
+  # available for hardware where the accelerated path is the one that works.
+  - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
 modules:
   # The Tauri tray-icon dlopen-s libayatana-appindicator3.so.1 and PANICS if it is
   # missing — the GNOME runtime does not ship it (upstream's .deb declares

@@ -21,6 +21,9 @@ finish-args:
   # Without persistence they are re-downloaded on every launch. Real-home :create
   # (not --persist) so the dir is user-accessible and survives a fresh first run.
   - --filesystem=~/.sqlkit:create
+  # WebKitGTK's DMABUF renderer paints a blank window under many drivers inside the
+  # Flatpak sandbox. Disabling it is the reliable default for a WebKitGTK app.
+  - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
   # No --filesystem=home: SqlKit's own connection store lives in its private
   # per-app dir, and local file databases (SQLite/DuckDB), .sql scripts and
   # CSV/Excel import-export targets are picked through the file-chooser portal.

@@ -170,6 +170,22 @@ mi '  <url type="bugtracker">https://github.com/vendor/app/issues</url>
 if $AUDIT "$reg/flatpark.yml" >/dev/null 2>&1; then echo "FAIL: upstream bugtracker accepted for a build repo"; exit 1; fi
 rm -rf "$bt"
 
+# G6b: a fixed value exported by a launcher script belongs in finish-args;
+# values built from other variables, list variables and nested ones stay.
+ev="$(mktemp -d)"
+cp "$F/good/flatpark.yml" "$F/good/manifest.yml" "$F/good/com.example.App.svg" "$ev/"
+printf '#!/bin/sh\nexport TMPDIR="$XDG_RUNTIME_DIR/app/$FLATPAK_ID"\nexport PATH="/app/extra/bin:/usr/bin"\nif [ -n "${WAYLAND_DISPLAY:-}" ]; then\n    export QT_QPA_PLATFORM=wayland\nfi\nexec /app/extra/app "$@"\n' > "$ev/app-wrapper"
+$AUDIT "$ev/flatpark.yml" >/dev/null 2>&1 || { echo "FAIL: dynamic/list/nested wrapper exports rejected"; $AUDIT "$ev/flatpark.yml"; exit 1; }
+sed -i '2a export WEBKIT_DISABLE_DMABUF_RENDERER=1' "$ev/app-wrapper"
+out="$($AUDIT "$ev/flatpark.yml" 2>&1)"; rc=$?
+assert_eq "$rc" "1"
+printf '%s' "$out" | grep -qF -- "--env=WEBKIT_DISABLE_DMABUF_RENDERER=1" || { echo "FAIL: fixed wrapper export not reported"; exit 1; }
+sed -i 's/^export WEBKIT_DISABLE_DMABUF_RENDERER=1$/export FOO="${FOO:-bar}"/' "$ev/app-wrapper"
+out="$($AUDIT "$ev/flatpark.yml" 2>&1)"; rc=$?
+assert_eq "$rc" "1"
+printf '%s' "$out" | grep -qF -- "--env=FOO=bar" || { echo "FAIL: \${VAR:-default} wrapper export not reported"; exit 1; }
+rm -rf "$ev"
+
 # Regression: every shipping registry app must pass (no hard fail)
 for d in "$ROOT"/registry/*/flatpark.yml; do
   $AUDIT "$d" >/dev/null 2>&1 || { echo "FAIL: audit hard-failed on shipping app $d"; $AUDIT "$d"; exit 1; }

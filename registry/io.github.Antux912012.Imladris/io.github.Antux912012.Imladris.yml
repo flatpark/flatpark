@@ -20,6 +20,9 @@ finish-args:
   - --filesystem=/etc/imladris:ro
   # Projects live anywhere under home.
   - --filesystem=home
+  # WebKitGTK's DMABUF renderer can render a blank/frozen window under certain
+  # GPU drivers inside a Flatpak container sandbox; disable DMABUF by default for safety.
+  - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
 modules:
   - name: imladris
     buildsystem: simple

@@ -49,6 +49,10 @@ finish-args:
   # zypak's spawned child/zygote processes, which the wrapper's own `unset`
   # can't reach — always start as the GUI app rather than as plain Node.
   - --unset-env=ELECTRON_RUN_AS_NODE
+  # Updates arrive through `flatpak update`; Grok Bot honors
+  # SAND_DISABLE_UPDATES=1 (disabled-by-env) so its built-in updater stays inert
+  # inside a read-only Flatpak install.
+  - --env=SAND_DISABLE_UPDATES=1
   # Deliberately NOT granted by default (documented as opt-in in the metainfo):
   #   --filesystem=~/Projects or =home     -> local project/file access
   #   --talk-name=org.freedesktop.Flatpak  -> running host commands via flatpak-spawn

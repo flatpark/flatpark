@@ -14,6 +14,10 @@ finish-args:
   - --socket=x11
   - --device=dri
   - --talk-name=org.freedesktop.Notifications
+  # IBKR bundles its own Qt; this Flatpak grants X11 (not Wayland), so force the
+  # xcb platform plugin (Qt otherwise auto-selects wayland from WAYLAND_DISPLAY,
+  # which it doesn't ship, and aborts).
+  - --env=QT_QPA_PLATFORM=xcb
 modules:
   - name: ibkr-desktop
     buildsystem: simple

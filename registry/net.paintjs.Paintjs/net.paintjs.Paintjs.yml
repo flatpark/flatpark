@@ -32,6 +32,11 @@ finish-args:
   # Strip a leaked ELECTRON_RUN_AS_NODE so the binary and zypak's zygote
   # children always start as the GUI app.
   - --unset-env=ELECTRON_RUN_AS_NODE
+  # The same variables upstream's own Flatpak launcher (flatpak/run.sh) sets.
+  # PAINTDOTJS_MANAGED_INSTALL=1 makes the app only tell the user about a new
+  # release instead of trying to replace itself; Flatpak updates it.
+  - --env=PAINTDOTJS_MANAGED_INSTALL=1
+  - --env=PAINTDOTJS_DISTRIBUTION=Flatpak
 modules:
   - name: paintdotjs
     buildsystem: simple

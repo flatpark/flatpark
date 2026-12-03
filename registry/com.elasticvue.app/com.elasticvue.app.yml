@@ -16,6 +16,9 @@ finish-args:
   - --share=network
   # Used for exporting query results and documents to the user's Downloads directory.
   - --filesystem=xdg-download
+  # WebKitGTK's DMABUF renderer paints a blank window under many drivers inside
+  # the Flatpak sandbox — disabling it is the reliable default for Tauri apps here.
+  - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
   # No tray integration is included; broader filesystem access remains opt-in via
   # the flatpak override documented in the AppStream description.
 modules:

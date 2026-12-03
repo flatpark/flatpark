@@ -20,6 +20,7 @@
       <li>Rescan on demand and watch services appear and disappear in real time.</li>
     </ul>
     <p>Permissions: the sandbox shares the host network namespace (--share=network) because that is the app's whole purpose — mDNS service discovery is multicast UDP on 224.0.0.251:5353, which can only reach the host network. Beyond that the package is deliberately narrow: it has no filesystem access at all, since the app only reads the network and never touches your files, and there is no tray icon. The app keeps its own settings under the per-app data directory, which Flatpak redirects into ~/.var/app/io.github.hrzlgnm.mdns-browser. Nothing else needs opting into via <code>flatpak override</code>.</p>
+    <p>If the window stays blank or black on your GPU, turn off WebKit's GPU renderer: <code>flatpak override --user --env=WEBKIT_DISABLE_DMABUF_RENDERER=1 io.github.hrzlgnm.mdns-browser</code>. To go back: <code>flatpak override --user --reset io.github.hrzlgnm.mdns-browser</code>.</p>
   </description>
   <content_rating type="oars-1.1" />
   <categories>

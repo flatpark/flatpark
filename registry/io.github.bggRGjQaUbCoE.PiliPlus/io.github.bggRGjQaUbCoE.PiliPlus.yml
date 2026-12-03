@@ -37,6 +37,9 @@ finish-args:
   # escapes the app's try/catch and the await never completes, so videos stay
   # on the cover (since 2.2.0). This grant also mounts the system bus.
   - --system-talk-name=org.freedesktop.NetworkManager
+  # WebKitGTK under Flatpak needs DMABUF renderer disabled to prevent blank
+  # windows under several GPU drivers.
+  - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
 modules:
   - name: mpv-stack
     buildsystem: simple

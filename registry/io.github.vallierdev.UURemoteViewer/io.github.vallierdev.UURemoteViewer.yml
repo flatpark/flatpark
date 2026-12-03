@@ -42,6 +42,14 @@ finish-args:
   # persistent folder it can see without an override — uploads come from there,
   # and received files are saved to whatever folder the pane is showing.
   - --filesystem=xdg-download
+  # The viewer decodes video and audio by running FFmpeg as a child process, and
+  # reads the binary from UU_VIEWER_FFMPEG (upstream src/viewer/decoder_cli.rs and
+  # src/viewer/audio.rs). The runtime's FFmpeg is built without the H.264 and
+  # H.265 decoders, so use the ffmpeg-full stack instead. The small launcher
+  # beside the wrapper keeps that stack's LD_LIBRARY_PATH inside the FFmpeg child
+  # process rather than in the viewer, where it could shadow the runtime's
+  # libraries for GTK and SDL.
+  - --env=UU_VIEWER_FFMPEG=/app/bin/uu-viewer-ffmpeg
 modules:
   - name: uu-remote-viewer
     buildsystem: simple

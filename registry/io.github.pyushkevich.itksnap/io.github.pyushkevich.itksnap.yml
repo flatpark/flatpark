@@ -11,7 +11,6 @@ finish-args:
   # The bundled Qt platform plugin is xcb, including on Wayland desktops.
   - --socket=x11
   - --share=ipc
-  - --unset-env=QT_QPA_PLATFORM
   # Slice views and 3D surfaces use OpenGL.
   - --device=dri
   # Qt's bundled file chooser accesses these dataset folders directly.
@@ -19,6 +18,8 @@ finish-args:
   - --filesystem=xdg-download
   # Upstream stores its preferences here rather than in the XDG directories.
   - --persist=.itksnap.org
+  # The portable release supplies xcb only; retain an explicit user override.
+  - --env=QT_QPA_PLATFORM=xcb
 modules:
   - name: itksnap
     buildsystem: simple

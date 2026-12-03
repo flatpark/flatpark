@@ -22,6 +22,7 @@
     <p>Screen sharing offers your desktop's screen-sharing dialog and, on an X11 session, the "Entire X11 screen" option. That option uses GStreamer's ximagesrc element, which the GNOME runtime does not include, so this package adds it from Debian's gst-plugins-good package.</p>
     <p>Permissions follow upstream's own Flatpak build: network, audio, the display, and the keyring and notification services. Files are chosen through the file chooser, and the camera is not granted.</p>
     <p>Not granted by default: on KDE Plasma, Serein can use KWin's scripting interface to hide its window from the taskbar while it sits in the tray. That lets the app run KWin scripts. Enable it with <code>flatpak override --user --talk-name=org.kde.KWin cz.viceverse.serein</code>, and undo it with <code>flatpak override --user --reset cz.viceverse.serein</code>.</p>
+    <p>This package sets <code>WEBKIT_DISABLE_DMABUF_RENDERER=1</code>, which avoids a blank window on some GPUs but takes a slower rendering path. To try the faster one: <code>flatpak override --user --env=WEBKIT_DISABLE_DMABUF_RENDERER=0 cz.viceverse.serein</code>. To go back: <code>flatpak override --user --reset cz.viceverse.serein</code>.</p>
   </description>
   <launchable type="desktop-id">cz.viceverse.serein.desktop</launchable>
   <categories>

@@ -25,12 +25,6 @@ export TMPDIR="${XDG_RUNTIME_DIR}/app/${FLATPAK_ID}"
 
 export LD_LIBRARY_PATH="/app/extra/blanc/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 
-# Updates arrive through Flatpak, so Blanc's built-in updater is switched off.
-# It reads BLANC_UPDATE_CHANNEL at start-up and turns itself off for any value
-# other than its own "staging" channel (resolveUpdaterPolicy in
-# src/main/updater-policy.js), so it never tries to download a new AppImage.
-export BLANC_UPDATE_CHANNEL=flatpak
-
 # apply_extra resolves the launcher's upstream name from the AppDir's own AppRun
 # and records it next to the app tree, so an upstream rename cannot break an
 # automated pin refresh.
@@ -49,7 +43,6 @@ launcher="$(cat /app/extra/launcher 2>/dev/null || true)"
 # cannot load behind the sandbox, so protected (DRM) playback is unavailable;
 # ordinary browsing is unaffected.
 profile="${XDG_CONFIG_HOME:-$HOME/.config}/Blanc"
-export BLANC_ECS_LAUNCHER_ROOT=/app/extra/blanc
 export BLANC_ECS_FULL_PROFILE="$profile"
 unset BLANC_ECS_CDM_PRELOAD_PATH BLANC_ECS_CDM_EXECUTABLE
 

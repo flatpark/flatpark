@@ -36,6 +36,11 @@ finish-args:
   # Keeps brew from updating itself on every command, as upstream's manifest
   # (the app also sets it for each brew run, src/brew_env.py).
   - --env=HOMEBREW_NO_AUTO_UPDATE=1
+  # Tavern's data, translations and settings schema sit in the AppImage tree
+  # apply_extra unpacked, not under /app/share.
+  - --env=TAVERN_DATADIR=/app/extra/tavern/usr/share/tavern
+  - --env=TAVERN_LOCALEDIR=/app/extra/tavern/usr/share/locale
+  - --env=GSETTINGS_SCHEMA_DIR=/app/extra/tavern/usr/share/glib-2.0/schemas
 modules:
   - name: tavern
     buildsystem: simple

@@ -58,6 +58,12 @@ finish-args:
   # the sandbox (issue #838, bnfy/blanc#580). It has to go here, not in the
   # wrapper: zypak's portal-spawned children get Flatpak's environment.
   - --unset-env=CHROME_DESKTOP
+  # Updates arrive through Flatpak, so Blanc's built-in updater is switched off.
+  # It reads BLANC_UPDATE_CHANNEL at start-up and turns itself off for any value
+  # other than its own "staging" channel (resolveUpdaterPolicy in
+  # src/main/updater-policy.js), so it never tries to download a new AppImage.
+  - --env=BLANC_UPDATE_CHANNEL=flatpak
+  - --env=BLANC_ECS_LAUNCHER_ROOT=/app/extra/blanc
 modules:
   - name: blanc
     buildsystem: simple

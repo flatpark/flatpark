@@ -17,6 +17,9 @@ finish-args:
   - --socket=wayland
   - --socket=fallback-x11
   - --device=dri
+  # WebKitGTK's DMABUF renderer paints a blank window under many drivers inside the
+  # Flatpak sandbox. Disabling it is the reliable default for a WebKitGTK app.
+  - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
   # No --filesystem grants at all: DocKit keeps its connection store and settings
   # in its private per-app directory, and the files it reads or writes — saved
   # query files, index import/export dumps — are picked through the

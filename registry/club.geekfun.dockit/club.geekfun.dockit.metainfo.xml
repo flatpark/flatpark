@@ -25,6 +25,7 @@
     <p>To keep a directory available across restarts (the file-chooser grant is per-pick), grant it explicitly: <code>flatpak override --user --filesystem=/path/to/dir club.geekfun.dockit</code></p>
     <p>SSH tunnels with password authentication work as-is. If you need SSH key authentication — hosts defined in ~/.ssh/config, key files, or the ssh agent — run: <code>flatpak override --user --filesystem=~/.ssh:ro --socket=ssh-auth club.geekfun.dockit</code></p>
     <p>DocKit's built-in self-updater cannot replace a Flatpak install. New upstream releases are picked up by FlatPark and delivered through "flatpak update" instead.</p>
+    <p>This package sets <code>WEBKIT_DISABLE_DMABUF_RENDERER=1</code>, which avoids a blank window on some GPUs but takes a slower rendering path. To try the faster one: <code>flatpak override --user --env=WEBKIT_DISABLE_DMABUF_RENDERER=0 club.geekfun.dockit</code>. To go back: <code>flatpak override --user --reset club.geekfun.dockit</code>.</p>
   </description>
   <launchable type="desktop-id">club.geekfun.dockit.desktop</launchable>
   <categories>

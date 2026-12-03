@@ -32,6 +32,10 @@ finish-args:
   # them. Without this they land in the sandbox's temporary home and are gone
   # at the next start. --persist keeps the folder under ~/.var/app/<id>.
   - --persist=.local/share/keydeck
+  # Upstream's switch for the in-app update check. Updates come from FlatPark
+  # through flatpak update; the app's own Flatpak update path needs
+  # flatpak-spawn --host, which this package does not grant.
+  - --env=BRAMBLE_NO_UPDATE_CHECK=1
   # Files: no filesystem grant, as upstream ships it. Open, Save and Insert go
   # through the file-chooser portal, and a file opened from the file manager
   # is handed over through the document portal.

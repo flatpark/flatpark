@@ -25,6 +25,7 @@
     <p>Every feature is free. The app shows sponsor placements, which an optional one-time supporter license from the developer removes.</p>
     <p>The package has network access and no filesystem grant: settings, the local database and caches stay in the application's private per-app directory, the Telegram session is kept in the system keyring, and uploads and downloads go through the file chooser. Folder Sync watches a whole directory, which the file chooser cannot grant; to sync a folder, grant it first, for example <code>flatpak override --user --filesystem=xdg-documents com.cameronamer.telegramdrive</code>, and undo it with <code>flatpak override --user --reset com.cameronamer.telegramdrive</code>.</p>
     <p>HEIC previews and video thumbnails use an FFmpeg installed on the host, which the sandbox cannot run; those files are shown without a preview. Updates come through Flatpak; if the application offers to install an update itself, update with Flatpak instead.</p>
+    <p>This package sets <code>WEBKIT_DISABLE_DMABUF_RENDERER=1</code>, which avoids a blank window on some GPUs but takes a slower rendering path. To try the faster one: <code>flatpak override --user --env=WEBKIT_DISABLE_DMABUF_RENDERER=0 com.cameronamer.telegramdrive</code>. To go back: <code>flatpak override --user --reset com.cameronamer.telegramdrive</code>.</p>
   </description>
   <screenshots>
     <screenshot type="default">

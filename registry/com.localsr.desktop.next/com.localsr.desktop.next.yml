@@ -24,6 +24,9 @@ finish-args:
   # Without this grant they land in the sandbox's own home and are lost.
   # Photos and videos are opened through the file chooser or "Open With".
   - --filesystem=xdg-desktop
+  # WebKitGTK's DMABUF renderer paints a blank window under many drivers inside
+  # the sandbox. Override with WEBKIT_DISABLE_DMABUF_RENDERER=0 to use it.
+  - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
 modules:
   - name: localsr
     buildsystem: simple

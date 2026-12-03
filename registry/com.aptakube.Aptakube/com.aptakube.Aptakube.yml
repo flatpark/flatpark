@@ -37,6 +37,9 @@ finish-args:
   # certificates or tokens (k3s, kind, minikube, self-managed, service-account
   # tokens), and nothing else. See host-shim for what is forwarded and why.
   - --talk-name=org.freedesktop.Flatpak
+  # WebKitGTK's DMABUF renderer paints a blank window under many drivers inside
+  # the Flatpak sandbox; the compositing path is the reliable default here.
+  - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
 modules:
   - name: aptakube
     buildsystem: simple

@@ -19,6 +19,10 @@ finish-args:
   # The app keeps its profile's encryption key and sync credentials in the
   # desktop's Secret Service keyring; without it the profile cannot be opened.
   - --talk-name=org.freedesktop.secrets
+  # WebKitGTK's DMABUF renderer paints a blank window under many drivers inside the
+  # Flatpak sandbox. Disabling it is the reliable default for an opaque WebKitGTK
+  # window; a `flatpak override --env=` can still switch it back on.
+  - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
   # No filesystem grant: the database lives in the app's private per-app
   # directory, and CSV imports, exports and backups are picked through the file
   # chooser portal.

@@ -31,6 +31,9 @@ finish-args:
   # to the running window. tauri-plugin-single-instance 2.5 owns the Tauri
   # identifier plus .SingleInstance, not the Flatpak app id.
   - --own-name=org.openaec.office-studio.SingleInstance
+  # WebKitGTK's DMABUF renderer paints a blank window under many drivers inside
+  # the sandbox. Override with WEBKIT_DISABLE_DMABUF_RENDERER=0 to use it.
+  - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
   # Deliberately not granted; the metainfo documents it:
   #   Opening legacy .doc/.xls/.ppt and ODF files converts them with an
   #   external LibreOffice (soffice) found on the host. The sandbox cannot run

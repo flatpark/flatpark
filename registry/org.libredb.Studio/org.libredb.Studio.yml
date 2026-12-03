@@ -20,6 +20,9 @@ finish-args:
   # so a database running on the host is reachable without any filesystem
   # permission.
   - --share=network
+  # WebKitGTK's DMABUF renderer paints a blank window under many drivers inside the
+  # Flatpak sandbox. Disabling it is the reliable default for a WebKitGTK app.
+  - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
   # No --filesystem=home. Connections, query history and the generated
   # credentials live in the app's own per-app data directory, and every network
   # database is reached over TCP - including one on the host at 127.0.0.1.

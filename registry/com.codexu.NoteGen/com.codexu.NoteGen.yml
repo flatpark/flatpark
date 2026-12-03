@@ -28,6 +28,9 @@ finish-args:
   # System tray (Tauri tray-icon): the window closes to the tray by default.
   - --talk-name=org.kde.StatusNotifierWatcher
   - --filesystem=xdg-run/tray-icon:create
+  # WebKitGTK's DMABUF renderer paints a blank window under many drivers inside the
+  # Flatpak sandbox. Disabling it is the reliable default for a WebKitGTK app.
+  - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
   # No filesystem grant beyond the app's own data directory. The default
   # workspace, the SQLite database, images and attachments all live under
   # ~/.var/app/com.codexu.NoteGen; a workspace anywhere else is opt-in through

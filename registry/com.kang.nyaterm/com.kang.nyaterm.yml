@@ -48,6 +48,11 @@ finish-args:
   # opens the user's login shell on the host through `flatpak-spawn --host`.
   # This gives those tabs the same access as a terminal outside the sandbox.
   - --talk-name=org.freedesktop.Flatpak
+  # Local terminal tabs run $SHELL, which inside the sandbox would be the
+  # runtime's shell. nyaterm-host-shell opens the user's login shell on the host
+  # instead; see the comments in it. A shell path set on a connection in the app
+  # still runs inside the sandbox.
+  - --env=SHELL=/app/bin/nyaterm-host-shell
 modules:
   # The window dlopen-s libayatana-appindicator3 for its tray icon, and the
   # GNOME runtime does not ship it. Prebuilt ayatana tray stack (libdbusmenu,

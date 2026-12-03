@@ -31,6 +31,11 @@ finish-args:
   - --socket=wayland
   - --socket=fallback-x11
   - --device=dri
+  # libmariadb's plugin directory is compiled in as ${prefix}/lib/mariadb/plugin,
+  # which does not exist under /app/extra. Without this override the client cannot
+  # load its authentication plugins, and a MySQL 8 login (caching_sha2_password)
+  # fails with "Plugin caching_sha2_password could not be loaded".
+  - --env=MARIADB_PLUGIN_DIR=/app/extra/sql-clients/lib/mariadb/plugin
   # No filesystem grant by default. Sessions and settings live in HeidiSQL's own
   # ~/.config/heidisql, which is private to the sandbox; local SQLite files, .sql
   # scripts and export targets are reached through the file-chooser portal. Both

@@ -23,6 +23,11 @@ finish-args:
   #   --filesystem=home   open and export anywhere in your home.
   - --filesystem=xdg-pictures
   - --filesystem=xdg-download
+  # WebKitGTK's DMABUF renderer paints a blank window under many drivers inside
+  # the Flatpak sandbox; the compositing path is the reliable default here.
+  # Written as a default so `flatpak override --env=WEBKIT_DISABLE_DMABUF_RENDERER=0`
+  # still takes it back.
+  - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
 modules:
   - name: astroburst
     buildsystem: simple

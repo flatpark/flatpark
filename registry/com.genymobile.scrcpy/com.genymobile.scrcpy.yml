@@ -22,6 +22,11 @@ finish-args:
   # Keep this package's ADB authorization keys across restarts without
   # accessing the host's existing Android keys.
   - --persist=.android
+  # Always pair the portable client with the ADB and server from its release.
+  - --env=ADB=/app/extra/scrcpy/adb
+  - --env=SCRCPY_SERVER_PATH=/app/extra/scrcpy/scrcpy-server
+  # SDL uses the Flatpak identity for desktop window grouping.
+  - --env=SDL_APP_ID=com.genymobile.scrcpy
 modules:
   - name: scrcpy
     buildsystem: simple

@@ -32,6 +32,9 @@ finish-args:
   # keeps the data inside the sandbox rather than granting any part of the real
   # home.
   - --persist=.config/navop
+  # WebKitGTK's DMABUF renderer paints a blank view under many drivers inside the
+  # Flatpak sandbox. Disabling it is the reliable default for a WebKitGTK app.
+  - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
   # No other filesystem grants. Connections, notes, session recordings and
   # the downloaded database drivers live in the app's own per-app directories
   # under ~/.var/app/dev.navop.Navop, files are opened through the file-chooser

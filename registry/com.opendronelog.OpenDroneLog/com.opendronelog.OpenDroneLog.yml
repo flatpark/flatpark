@@ -20,6 +20,9 @@ finish-args:
   # System tray (Tauri tray-icon).
   - --talk-name=org.kde.StatusNotifierWatcher
   - --filesystem=xdg-run/tray-icon:create
+  # WebKitGTK's DMABUF renderer paints a blank window under many drivers inside
+  # the Flatpak sandbox; the compositing path is the reliable default here.
+  - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
   # No --filesystem: logs are imported through GtkFileChooserNative, which
   # Flatpak routes to the desktop portal, so the files the user picks are granted
   # on demand. The DuckDB database lives in the XDG data dir, which Flatpak
