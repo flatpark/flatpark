@@ -47,6 +47,7 @@ One feature or one piece of desktop integration.
 
 | App | Symptom | Cause | Fix | Check |
 |---|---|---|---|---|
+| FieldCraft | X11 window fails to group under the launcher icon | Desktop entry used the previous window class | Match the current X11 window class in `StartupWMClass` | [Window class](../reviewers/testing-playbook.md#window-class) |
 | Folia | No media controls, windows not grouped | MPRIS name not granted; wrong `StartupWMClass` | #609 (user report #607) | [Bus names](../reviewers/testing-playbook.md#bus-names-tray-media-second-launch), [window class](../reviewers/testing-playbook.md#window-class) |
 | Flow | Media controls dead | `launch` symlink gave WebKit a hashed name | #549 | [Bus names](../reviewers/testing-playbook.md#bus-names-tray-media-second-launch) |
 | Harbor | Media keys dead | MPRIS name not granted | #517 | [Bus names](../reviewers/testing-playbook.md#bus-names-tray-media-second-launch) |

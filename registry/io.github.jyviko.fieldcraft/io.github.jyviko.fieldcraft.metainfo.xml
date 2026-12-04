@@ -4,7 +4,7 @@
   <name>FieldCraft</name>
   <summary>Finite element modeler for structures, heat and fluids</summary>
   <metadata_license>CC0-1.0</metadata_license>
-  <project_license>Apache-2.0</project_license>
+  <project_license>MIT OR Apache-2.0</project_license>
   <developer id="io.github.tangency_labs">
     <name>Tangency Labs</name>
   </developer>
@@ -12,21 +12,23 @@
   <url type="bugtracker">https://github.com/tangency-labs/fieldcraft/issues</url>
   <url type="vcs-browser">https://github.com/tangency-labs/fieldcraft</url>
   <description>
-    <p>This is a community package of FieldCraft, maintained independently and unaffiliated with the FieldCraft project. It repackages the official upstream Linux release build unmodified.</p>
+    <p>This community package is maintained independently of the FieldCraft project. It extracts the unmodified upstream build from Tangency Labs' Debian package.</p>
     <p>FieldCraft is an open-source CAE application written in Rust. Open a parametric SolidCraft part, mesh it, define the analysis, solve it and look at the results, with every capability checked against closed forms and published benchmarks.</p>
     <ul>
-      <li>Tetrahedral meshing, and structured, multi-block and octree all-hex meshing</li>
-      <li>Linear and nonlinear static, frequency, heat transfer, thermal stress and explicit dynamics</li>
+      <li>Tetrahedral meshing and structured, multi-block and octree all-hex meshing</li>
+      <li>Linear and nonlinear static analysis, modal analysis, heat transfer, thermal stress and explicit dynamics</li>
       <li>Lattice Boltzmann flow with forces on the part's faces</li>
       <li>Abaqus, Nastran and LS-DYNA deck writers</li>
       <li>Every action is a command, scriptable from a CLI, a JSON control channel and an MCP server</li>
     </ul>
-    <p>The headless command runner and MCP server is included: <code>flatpak run --command=fieldcraft-cli io.github.jyviko.fieldcraft --help</code></p>
-    <p>Permissions: display (Wayland, with X11 as a fallback), the GPU device, and the Documents folder. Files anywhere else are opened and saved through the system file chooser. No network access is granted, so the in-app update check, the optional anonymous usage sharing and bug reports do not reach the network; updates arrive through Flatpak.</p>
-    <p>Optional overrides:</p>
+    <p>Run <code>flatpak run --command=fieldcraft-cli io.github.jyviko.fieldcraft --help</code> for the headless command runner and MCP server.</p>
+    <p>The sandbox grants Wayland display access with an X11 fallback, shared IPC for X11, GPU access for the viewport, and access to Documents for opening and saving by path. Use the system file chooser for files elsewhere.</p>
+    <p>Network access is off by default. Updates arrive through Flatpak. FieldCraft opens bug reports as drafts in your browser for you to review and submit.</p>
+    <p>You can enable optional access with these commands.</p>
     <ul>
-      <li>Allow network access (in-app update check, usage sharing if you turned it on, bug reports): <code>flatpak override --user --share=network io.github.jyviko.fieldcraft</code></li>
-      <li>Open files by path anywhere in your home folder: <code>flatpak override --user --filesystem=home io.github.jyviko.fieldcraft</code></li>
+      <li>To allow in-app update checks and anonymous usage sharing if you opt in, run <code>flatpak override --user --share=network io.github.jyviko.fieldcraft</code>.</li>
+      <li>To open or save files by path anywhere in your home folder, run <code>flatpak override --user --filesystem=home io.github.jyviko.fieldcraft</code>.</li>
+      <li>To clear all your overrides for FieldCraft, run <code>flatpak override --user --reset io.github.jyviko.fieldcraft</code>.</li>
     </ul>
   </description>
   <screenshots>
@@ -65,7 +67,10 @@
   </provides>
   <releases>
     <release version="0.9.1" date="2026-12-01">
-      <description></description>
+      <description>
+        <p>This release adds a Korean translation, section views and smoother display of CAD geometry. Command search fits narrower windows, and result tools follow the selected result.</p>
+      </description>
+      <url type="details">https://github.com/tangency-labs/fieldcraft/releases/tag/v0.9.1</url>
     </release>
     <release version="0.9.0" date="2026-11-30">
       <description></description>
