@@ -12,11 +12,16 @@
   <url type="bugtracker">https://github.com/flatpark/flatpark/issues</url>
   <url type="vcs-browser">https://github.com/Euro-Office/DesktopEditors</url>
   <description>
-    <p>This is a community package of Euro-Office Desktop Editors, maintained independently. It repackages the official upstream Linux archive unmodified.</p>
+    <p>This is a community package of Euro-Office Desktop Editors, maintained independently. It extracts the official upstream Debian package at install time and runs the editors unmodified.</p>
     <p>Euro-Office is a free office suite for text documents, spreadsheets, presentations and PDFs. It opens and writes Office Open XML (.docx, .xlsx, .pptx) and OpenDocument files, and it edits documents stored on the computer without an Internet connection.</p>
-    <p>Documents and Downloads are visible to the application. Other files are opened through the file chooser, and only the ones you pick become visible. Settings and the document cache stay in the application's private directory. Printing uses CUPS.</p>
-    <p>The separate help package upstream suggests is not part of this install. The editors open without it; offline help pages from that package are absent.</p>
-    <p>Optional grants, each with <code>flatpak override --user</code>: <code>--share=network</code> to connect to a document server; <code>--filesystem=home</code> to open and save files outside Documents and Downloads. Remove custom grants with <code>flatpak override --user --reset org.eurooffice.desktopeditors</code>.</p>
+    <p>The editors can access Documents and Downloads directly. Open a file from your file manager to share it through the document portal. Settings and the document cache stay in the application's private directory. Printing uses CUPS.</p>
+    <p>Offline help requires a separate upstream download, which this package does not include.</p>
+    <p>Optional permissions:</p>
+    <ul>
+      <li>Connect to a document server: <code>flatpak override --user --share=network org.eurooffice.desktopeditors</code></li>
+      <li>Give the editors direct access to an additional folder by replacing /path/to/folder with its path: <code>flatpak override --user --filesystem=/path/to/folder org.eurooffice.desktopeditors</code></li>
+      <li>Reset user overrides: <code>flatpak override --user --reset org.eurooffice.desktopeditors</code></li>
+    </ul>
   </description>
   <screenshots>
     <screenshot type="default">
@@ -37,6 +42,7 @@
     <keyword>pdf</keyword>
     <keyword>docx</keyword>
     <keyword>xlsx</keyword>
+    <keyword>pptx</keyword>
     <keyword>odt</keyword>
   </keywords>
   <content_rating type="oars-1.1"/>
