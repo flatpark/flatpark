@@ -133,3 +133,4 @@ Developers who said no to a listing are recorded in
 | Wickline | `io.github.keptaduona.Wickline` | [keptaduona/wickline#24](https://github.com/keptaduona/wickline/issues/24/) — keptaduona, Wickline's repo owner, approved the listing and added FlatPark to the README as a community-maintained install option | 2026-11-29 |
 | Rollcopy | `io.github.ankurk91.rollcopy-desktop-app` | Submitted by its developer in [flatpark#1665](https://github.com/flatpark/flatpark/pull/1665) | 2026-11-29 |
 | Cargo | `me.rueegger.cargo` | Approved by construction — submitted and maintained by its own developer ([flatpark#1708](https://github.com/flatpark/flatpark/pull/1708)) | 2026-12 |
+| TokenFlow | `io.github.siddheshgunjal.TokenFlow` | Repository owner Siddhesh Gunjal requested the FlatPark listing and badge in [flatpark#1760](https://github.com/flatpark/flatpark/issues/1760) | 2026-12-03 |
