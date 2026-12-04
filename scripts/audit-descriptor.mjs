@@ -578,7 +578,9 @@ for (const k of packagingKinds) if (!PACKAGING_KINDS.has(k)) fail(`packaging: un
 // the app can be switched on to run host commands (`kind: host-command`).
 if (appId && appId !== SPAWN_ID) {
   const point = own.points[SPAWN_ID];
-  const mentioned = /flatpark-spawn/.test(code);
+  // Its files as paths (--filesystem=xdg-config/flatpark-spawn, as a
+  // permission editor that edits its configuration has) are not using it.
+  const mentioned = /flatpark-spawn/.test(code.replace(/^.*--filesystem=.*$/gm, ''));
   if (point || mentioned) {
     const why = `${appId} uses flatpark-spawn`;
     if (!point) {
