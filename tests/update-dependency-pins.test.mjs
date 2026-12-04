@@ -327,3 +327,38 @@ test('repository and project policies cannot encode traversal or another origin'
   }
   assert.equal(loadCoverage(root).config.length,5);
 });
+
+function addPolicy(root, d, url) {
+  const dir = join(root, 'registry', d.app), path = manifest(root, d.app);
+  mkdirSync(dir, {recursive:true});
+  const {app, ...entry} = d;
+  const local = join(dir, 'dependencies.json');
+  let policies = [], text = 'modules:\n  - name: fixture\n    sources:\n';
+  try { policies = JSON.parse(readFileSync(local, 'utf8')); text = readFileSync(path, 'utf8'); }
+  catch (e) { if (e.code !== 'ENOENT') throw e; }
+  writeFileSync(local, JSON.stringify([...policies, entry]));
+  writeFileSync(join(dir,'flatpark.yml'), `id: ${app}\nbuild:\n  manifest: ${app}.yml\n`);
+  const {filename, arch} = d.sources[0];
+  writeFileSync(path, text + `      # BEGIN MANAGED DEPENDENCY ${d.id}\n      - type: extra-data\n        filename: ${filename}\n        only-arches: [${arch}]\n        url: ${url}\n        sha256: ${DIGEST}\n        size: ${SIZE}\n      # END MANAGED DEPENDENCY\n`);
+}
+const ghostPolicy = {id:'ghostscript',app:'org.example.PDF',provider:'github',repo:'ArtifexSoftware/ghostpdl-downloads',tagFormat:'ghostscript',sources:[{filename:'ghostscript-snap.tgz',arch:'x86_64',asset:'gs_{version}_amd64_snap.tgz'}]};
+const ghostRelease = (v,tag='gs'+v.replaceAll('.','')) => ({...release(ghostPolicy,tag),assets:[{name:`gs_${v}_amd64_snap.tgz`,browser_download_url:`https://github.com/${ghostPolicy.repo}/releases/download/${tag}/gs_${v}_amd64_snap.tgz`,digest:`sha256:${DIGEST}`,size:SIZE}]});
+test('Ghostscript compact tags match the exact dotted snap version and cannot downgrade', async t => {
+  const root=fixture(t),d=ghostPolicy;
+  addPolicy(root,d,ghostRelease('10.08.0').assets[0].browser_download_url);
+  const path=manifest(root,d.app),before=readFileSync(path,'utf8');
+  const io={...mock,json:async()=>ghostRelease('10.09.1'),download:async()=>{throw new Error('published digest should be used');}};
+  assert.deepEqual(await refresh({root,ids:[d.id],io,log:quiet}),{changed:[d.app],errors:[]});
+  const after=readFileSync(path,'utf8');
+  assert.equal(after,before.replace('gs10080/gs_10.08.0','gs10091/gs_10.09.1'));
+  for (const [rel,error] of [
+    [ghostRelease('10.08.0'),/refusing downgrade/],
+    [ghostRelease('10.10.0','gs10110'),/mismatched Ghostscript/],
+    [{...ghostRelease('10.10.0'),prerelease:true},/unexpected release/],
+    [{...ghostRelease('10.10.0'),assets:[]},/expected one match/],
+  ]) {
+    const result=await refresh({root,ids:[d.id],io:{...io,json:async()=>rel},log:quiet});
+    assert.deepEqual(result.changed,[]); assert.match(result.errors[0],error);
+    assert.equal(readFileSync(path,'utf8'),after);
+  }
+});
