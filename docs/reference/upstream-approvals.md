@@ -135,3 +135,4 @@ Developers who said no to a listing are recorded in
 | Cargo | `me.rueegger.cargo` | Approved by construction — submitted and maintained by its own developer ([flatpark#1708](https://github.com/flatpark/flatpark/pull/1708)) | 2026-12 |
 | TokenFlow | `io.github.siddheshgunjal.TokenFlow` | Repository owner Siddhesh Gunjal requested the FlatPark listing and badge in [flatpark#1760](https://github.com/flatpark/flatpark/issues/1760) | 2026-12-03 |
 | Boot Mate | `me.rueegger.bootmate` | Approved by construction — submitted and maintained by its own developer ([flatpark#1767](https://github.com/flatpark/flatpark/pull/1767)) | 2026-12 |
+| Parkland | `org.flatpark.Parkland` | Approved by construction — FlatPark's own app, developed in [flatpark/parkland](https://github.com/flatpark/parkland) by FlatPark's maintainer, who opened the PR adding it | 2026-12-04 |

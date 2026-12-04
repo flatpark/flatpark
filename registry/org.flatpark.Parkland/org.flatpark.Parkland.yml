@@ -1,0 +1,84 @@
+id: org.flatpark.Parkland
+runtime: org.gnome.Platform
+runtime-version: '51'
+sdk: org.gnome.Sdk
+# The release asset is the whole app: one Wails v3 (Go + GTK 4 / WebKitGTK 6)
+# binary, built by the release workflow of flatpark/parkland on Debian sid,
+# which links nothing newer than org.gnome.Platform//51 has.
+command: org.flatpark.Parkland
+separate-locales: false
+build-options:
+  no-debuginfo: true
+# The default profile: what Flatseal has, plus read-only views for the Disk
+# and About tabs, without org.freedesktop.Flatpak. The management profile
+# (uninstalling) is not granted here: the user turns it on in the app, which
+# writes --talk-name=org.freedesktop.Flatpak into its own user override.
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # User overrides, read and written: the app's purpose. Writing them can give
+  # any app any permission (declared in flatpark.yml).
+  - --filesystem=xdg-data/flatpak/overrides:create
+  # Installed apps of the user and the system installation, read-only: their
+  # metadata (the manifest's permissions), names and icons.
+  - --filesystem=xdg-data/flatpak/app:ro
+  - --filesystem=/var/lib/flatpak/app:ro
+  # System overrides, shown read-only.
+  - --filesystem=/var/lib/flatpak/overrides:ro
+  # flatpark-spawn's config.yaml (the panel edits it) and the status files
+  # its host side writes. flatpak has no xdg-state location, so the state
+  # directory is named by its default path.
+  - --filesystem=xdg-config/flatpark-spawn:create
+  - --filesystem=~/.local/state/flatpark-spawn:ro
+  # Portal permissions (Background, Notifications, Camera, Location…) in the
+  # permission store, as Flatseal reads and writes them.
+  - --talk-name=org.freedesktop.impl.portal.PermissionStore
+  # Disk and About tabs, read-only: app data in ~/.var/app (sizes,
+  # left-over data; deleting needs the management profile), runtimes
+  # (sizes, which apps use them), the remotes' AppStream catalogues (newer
+  # releases). The management profile (uninstalling) is not here: the user
+  # turns it on, and the app writes --talk-name=org.freedesktop.Flatpak
+  # into its own user override.
+  - --filesystem=~/.var/app:ro
+  - --filesystem=xdg-data/flatpak/runtime:ro
+  - --filesystem=/var/lib/flatpak/runtime:ro
+  - --filesystem=xdg-data/flatpak/appstream:ro
+  - --filesystem=/var/lib/flatpak/appstream:ro
+
+modules:
+  - name: parkland
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      # apply_extra stages the release binary at /app/extra/org.flatpark.Parkland.
+      - ln -s /app/extra/org.flatpark.Parkland /app/bin/org.flatpark.Parkland
+      - install -Dm644 org.flatpark.Parkland.desktop /app/share/applications/org.flatpark.Parkland.desktop
+      - install -Dm644 org.flatpark.Parkland.metainfo.xml /app/share/metainfo/org.flatpark.Parkland.metainfo.xml
+      - install -Dm644 org.flatpark.Parkland.svg /app/share/icons/hicolor/scalable/apps/org.flatpark.Parkland.svg
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: org.flatpark.Parkland
+        only-arches:
+          - x86_64
+        url: https://github.com/flatpark/parkland/releases/download/v0.1.0/org.flatpark.Parkland-x86_64
+        sha256: '06dc68d3c36801d36d8e3ba66da83d9f049b523fea7c558d1200e697683a5e63'
+        size: 11443832
+      - type: extra-data
+        filename: org.flatpark.Parkland
+        only-arches:
+          - aarch64
+        url: https://github.com/flatpark/parkland/releases/download/v0.1.0/org.flatpark.Parkland-aarch64
+        sha256: '3cbc76807028c03671adf8a601e9454872038ba33188a7ff86fc9405cc5b4764'
+        size: 10632952
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: org.flatpark.Parkland.desktop
+      - type: file
+        path: org.flatpark.Parkland.metainfo.xml
+      - type: file
+        path: org.flatpark.Parkland.svg
