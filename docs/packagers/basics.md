@@ -588,7 +588,7 @@ in `registry/<id>/dependencies.json`:
 ]
 ```
 
-There are three providers:
+There are four providers:
 
 - `github`: the newest non-prerelease release of `repo`. `asset` is the exact
   asset name; `{version}` stands for the tag without its `v`. For Ghostscript,
@@ -597,6 +597,8 @@ There are three providers:
   ending in `wheelSuffix` (`-cp312-cp312-win_amd64.whl`). `series` (`"2.2"`)
   keeps it on that release line.
 - `node`: the newest LTS release of Node.js `major`.
+- `android-platform-tools`: the newest stable Linux x86_64 platform-tools
+  archive from Google's SDK repository, using a versioned URL.
 
 `dependency-pins.yml` re-resolves them weekly. It unpacks every changed pin with
 the app's `apply_extra.sh` on each architecture, then opens a PR for a human to
