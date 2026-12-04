@@ -165,6 +165,19 @@ grep -qxF '  missing-permission --socket=cups' "$tmp/out" || { echo "FAIL: a rul
 "${CHECK[@]}" --registry "$tmp/registry" --app com.example.App --upstream-file "$tmp/upstream.json" --filter-file /nonexistent >"$tmp/out" 2>"$tmp/err"
 grep -qF 'missing-permission --talk-name=org.freedesktop.secrets' "$tmp/out" || { echo "FAIL: without the filter file secrets should be reported"; cat "$tmp/out"; exit 1; }
 
+# A `*` in a filter permission is a glob: `--env=*` under extra_permissions
+# hides the variables this package sets, not one upstream sets.
+cp "$app/com.example.App.yml" "$tmp/ours.bak"
+sed -i 's|^  - --device=dri$|  - --device=dri\n  - --env=FOO_LOCALEDIR=/app/extra/share/locale|' "$app/com.example.App.yml"
+sed -i 's|"--device=dri",|"--device=dri", "--env=UPSTREAM_ONLY=1",|' "$tmp/upstream.json"
+printf 'extra_permissions:\n  - permission: --env=*\n' >"$tmp/filter-env.yml"
+"${CHECK[@]}" --registry "$tmp/registry" --app com.example.App --upstream-file "$tmp/upstream.json" --filter-file /nonexistent >"$tmp/out" 2>"$tmp/err"
+grep -qxF '  extra-permission --env=FOO_LOCALEDIR=/app/extra/share/locale' "$tmp/out" || { echo "FAIL: our --env not reported without the filter"; cat "$tmp/out"; exit 1; }
+"${CHECK[@]}" --registry "$tmp/registry" --app com.example.App --upstream-file "$tmp/upstream.json" --filter-file "$tmp/filter-env.yml" >"$tmp/out" 2>"$tmp/err"
+grep -qF 'extra-permission --env=' "$tmp/out" && { echo "FAIL: --env=* glob did not hide our variable"; cat "$tmp/out"; exit 1; }
+grep -qxF '  missing-permission --env=UPSTREAM_ONLY=1' "$tmp/out" || { echo "FAIL: upstream's variable hidden by the extra glob"; cat "$tmp/out"; exit 1; }
+cp "$tmp/ours.bak" "$app/com.example.App.yml"
+
 # A package with no upstream: block is not checked.
 mkdir -p "$tmp/registry/com.example.Other"
 cat >"$tmp/registry/com.example.Other/flatpark.yml" <<'EOF'
