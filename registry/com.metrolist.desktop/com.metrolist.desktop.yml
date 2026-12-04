@@ -5,7 +5,8 @@ id: com.metrolist.desktop
 #
 # GNOME runtime: the bundled Compose WebView (wry) links WebKitGTK 4.1 and
 # GTK 3 for the sign-in windows, and the tray library links libsystemd. Every
-# other native library (Java runtime, Skiko, FFmpeg) ships inside the AppImage.
+# other native library (the native image's AWT and sound libraries, Skiko,
+# FFmpeg) ships inside the AppImage.
 runtime: org.gnome.Platform
 runtime-version: "51"
 sdk: org.gnome.Sdk
@@ -14,7 +15,7 @@ separate-locales: false
 build-options:
   no-debuginfo: true
 finish-args:
-  # Java/Compose Desktop app with its own bundled Java runtime. Both display
+  # Compose Desktop app, shipped as a GraalVM native image. Both display
   # sockets, as upstream's manifest grants. With DISPLAY set the app keeps to
   # AWT on X11 (XWayland in a Wayland session) and GDK on x11, so the embedded
   # GTK sign-in window can be parented to the AWT window; x11, not
