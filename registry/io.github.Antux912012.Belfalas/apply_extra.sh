@@ -9,14 +9,8 @@ cd "$extra_root"
 rm -rf stage io.github.Antux912012.Belfalas bin lib share
 mkdir stage
 
-if command -v bsdtar >/dev/null 2>&1; then
-    bsdtar --no-same-owner -xf belfalas-flatpak.tar.gz -C stage
-elif command -v tar >/dev/null 2>&1; then
-    tar --no-same-owner -xzf belfalas-flatpak.tar.gz -C stage
-else
-    echo "Neither bsdtar nor tar found" >&2
-    exit 1
-fi
+bsdtar --no-same-owner -xf belfalas-flatpak.tar.gz -C stage \
+    --exclude='lib/debug*' --exclude='lib/cmake*' --exclude='share/gir-1.0*'
 
 [ -f stage/bin/io.github.Antux912012.Belfalas ] || { echo "Belfalas binary not found in Flatpak archive" >&2; exit 1; }
 

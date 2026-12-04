@@ -12,8 +12,10 @@ finish-args:
   - --socket=fallback-x11
   - --socket=wayland
   - --device=dri
-  # Network access for Elrond AI integration
+  # Network access for optional user-initiated Elrond AI queries (user API key or local Ollama; zero telemetry)
   - --share=network
+  # WebKitGTK's DMABUF renderer can render a blank/frozen window under certain GPU drivers inside Flatpak
+  - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
 modules:
   - name: belfalas
     buildsystem: simple
@@ -24,6 +26,7 @@ modules:
       - install -Dm644 io.github.Antux912012.Belfalas.metainfo.xml /app/share/metainfo/io.github.Antux912012.Belfalas.metainfo.xml
       - install -Dm644 io.github.Antux912012.Belfalas.svg /app/share/icons/hicolor/scalable/apps/io.github.Antux912012.Belfalas.svg
       - install -Dm644 io.github.Antux912012.Belfalas.gschema.xml /app/share/glib-2.0/schemas/io.github.Antux912012.Belfalas.gschema.xml
+      - install -Dm644 io.github.Antux912012.Belfalas.mime.xml /app/share/mime/packages/io.github.Antux912012.Belfalas.mime.xml
       - glib-compile-schemas /app/share/glib-2.0/schemas
     sources:
       # BEGIN MANAGED EXTRA-DATA
@@ -47,3 +50,5 @@ modules:
         path: io.github.Antux912012.Belfalas.svg
       - type: file
         path: io.github.Antux912012.Belfalas.gschema.xml
+      - type: file
+        path: io.github.Antux912012.Belfalas.mime.xml
