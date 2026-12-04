@@ -9,24 +9,25 @@
     <name>SolidCraft contributors</name>
   </developer>
   <url type="homepage">https://solidcraft.io</url>
+  <url type="help">https://docs.solidcraft.io/</url>
   <url type="bugtracker">https://github.com/tangency-labs/solidcraft/issues</url>
   <url type="vcs-browser">https://github.com/tangency-labs/solidcraft</url>
   <description>
-    <p>This is a community package of SolidCraft, maintained independently and unaffiliated with the SolidCraft project. It repackages the official upstream Linux release build unmodified.</p>
     <p>SolidCraft is an open-source parametric 3D CAD application written in Rust. Sketch on a plane, constrain and dimension the sketch, turn profiles into solids on a feature timeline, and change a parameter to watch the timeline rebuild.</p>
     <ul>
       <li>Sketches with a constraint solver and parameter-driven dimensions</li>
       <li>Extrude, revolve, sweep, loft, fillet, chamfer, shell, holes and patterns</li>
-      <li>Components and joints, sheet metal, and a plastic-enclosure subset</li>
-      <li>STEP and IGES import and export; 3MF, STL and OBJ</li>
-      <li>Every action is a command, scriptable from a CLI, a JSON control channel and an MCP server</li>
+      <li>Components and joints, sheet metal, and tools for designing plastic enclosures</li>
+      <li>STEP and IGES import and export, plus support for 3MF, STL and OBJ</li>
+      <li>Automation through the CLI, a JSON control channel and an MCP server</li>
     </ul>
-    <p>The headless command runner and MCP server is included: <code>flatpak run --command=solidcraft-cli io.github.bherbruck.SolidCraft --help</code></p>
-    <p>Permissions: this package uses the same sandbox as upstream's own Flatpak manifest: display (Wayland, with X11 as a fallback), the GPU device, and the Documents folder. It also grants the spacenavd socket (/run/spnav.sock), so a 3D mouse works when spacenavd is running. Files anywhere else are opened and saved through the system file chooser. No network access is granted.</p>
-    <p>Optional overrides:</p>
+    <p>The headless CLI includes the MCP server. See the available commands with <code>flatpak run --command=solidcraft-cli io.github.bherbruck.SolidCraft --help</code>.</p>
+    <p>This community package is maintained independently. It uses SolidCraft's official Debian release and extracts its files without modifying them.</p>
+    <p>The sandbox grants Wayland access with an X11 fallback, GPU access for the viewport, and direct access to Documents. To open or save files elsewhere, use the system file chooser. The sandbox grants access to the spacenavd socket for 3D mice and blocks network access by default.</p>
+    <p>Optional Flatpak overrides</p>
     <ul>
-      <li>Let agents on the host reach the <code>--control</code> automation server: <code>flatpak override --user --share=network io.github.bherbruck.SolidCraft</code></li>
-      <li>Open files by path anywhere in your home folder: <code>flatpak override --user --filesystem=home io.github.bherbruck.SolidCraft</code></li>
+      <li>Share the host network so local clients can reach SolidCraft when it runs with <code>--control</code>. Use <code>flatpak override --user --share=network io.github.bherbruck.SolidCraft</code>.</li>
+      <li>Grant direct access to your home folder for opening and saving by path. Use <code>flatpak override --user --filesystem=home io.github.bherbruck.SolidCraft</code>.</li>
     </ul>
   </description>
   <screenshots>
@@ -63,7 +64,10 @@
   </provides>
   <releases>
     <release version="0.54.1" date="2026-12-02">
-      <description></description>
+      <url>https://github.com/tangency-labs/solidcraft/releases/tag/v0.54.1</url>
+      <description>
+        <p>Fixes an error opening designs with custom threads saved in earlier versions.</p>
+      </description>
     </release>
     <release version="0.53.0" date="2026-11-30">
       <description></description>
