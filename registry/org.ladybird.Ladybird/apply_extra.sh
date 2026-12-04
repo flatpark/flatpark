@@ -17,7 +17,10 @@ mkdir stage
 # The runtime has no ar/dpkg; bsdtar reads the .deb's ar container directly.
 # --no-same-owner: a system-wide install runs this as root with no capabilities.
 bsdtar -xOf ladybird.deb 'data.tar*' | bsdtar --no-same-owner -xf - -C stage ./opt/ladybird
-[ -x stage/opt/ladybird/bin/Ladybird ] || { echo "opt/ladybird/bin/Ladybird not found in .deb" >&2; exit 1; }
-[ -x stage/opt/ladybird/libexec/WebContent ] || { echo "opt/ladybird/libexec/WebContent not found in .deb" >&2; exit 1; }
+# Since 2026.49.0 the executables are lowercase and the helpers carry a
+# ladybird- prefix (bin/Ladybird -> bin/ladybird, libexec/WebContent ->
+# libexec/ladybird-render).
+[ -x stage/opt/ladybird/bin/ladybird ] || { echo "opt/ladybird/bin/ladybird not found in .deb" >&2; exit 1; }
+[ -x stage/opt/ladybird/libexec/ladybird-render ] || { echo "opt/ladybird/libexec/ladybird-render not found in .deb" >&2; exit 1; }
 mv stage/opt/ladybird ladybird
 rm -rf stage ladybird.deb
