@@ -17,11 +17,8 @@ set -eu
 # ~/.local/share/thclaws stay inside the sandbox.
 
 # thClaws looks along PATH for other copies of itself and reports the ones it
-# finds. /app/bin holds only this wrapper (named `thclaws` so that `flatpak run
-# --command=thclaws` and the desktop entry read naturally) and the install-time
-# apply_extra script, so leaving it on PATH makes the app report its own
-# launcher as a second installation. Drop that one entry; nothing at runtime
-# resolves out of /app/bin.
+# finds. Leaving /app/bin on PATH makes the app report its own wrapper as a
+# second installation. Drop that entry and call the SDK launcher by absolute path.
 newpath=""
 oldifs="${IFS-}"
 IFS=:
@@ -32,4 +29,4 @@ done
 IFS="$oldifs"
 export PATH="$newpath"
 
-exec /app/extra/thclaws/thclaws "$@"
+exec /app/bin/flatpark-sdk-extension-launcher /app/extra/thclaws/thclaws "$@"
