@@ -4,12 +4,15 @@
 // An unqualified dependency ID is accepted when unique in the registry.
 import { writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import { get as httpsGet } from 'node:https';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ROOT, key, loadCoverage } from './check-dependency-coverage.mjs';
 
 const GH = 'https://api.github.com';
+const ANDROID = 'https://dl.google.com/android/repository/';
+const platformToolsName = /^platform-tools_r(\d+\.\d+\.\d+)-linux\.zip$/;
 const fail = (m) => { throw new Error(m); };
 const sha = (s) => /^[0-9a-f]{64}$/.test(s || '');
 const numeric = (v) => /^\d+(?:\.\d+)*$/.test(v || '');
@@ -64,6 +67,10 @@ function target(url, kind, redirected = false) {
             !(kind === 'text' && /^\/dist\/v\d+(?:\.\d+)+\/SHASUMS256\.txt$/.test(p)) &&
             !(kind === 'download' && /^\/dist\/v(\d+(?:\.\d+)+)\/node-v\1-linux-(?:x64|arm64)\.tar\.xz$/.test(p))) fail('unexpected Node.js path');
         origin = 'https://nodejs.org'; break;
+      case 'dl.google.com':
+        if (!(kind === 'text' && p === '/android/repository/repository2-3.xml') &&
+            !(kind === 'download' && p.startsWith('/android/repository/') && platformToolsName.test(p.slice('/android/repository/'.length)))) fail('unexpected Android repository path');
+        origin = 'https://dl.google.com'; break;
       case 'github.com':
         if (kind !== 'download' || (!/^\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/releases\/download\/v?\d+(?:\.\d+)*\/[A-Za-z0-9_.-]+$/.test(p) &&
             !/^\/ArtifexSoftware\/ghostpdl-downloads\/releases\/download\/gs\d+\/gs_\d+\.\d{2}\.\d+_amd64_snap\.tgz$/.test(p))) fail('unexpected GitHub release path');
@@ -196,17 +203,52 @@ async function node(d, io) {
     return candidate(`https://nodejs.org/dist/${v}/${name}`, v.slice(1), digest);
   });
 }
+async function androidPlatformTools(d, io) {
+  // Match the standalone AndroidPlatformTools resolver: stable channel,
+  // no previews, versioned Linux archive. Python is already in the CI image.
+  const xml = await io.text(`${ANDROID}repository2-3.xml`);
+  const releases = JSON.parse(execFileSync('python3', ['-c', `
+import json, sys, xml.etree.ElementTree as ET
+releases = []
+for package in ET.parse(sys.stdin).getroot().findall('remotePackage'):
+    channel = package.find('channelRef')
+    if package.get('path') != 'platform-tools' or channel is None or channel.get('ref') != 'channel-0':
+        continue
+    revision = package.find('revision')
+    if revision.find('preview') is not None:
+        continue
+    version = '.'.join(str(int(revision.findtext(part, '0'))) for part in ('major', 'minor', 'micro'))
+    for archive in package.findall('archives/archive'):
+        if archive.findtext('host-os') != 'linux':
+            continue
+        complete = archive.find('complete')
+        releases.append({'version': version, 'name': complete.findtext('url'), 'size': int(complete.findtext('size'))})
+print(json.dumps(releases))
+`], { input: xml, encoding: 'utf8' }));
+  if (!releases.length) fail(`${d.id}: no stable Linux platform-tools release`);
+  for (const r of releases) if (r.name !== `platform-tools_r${r.version}-linux.zip`) fail(`${d.id}: unexpected Linux platform-tools URL`);
+  releases.sort((a,b) => compareVersions(b.version,a.version));
+  const r = unique(releases.filter(r => r.version === releases[0].version), `${d.id} Linux archive`);
+  return [candidate(`${ANDROID}${r.name}`, r.version, undefined, r.size)];
+}
 export async function resolveDependency(d, app, io = defaultIO) {
   switch (d.provider) {
     case 'github': return github(d, io);
     case 'pypi': return pypi(d, io);
     case 'node': return node(d, io);
+    case 'android-platform-tools': return androidPlatformTools(d, io);
     default: fail(`unknown provider: ${d.provider}`);
   }
 }
 function currentVersion(d, p) {
   switch (d.provider) {
     case 'github': return githubVersion(d, ghTag(p.url, d.repo), basename(p.url));
+    case 'android-platform-tools': {
+      target(p.url, 'download');
+      const m = p.url.startsWith(ANDROID) && platformToolsName.exec(basename(p.url));
+      if (!m) fail(`${d.id}: unexpected current platform-tools URL`);
+      return m[1];
+    }
     case 'pypi': {
       const name = basename(urlOn(p.url, 'files.pythonhosted.org')), prefix = `${d.project}-`;
       if (!name.startsWith(prefix) || !name.endsWith(d.wheelSuffix)) fail(`${d.id}: unexpected current wheel`);

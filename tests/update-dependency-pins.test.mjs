@@ -362,3 +362,56 @@ test('Ghostscript compact tags match the exact dotted snap version and cannot do
     assert.equal(readFileSync(path,'utf8'),after);
   }
 });
+
+const androidBase = 'https://dl.google.com/android/repository/';
+const androidPolicy = {id:'platform-tools',app:'org.example.UAD',provider:'android-platform-tools',sources:[{filename:'platform-tools.zip',arch:'x86_64'}]};
+const androidName = v => `platform-tools_r${v}-linux.zip`;
+const androidPackage = (v, {channel='channel-0', preview='', host='linux', name=androidName(v), size=SIZE, path='platform-tools'} = {}) => {
+  const [major,minor,micro] = v.split('.');
+  return `<remotePackage path="${path}"><channelRef ref="${channel}"/><revision><major>${major}</major><minor>${minor}</minor><micro>${micro}</micro>${preview}</revision><archives><archive><host-os>${host}</host-os><complete><url>${name}</url><size>${size}</size></complete></archive></archives></remotePackage>`;
+};
+const androidXML = (...packages) => `<?xml version="1.0"?><sdk:sdk-repository xmlns:sdk="http://schemas.android.com/sdk/android/repo/repository2/03">${packages.join('')}</sdk:sdk-repository>`;
+test('Android platform-tools selects newest stable versioned Linux archive and hashes it', async t => {
+  const root=fixture(t), d=androidPolicy;
+  addPolicy(root,d,androidBase+androidName('37.0.1'));
+  const path=manifest(root,d.app), before=readFileSync(path,'utf8'), digest='b'.repeat(64), size=SIZE+1;
+  let downloads=0;
+  const io={...mock,text:async url=>{
+    assert.equal(url,androidBase+'repository2-3.xml');
+    return androidXML(androidPackage('37.0.2'),androidPackage('37.0.10',{size}),androidPackage('38.0.0',{channel:'channel-1'}),androidPackage('39.0.0',{preview:'<preview>1</preview>'}),androidPackage('40.0.0',{host:'windows'}),androidPackage('41.0.0',{path:'other'}));
+  },download:async url=>{downloads++;assert.equal(url,androidBase+androidName('37.0.10'));return {sha256:digest,size};}};
+  assert.deepEqual(await refresh({root,ids:[d.id],io,log:quiet,dryRun:true}),{changed:[d.app],errors:[]});
+  assert.equal(readFileSync(path,'utf8'),before);
+  assert.deepEqual(await refresh({root,ids:[d.id],io,log:quiet}),{changed:[d.app],errors:[]});
+  const after=readFileSync(path,'utf8');
+  assert.equal(after,before.replace('37.0.1-linux','37.0.10-linux').replace(DIGEST,digest).replace(`size: ${SIZE}`,`size: ${size}`));
+  assert.deepEqual(await refresh({root,ids:[d.id],io,log:quiet}),{changed:[],errors:[]});
+  assert.equal(downloads,2);
+  for (const [xml, error] of [
+    [androidXML(androidPackage('37.0.2')),/refusing downgrade/],
+    [androidXML(androidPackage('38.0.0',{name:'platform-tools-latest-linux.zip'})),/unexpected Linux platform-tools URL/],
+    [androidXML(androidPackage('38.0.0',{name:'https://example.com/payload'})),/unexpected Linux platform-tools URL/],
+    [androidXML(androidPackage('38.0.0',{host:'windows'})),/no stable Linux/],
+    [androidXML(androidPackage('38.0.0'),androidPackage('38.0.0')), /expected one match/],
+    [androidXML(androidPackage('38.0.0',{size:0})),/invalid upstream size/],
+  ]) {
+    const result=await refresh({root,ids:[d.id],io:{...io,text:async()=>xml},log:quiet});
+    assert.deepEqual(result.changed,[]); assert.match(result.errors[0],error);
+    assert.equal(readFileSync(path,'utf8'),after);
+  }
+  assert.equal(downloads,2);
+  const mismatch=await refresh({root,ids:[d.id],io:{...io,text:async()=>androidXML(androidPackage('38.0.0')),download:async()=>({sha256:digest,size})},log:quiet});
+  assert.match(mismatch.errors[0],/checksum\/size mismatch/);
+  assert.equal(readFileSync(path,'utf8'),after);
+});
+test('Android provider IO only accepts versioned Linux archives and the SDK repository index', async () => {
+  const calls=[];
+  const io=createIO(async (origin,options)=>{calls.push({origin,...options});return response(200,[Buffer.from('abc')]);},'token');
+  await io.text(androidBase+'repository2-3.xml');
+  await io.download(androidBase+androidName('37.0.3'));
+  assert.equal(calls.length,2); assert.ok(calls.every(c=>c.origin==='https://dl.google.com' && !c.headers.authorization));
+  for (const url of [androidBase+'platform-tools-latest-linux.zip',androidBase+'platform-tools_r37.0.3-windows.zip',androidBase+'other/'+androidName('37.0.3'),androidBase+androidName('37.0.3')+'?x=1']) await assert.rejects(io.download(url),/unexpected/);
+  await assert.rejects(io.text(androidBase+'repository2-1.xml'),/unexpected Android/);
+  await assert.rejects(io.json(androidBase+'repository2-3.xml'),/unexpected Android/);
+  assert.equal(calls.length,2);
+});

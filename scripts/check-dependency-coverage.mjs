@@ -108,12 +108,13 @@ export function loadCoverage(root = ROOT) {
       if (!Array.isArray(policies) || !policies.length) fail(`${dir.name}: dependency config must be a nonempty array`);
       for (const d of policies) {
         if (!d || typeof d !== 'object' || 'app' in d || !/^[a-z0-9-]+$/.test(d.id || '') || entries.has(d.id) || !Array.isArray(d.sources) || !d.sources.length) fail(`${dir.name}: invalid or duplicate dependency: ${d?.id}`);
-        if (!['github', 'pypi', 'node'].includes(d.provider)) fail(`${dir.name}/${d.id}: unknown provider`);
+        if (!['github', 'pypi', 'node', 'android-platform-tools'].includes(d.provider)) fail(`${dir.name}/${d.id}: unknown provider`);
         if (d.provider === 'github' && !isRepo(d.repo)) fail(`${d.id}: invalid GitHub repo`);
         if (d.tagFormat !== undefined && (d.provider !== 'github' || d.tagFormat !== 'ghostscript' || d.repo !== 'ArtifexSoftware/ghostpdl-downloads')) fail(`${d.id}: invalid tag format`);
         if (d.provider === 'pypi' && (!isProject(d.project) || !/^-[\w.-]+\.whl$/.test(d.wheelSuffix || ''))) fail(`${d.id}: invalid wheel selector`);
         if (d.series !== undefined && (d.provider !== 'pypi' || typeof d.series !== 'string' || !/^\d+(?:\.\d+)*$/.test(d.series))) fail(`${d.id}: invalid series`);
         if (d.provider === 'node' && (!Number.isInteger(d.major) || d.major < 1)) fail(`${d.id}: invalid major`);
+        if (d.provider === 'android-platform-tools' && (d.sources.length !== 1 || d.sources[0]?.arch !== 'x86_64' || d.sources[0]?.filename !== 'platform-tools.zip')) fail(`${d.id}: invalid Android platform-tools source`);
         const keys = new Set();
         for (const s of d.sources) {
           if (!s || !validName.test(s.filename || '') || !['x86_64', 'aarch64'].includes(s.arch) || keys.has(key(s))) fail(`${d.id}: invalid or duplicate source`);
