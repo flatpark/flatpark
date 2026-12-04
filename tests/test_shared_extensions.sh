@@ -134,6 +134,13 @@ sed -i '/^packaging:/,$d' "$reg/$C/flatpark.yml"
 out="$(audit "$C")"; rc=$?
 assert_eq "$rc" "0"
 printf '%s' "$out" | grep -q "flatpark-spawn" && { echo "FAIL: an app without flatpark-spawn got a flatpark-spawn finding: $out"; exit 1; }
+# Nor is one that only reaches its files (a permission editor editing its
+# config.yaml and reading its status files).
+sed -i 's#^  - --share=network#&\n  - --filesystem=xdg-config/flatpark-spawn:create\n  - --filesystem=~/.local/state/flatpark-spawn:ro#' "$reg/$C/$C.yml"
+grep -q 'xdg-config/flatpark-spawn' "$reg/$C/$C.yml" || { echo "FAIL: fixture edit did not apply"; exit 1; }
+out="$(audit "$C")"; rc=$?
+assert_eq "$rc" "0"
+printf '%s' "$out" | grep -q "uses flatpark-spawn" && { echo "FAIL: --filesystem paths of flatpark-spawn counted as using it: $out"; exit 1; }
 fresh "$C"
 # The allow-list of 0.2 is gone.
 [ ! -e "$ROOT/config/flatpark-spawn.yml" ] || { echo "FAIL: config/flatpark-spawn.yml is back"; exit 1; }

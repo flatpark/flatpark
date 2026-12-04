@@ -1,0 +1,31 @@
+id: org.flatpark.Parkland
+name: Parkland
+summary: Flatpak permissions and apps, in one place
+website: https://github.com/flatpark/parkland
+source_url: https://github.com/flatpark/parkland
+build:
+  manifest: org.flatpark.Parkland.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64, aarch64]
+catalog:
+  category: System
+  # FlatPark's own app, developed in flatpark/parkland. Row in
+  # docs/reference/upstream-approvals.md.
+  upstream_approved: true
+  tags:
+    - Permissions
+    - Flatseal
+    - Warehouse
+    - Sandbox
+    - Override
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions:
+    # Not one of the audit's sandbox escapes, but one in effect: an app that
+    # writes user overrides can give any app, itself included, any
+    # permission, which is what a permission editor is for (Flatseal has the
+    # same grant). Declared so the page and the review say so.
+    - --filesystem=xdg-data/flatpak/overrides:create
