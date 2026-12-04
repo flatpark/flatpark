@@ -234,6 +234,7 @@ function parseAnyManifest(text) {
 //   missing_permissions:      # upstream grants it, FlatPark does not
 //     - permission: --talk-name=org.freedesktop.Flatpak
 //       apps: [ai.storyteller.*, ai.artcraft.*]   # optional; every app if absent
+//     - permission: --env=*   # `*` matches any text, as in apps
 //   extra_permissions: []     # FlatPark grants it, upstream does not
 //
 // A comment above each entry says why. Same small-YAML approach as the
@@ -294,9 +295,12 @@ function moduleRef(name) {
   return name.replace(/^.*\//, '').replace(/\.(json|ya?ml)$/, '');
 }
 
+// An accepted entry with `*` is a glob over the whole finish-arg, so one
+// filter rule (`--env=*`) can cover a kind of finish-arg rather than a value.
 function without(items, gone) {
-  const skip = new Set(gone);
-  return items.filter((item) => !skip.has(item));
+  const skip = new Set(gone.filter((g) => !g.includes('*')));
+  const globs = gone.filter((g) => g.includes('*'));
+  return items.filter((item) => !skip.has(item) && !globs.some((glob) => globMatch(glob, item)));
 }
 
 function diffLists(ours, upstream, acceptMissing, acceptExtra) {

@@ -244,7 +244,12 @@ instead of every package's accept list: under `missing_permissions` or
 `extra_permissions`, with `apps:` app-id globs to scope it and a comment saying
 why. ArtCraft's self-updater grants (`--talk-name=org.freedesktop.Flatpak` and
 its versions folder) are recorded there for `ai.storyteller.*` and
-`ai.artcraft.*`.
+`ai.artcraft.*`. A `*` in the permission matches any text: `--env=*` under
+`extra_permissions` keeps the variables a package sets out of the diff, since
+they point into the `/app/extra` layout or work around a bug and are
+[explained in the manifest and metainfo](basics.md#environment-variables-go-in-the-manifest).
+A variable upstream sets and the package does not is still reported, and so
+is a different value for one both set.
 
 Only a module that is an archive on both sides has its URL compared. The app's
 own module is a directory upstream and an extra-data tarball here, and that

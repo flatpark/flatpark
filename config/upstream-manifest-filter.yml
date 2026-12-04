@@ -7,6 +7,8 @@
 #   missing_permissions: upstream grants it, FlatPark does not
 #   extra_permissions:   FlatPark grants it, upstream does not
 #
+# `*` in a permission matches any text, as in `apps`.
+#
 # Each entry has a comment saying why. See
 # docs/packagers/permissions.md#when-upstreams-flatpak-manifest-changes.
 missing_permissions:
@@ -17,4 +19,11 @@ missing_permissions:
     apps: [ai.storyteller.*, ai.artcraft.*]
   - permission: --filesystem=xdg-data/ArtCraft/versions:ro
     apps: [ai.storyteller.*, ai.artcraft.*]
-extra_permissions: []
+extra_permissions:
+  # A variable this package sets is a packaging decision, not a sandbox
+  # grant: a path into the /app/extra layout that upstream's source build
+  # does not have, a renderer or locale workaround explained in the metainfo,
+  # or the package's own identity (RESOLVE_STUDIO). The manifest comment says
+  # why each is there, and audit-descriptor requires it. A variable upstream
+  # sets and this package does not is still reported.
+  - permission: --env=*
