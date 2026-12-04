@@ -1,0 +1,18 @@
+# Build-only stand-in. At launch the SDK's generic extension point mounts fish.
+app-id: org.freedesktop.Sdk.Extension.fish.BuildParent
+runtime: org.freedesktop.Platform
+runtime-version: '26.08'
+sdk: org.freedesktop.Sdk
+command: build-parent
+add-extensions:
+  org.freedesktop.Sdk.Extension.fish:
+    directory: lib/sdk/fish
+    version: '26.08'
+    no-autodownload: true
+modules:
+  - name: build-parent
+    buildsystem: simple
+    build-commands:
+      - printf '#!/bin/sh\nexit 0\n' > build-parent
+      - install -Dm755 build-parent /app/bin/build-parent
+      - mkdir -p /app/lib/sdk/fish
