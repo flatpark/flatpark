@@ -15,7 +15,7 @@ if [ -n "$pointer" ]; then
     release="$(curl -fsSL ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} "$api/tags/$tag")"
 fi
 jq -e '
-    . as $r | [.assets[] | select(.name | test("^llama-" + $r.tag_name + "-bin-ubuntu-openvino-[0-9]+\\.[0-9]+\\.[0-9]+-x64\\.tar\\.gz$"))] as $assets
+    . as $r | [.assets[] | select(.name | test("^llama-" + $r.tag_name + "-bin-ubuntu-openvino-[0-9]+(\\.[0-9]+)+-x64\\.tar\\.gz$"))] as $assets
     | if ($assets | length) != 1 then error("expected exactly one Linux OpenVINO asset") else
       {version: .tag_name, releaseDate: .published_at[0:10],
        sources: [{filename: "llama.tar.gz", arch: "x86_64", url: $assets[0].browser_download_url}]}
