@@ -1,0 +1,54 @@
+id: io.github.Antux912012.Belfalas
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: belfalas
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Native IPC, Wayland and X11 fallback display, DRI GPU acceleration
+  - --share=ipc
+  - --socket=fallback-x11
+  - --socket=wayland
+  - --device=dri
+  # Network access for optional user-initiated Elrond AI queries (user API key or local Ollama; zero telemetry)
+  - --share=network
+  # WebKitGTK's DMABUF renderer can render a blank/frozen window under certain GPU drivers inside Flatpak
+  - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
+modules:
+  - name: belfalas
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 belfalas-wrapper /app/bin/belfalas
+      - install -Dm644 io.github.Antux912012.Belfalas.desktop /app/share/applications/io.github.Antux912012.Belfalas.desktop
+      - install -Dm644 io.github.Antux912012.Belfalas.metainfo.xml /app/share/metainfo/io.github.Antux912012.Belfalas.metainfo.xml
+      - install -Dm644 io.github.Antux912012.Belfalas.svg /app/share/icons/hicolor/scalable/apps/io.github.Antux912012.Belfalas.svg
+      - install -Dm644 io.github.Antux912012.Belfalas.gschema.xml /app/share/glib-2.0/schemas/io.github.Antux912012.Belfalas.gschema.xml
+      - install -Dm644 io.github.Antux912012.Belfalas.mime.xml /app/share/mime/packages/io.github.Antux912012.Belfalas.mime.xml
+      - glib-compile-schemas /app/share/glib-2.0/schemas
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: belfalas-flatpak.tar.gz
+        only-arches:
+          - x86_64
+        url: https://github.com/Antux912012/Belfalas/releases/download/v1.0.8/io.github.Antux912012.Belfalas-flatpak-x86_64.tar.gz
+        sha256: 91580a5cfb65bdb6846007bcc4f85c754e038dd54d28449dcccb74ced1edbf2b
+        size: 25395257
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: belfalas-wrapper
+      - type: file
+        path: io.github.Antux912012.Belfalas.desktop
+      - type: file
+        path: io.github.Antux912012.Belfalas.metainfo.xml
+      - type: file
+        path: io.github.Antux912012.Belfalas.svg
+      - type: file
+        path: io.github.Antux912012.Belfalas.gschema.xml
+      - type: file
+        path: io.github.Antux912012.Belfalas.mime.xml
