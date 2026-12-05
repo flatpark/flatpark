@@ -167,10 +167,10 @@ When the catalog moves to a new runtime major, every stack is re-cut for it:
    stack builds at all. (From the 25.08 to the 26.08 base, `mpv-stack` lost the
    whole `libav*` generation and needed a newer mpv; `ffmpeg-full` lost
    `libvpx.so.11`.)
-2. Cut releases in dependency order. A stack that builds against another
-   (`tesseract` on `leptonica`; `wemeet-screenshare-hook` on
-   `opencv-imgproc`) needs its
-   dependency's new release pinned in its manifest first.
+2. Cut releases in dependency order, one PR each. A stack that builds
+   against another (`tesseract` on `leptonica`; `wemeet-screenshare-hook` on
+   `opencv-imgproc`) pins its dependency's new release in its manifest, and
+   that release exists only once the dependency's PR has merged.
 3. Re-pin every consumer, and test one app per stack with its real feature.
 
 ### Adding or changing a stack
@@ -193,20 +193,27 @@ When the catalog moves to a new runtime major, every stack is re-cut for it:
 5. **Declare the arches** on a `# release-arches:` line, normally
    `x86_64 aarch64`. List only x86_64 when the stack pins another stack's
    archive that exists for x86_64 alone, and say why in a comment.
-6. **Run the `release` workflow** (Actions → release → Run workflow) with a
-   tag and the manifest. The tag is `<name>-v<N>`; the workflow reads the
-   runtime from the manifest, builds every declared arch natively from the
-   same commit, and only when all of them succeed creates the release with
-   `<stack>-<tag>-<base>-<arch>.tar.xz` per arch, each with a `.sha256` next
-   to it, tagging the commit it built. Run it on the PR's branch to test the
-   real archives before merging; if they are wrong and nothing pins them yet,
-   delete the release and its tag and run it again.
-7. **Never replace or add an asset on an existing tag**, another arch
+6. **Declare the release** on a `# release-tag: <name>-v<N>` line. A new
+   stack starts at `-v1`. A change that alters the archive, a new arch
+   included, bumps it (`-v2` to `-v3`); a comment-only change leaves it alone.
+7. **Test the PR's archives.** The `release` workflow builds every stack the
+   PR changes whose release-tag is new, natively for each declared arch, and
+   uploads `<stack>-<tag>-<base>-<arch>.tar.xz` with its `.sha256` as
+   workflow artifacts (`gh run download <run-id> -n <stack>@<arch>`). Nothing
+   is released yet. Test them against the first consumer in a local build,
+   with the archive as a local `path:` source.
+8. **Merge, and the release is cut.** On `main` the workflow releases every
+   stack whose release-tag does not exist yet, from the merged commit, and
+   tags that commit, so every release tag is on `main`. Releases are never cut
+   from a branch, and there is no tag to enter by hand. A release that turns
+   out wrong while nothing pins it is deleted with its tag; the next push to
+   `main`, or a manual run of the workflow on `main`, cuts it again.
+9. **Never replace or add an asset on an existing tag**, another arch
    included: the workflow refuses a tag that exists. A change, or a new arch,
-   is a new tag (`-v3`); consumers move to it in their own PRs.
-8. **Pin it in the consuming package** and test that app's feature that needs
-   the stack, inside the sandbox. A library that loads is not the same as a
-   feature that works.
+   is a new tag; consumers move to it in their own PRs.
+10. **Pin it in the consuming package** and test that app's feature that needs
+    the stack, inside the sandbox. A library that loads is not the same as a
+    feature that works.
 
 A release that no package or stack pins any more is deleted together with its
 tag, so the release and tag lists only show what is in use.
