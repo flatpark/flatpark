@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { readManifestHead } from './read-extension-points.mjs';
 import { SECTION_MAP } from './catalog-sections.mjs';
 import { parseDirectives } from './manifest-directives.mjs';
+import { baseFs, isEscape, needsDeclaration } from './permission-levels.mjs';
 import { SPAWN_DIRECTORY, SPAWN_DOCS, SPAWN_ID, SPAWN_VERSION, grantsSpawn, linksCommand } from './flatpark-spawn.mjs';
 
 const file = process.argv[2];
@@ -30,6 +31,8 @@ const warn = (m) => warns.push(m);
 
 const readText = (p) => readFileSync(p, 'utf8').replace(/\r/g, '');
 const indentOf = (l) => l.length - l.replace(/^\s+/, '').length;
+// A plain scalar ends at ` #`: the rest of the line is a YAML comment.
+const uncomment = (v) => (/^["']/.test(v.trim()) ? v : v.replace(/\s+#.*$/, ''));
 function unquote(v) {
   v = v.trim();
   if (v === '' || v === '~' || v === 'null') return '';
@@ -64,7 +67,9 @@ let category = null;
 let iface = null; // catalog.interface: gui (default) | cli | web
 let upstreamManifest = '';
 let upstreamList = null;
-const dangerousPerms = [];
+// policy.dangerous_permissions: [{ permission, reason, legacy }]. `legacy` is
+// an entry still written as a bare string, with no reason to show.
+const dangerEntries = [];
 const packagingKinds = [];
 const UPSTREAM_LISTS = {
   accept_missing_modules: [],
@@ -73,10 +78,30 @@ const UPSTREAM_LISTS = {
 {
   let section = null;
   let inDanger = false;
+  let dItem = null; // the dangerous_permissions entry being read
+  let dDash = -1; // the indent of its `- `
+  let reasonInd = -1; // >= 0 while reading its reason's continuation lines
+  // A key of an entry: `permission:` or `reason:`, at column `col`.
+  const entryKey = (k, v, col) => {
+    if (k === 'permission') dItem.permission = unquote(uncomment(v));
+    else if (k === 'reason') {
+      dItem.reason = /^[>|][+-]?$/.test(v.trim()) ? '' : v.trim();
+      reasonInd = col;
+    } else fail(`policy.dangerous_permissions: unknown key ${k} in an entry (permission, reason)`);
+  };
   for (const raw of descText.split('\n')) {
     if (!raw.trim() || /^\s*#/.test(raw)) continue;
     const ind = indentOf(raw);
     const s = raw.trim();
+    if (reasonInd >= 0) {
+      if (ind > reasonInd) { dItem.reason += ' ' + s; continue; }
+      reasonInd = -1;
+    }
+    if (dItem) {
+      const km = !s.startsWith('- ') && ind > dDash && s.match(/^([A-Za-z0-9_]+):\s*(.*)$/);
+      if (km) { entryKey(km[1], km[2], ind); continue; }
+      dItem = null;
+    }
     if (ind === 0) {
       inDanger = false;
       upstreamList = null;
@@ -92,7 +117,18 @@ const UPSTREAM_LISTS = {
       continue;
     }
     if (s.startsWith('- ')) {
-      if (section === 'policy' && inDanger) dangerousPerms.push(unquote(s.slice(2)));
+      if (section === 'policy' && inDanger) {
+        const item = s.slice(2).trim();
+        const km = item.match(/^([A-Za-z0-9_]+):\s*(.*)$/);
+        if (km) {
+          dItem = { permission: '', reason: null, legacy: false };
+          dDash = ind;
+          dangerEntries.push(dItem);
+          entryKey(km[1], km[2], ind + 2);
+        } else if (item.startsWith('{')) {
+          fail('policy.dangerous_permissions: write an entry as a block (- permission: … / reason: …), not {…}');
+        } else dangerEntries.push({ permission: unquote(uncomment(item)), reason: null, legacy: true });
+      }
       else if (section === 'upstream' && upstreamList) UPSTREAM_LISTS[upstreamList].push(unquote(s.slice(2)));
       continue;
     }
@@ -115,7 +151,7 @@ const UPSTREAM_LISTS = {
       else if (k === 'dangerous_permissions') {
         const t = v.trim();
         if (t === '') inDanger = true;
-        else if (t !== '[]') t.replace(/^\[|\]$/g, '').split(',').map(unquote).filter(Boolean).forEach((x) => dangerousPerms.push(x));
+        else if (t !== '[]') t.replace(/^\[|\]$/g, '').split(',').map(unquote).filter(Boolean).forEach((x) => dangerEntries.push({ permission: x, reason: null, legacy: true }));
       }
     } else if (section === 'upstream') {
       upstreamSeen = true;
@@ -131,6 +167,8 @@ const UPSTREAM_LISTS = {
     }
   }
 }
+
+for (const e of dangerEntries) if (e.reason !== null) e.reason = unquote(e.reason.trim().replace(/\s+/g, ' '));
 
 if (!manifestName) fail('descriptor missing build.manifest');
 
@@ -299,7 +337,7 @@ if (manifestName) {
         continue;
       }
 
-      if (block === 'finish' && s.startsWith('- ')) { finishArgs.push(unquote(s.slice(2))); continue; }
+      if (block === 'finish' && s.startsWith('- ')) { finishArgs.push(unquote(uncomment(s.slice(2)))); continue; }
       if (block === 'build' && s.startsWith('- ')) { buildCommands.push(unquote(s.slice(2))); continue; }
       if (block === 'sources') {
         if (s.startsWith('- ')) {
@@ -457,34 +495,30 @@ if (manifestName && existsSync(join(dirname(file), manifestName))) {
   }
 }
 
-// G2(a) — sandbox-escape permissions are a hard fail.
-const ESCAPE = ['--talk-name=org.freedesktop.Flatpak', '--filesystem=host', '--filesystem=/'];
-// Write access to flatpak's override files is an escape too: the app can grant
-// itself (or any other app) any permission, the Flatpak talk-name included.
-// Read-only access (a permission viewer) is not.
-const OVERRIDES = [
-  '--filesystem=xdg-data/flatpak', '--filesystem=xdg-data/flatpak/overrides',
-  '--filesystem=~/.local/share/flatpak', '--filesystem=~/.local/share/flatpak/overrides',
-  '--filesystem=/var/lib/flatpak', '--filesystem=/var/lib/flatpak/overrides',
-];
-const isEscape = (fa, base) => ESCAPE.includes(base) || (OVERRIDES.includes(base) && !fa.endsWith(':ro'));
-// G2(b) — broad perms must be declared in policy.dangerous_permissions (warn until schema lands).
-// The PipeWire socket is here because it reaches every camera and other apps'
-// video streams without a portal (docs/packagers/permissions.md#the-pipewire-socket).
-const WATCH = ['--device=all', '--filesystem=home', '--filesystem=xdg-run/pipewire-0'];
-// Compare --filesystem grants without their :ro / :rw / :create mode, so
-// home:ro and host:ro hit the same lists as home and host.
-const baseFs = (p) => p.replace(/^(--filesystem=[^:]+):(ro|rw|create)$/, '$1');
-const declared = new Set(dangerousPerms.map(baseFs));
+// G2 — high-risk permissions (scripts/permission-levels.mjs): everything the
+// site shows in red, the sandbox escapes and the whole home folder are declared
+// in policy.dangerous_permissions, each with a reason the site shows next to
+// the permission (docs/packagers/permissions.md#declaring-high-risk-permissions).
+// An undeclared escape fails; an undeclared red permission and an entry with
+// no reason warn until the registry has been brought over.
+const REASON_DOC = 'docs/packagers/permissions.md#declaring-high-risk-permissions';
+const declared = new Set(dangerEntries.map((e) => baseFs(e.permission)));
+for (const e of dangerEntries) {
+  if (!e.permission) { fail('policy.dangerous_permissions: an entry has no permission'); continue; }
+  if (e.legacy) warn(`policy.dangerous_permissions: ${e.permission} has no reason; write it as "- permission: ${e.permission}" with a "reason:" (${REASON_DOC})`);
+  else if (!e.reason) fail(`policy.dangerous_permissions: ${e.permission} has no reason (${REASON_DOC})`);
+  if (manifestName && !finishArgs.some((fa) => baseFs(fa) === baseFs(e.permission))) {
+    warn(`policy.dangerous_permissions: ${e.permission} is not in the manifest's finish-args`);
+  }
+}
 for (const fa of finishArgs) {
   const base = baseFs(fa);
-  if (isEscape(fa, base)) {
+  if (isEscape(fa)) {
     // A declared escape permission is an explicit, reviewed exemption: downgrade
     // the hard fail to a warning so it stays visible without blocking the gate.
     if (declared.has(base)) warn(`sandbox-escape permission ${fa} (declared in policy.dangerous_permissions)`);
     else fail(`sandbox-escape permission: ${fa}`);
-  }
-  if (WATCH.includes(base) && !declared.has(base)) {
+  } else if (needsDeclaration(fa) && !declared.has(base)) {
     warn(`dangerous permission ${fa} not declared in policy.dangerous_permissions`);
   }
 }

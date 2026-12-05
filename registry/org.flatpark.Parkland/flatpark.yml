@@ -24,9 +24,14 @@ update:
 policy:
   proprietary: false
   dangerous_permissions:
-    # The whole user installation, written: its overrides are what a
-    # permission editor edits, and an app that writes them can give any app,
-    # itself included, any permission (Flatseal has the same reach). The
-    # apps, runtimes and AppStream catalogues beside them are what the
-    # Disk and About tabs read.
-    - --filesystem=xdg-data/flatpak
+    - permission: --filesystem=xdg-data/flatpak
+      reason: >-
+        Parkland is a permission editor: it writes the per-app overrides in
+        your Flatpak installation, so it can give any app, itself included, any
+        permission (Flatseal has the same reach). The Disk and About tabs read
+        the apps and runtimes beside them.
+    - permission: --filesystem=~/.var/app:ro
+      reason: >-
+        Read-only, for the Disk tab: how much data each app keeps and what is
+        left behind by apps you removed. Deleting it needs the management mode,
+        which you turn on yourself.

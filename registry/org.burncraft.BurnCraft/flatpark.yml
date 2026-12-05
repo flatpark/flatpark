@@ -22,10 +22,11 @@ upstream:
 policy:
   proprietary: false
   dangerous_permissions:
-    # GRBL talks over a serial port, and the K40 and galvo boards over USB.
-    # A camera used to line the job up is a video device. Only --device=all
-    # exposes those nodes. Upstream's own Flatpak grants the same.
-    - --device=all
+    - permission: --device=all
+      reason: >-
+        GRBL lasers talk over a serial port, K40 and galvo boards over USB, and
+        a camera that lines the job up is a video device. Only --device=all
+        exposes those; upstream's own Flatpak grants the same.
 
 # The first launch asks GitHub whether a newer release exists. That file is
 # BurnCraft's own settings, and only when it is absent. An AI outline and a

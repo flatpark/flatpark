@@ -92,7 +92,7 @@ update:
   stale_ignore: 'Nightly'     # only if newer upstream releases are skipped on purpose
 policy:
   proprietary: true           # honest; drives the licence shown on the site
-  dangerous_permissions: []   # high-risk finish-args, each argued in the PR
+  dangerous_permissions: []   # high-risk finish-args, each with a reason (permissions.md)
 packaging:                    # anything beyond a plain launch
   - kind: seeded-config
     detail:

@@ -43,16 +43,17 @@ without any error:
 A narrow grant (`xdg-download`, `xdg-pictures`) only works if users `cd` there
 first, and a tool whose job is processing whatever file the user names has no
 single right directory. Grant **`--filesystem=home`**, declare it under
-`policy.dangerous_permissions` with one line on why, and say in the metainfo
-what is not covered:
+`policy.dangerous_permissions` with a reason, and say in the metainfo what is
+not covered:
 
 ```yaml
 policy:
   dangerous_permissions:
-    # A command-line tool takes files as paths in its arguments; there is no
-    # file chooser, and a working directory outside the grant is silently
-    # replaced by the sandbox's empty home.
-    - --filesystem=home
+    - permission: --filesystem=home
+      reason: >-
+        A command-line tool takes files as paths in its arguments, with no file
+        chooser; outside the grant, the working directory is silently replaced
+        by the sandbox's empty home.
 ```
 
 - **What home doesn't cover:** `/tmp` inside the sandbox is private, and

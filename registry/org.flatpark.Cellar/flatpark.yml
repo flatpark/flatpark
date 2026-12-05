@@ -26,12 +26,18 @@ upstream:
 policy:
   proprietary: false
   dangerous_permissions:
-    # Flatpak's seccomp filter otherwise kills new-WoW64 Wine's 32-bit
-    # processes.
-    - --allow=multiarch
-    # Cellar manages the prefixes of FlatPark Wine apps, which live in each
-    # app's data folder; it writes nothing else there.
-    - --filesystem=~/.var/app
-    # Every device node: USB keys, gamepads and other devices some Windows
-    # programs talk to, as upstream (the Bottles Flatpak it replaces does too).
-    - --device=all
+    - permission: --allow=multiarch
+      reason: >-
+        Flatpak's seccomp filter otherwise kills the 32-bit processes of
+        new-WoW64 Wine.
+    - permission: --filesystem=~/.var/app
+      reason: >-
+        Cellar manages the Wine prefixes of FlatPark Wine apps, which live in
+        each app's own data folder, and shares their run locks with them; it
+        writes nothing else there.
+    - permission: --filesystem=~/.var/app/com.usebottles.bottles/data/bottles:ro
+      reason: Read-only, to import your bottles from the Bottles Flatpak.
+    - permission: --device=all
+      reason: >-
+        USB keys, gamepads and other devices some Windows programs talk to
+        directly. The Bottles Flatpak it replaces grants the same.
