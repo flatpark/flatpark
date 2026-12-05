@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Stable releases only; the draft nightly pin must be replaced before publishing.
+# Follow stable releases only.
 set -euo pipefail
 repo=tangency-labs/pcbcraft
 headers=()
