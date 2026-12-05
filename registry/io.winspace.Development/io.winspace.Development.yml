@@ -28,11 +28,18 @@ finish-args:
   # SMB passwords the user asks to remember go to the desktop's Secret
   # Service.
   - --talk-name=org.freedesktop.secrets
-  # Left out, documented as overrides in the metainfo: org.freedesktop.Flatpak
-  # (Open in Terminal, default file manager), owning
-  # org.freedesktop.FileManager1 (Show in folder), UDisks2 (Format…) and the
-  # network (the update check). Each is off in the app until the user turns
-  # it on, and the app reports that it can't do it without the permission.
+  # Left out: optional features, off in the app until the user turns them on
+  # in its Settings, and the app reports that it can't do them without the
+  # permission. The metainfo documents the flatpak override for each.
+  # FLATPARK_DROP: Open in Terminal and making OpenXplorer the default file
+  # manager run host programs through flatpak-spawn --host.
+  # - --talk-name=org.freedesktop.Flatpak
+  # FLATPARK_DROP: Answering "Show in folder" requests from other apps.
+  # - --own-name=org.freedesktop.FileManager1
+  # FLATPARK_DROP: Format… on a removable drive.
+  # - --system-talk-name=org.freedesktop.UDisks2
+  # FLATPARK_DROP: The update check; Flatpak installs updates either way.
+  # - --share=network
 modules:
   - name: openxplorer
     buildsystem: simple

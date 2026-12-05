@@ -17,17 +17,6 @@ update:
 # an issue when its finish-args or modules differ. It does not edit this package.
 upstream:
   manifest: com.cakewallet.CakeWallet.yml
-  accept_missing_permissions:
-    # Write access to all of home can change shell startup files, a way out
-    # of the sandbox. Wallet files live in ~/cake_wallet, which is
-    # granted on its own.
-    - --filesystem=home
-  accept_extra_permissions:
-    # Upstream's wallet folder, granted on its own in place of home.
-    - --filesystem=~/cake_wallet:create
-    # An unowned name that mounts the system bus, so the Flutter connectivity
-    # probe's NetworkManager lookup fails fast instead of timing out.
-    - --system-talk-name=org.flatpark.Placeholder
   accept_missing_modules:
     # The app module: upstream builds from source, this package unpacks the
     # release tarball in a module of a different name.

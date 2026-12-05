@@ -12,12 +12,15 @@ finish-args:
   # is X11, so this is not a fallback.
   - --share=ipc
   - --socket=x11
+  # FLATPARK_DROP: Nothing in the app uses a Wayland socket.
+  # - --socket=wayland
   - --device=dri
   # Every LLM provider, MCP servers, web search and the update check.
   - --share=network
   # Text-to-speech output.
   - --socket=pulseaudio
   # Heartbeat and tool notifications go out through notify-send.
+  # FLATPARK_ADD: Not in upstream's manifest; notify-send needs it.
   - --talk-name=org.freedesktop.Notifications
   # Conversations, memories and settings live in ~/.kai (os user.home, not an
   # XDG dir), Java preferences in ~/.java. Both are app-private state, kept

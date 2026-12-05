@@ -18,13 +18,19 @@ finish-args:
   # System tray (Tauri tray-icon) — the app can keep running in the tray to
   # stay reachable for paired devices.
   - --talk-name=org.kde.StatusNotifierWatcher
+  # FLATPARK_ADD: Not in upstream's manifest; the tray library writes its icon
+  # files here.
   - --filesystem=xdg-run/tray-icon:create
   # Notifications for incoming and finished transfers.
+  # FLATPARK_ADD: Upstream's manifest dropped this after the pinned release
+  # (d6e4e89).
   - --talk-name=org.freedesktop.Notifications
   # tauri-plugin-single-instance (2.4) claims "<tauri identifier>.SingleInstance"
   # on the session bus; a second launch hands over to the running instance
   # through that name and brings its window back. The identifier of this build
   # is com.dashbeam.desktop.
+  # FLATPARK_ADD: Not in upstream's manifest; a second launch hands over
+  # through this name.
   - --own-name=com.dashbeam.desktop.SingleInstance
   # Sending and receiving arbitrary files and folders. This build's file
   # dialogs are GTK's own rather than the file-chooser portal, and files are
@@ -32,6 +38,8 @@ finish-args:
   # that are granted. Home access is what upstream chose for its own Flatpak
   # package (dashbeam#228: "P2P transfer needs arbitrary send/receive paths +
   # drag-drop").
+  # FLATPARK_ADD: Not in the upstream manifest compared here; this build's GTK
+  # dialogs and drag-and-drop need arbitrary paths (dashbeam#228).
   - --filesystem=home
   # Downloads, as upstream's manifest (home below already covers it).
   - --filesystem=xdg-download
@@ -41,6 +49,9 @@ finish-args:
   #   flatpak override --user --env=WEBKIT_DISABLE_DMABUF_RENDERER=0 net.dashbeam.DashBeam
   # available for hardware where the accelerated path is the one that works.
   - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
+  # FLATPARK_DROP: The optional "Send with DashBeam" entry writes into GNOME
+  # Files' scripts folder, a host integration directory.
+  # - --filesystem=xdg-data/nautilus/scripts:create
 modules:
   # The Tauri tray-icon dlopen-s libayatana-appindicator3.so.1 and PANICS if it is
   # missing — the GNOME runtime does not ship it (upstream's .deb declares

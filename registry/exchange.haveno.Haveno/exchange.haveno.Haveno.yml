@@ -15,11 +15,20 @@ finish-args:
   - --device=dri
   # Trade and chat notifications and sound.
   - --talk-name=org.freedesktop.Notifications
+  # FLATPARK_ADD: Notification sounds; upstream's manifest has no audio.
   - --socket=pulseaudio
   # Java's user.home is not redirected by Flatpak; keep wallet data in the sandbox.
+  # FLATPARK_ADD: Not in upstream's manifest; without it wallet data lands in
+  # the sandbox's throwaway home.
   - --persist=.local/share/Haveno-reto
   # The keyring, as upstream's manifest grants it.
   - --talk-name=org.freedesktop.secrets
+  # FLATPARK_DROP: Upstream runs the jar on the SDK's OpenJDK; this package
+  # runs the jpackage launcher with the Java runtime bundled in the release
+  # .deb. The SDK paths do not exist here, and a JAVA_HOME pointing nowhere
+  # would mislead anything the app starts that honours it.
+  # - --env=PATH=/app/jre/bin:/usr/bin:$PATH
+  # - --env=JAVA_HOME=/usr/lib/sdk/openjdk21/
 modules:
   - name: haveno
     buildsystem: simple

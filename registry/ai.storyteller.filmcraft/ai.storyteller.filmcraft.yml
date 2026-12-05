@@ -22,12 +22,20 @@ finish-args:
   - --socket=pulseaudio
   # wgpu GPU compositor (Vulkan, or GL as a fallback).
   - --device=dri
+  # FLATPARK_DROP: Write access to all of home can change shell startup files,
+  # a way out of the sandbox. Pictures, Videos and Music are granted instead;
+  # the metainfo documents the home override.
+  # - --filesystem=home
   # Open/Save go through the file-chooser portal. Projects reference their
   # media by absolute path, and the portal exposes only the project file, so
   # the usual media folders are granted for footage and audio to resolve
   # (upstream's xdg-pictures-only grant reports them missing: filmcraft#107).
+  # FLATPARK_ADD: The narrow replacement for upstream's home grant: project
+  # media stored in the usual media folders resolves by absolute path (#107).
   - --filesystem=xdg-pictures
+  # FLATPARK_ADD: Part of the narrow replacement for upstream's home grant.
   - --filesystem=xdg-videos
+  # FLATPARK_ADD: Part of the narrow replacement for upstream's home grant.
   - --filesystem=xdg-music
   # The usual mount points of external drives, where footage often lives, as
   # upstream (#107): a project refers to its media by absolute path.

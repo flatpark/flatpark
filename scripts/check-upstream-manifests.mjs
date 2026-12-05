@@ -10,10 +10,17 @@
 //   node scripts/check-upstream-manifests.mjs [--registry DIR] [--app ID]
 //        [--upstream-file PATH] [--filter-file PATH] [--alert]
 //
+// A finish-arg the package leaves out or adds on purpose is marked in its own
+// manifest with FLATPARK_DROP / FLATPARK_ADD (scripts/manifest-directives.mjs),
+// next to the finish-args, with a comment saying why. A directive upstream no
+// longer needs (it stopped granting the dropped argument, or now grants the
+// added one) is reported as stale, so the explanations do not outlive the
+// difference.
+//
 // config/upstream-manifest-filter.yml lists permissions maintainers decided
 // never to follow upstream on (a sandbox escape, the whole home directory),
 // for every package or for app-id globs, so each package does not repeat them
-// in its own accept lists. --filter-file points elsewhere; the tests use it.
+// in its own manifest. --filter-file points elsewhere; the tests use it.
 //
 // Exit 1 when a checked app differs or its upstream file could not be read.
 // With --alert the same findings are written to ci-alert issues (one per app,
@@ -24,6 +31,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseDirectives } from './manifest-directives.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -52,14 +60,10 @@ function parseDescriptor(text) {
     sourceUrl: '',
     manifest: '',
     upstreamManifest: '',
-    acceptMissingPermissions: [],
-    acceptExtraPermissions: [],
     acceptMissingModules: [],
     acceptExtraModules: [],
   };
   const lists = {
-    accept_missing_permissions: d.acceptMissingPermissions,
-    accept_extra_permissions: d.acceptExtraPermissions,
     accept_missing_modules: d.acceptMissingModules,
     accept_extra_modules: d.acceptExtraModules,
   };
@@ -363,6 +367,7 @@ function emptyApp(id) {
     missingModules: [],
     extraModules: [],
     sourceChanges: [],
+    staleDirectives: [],
   };
 }
 
@@ -372,7 +377,8 @@ function drifted(app) {
     || app.extraPermissions.length
     || app.missingModules.length
     || app.extraModules.length
-    || app.sourceChanges.length;
+    || app.sourceChanges.length
+    || app.staleDirectives.length;
 }
 
 function lines(title, items) {
@@ -409,7 +415,8 @@ function alertBody(app, descriptor) {
     lines('A shared module pins a different archive', sources),
     lines('This package grants permissions upstream does not', app.extraPermissions),
     lines('This package builds modules upstream does not', app.extraModules),
-    'A permission on its own may not be enough: the WordCraft print dialog needed `lpstat` and `lp` as well as the CUPS socket, and those tools are a module. Add the tool with the permission, or record a deliberate omission in `upstream:` in `flatpark.yml` with a comment saying why. A permission FlatPark never follows upstream on, for a whole family of packages or every one, goes in `config/upstream-manifest-filter.yml` instead.',
+    lines('FLATPARK_ directives upstream no longer needs: delete them', app.staleDirectives),
+    'A permission on its own may not be enough: the WordCraft print dialog needed `lpstat` and `lp` as well as the CUPS socket, and those tools are a module. Add the tool with the permission, or keep the difference on purpose: a permission with `# FLATPARK_DROP: --arg` or `# FLATPARK_ADD: --arg` in the package manifest\'s finish-args followed by a comment saying why, a module in `upstream:` in `flatpark.yml`. A permission FlatPark never follows upstream on, for a whole family of packages or every one, goes in `config/upstream-manifest-filter.yml` instead.',
     '',
     'This issue closes itself once the manifests agree.',
   ].join('\n');
@@ -431,6 +438,7 @@ function writeText(apps) {
     for (const item of app.extraPermissions) process.stdout.write(`  extra-permission ${item}\n`);
     for (const item of app.missingModules) process.stdout.write(`  missing-module ${item}\n`);
     for (const item of app.extraModules) process.stdout.write(`  extra-module ${item}\n`);
+    for (const item of app.staleDirectives) process.stdout.write(`  stale-directive ${item}\n`);
     for (const change of app.sourceChanges) {
       process.stdout.write(`  module-source ${change.module}\n`);
       process.stdout.write(`    ours ${change.ours.join(' ') || '(none)'}\n`);
@@ -520,6 +528,12 @@ for (const id of ids) {
   }
 
   const ours = parseManifest(oursText);
+  const directives = parseDirectives(oursText);
+  if (directives.errors.length) {
+    app.error = `FLATPARK_ directives in ${descriptor.manifest}: ${directives.errors.join('; ')}`;
+    checked.push({ app, descriptor });
+    continue;
+  }
   let upstream;
   try {
     upstream = parseAnyManifest(upstreamText);
@@ -536,9 +550,14 @@ for (const id of ids) {
   const permissions = diffLists(
     ours.finish,
     upstream.finish,
-    [...descriptor.acceptMissingPermissions, ...filteredBy(filter.missing, id)],
-    [...descriptor.acceptExtraPermissions, ...filteredBy(filter.extra, id)],
+    [...directives.drop, ...filteredBy(filter.missing, id)],
+    [...directives.add, ...filteredBy(filter.extra, id)],
   );
+  const upstreamFinish = new Set(upstream.finish);
+  app.staleDirectives = [
+    ...directives.drop.filter((arg) => !upstreamFinish.has(arg)).map((arg) => `FLATPARK_DROP: ${arg}`),
+    ...directives.add.filter((arg) => upstreamFinish.has(arg)).map((arg) => `FLATPARK_ADD: ${arg}`),
+  ];
   const modules = diffLists(
     ours.modules.map((mod) => mod.name),
     upstream.modules.map((mod) => mod.name),

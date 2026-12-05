@@ -23,6 +23,11 @@ finish-args:
   - --talk-name=org.freedesktop.Notifications
   - --filesystem=xdg-config/autostart:create
   - --filesystem=xdg-data/ArtCraft/versions:create
+  # FLATPARK_DROP: Write access to all of home can change shell startup files,
+  # a way out of the sandbox. Upstream grants it for files its host installs
+  # (through flatpak-spawn) open by path; this package does not install on the
+  # host.
+  # - --filesystem=home
 modules:
   - name: artcraft-launcher
     buildsystem: simple

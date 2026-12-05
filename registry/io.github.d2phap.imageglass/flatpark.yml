@@ -23,25 +23,3 @@ policy:
   dangerous_permissions: []
 upstream:
   manifest: source/__assets/linux/flatpak/io.github.d2phap.imageglass.yaml
-  accept_missing_permissions:
-    # Only the update notice and the anonymous usage message sent with it go
-    # online; updates come from this remote. The metainfo documents the
-    # override.
-    - --share=network
-    # Pictures (read-write) and the trash are granted instead; other folders
-    # open through the file chooser portal, and the metainfo documents the
-    # broader override.
-    - --filesystem=host
-    # Only the slideshow notification sound; the metainfo documents the
-    # override.
-    - --socket=pulseaudio
-    # Upstream runs external tools and xdg-open on the host through
-    # flatpak-spawn --host, and its in-app updater reinstalls its own bundle
-    # that way. FlatPark ships the updates and doesn't grant host commands.
-    - --talk-name=org.freedesktop.Flatpak
-  accept_extra_permissions:
-    # Delete moves the file into ~/.local/share/Trash directly; upstream
-    # reaches it through --filesystem=host.
-    - --filesystem=xdg-data/Trash
-    # The narrow stand-in for upstream's --filesystem=host.
-    - --filesystem=xdg-pictures

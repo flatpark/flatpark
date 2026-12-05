@@ -17,6 +17,7 @@ finish-args:
   # the network, and the extension store is fetched over the network too.
   - --share=network
   # Audio and video files preview inside the WebKit view.
+  # FLATPARK_ADD: Not in upstream's manifest; previews play sound.
   - --socket=pulseaudio
   # System tray (Tauri tray-icon). No --own-name is needed: the
   # libayatana-appindicator build this app links registers its item with the
@@ -28,6 +29,10 @@ finish-args:
   # against the watcher's RegisteredStatusNotifierItems with no grant in place.
   - --talk-name=org.kde.StatusNotifierWatcher
   - --filesystem=xdg-run/tray-icon:create
+  # FLATPARK_DROP: The whole host filesystem, a way out of the sandbox. Home
+  # and the three mount points are granted instead; the metainfo documents the
+  # host override.
+  # - --filesystem=host
   # Browsing a directory tree is the whole point of the app: it lists paths
   # directly (tokio::fs / walkdir) and indexes them for its global search, and
   # the document portal can hand over a file the user picked once but cannot
@@ -37,6 +42,7 @@ finish-args:
   # the drive list on the home page reads. Deliberately NOT --filesystem=host:
   # the rest of the host filesystem (/etc, /opt, /srv, the real /usr) stays out
   # of reach unless the user opts in, and the metainfo documents that override.
+  # FLATPARK_ADD: The narrow replacement for upstream's host grant.
   - --filesystem=home
   - --filesystem=/media
   - --filesystem=/run/media
@@ -44,6 +50,12 @@ finish-args:
   # Mounting drives and unlocking encrypted volumes through UDisks2, as
   # upstream's manifest.
   - --system-talk-name=org.freedesktop.UDisks2
+  # FLATPARK_DROP: The bus daemon's own interface reaches past the sandbox's
+  # bus filter.
+  # - --talk-name=org.freedesktop.DBus
+  # FLATPARK_DROP: "Launch at login" would write an autostart entry with the
+  # in-sandbox path, which the host cannot run.
+  # - --filesystem=xdg-config/autostart:create
 modules:
   # The Tauri tray-icon dlopens libayatana-appindicator at startup and PANICS if
   # it is missing — and the GNOME runtime does not ship it, so the app cannot

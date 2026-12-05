@@ -34,17 +34,17 @@ finish-args:
   # Older Flatpak versions leave XDG_STATE_HOME unset; keep upstream's fallback
   # state directory (session, history, logs) durable.
   - --persist=.local/state
+  # FLATPARK_DROP: Upstream grants the PipeWire socket for Soloist's equalizer
+  # and visualizers. It also opens every camera and other apps' video streams
+  # (docs/packagers/permissions.md#the-pipewire-socket), so here it is an
+  # override documented in the metainfo; playback goes through
+  # --socket=pulseaudio.
+  # - --filesystem=xdg-run/pipewire-0
   # Deliberately not granted:
   #   --talk-name=org.freedesktop.secrets -> since 0.17.3 the Spotify grants
   #                                 are sealed with a key from the Secret
   #                                 portal (crmne/spotifast#1369); the Secret
   #                                 Service name would expose the whole keyring
-  #   --filesystem=xdg-run/pipewire-0 -> upstream grants it for Soloist, the
-  #                                 private audio route behind the equalizer
-  #                                 and visualizers; the socket also opens
-  #                                 every camera and other apps' streams
-  #                                 (docs/packagers/permissions.md#the-pipewire-socket),
-  #                                 so it is an override in the metainfo
   #   --filesystem=home / =host  -> settings, session state and the
   #                                 audio/artwork cache live under the
   #                                 redirected XDG dirs in

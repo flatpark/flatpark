@@ -26,9 +26,11 @@ finish-args:
   # only a shared scratch folder.
   - --filesystem=/tmp
   # No file access: uploads and downloads go through the file chooser portal.
-  # Claude Code and the "Sign in with Google Chrome" button run programs on
-  # the host and are off by default; the metainfo has the override that turns
-  # them on.
+  # FLATPARK_DROP: Claude Code and the "Sign in with Google Chrome" button run
+  # programs on the host through flatpak-spawn --host, a full sandbox escape.
+  # Off by default; the metainfo documents the override that turns them on.
+  # - --talk-name=org.freedesktop.Flatpak
+  # - --filesystem=host
 modules:
   - name: msga
     buildsystem: simple

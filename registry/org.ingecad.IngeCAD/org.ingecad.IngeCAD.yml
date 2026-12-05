@@ -27,13 +27,20 @@ finish-args:
   # The Terrain plugin fetches elevation tiles when asked. Drafting itself
   # is local; withholding network only disables that.
   - --share=network
+  # FLATPARK_DROP: Write access to all of home can change shell startup files,
+  # a way out of the sandbox. Documents, Downloads, Pictures and removable
+  # drives are granted instead; the metainfo documents the home override.
+  # - --filesystem=home
   # A drawing references xrefs, images and plot styles by path, and
   # reopening it needs those paths to still be reachable. These are the
   # standard document locations. Drawings kept elsewhere are an opt-in
   # override in the metainfo. Not --filesystem=home, so settings stay under
   # ~/.var/app/org.ingecad.IngeCAD.
+  # FLATPARK_ADD: The narrow replacement for upstream's home grant.
   - --filesystem=xdg-documents
+  # FLATPARK_ADD: Part of the narrow replacement for upstream's home grant.
   - --filesystem=xdg-download
+  # FLATPARK_ADD: Part of the narrow replacement for upstream's home grant.
   - --filesystem=xdg-pictures
   # External disks and USB sticks: through the file-chooser portal an xref
   # attached from a disk would be saved with a sandbox-only path. Ubuntu and

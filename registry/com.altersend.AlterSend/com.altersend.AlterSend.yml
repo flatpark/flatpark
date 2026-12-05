@@ -34,6 +34,8 @@ finish-args:
   # dialog — without this grant an incoming transfer has nowhere to go.
   # Choosing a different destination, and picking files to send, both go through
   # the file-chooser portal and need no grant of their own.
+  # FLATPARK_ADD: Received files are written here without a dialog; upstream's
+  # manifest leaves it out.
   - --filesystem=xdg-download
   # Device identity and paired devices. The Electron main process keeps them in
   # a hardcoded ~/.config/AlterSend (runtime.ts: os.homedir() + .config, not
@@ -46,6 +48,8 @@ finish-args:
   # Strip a leaked ELECTRON_RUN_AS_NODE from the sandbox env so the binary — and
   # zypak's spawned zygote children, which the wrapper's own `unset` cannot
   # reach — always start as the GUI app rather than as plain Node.
+  # FLATPARK_ADD: Upstream builds from source; this package runs the
+  # AppImage's Electron build through zypak.
   - --unset-env=ELECTRON_RUN_AS_NODE
 modules:
   - name: altersend

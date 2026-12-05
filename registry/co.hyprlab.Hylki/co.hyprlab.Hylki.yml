@@ -60,10 +60,13 @@ finish-args:
   - --filesystem=xdg-cache/evolution:ro
   - --filesystem=xdg-config/evolution:ro
   # OpenPGP (#133): the host's gpg-agent socket, and the keyring read-only.
-  # Upstream grants ~/.gnupg read-write; that would let the app point the
-  # host's gpg-agent at any program (pinentry-program), so imports stay an
-  # override.
   - --filesystem=xdg-run/gnupg
+  # FLATPARK_DROP: Write access to ~/.gnupg lets the app set the host
+  # gpg-agent's pinentry-program, a way to run any program on the host. The
+  # metainfo documents the override for imports.
+  # - --filesystem=~/.gnupg
+  # FLATPARK_ADD: The keyring read-only, in place of upstream's read-write
+  # grant.
   - --filesystem=~/.gnupg:ro
   # Accounts and settings of the earlier Vireo and Veem names, and
   # Thunderbird's address books for Contacts > Import, read-only. As upstream.
@@ -82,6 +85,13 @@ finish-args:
   - --filesystem=home:ro
   - --filesystem=/run/media:ro
   - --filesystem=/media:ro
+  # FLATPARK_DROP: A Python file in nautilus-python's folder runs inside GNOME
+  # Files, outside the sandbox. The metainfo documents the override.
+  # - --filesystem=xdg-data/nautilus-python/extensions:create
+  # FLATPARK_DROP: GNOME Files' bus name also carries its file operations
+  # (copy, move, delete anywhere in home), a way around the filesystem grants.
+  # Only the Files extension's restart uses it.
+  # - --talk-name=org.gnome.Nautilus
 modules:
   - name: hylki
     buildsystem: simple

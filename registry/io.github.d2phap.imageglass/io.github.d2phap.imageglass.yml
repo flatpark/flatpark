@@ -17,15 +17,21 @@ finish-args:
   # withholds X11 on Wayland.
   - --socket=x11
   - --device=dri
+  # FLATPARK_DROP: Pictures (read-write) and the trash are granted instead;
+  # other folders open through the file chooser portal, and the metainfo
+  # documents the broader override.
+  # - --filesystem=host
   # Pictures is where an image viewer works by default. Read-write: rotate,
   # crop, resize and save, rename and delete act on the file in place, and
   # ImageGlass lists the other images in the opened file's folder. Images
   # elsewhere open through the file chooser portal (that one file only);
   # browsing other folders is an override in the metainfo.
+  # FLATPARK_ADD: The narrow stand-in for upstream's --filesystem=host.
   - --filesystem=xdg-pictures
   # "Delete" moves the file to the trash by writing ~/.local/share/Trash
   # directly (the freedesktop trash spec), not through a portal. Without this
   # grant the file would land in the sandbox's private home and be lost.
+  # FLATPARK_ADD: Upstream reaches the trash through --filesystem=host.
   - --filesystem=xdg-data/Trash
   # Print is on the default toolbar; ImageGlass sends the job to CUPS through
   # the runtime's libcups (10.1; 10.0 used the runtime's lpr). The desktop's
@@ -35,11 +41,18 @@ finish-args:
   - --talk-name=org.freedesktop.FileManager1
   # The slideshow keeps the screen awake by resetting the idle timer.
   - --talk-name=org.freedesktop.ScreenSaver
-  # Left out, with overrides in the metainfo: network (the update notice and
-  # the anonymous usage message sent with it; updates come from this remote),
-  # pulseaudio (the slideshow notification sound) and
-  # org.freedesktop.Flatpak (upstream's manifest uses it to run external
-  # tools and xdg-open on the host through flatpak-spawn --host).
+  # FLATPARK_DROP: Only the update notice and the anonymous usage message sent
+  # with it go online; updates come from this remote. The metainfo documents
+  # the override.
+  # - --share=network
+  # FLATPARK_DROP: Only the slideshow notification sound; the metainfo
+  # documents the override.
+  # - --socket=pulseaudio
+  # FLATPARK_DROP: Upstream runs external tools and xdg-open on the host
+  # through flatpak-spawn --host, and its in-app updater reinstalls its own
+  # bundle that way. FlatPark ships the updates and doesn't grant host
+  # commands.
+  # - --talk-name=org.freedesktop.Flatpak
 modules:
   - name: imageglass
     buildsystem: simple
