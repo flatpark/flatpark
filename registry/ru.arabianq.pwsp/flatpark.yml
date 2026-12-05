@@ -39,12 +39,17 @@ upstream:
 policy:
   proprietary: false
   dangerous_permissions:
-    # The daemon creates the virtual microphone and links nodes in the PipeWire
-    # graph itself: pipewire-rs `Context::connect(None)`, which opens the
-    # default socket, then `create_object` for the node and the links
-    # (pwsp-lib/src/utils/pipewire.rs). The PulseAudio socket cannot do that.
-    # The socket also lets the app see and link every other stream; see
+    # pwsp-lib/src/utils/pipewire.rs: Context::connect(None), then create_object
+    # for the node and the links. See
     # docs/packagers/permissions.md#the-pipewire-socket.
-    - --filesystem=xdg-run/pipewire-0
-    # Every device node: the global hotkeys read keyboards through evdev.
-    - --device=all
+    - permission: --filesystem=xdg-run/pipewire-0
+      reason: >-
+        PWSP's daemon creates the virtual microphone and links your sounds into
+        it over PipeWire's own socket, which the PulseAudio socket can't do.
+        That socket also reaches every camera and other apps' audio and video
+        streams without asking.
+    - permission: --device=all
+      reason: >-
+        The global hotkeys read your keyboards directly through evdev
+        (/dev/input), as upstream's Flatpak does; they also need you in the
+        input group. This reaches every other device too.

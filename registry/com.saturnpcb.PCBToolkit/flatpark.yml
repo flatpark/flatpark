@@ -20,4 +20,7 @@ update:
 policy:
   proprietary: true
   dangerous_permissions:
-    - --allow=multiarch
+    - permission: --allow=multiarch
+      reason: >-
+        The toolkit runs under Wine's WoW64 mode, which makes 32-bit system
+        calls; Flatpak's seccomp filter otherwise kills those processes.

@@ -16,6 +16,9 @@ update:
 policy:
   proprietary: false
   dangerous_permissions:
-    # Native debugging is a core IDE feature and requires ptrace.
-    - --allow=devel
+    - permission: --allow=devel
+      reason: >-
+        Lets OpenIDEA's native debugger use ptrace to start and inspect the
+        programs you debug inside the sandbox. It also unblocks the other
+        development system calls Flatpak normally refuses, such as perf events.
     

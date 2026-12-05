@@ -22,6 +22,9 @@ update:
 policy:
   proprietary: false
   dangerous_permissions:
-    # Read-only home: editors pass PicGo's upload server image paths in the
-    # user's notes, which PicGo reads by path without a file chooser.
-    - --filesystem=home:ro
+    - permission: --filesystem=home:ro
+      reason: >-
+        Read-only. Editors such as Typora, Obsidian and VS Code hand PicGo's
+        local upload server the paths of the images in your notes, and PicGo
+        reads them by path, with no file chooser. It writes only to its own data
+        folder.

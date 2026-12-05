@@ -19,10 +19,9 @@ update:
 policy:
   proprietary: false
   dangerous_permissions:
-    # OpenMeters is a native PipeWire client: it connects to the session's
-    # pipewire-0 socket to read every application and device stream it can
-    # meter. The grant is the whole core feature, not an optional extra; it
-    # also opens every audio stream, and other clients' media such as cameras
-    # and screen-share streams, to the sandbox
-    # (docs/packagers/permissions.md#the-pipewire-socket).
-    - --filesystem=xdg-run/pipewire-0
+    - permission: --filesystem=xdg-run/pipewire-0
+      reason: >-
+        Metering is the app: OpenMeters connects to PipeWire's own socket to
+        read the audio of every application and device. That socket also reaches
+        every camera and other apps' video streams, screen shares included,
+        without asking.

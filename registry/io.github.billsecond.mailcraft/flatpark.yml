@@ -21,7 +21,12 @@ upstream:
   manifest: packaging/linux/flatpak/io.github.billsecond.mailcraft.yml
 policy:
   proprietary: false
-  dangerous_permissions: []
+  dangerous_permissions:
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        MailCraft keeps your mail passwords and sign-in tokens in the system
+        keyring (GNOME Keyring and other Secret Service keyrings) rather than in
+        a file.
 
 # The first window would ask to check GitHub daily and install a new version
 # on quit. That file is MailCraft's own settings, and only when it is absent.

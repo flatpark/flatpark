@@ -26,5 +26,13 @@ upstream:
 policy:
   proprietary: false
   dangerous_permissions:
-    # A file manager: the user's files on every disk, not one folder.
-    - --filesystem=host
+    - permission: --filesystem=host
+      reason: >-
+        OpenXplorer is a file manager: it shows, copies, renames and deletes
+        your files wherever they are, in your home folder and on other disks
+        under /media, /run/media and /mnt. The developer's own Flatpak grants
+        the same.
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        OpenXplorer keeps the SMB share passwords you ask it to remember in the
+        system keyring (GNOME Keyring and other Secret Service keyrings).

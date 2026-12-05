@@ -24,7 +24,9 @@ upstream:
 policy:
   proprietary: false
   dangerous_permissions:
-    # Upstream's own manifest grants read-only home so binaries and files
-    # passed by path (command line, recent targets) can be inspected; it is
-    # never writable. Open dialogs go through the file-chooser portal.
-    - --filesystem=home:ro
+    - permission: --filesystem=home:ro
+      reason: >-
+        Read-only, so Craft Anything can inspect the binaries and files you pass
+        it by path (on the command line or from recent targets). It can't write
+        there, but it can read everything in your home folder, SSH keys and
+        browser profiles included. Upstream's own Flatpak grants the same.

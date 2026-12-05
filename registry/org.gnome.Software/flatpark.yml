@@ -20,23 +20,67 @@ update:
   command: ./resolve-update.sh
 policy:
   proprietary: false
-  # A software manager for the host: installing and updating Flatpak apps,
-  # the distribution's packages and firmware is its main feature. Each of
-  # these goes through the service that owns it, which asks through polkit
-  # before system-wide changes.
   dangerous_permissions:
-    - --filesystem=xdg-data/flatpak
-    - --filesystem=/var/lib/flatpak
-    - --talk-name=org.freedesktop.Flatpak
-    - --system-talk-name=org.freedesktop.Flatpak.SystemHelper
-    - --system-talk-name=org.freedesktop.PackageKit
-    - --system-talk-name=org.rpm.dnf.v0
-    - --system-talk-name=org.projectatomic.rpmostree1
-    - --system-talk-name=org.freedesktop.fwupd
-    - --filesystem=~/.var/app
-    # The session's systemd manager: Software starts and stops the user unit
-    # of its background service. It can start any user unit.
-    - --talk-name=org.freedesktop.systemd1
+    - permission: --filesystem=xdg-data/flatpak
+      reason: >-
+        Software installs, updates and removes the Flatpak apps of your user
+        installation here. Write access also covers every app's permission
+        overrides, so it could give any app, itself included, any permission.
+    - permission: --filesystem=/var/lib/flatpak
+      reason: >-
+        The system-wide Flatpak installation, whose apps Software lists,
+        installs and updates; changes there go through Flatpak's system helper,
+        which checks with polkit. It also holds every app's system overrides.
+    - permission: --talk-name=org.freedesktop.Flatpak
+      reason: >-
+        Software runs commands on your system with flatpak-spawn: it launches
+        the apps you open from it, queries rpm-ostree and mounts Flatpak
+        downloads. The permission would let it run any command on the host.
+    - permission: --system-talk-name=org.freedesktop.Flatpak.SystemHelper
+      reason: >-
+        Installing, updating and removing apps in the system-wide Flatpak
+        installation goes through Flatpak's system helper, which checks with
+        polkit (and may ask for your password) before it changes anything.
+    - permission: --system-talk-name=org.freedesktop.PackageKit
+      reason: >-
+        Software lists, installs and updates your distribution's packages
+        through PackageKit, which checks with polkit (and may ask for your
+        password) before system-wide changes.
+    - permission: --system-talk-name=org.rpm.dnf.v0
+      reason: >-
+        On Fedora and other dnf5 systems, Software lists, installs and updates
+        the distribution's packages through the dnf5 daemon, which checks with
+        polkit (and may ask for your password) before system-wide changes.
+    - permission: --system-talk-name=org.projectatomic.rpmostree1
+      reason: >-
+        On Fedora Silverblue and other rpm-ostree systems, Software checks for,
+        downloads and applies system updates through the rpm-ostree daemon,
+        which checks with polkit before it changes the system.
+    - permission: --system-talk-name=org.freedesktop.fwupd
+      reason: >-
+        Software shows and installs firmware updates for your computer and
+        devices through fwupd, which checks with polkit (and may ask for your
+        password) before flashing anything.
+    - permission: --filesystem=~/.var/app
+      reason: >-
+        When you remove a Flatpak app and ask for its data to go too, Software
+        deletes the app's folder here. That folder holds every Flatpak app's
+        settings, saved logins and other data.
+    - permission: --talk-name=org.freedesktop.systemd1
+      reason: >-
+        Software starts and stops the user unit of its background update service
+        in your session's systemd manager. The permission lets it start or stop
+        any user unit.
+    - permission: --filesystem=host-os:ro
+      reason: >-
+        Read-only: Software reads your distribution's own catalogue of apps,
+        os-release and other system files to show the packages it can install
+        and update.
+    - permission: --filesystem=host-etc:ro
+      reason: >-
+        Read-only: Software reads your system's /etc for the distribution's
+        repository files, os-release and settings overrides. It can read the
+        rest of /etc too.
 
 # What this package does around the vendor's build; shown on the site as the
 # packaging level. See docs/packagers/playbook.md (golden rule 1).

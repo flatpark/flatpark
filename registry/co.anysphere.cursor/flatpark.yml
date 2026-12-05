@@ -21,8 +21,23 @@ update:
 policy:
   proprietary: true
   dangerous_permissions:
-    - --filesystem=home
-    - --talk-name=org.freedesktop.Flatpak
+    - permission: --filesystem=home
+      reason: >-
+        Cursor opens your source trees where they already live and keeps its
+        extensions, CLI state and agent rules in ~/.cursor; the editor, its
+        terminal, the agent and git all need the same paths. Read-write access
+        to your whole home folder, SSH keys and shell startup files included.
+    - permission: --talk-name=org.freedesktop.Flatpak
+      reason: >-
+        The integrated terminal and the agent run your own git, language
+        toolchains and build and test tools on the host through flatpak-spawn.
+        The permission lets the app run any command on the host, outside the
+        sandbox.
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        Cursor keeps your sign-in tokens and extension credentials in the system
+        keyring (GNOME Keyring and other Secret Service keyrings), using
+        Electron's safeStorage. Without it, every launch starts signed out.
 
 # What this package does around the vendor's build; shown on the site as the
 # packaging level. See docs/packagers/playbook.md (golden rule 1).

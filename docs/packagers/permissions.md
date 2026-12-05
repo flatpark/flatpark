@@ -115,9 +115,9 @@ sentences, in English, on what the app does with the permission, not that it
 `--filesystem=home` covers `--filesystem=home:ro`. Argue the permission in the
 PR as well.
 
-The audit warns about a red permission that isn't declared, an entry written as
-a bare string (it has no reason to show), and an entry the manifest doesn't
-grant; it fails an entry with no `reason:`.
+The descriptor audit fails a red permission that isn't declared, an entry
+without a `reason:` (or written as a bare string), and an entry the manifest
+doesn't grant.
 
 Reaching outside the sandbox (`--filesystem=host`, `--filesystem=/`,
 `--talk-name=org.freedesktop.Flatpak`, and write access to Flatpak's override
@@ -186,7 +186,7 @@ devices) are refused. `:ro` changes nothing, since a read-only bind of a socket
 can still be connected to.
 
 So it is a high-risk permission. Declare it in `policy.dangerous_permissions`
-(the descriptor audit warns otherwise), and grant it only when the app's main
+(the descriptor audit fails otherwise), and grant it only when the app's main
 feature connects to the default socket itself rather than to the fd a portal
 returns. [XerahS](../../registry/com.xerahs.XerahS/com.xerahs.XerahS.yml) is the
 case: it records a ScreenCast node by passing `path=<node>` to a

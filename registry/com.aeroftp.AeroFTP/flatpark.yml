@@ -20,4 +20,15 @@ update:
   command: ./resolve-update.sh
 policy:
   proprietary: false
-  dangerous_permissions: []
+  dangerous_permissions:
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        Saves your server passwords in the system keyring (GNOME Keyring and
+        other Secret Service keyrings) when you choose it over AeroFTP's own
+        encrypted vault.
+    - permission: --filesystem=home
+      reason: >-
+        AeroFTP's local pane browses your folders directly, which the file
+        chooser can't provide, to upload from and download into them. It can
+        read and write everything in your home folder; upstream's packaging
+        grants the same.

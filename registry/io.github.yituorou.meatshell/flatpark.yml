@@ -32,8 +32,12 @@ upstream:
 policy:
   proprietary: false
   dangerous_permissions:
-    # Every device node, for serial sessions (/dev/ttyUSB*, /dev/ttyACM*).
-    - --device=all
+    - permission: --device=all
+      reason: >-
+        For serial-port sessions to routers, boards and other devices
+        (/dev/ttyUSB*, /dev/ttyACM*); upstream's own Flatpak grants the same.
+        Flatpak has no narrower grant for serial ports, so this reaches every
+        device.
 
 # What this package does around the vendor's build; shown on the site as the
 # packaging level. See docs/packagers/playbook.md (golden rule 1).

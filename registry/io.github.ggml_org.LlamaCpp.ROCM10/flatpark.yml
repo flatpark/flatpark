@@ -22,4 +22,8 @@ update:
 policy:
   proprietary: false
   dangerous_permissions:
-    - --device=all
+    - permission: --device=all
+      reason: >-
+        Runs models on an AMD GPU with ROCm, which needs /dev/kfd; Flatpak
+        exposes it only with this grant. It also exposes every other device
+        node, cameras and USB devices included.

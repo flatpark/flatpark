@@ -20,8 +20,22 @@ update:
 policy:
   proprietary: false
   dangerous_permissions:
-    # Game controllers for Big Picture mode and launched games. Chromium's
-    # Gamepad API finds them through udev and opens /dev/input/event*, and
-    # /dev/hidraw* for some controllers, which --device=input doesn't expose
-    # (flatpark#1641).
-    - --device=all
+    # Controllers seen only with --device=all: flatpark#1641.
+    - permission: --device=all
+      reason: >-
+        Game controllers for Big Picture mode and the games Hydra launches: some
+        are read through /dev/hidraw, which narrower grants don't expose. It
+        also exposes cameras and every other device node.
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        Hydra keeps your RetroAchievements token with Electron's safeStorage,
+        whose key is kept in the system keyring (GNOME Keyring and other Secret
+        Service keyrings).
+    - permission: --talk-name=org.kde.kwalletd5
+      reason: >-
+        Hydra keeps your RetroAchievements token with Electron's safeStorage,
+        whose key is kept in the system keyring (KWallet on KDE Plasma 5).
+    - permission: --talk-name=org.kde.kwalletd6
+      reason: >-
+        Hydra keeps your RetroAchievements token with Electron's safeStorage,
+        whose key is kept in the system keyring (KWallet on KDE Plasma 6).

@@ -19,4 +19,14 @@ update:
 policy:
   proprietary: true
   dangerous_permissions:
-    - --filesystem=home
+    - permission: --filesystem=home
+      reason: >-
+        An IDE opens your projects where they already live, and Kiro keeps its
+        extensions, CLI state and agent rules in ~/.kiro. The editor, its
+        terminal and the coding agent can read and change any file in your home
+        folder.
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        Kiro keeps your sign-in tokens and extensions' credentials in the system
+        keyring (GNOME Keyring and other Secret Service keyrings); without it
+        every launch starts signed out.

@@ -23,15 +23,23 @@ upstream:
 policy:
   proprietary: false
   dangerous_permissions:
-    # Compass is an application launcher. Inside a Flatpak, starting an
-    # application the user picked means starting it on the host, which Compass
-    # does through `flatpak-spawn --host` (compass-platform-linux/src/launch.rs).
-    # Host commands an extension asks for go the same way, and only after the
-    # user answers Allow Once or Always Allow (compass/src/host_commands.rs).
-    # Without this Compass can search but cannot launch.
-    - --talk-name=org.freedesktop.Flatpak
-    # Read-only home, for File Search's index, as upstream.
-    - --filesystem=home:ro
+    # compass-platform-linux/src/launch.rs, compass/src/host_commands.rs
+    - permission: --talk-name=org.freedesktop.Flatpak
+      reason: >-
+        Compass starts the apps you pick on the host through flatpak-spawn
+        --host, and runs the host commands an extension asks for after you
+        choose Allow Once or Always Allow. The permission would let it run any
+        command on the host.
+    - permission: --filesystem=home:ro
+      reason: >-
+        Read-only: File Search indexes the folders in its "Search paths"
+        setting, your home folder by default; upstream's own Flatpak grants the
+        same. It can read your whole home folder but write nothing there.
+    - permission: --filesystem=host-os:ro
+      reason: >-
+        Read-only: Compass searches the system's installed applications, reading
+        their .desktop files and icons from the host's /usr. It can read the
+        rest of the host's system files too.
 # What the package does beyond copying the vendor's files, declared at the
 # packaging level. See docs/packagers/playbook.md (golden rule 1).
 packaging:

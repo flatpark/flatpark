@@ -24,9 +24,14 @@ upstream:
 policy:
   proprietary: false
   dangerous_permissions:
-    # Models name textures and other files beside them. The portal grant covers
-    # only the file the user picks.
-    - --filesystem=home
-    # Every device node, for a SpaceMouse read as a joystick from /dev/input;
-    # "input" alone would stop the app installing on Flatpak before 1.15.6.
-    - --device=all
+    - permission: --filesystem=home
+      reason: >-
+        A model names textures and other files beside it (.obj with .mtl, .gltf
+        with .bin, OpenUSD layers), which a file-chooser grant for the one file
+        you pick doesn't cover.
+    - permission: --device=all
+      reason: >-
+        SculptForge reads a SpaceMouse as a joystick from /dev/input; the
+        narrower input grant would stop it installing on Flatpak before 1.15.6.
+        This also reaches every other device; upstream's own Flatpak grants the
+        same.

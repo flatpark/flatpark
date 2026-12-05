@@ -29,4 +29,12 @@ upstream:
 policy:
   proprietary: false
   dangerous_permissions:
-    - --filesystem=home
+    - permission: --filesystem=home
+      reason: >-
+        Cargo's left pane is its own file browser, so it lists, uploads from and
+        downloads to any folder in your home, and reads your SSH keys and
+        known_hosts there. Cargo's own Flatpak grants the same.
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        Cargo keeps the FTP and SFTP passwords you save in the system keyring
+        (GNOME Keyring and other Secret Service keyrings).

@@ -16,7 +16,9 @@ update:
 policy:
   proprietary: false
   dangerous_permissions:
-    # --device=dri already exposes /dev/nvidia* for CUDA. The wider grant is
-    # needed for AMD ROCm's /dev/kfd, which inference and training read.
-    # CPU-only users can remove it with --nodevice=all.
-    - --device=all
+    - permission: --device=all
+      reason: >-
+        GPU inference and training on AMD cards use ROCm's /dev/kfd, which only
+        this grant exposes. It also opens webcams, USB and other devices;
+        CPU-only users can drop it with flatpak override --user --nodevice=all
+        ai.unsloth.studio.

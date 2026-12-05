@@ -19,7 +19,12 @@ update:
 policy:
   proprietary: false
   dangerous_permissions:
-    # GIS data is spread over several files: a shapefile is .shp with .dbf,
-    # .shx and .prj beside it, and a saved .rgis project names its layers by
-    # path. A file-chooser grant covers only the one file picked.
-    - --filesystem=home
+    - permission: --filesystem=home
+      reason: >-
+        GIS data spans several files (a shapefile is .shp with .dbf, .shx and
+        .prj beside it) and a saved project names its layers by path; a
+        file-chooser grant covers only the one file you pick.
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        RustGIS remembers the API keys of the AI Assistant's cloud providers in
+        the system keyring (GNOME Keyring and other Secret Service keyrings).

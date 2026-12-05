@@ -31,3 +31,145 @@ policy:
   # extensions (io.github.pedrohqb.Tessera.Driver.*), each with its own
   # entry.
   proprietary: false
+  dangerous_permissions:
+    - permission: --filesystem=~/.var/app/org.gnome.Papers/config
+      reason: >-
+        Papers' settings folder, where Tessera makes the small NSS database
+        poppler looks in first, so Papers can sign PDFs with your smart card.
+        Only used when Papers is installed; Tessera makes no folder for it.
+    - permission: --filesystem=~/.var/app/org.kde.okular/config
+      reason: >-
+        Okular's settings folder, where Tessera makes the small NSS database
+        poppler looks in first, so Okular can sign PDFs with your smart card.
+        Only used when Okular is installed.
+    - permission: --filesystem=~/.var/app/org.mozilla.firefox/config/mozilla/firefox
+      reason: >-
+        The Firefox Flatpak's profiles (Firefox 147 and later), where "Set up"
+        registers your smart card in each profile's certificate database. Only
+        pkcs11.txt is changed, but the folder also holds saved passwords and
+        cookies.
+    - permission: --filesystem=~/.var/app/org.mozilla.firefox/.mozilla/firefox
+      reason: >-
+        The Firefox Flatpak's profiles (releases before 147), where "Set up"
+        registers your smart card in each profile's certificate database. Only
+        pkcs11.txt is changed, but the folder also holds saved passwords and
+        cookies.
+    - permission: --filesystem=~/.pki/nssdb
+      reason: >-
+        The certificate database shared by native Chromium-based browsers (and
+        the Chromium or Evolution Flatpak when it uses it), where "Set up"
+        registers your smart card. It also holds the certificates you imported.
+    - permission: --filesystem=~/.var/app/org.chromium.Chromium/data/pki/nssdb
+      reason: >-
+        The Chromium Flatpak's certificate database (Chromium 146 and later),
+        where "Set up" registers your smart card. It also holds the
+        certificates you imported. Tessera does not create it.
+    - permission: --filesystem=~/.var/app/com.brave.Browser/.pki/nssdb
+      reason: >-
+        The Brave Flatpak's certificate database (older releases), where "Set
+        up" registers your smart card. It also holds the certificates you
+        imported. Tessera does not create it.
+    - permission: --filesystem=~/.var/app/com.brave.Browser/data/pki/nssdb
+      reason: >-
+        The Brave Flatpak's certificate database (Chromium 146 and later),
+        where "Set up" registers your smart card. It also holds the
+        certificates you imported. Tessera does not create it.
+    - permission: --filesystem=~/.var/app/com.google.Chrome/.pki/nssdb
+      reason: >-
+        The Chrome Flatpak's certificate database (older releases), where "Set
+        up" registers your smart card. It also holds the certificates you
+        imported. Tessera does not create it.
+    - permission: --filesystem=~/.var/app/com.google.Chrome/data/pki/nssdb
+      reason: >-
+        The Chrome Flatpak's certificate database (Chromium 146 and later),
+        where "Set up" registers your smart card. It also holds the
+        certificates you imported. Tessera does not create it.
+    - permission: --filesystem=~/.var/app/com.microsoft.Edge/.pki/nssdb
+      reason: >-
+        The Edge Flatpak's certificate database (older releases), where "Set
+        up" registers your smart card. It also holds the certificates you
+        imported. Tessera does not create it.
+    - permission: --filesystem=~/.var/app/com.microsoft.Edge/data/pki/nssdb
+      reason: >-
+        The Edge Flatpak's certificate database (Chromium 146 and later), where
+        "Set up" registers your smart card. It also holds the certificates you
+        imported. Tessera does not create it.
+    - permission: --filesystem=~/.var/app/org.mozilla.thunderbird/.thunderbird
+      reason: >-
+        The Thunderbird Flatpak's profiles, where "Set up" registers your smart
+        card in each profile's certificate database. Only pkcs11.txt is
+        changed, but the folder also holds your mail and saved passwords.
+    - permission: --filesystem=~/.var/app/org.mozilla.thunderbird/config/thunderbird
+      reason: >-
+        The Thunderbird Flatpak's profiles in newer releases, where "Set up"
+        registers your smart card in each profile's certificate database. Only
+        pkcs11.txt is changed, but the folder also holds your mail and saved
+        passwords.
+    - permission: --filesystem=~/.var/app/org.mozilla.thunderbird_esr/.thunderbird
+      reason: >-
+        The Thunderbird ESR Flatpak's profiles, where "Set up" registers your
+        smart card in each profile's certificate database. Only pkcs11.txt is
+        changed, but the folder also holds your mail and saved passwords.
+    - permission: --filesystem=~/.var/app/org.mozilla.thunderbird_esr/config/thunderbird
+      reason: >-
+        The Thunderbird ESR Flatpak's profiles in newer releases, where "Set
+        up" registers your smart card in each profile's certificate database.
+        Only pkcs11.txt is changed, but the folder also holds your mail and
+        saved passwords.
+    - permission: --filesystem=~/.var/app/org.mozilla.Thunderbird/.thunderbird
+      reason: >-
+        The profiles of the Thunderbird Flatpak under its old ID, where "Set
+        up" registers your smart card in each profile's certificate database.
+        Only pkcs11.txt is changed, but the folder also holds your mail and
+        saved passwords.
+    - permission: --filesystem=~/.var/app/org.gnome.Evolution/data/pki/nssdb
+      reason: >-
+        The Evolution Flatpak's own certificate database, used when it does not
+        share ~/.pki/nssdb; "Set up" only removes a duplicate smart card module
+        there.
+    - permission: --filesystem=~/.var/app/org.libreoffice.LibreOffice/config/libreoffice
+      reason: >-
+        The LibreOffice Flatpak's settings, where "Set up" sets the certificate
+        folder (CertDir) so LibreOffice can sign documents with your smart
+        card.
+    - permission: --filesystem=~/.var/app/org.libreoffice.LibreOffice/data
+      reason: >-
+        The LibreOffice Flatpak's data folder, where Tessera makes the empty
+        certificate database that LibreOffice's settings point to. The folder
+        holds LibreOffice's other data too.
+    - permission: --filesystem=~/.var/app/io.github.intoolswetrust.JSignPdf/config
+      reason: >-
+        The JSignPdf Flatpak's settings, where "Set up" writes pkcs11.cfg and
+        the keystore type so JSignPdf can sign PDFs with your smart card.
+    - permission: --filesystem=~/.var/app/net.code_industry.MasterPDFEditor/config
+      reason: >-
+        The Master PDF Editor Flatpak's settings, where "Set up" adds the smart
+        card (PKCS#11) provider so it can sign PDFs with your card.
+    - permission: --filesystem=~/.mozilla/firefox
+      reason: >-
+        The native Firefox's profiles (releases before 147), where "Set up"
+        registers your smart card in each profile's certificate database. Only
+        pkcs11.txt is changed, but the folder also holds saved passwords and
+        cookies.
+    - permission: --filesystem=xdg-config/mozilla/firefox
+      reason: >-
+        The native Firefox's profiles (Firefox 147 and later), where "Set up"
+        registers your smart card in each profile's certificate database. Only
+        pkcs11.txt is changed, but the folder also holds saved passwords and
+        cookies.
+    - permission: --filesystem=xdg-data/pki/nssdb
+      reason: >-
+        The certificate database the native Chromium-based browsers share since
+        Chromium 146, where "Set up" registers your smart card. It also holds
+        the certificates you imported.
+    - permission: --filesystem=~/.thunderbird
+      reason: >-
+        The native Thunderbird's profiles, where "Set up" registers your smart
+        card in each profile's certificate database. Only pkcs11.txt is
+        changed, but the folder also holds your mail and saved passwords.
+    - permission: --filesystem=xdg-config/thunderbird
+      reason: >-
+        The native Thunderbird's profiles in newer releases, where "Set up"
+        registers your smart card in each profile's certificate database. Only
+        pkcs11.txt is changed, but the folder also holds your mail and saved
+        passwords.

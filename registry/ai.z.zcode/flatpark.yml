@@ -21,7 +21,17 @@ update:
 policy:
   proprietary: true
   dangerous_permissions:
-    - --talk-name=org.freedesktop.Flatpak
+    - permission: --talk-name=org.freedesktop.Flatpak
+      reason: >-
+        The agent's shell commands (git, Node/npm, language toolchains) run on
+        the host through flatpak-spawn, so it uses your own tools and the
+        credentials they already have. The permission lets the app run any
+        command on the host, outside the sandbox.
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        ZCode is an Electron app: it encrypts your saved API key and session
+        with Electron's safeStorage, whose key is kept in the system keyring
+        (GNOME Keyring and other Secret Service keyrings).
 
 # What this package does around the vendor's build; shown on the site as the
 # packaging level. See docs/packagers/playbook.md (golden rule 1).

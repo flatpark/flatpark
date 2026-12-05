@@ -22,8 +22,11 @@ upstream:
   manifest: packaging/flatpark/com.ferrispad.FerrisPad/com.ferrispad.FerrisPad.yml
 policy:
   proprietary: false
-  # A text editor opens and saves files anywhere in the user's home. FLTK's
-  # file chooser does not go through the file chooser portal, so without the
-  # grant it sees only the sandbox. Argued in the PR.
+  # Argued in the PR.
   dangerous_permissions:
-    - --filesystem=home
+    - permission: --filesystem=home
+      reason: >-
+        FerrisPad's own file chooser doesn't use the desktop's file chooser
+        portal, so it can only open and save files the sandbox can see. It can
+        read and write everything in your home folder, SSH keys and shell
+        startup files included.

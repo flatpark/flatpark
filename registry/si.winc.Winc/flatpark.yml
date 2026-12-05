@@ -19,11 +19,17 @@ update:
   command: ./resolve-update.sh
 policy:
   proprietary: false
-  # A code editor opens projects and files anywhere in the user's home: the
-  # workspace tree, the command line (`winc <path>`) and recent projects all
-  # use plain paths, not the file chooser portal. Argued in the PR.
   dangerous_permissions:
-    - --filesystem=home
+    - permission: --filesystem=home
+      reason: >-
+        Winc is a code editor: its workspace tree, winc <path> on the command
+        line and recent projects open folders and files anywhere in your home by
+        path, without the file chooser.
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        Winc keeps the credentials you save (AI provider keys, Git and SSH
+        passwords) in the system keyring (GNOME Keyring and other Secret Service
+        keyrings).
 packaging:
   - kind: seeded-config
     detail:

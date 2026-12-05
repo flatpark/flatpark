@@ -19,7 +19,11 @@ update:
   command: ./resolve-update.sh
 policy:
   dangerous_permissions:
-    - --allow=multiarch
+    - permission: --allow=multiarch
+      reason: >-
+        Lets Wine run OpenDSS's 32-bit Windows code: Flatpak's default
+        system-call filter otherwise kills it, even though Wine needs no 32-bit
+        Linux libraries. It opens no files or devices.
 packaging:
   - kind: seeded-config
     detail:

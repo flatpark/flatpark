@@ -28,13 +28,13 @@ upstream:
 policy:
   proprietary: false
   dangerous_permissions:
-    # Tavern is a graphical front end for the host's Homebrew. Every operation
-    # it offers is a `brew` command, and brew installs into the host's
-    # Linuxbrew prefix, so it must run outside the sandbox: Tavern calls
-    # `flatpak-spawn --host bash -c '... brew <args>'` with every argument
-    # shell-quoted (tavern/backend.py). Without this the app can browse but
-    # cannot install, remove, upgrade, tap or run brew doctor.
-    - --talk-name=org.freedesktop.Flatpak
+    # tavern/backend.py (_brew_cmd), every argument shell-quoted.
+    - permission: --talk-name=org.freedesktop.Flatpak
+      reason: >-
+        Tavern runs Homebrew on the host, where it installs: every install,
+        removal, upgrade, tap and brew doctor is a brew command run through
+        flatpak-spawn --host. The permission would let the app run any command
+        on the host.
 # What the package does beyond copying the vendor's files, declared at the
 # packaging level. See docs/packagers/playbook.md (golden rule 1).
 packaging:

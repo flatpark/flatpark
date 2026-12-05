@@ -21,7 +21,12 @@ update:
 policy:
   proprietary: false
   dangerous_permissions:
-    - --talk-name=org.freedesktop.Flatpak
+    - permission: --talk-name=org.freedesktop.Flatpak
+      reason: >-
+        The agent runs git, Node/npm and your language toolchains from your
+        system through flatpak-spawn, since no Flatpak runtime ships them. The
+        permission lets the app run any command on the host, outside the
+        sandbox.
 
 # What this package does around the vendor's build; shown on the site as the
 # packaging level. See docs/packagers/playbook.md (golden rule 1).

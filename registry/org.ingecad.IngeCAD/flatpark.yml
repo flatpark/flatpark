@@ -29,7 +29,18 @@ upstream:
 policy:
   proprietary: false
   dangerous_permissions:
-    # Removable drives, read-write: xrefs attached from a disk keep their real
-    # path. As upstream.
-    - --filesystem=/media
-    - --filesystem=/run/media
+    - permission: --filesystem=/media
+      reason: >-
+        Drawings and the xrefs, images and plot styles they reference on USB
+        sticks and external disks (mounted under /media on Ubuntu and Debian)
+        keep their real paths. Read-write, as upstream's own Flatpak grants.
+    - permission: --filesystem=/run/media
+      reason: >-
+        Drawings and the xrefs, images and plot styles they reference on USB
+        sticks and external disks (mounted under /run/media on Fedora and Arch)
+        keep their real paths. Read-write, as upstream's own Flatpak grants.
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        IngeCAD's AI assistant, off until you turn it on, keeps its API keys in
+        the system keyring (GNOME Keyring and other Secret Service keyrings);
+        upstream's own Flatpak grants the same.

@@ -19,4 +19,13 @@ upstream:
 policy:
   proprietary: false
   dangerous_permissions:
-    - --filesystem=home
+    - permission: --filesystem=home
+      reason: >-
+        TokenFlow reads the local Claude Code and Codex session history in your
+        home folder to count their tokens; upstream's own Flatpak grants the
+        same. The Ollama proxy works without it (see the app's description).
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        TokenFlow keeps the credentials for the provider balance and usage
+        checks (Claude, Codex, DeepSeek) in the system keyring (GNOME Keyring
+        and other Secret Service keyrings).

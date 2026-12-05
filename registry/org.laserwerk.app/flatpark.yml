@@ -20,6 +20,8 @@ update:
 policy:
   proprietary: false
   dangerous_permissions:
-    # GRBL and the other serial controllers use /dev/ttyUSB* and /dev/ttyACM*.
-    # Only --device=all exposes those nodes.
-    - --device=all
+    - permission: --device=all
+      reason: >-
+        KizamuBeam drives GRBL and other serial laser controllers over
+        /dev/ttyUSB* and /dev/ttyACM*. Flatpak has no narrower grant for serial
+        ports, so this also reaches every other device.

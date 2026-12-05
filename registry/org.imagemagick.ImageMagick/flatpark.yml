@@ -18,7 +18,9 @@ update:
 policy:
   proprietary: false
   dangerous_permissions:
-    # A command-line tool takes files as paths in its arguments, with no file
-    # chooser; a working directory outside the grant is silently replaced by
-    # the sandbox's empty home (docs/packagers/solutions/command-line-tools.md).
-    - --filesystem=home
+    # See docs/packagers/solutions/command-line-tools.md.
+    - permission: --filesystem=home
+      reason: >-
+        magick and the other ImageMagick tools read and write the image files
+        you name on the command line, relative to the folder you run them in, so
+        they reach your whole home folder.

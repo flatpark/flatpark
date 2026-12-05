@@ -25,4 +25,14 @@ upstream:
   manifest: packaging/flatpak/io.github.jing2uo.VirtMeow.yml
 policy:
   proprietary: false
-  dangerous_permissions: []
+  dangerous_permissions:
+    - permission: --filesystem=~/.ssh:ro
+      reason: >-
+        Read-only, for your default SSH keys and known_hosts when managing
+        virtual machines on other computers over SSH. It can read your private
+        keys and SSH config; virt-meow keeps its own known_hosts in its config
+        folder.
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        virt-meow keeps the passwords and key passphrases you ask it to remember
+        in the system keyring (GNOME Keyring and other Secret Service keyrings).

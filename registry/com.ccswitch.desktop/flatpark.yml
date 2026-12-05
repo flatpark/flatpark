@@ -35,4 +35,9 @@ upstream:
 policy:
   proprietary: false
   dangerous_permissions:
-    - --filesystem=home
+    - permission: --filesystem=home
+      reason: >-
+        CC Switch reads and rewrites the live configs of every AI coding tool it
+        manages (Claude Code, Codex, Gemini CLI and more), kept in ~/.<tool>,
+        ~/.config/<tool> and files like ~/.claude.json. They may hold API keys
+        and OAuth tokens, and the grant reaches the rest of your home folder.

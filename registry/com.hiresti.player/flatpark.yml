@@ -37,10 +37,19 @@ upstream:
 policy:
   proprietary: false
   dangerous_permissions:
-    # Every device node, cameras and USB devices included.
-    # Bit-perfect, exclusive output to a USB DAC needs the raw device.
-    - --device=all
-    # PipeWire's own socket: it reaches every camera and every other app's
-    # streams without a portal (docs/packagers/permissions.md#the-pipewire-socket).
-    # Granted because upstream's manifest grants it for the audio pipeline.
-    - --filesystem=xdg-run/pipewire-0
+    - permission: --device=all
+      reason: >-
+        Bit-perfect, exclusive playback to a USB DAC, which the audio core
+        drives directly over libusb; Flatpak has no narrower grant for it. It
+        also opens webcams and other devices. Upstream's own Flatpak grants the
+        same.
+    - permission: --filesystem=xdg-run/pipewire-0
+      reason: >-
+        PipeWire's own socket, for the audio pipeline, as upstream's Flatpak
+        grants it. It also reaches every camera and every other app's audio and
+        video streams, screen shares included, without a portal asking.
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        Access to the system keyring (GNOME Keyring and other Secret Service
+        keyrings), as upstream's own Flatpak grants. HiresTI's source doesn't
+        appear to use it; your TIDAL login is kept in the app's own folder.

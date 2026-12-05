@@ -22,12 +22,17 @@ update:
 policy:
   proprietary: false
   dangerous_permissions:
-    # Metrolist's Linux audio output is a native PipeWire client: it connects
-    # to the session's pipewire-0 socket itself (upstream #5583), with Java
-    # Sound only as a degraded fallback. The socket also opens every camera
-    # and other apps' video streams to the sandbox
-    # (docs/packagers/permissions.md#the-pipewire-socket).
-    - --filesystem=xdg-run/pipewire-0
+    # Upstream #5583.
+    - permission: --filesystem=xdg-run/pipewire-0
+      reason: >-
+        Metrolist plays audio as a native PipeWire client, connecting to
+        PipeWire's own socket; without it, it falls back to a degraded output.
+        The socket also reaches every camera and every other app's audio and
+        video streams, screen shares included, without a portal asking.
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        Metrolist keeps the credentials of your signed-in YouTube Music account
+        in the system keyring (GNOME Keyring and other Secret Service keyrings).
 upstream:
   # Upstream's own Flatpak manifest builds from source; this package pins the
   # official AppImage as extra-data, so module names differ on purpose. The

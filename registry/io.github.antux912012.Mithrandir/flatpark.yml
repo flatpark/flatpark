@@ -26,9 +26,26 @@ upstream:
 policy:
   proprietary: false
   dangerous_permissions:
-    - --filesystem=home
-    - --filesystem=~/.var/app
-    - --talk-name=org.freedesktop.Flatpak
+    - permission: --filesystem=home
+      reason: >-
+        Mithrandir cleans caches, thumbnails, logs and temporary files across
+        your home folder. It can read, change and delete any file there.
+    - permission: --filesystem=~/.var/app
+      reason: >-
+        Cleans the caches of your other Flatpak apps. It can read and change
+        those apps' data too, including their settings, saved logins and browser
+        profiles.
+    - permission: --talk-name=org.freedesktop.Flatpak
+      reason: >-
+        Mithrandir manages the system it runs on: cache cleaning, systemd
+        services, GRUB, Btrfs snapshots, power and kernel settings and
+        uninstalling software all run on the host through flatpak-spawn. It can
+        run any command there as you.
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        Granted as upstream's manifest grants it; no Mithrandir feature that
+        stores secrets in the system keyring (GNOME Keyring and other Secret
+        Service keyrings) was found. It can reach the secrets kept there.
 packaging:
   - kind: host-command
     detail:

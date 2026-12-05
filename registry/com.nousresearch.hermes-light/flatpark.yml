@@ -20,4 +20,20 @@ update:
   command: ./resolve-update.sh
 policy:
   proprietary: false
-  dangerous_permissions: []
+  dangerous_permissions:
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        Hermes Light keeps the token for your remote Hermes gateway in the
+        system keyring (GNOME Keyring and other Secret Service keyrings),
+        through Electron's safeStorage. Without it, it offers to store the token
+        in plain text.
+    - permission: --talk-name=org.kde.kwalletd5
+      reason: >-
+        Hermes Light keeps the token for your remote Hermes gateway in the
+        system keyring (KWallet on KDE Plasma 5), through Electron's
+        safeStorage. Without it, it offers to store the token in plain text.
+    - permission: --talk-name=org.kde.kwalletd6
+      reason: >-
+        Hermes Light keeps the token for your remote Hermes gateway in the
+        system keyring (KWallet on KDE Plasma 6), through Electron's
+        safeStorage. Without it, it offers to store the token in plain text.

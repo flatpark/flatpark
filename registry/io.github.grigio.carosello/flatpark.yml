@@ -24,5 +24,13 @@ upstream:
 policy:
   proprietary: false
   dangerous_permissions:
-    # GVfs mounts (sftp, smb, ...), as upstream's manifest.
-    - --filesystem=xdg-run/gvfs
+    - permission: --filesystem=xdg-run/gvfs
+      reason: >-
+        Opens images and videos on network and virtual mounts (SFTP, SMB and
+        others) that your desktop has mounted, as upstream's own Flatpak does.
+        It reaches every file on those mounts.
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        Granted because upstream's own Flatpak grants it; Carosello's source has
+        no code that uses the system keyring (GNOME Keyring and other Secret
+        Service keyrings). It can reach the secrets kept there.

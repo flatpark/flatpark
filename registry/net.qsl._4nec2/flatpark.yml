@@ -20,7 +20,11 @@ update:
 policy:
   proprietary: true
   dangerous_permissions:
-    - --allow=multiarch
+    - permission: --allow=multiarch
+      reason: >-
+        4nec2 is a Windows program run with Wine, whose new WoW64 mode makes
+        32-bit system calls; Flatpak's seccomp filter otherwise kills those
+        processes.
 packaging:
   - kind: runtime-install
     detail:

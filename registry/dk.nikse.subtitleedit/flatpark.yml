@@ -60,4 +60,9 @@ policy:
   # mediated single-file access strands auto-renamed saves as hidden .xdp-*
   # temp files and adds FUSE overhead to video playback (upstream issue #13308).
   dangerous_permissions:
-    - --filesystem=home
+    - permission: --filesystem=home
+      reason: >-
+        Opens and saves subtitles and the videos they belong to wherever they
+        are kept, by path; through the file chooser, saves with an added
+        extension end up as hidden temporary files. Upstream's own Flatpak
+        grants the same.

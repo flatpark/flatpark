@@ -30,4 +30,13 @@ upstream:
     - ayatana-stack
 policy:
   proprietary: false
-  dangerous_permissions: []
+  dangerous_permissions:
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        Fluux saves your XMPP account password in the system keyring (GNOME
+        Keyring and other Secret Service keyrings).
+    - permission: --filesystem=~/.var/app/com.processone.fluux:ro
+      reason: >-
+        Read-only: on first launch Fluux copies your data from the Flatpak it
+        was published as before (com.processone.fluux). Upstream's own Flatpak
+        grants the same.

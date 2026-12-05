@@ -33,6 +33,8 @@ update:
 policy:
   proprietary: false
   dangerous_permissions:
-    # Vial talks to the keyboard through /dev/hidraw*, which no narrower
-    # --device exposes; detecting and configuring a keyboard is the whole app.
-    - --device=all
+    - permission: --device=all
+      reason: >-
+        Vial finds and configures your keyboard over /dev/hidraw*, which no
+        narrower grant exposes; that is the whole app. It also reaches every
+        other device, such as webcams and USB devices.

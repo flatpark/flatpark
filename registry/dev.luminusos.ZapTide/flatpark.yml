@@ -26,4 +26,10 @@ upstream:
   manifest: packaging/flatpak/dev.luminusos.ZapTide.bundle.yml
 policy:
   proprietary: false
-  dangerous_permissions: []
+  dangerous_permissions:
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        The key that encrypts your local WhatsApp message archive. In Flatpak it
+        normally goes to a file keyring through the Secret portal; the system
+        keyring (GNOME Keyring and other Secret Service keyrings) is the
+        fallback on desktops without that portal.

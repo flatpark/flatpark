@@ -42,7 +42,13 @@ policy:
   proprietary: false
   dangerous_permissions:
     # Both come from upstream's own Flatpak manifest for this app id.
-    # USB-connected printers and serial ports have no narrower --device.
-    - --device=all
-    # Loading models from anywhere and exporting G-code next to them.
-    - --filesystem=home
+    - permission: --device=all
+      reason: >-
+        Printers connected over USB and serial ports, which have no narrower
+        grant. It also exposes cameras and every other device node; upstream's
+        own Flatpak grants the same.
+    - permission: --filesystem=home
+      reason: >-
+        Loads models from wherever you keep them and exports G-code next to
+        them. It can read and change any file in your home folder; upstream's
+        own Flatpak grants the same.
