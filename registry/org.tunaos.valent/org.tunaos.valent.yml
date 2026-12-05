@@ -1,0 +1,111 @@
+id: org.tunaos.valent
+# The vendor's prebuilt /app tree, as Valent for Tuna's own Flatpak CI
+# exports it (tuna-os/valent, built against GNOME 49 with the libraries the
+# runtime lacks: evolution-data-server, libical, libphonenumber, libpeas,
+# libei, libportal 0.10). The finish-args are those of Valent's own Flatpak
+# manifest (build-aux/flatpak/ca.andyholmes.Valent.json).
+runtime: org.gnome.Platform
+runtime-version: "49"
+sdk: org.gnome.Sdk
+command: valent
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Valent's GSettings schemas, compiled in the unpacked tree.
+  - --env=GSETTINGS_SCHEMA_DIR=/app/extra/valent/share/glib-2.0/schemas
+  # GTK 4 / libadwaita windows; X11 only as a fallback.
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --share=ipc
+  - --device=dri
+  # KDE Connect talks to the phone over the LAN (UDP/TCP 1714-1764) and
+  # discovers it through Avahi and Bluetooth.
+  - --share=network
+  - --system-talk-name=org.freedesktop.Avahi
+  - --system-talk-name=org.bluez
+  # Media control and the phone's volume and ringer: PipeWire/PulseAudio,
+  # and the MPRIS players Valent controls and exports.
+  - --socket=pulseaudio
+  - --filesystem=xdg-run/pipewire-0:ro
+  - --env=PULSE_PROP_media.category=Manager
+  - --own-name=org.mpris.MediaPlayer2.Valent.*
+  - --talk-name=org.mpris.MediaPlayer2.*
+  # Firefox's media-session bridge (~/.mozilla/firefox/firefox-mpris) is
+  # optional and left to the user: see the metainfo.
+  # Notification mirroring watches the desktop's notifications, which the
+  # bus proxy cannot pass: the whole session bus, declared in flatpark.yml.
+  - --socket=session-bus
+  - --talk-name=org.freedesktop.DBus
+  - --talk-name=org.a11y.Bus
+  # Files the phone sends land in Downloads; browsing the phone mounts it
+  # over SFTP through GVfs with the user's SSH agent.
+  - --filesystem=xdg-download
+  - --filesystem=xdg-run/gvfsd
+  - --talk-name=org.gtk.vfs.*
+  - --talk-name=org.freedesktop.FileManager1
+  - --socket=ssh-auth
+  # Contacts for calls and messages, from Evolution Data Server and GNOME
+  # Online Accounts.
+  - --talk-name=org.gnome.evolution.dataserver.AddressBook10
+  - --talk-name=org.gnome.evolution.dataserver.Sources5
+  - --talk-name=org.gnome.evolution.dataserver.Subprocess.Backend.*
+  - --talk-name=org.gnome.OnlineAccounts
+  # Battery, connectivity and session state the phone is told about.
+  - --system-talk-name=org.freedesktop.UPower
+  - --system-talk-name=org.freedesktop.ModemManager1
+  - --system-talk-name=org.freedesktop.hostname1
+  - --system-talk-name=org.freedesktop.login1
+  # Clipboard and remote input on GNOME (Mutter); elsewhere Valent uses the
+  # RemoteDesktop and Clipboard portals.
+  - --talk-name=org.gnome.Mutter.RemoteDesktop
+  # "Run command": commands the user set up run on the host through
+  # flatpak-spawn --host, declared in flatpark.yml.
+  - --talk-name=org.freedesktop.Flatpak
+modules:
+  - name: valent
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 valent-wrapper /app/bin/valent
+      - install -Dm644 org.tunaos.valent.desktop /app/share/applications/org.tunaos.valent.desktop
+      - install -Dm644 org.tunaos.valent.metainfo.xml /app/share/metainfo/org.tunaos.valent.metainfo.xml
+      - install -Dm644 org.tunaos.valent.svg /app/share/icons/hicolor/scalable/apps/org.tunaos.valent.svg
+      - install -Dm644 org.tunaos.valent-symbolic.svg /app/share/icons/hicolor/symbolic/apps/org.tunaos.valent-symbolic.svg
+      - install -Dm644 org.tunaos.valent.service /app/share/dbus-1/services/org.tunaos.valent.service
+      # Paths compiled into the tree's libraries: evolution-data-server's
+      # modules and the translations. Relative links resolve into the tree.
+      - install -d /app/lib /app/share
+      - ln -s ../extra/valent/lib/evolution-data-server /app/lib/evolution-data-server
+      - ln -s ../extra/valent/share/locale /app/share/locale
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: valent.tar.gz
+        only-arches:
+          - x86_64
+        url: https://github.com/tuna-os/valent/releases/download/tuna-v1.0.0.alpha.49.1/valent-x86_64.tar.gz
+        sha256: 217fdbc6db9cbe11255b3e8187ec07d528ef1633023eea6492f4f95c3daf97fd
+        size: 6483693
+      - type: extra-data
+        filename: valent.tar.gz
+        only-arches:
+          - aarch64
+        url: https://github.com/tuna-os/valent/releases/download/tuna-v1.0.0.alpha.49.1/valent-aarch64.tar.gz
+        sha256: 9f39c1becd519af944b2054c5bc824dbc05b75167af837cb22fc33af82258ad0
+        size: 6377465
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: valent-wrapper
+      - type: file
+        path: org.tunaos.valent.desktop
+      - type: file
+        path: org.tunaos.valent.metainfo.xml
+      - type: file
+        path: org.tunaos.valent.svg
+      - type: file
+        path: org.tunaos.valent-symbolic.svg
+      - type: file
+        path: org.tunaos.valent.service
