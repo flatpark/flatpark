@@ -24,8 +24,9 @@ update:
 policy:
   proprietary: false
   dangerous_permissions:
-    # Not one of the audit's sandbox escapes, but one in effect: an app that
-    # writes user overrides can give any app, itself included, any
-    # permission, which is what a permission editor is for (Flatseal has the
-    # same grant). Declared so the page and the review say so.
-    - --filesystem=xdg-data/flatpak/overrides:create
+    # The whole user installation, written: its overrides are what a
+    # permission editor edits, and an app that writes them can give any app,
+    # itself included, any permission (Flatseal has the same reach). The
+    # apps, runtimes and AppStream catalogues beside them are what the
+    # Disk and About tabs read.
+    - --filesystem=xdg-data/flatpak
