@@ -137,3 +137,4 @@ Developers who said no to a listing are recorded in
 | Boot Mate | `me.rueegger.bootmate` | Approved by construction — submitted and maintained by its own developer ([flatpark#1767](https://github.com/flatpark/flatpark/pull/1767)) | 2026-12 |
 | Parkland | `org.flatpark.Parkland` | Approved by construction — FlatPark's own app, developed in [flatpark/parkland](https://github.com/flatpark/parkland) by FlatPark's maintainer, who opened the PR adding it | 2026-12-04 |
 | Belfalas | `io.github.Antux912012.Belfalas` | Approved by construction — submitted and maintained by its own developer ([flatpark#1778](https://github.com/flatpark/flatpark/pull/1778)) | 2026-12-04 |
+| Sundial | `app.sundial.Sundial` | Approved by construction — submitted and maintained by its own developer ([flatpark#1845](https://github.com/flatpark/flatpark/pull/1845)) | 2026-12-05 |
