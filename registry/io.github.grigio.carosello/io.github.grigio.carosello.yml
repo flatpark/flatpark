@@ -19,13 +19,21 @@ finish-args:
   # Video files play with sound (play/pause, seek, volume, mute controls), so
   # the app needs an audio sink.
   - --socket=pulseaudio
+  # FLATPARK_DROP: Read-write access to the whole host, so sibling files
+  # anywhere can be browsed and trashed; it can change shell startup files, a
+  # way out of the sandbox. Pictures, Videos and Downloads are granted
+  # read-only instead.
+  # - --filesystem=host:rw
   # No --share=network: Carosello is fully offline. Images and videos are
   # opened through the file-chooser portal (Ctrl+O), which grants access to
   # whatever the user picks; the three xdg dirs below just make the common
   # media locations browsable (the app shows sibling files of the opened
   # file) without a portal round-trip. There is no static grant on $HOME.
+  # FLATPARK_ADD: The narrow, read-only replacement for upstream's host grant.
   - --filesystem=xdg-pictures:ro
+  # FLATPARK_ADD: Part of the narrow replacement for upstream's host grant.
   - --filesystem=xdg-videos:ro
+  # FLATPARK_ADD: Part of the narrow replacement for upstream's host grant.
   - --filesystem=xdg-download:ro
   # Remote and virtual mounts (sftp, smb, ...) through GVfs: gvfs holds the
   # mount points, gvfsd the daemon sockets. As upstream's manifest.

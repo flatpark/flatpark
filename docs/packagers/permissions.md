@@ -214,9 +214,6 @@ publishes a Flatpak manifest opts into a diff, in `flatpark.yml`:
 ```yaml
 upstream:
   manifest: packaging/linux/flatpak/com.example.App.yml
-  accept_missing_permissions:
-    # Update checks stay opt-in; the metainfo documents the override.
-    - --share=network
 ```
 
 `manifest` is a path (`.yml` or `.json`) in the repository at `source_url`, which has to be an
@@ -233,14 +230,43 @@ Two ways to close it, both a pull request:
   CUPS socket comes with the tools. Upstream builds them in a module; here they
   come from the prebuilt `cups-client` stack, in a module of the same name
   ([prebuilt stacks](prebuilt.md)).
-- Leave it out on purpose, and add the finish-arg to
-  `accept_missing_permissions` or the module name to `accept_missing_modules`,
-  with a comment saying why. A permission this package grants and upstream
-  does not goes in `accept_extra_permissions`.
+- Differ on purpose, and say so where the difference is: in the package
+  manifest's `finish-args` for a permission, in `flatpark.yml` for a module.
+
+A permission upstream grants and the package does not stays in `finish-args`,
+commented out under `FLATPARK_DROP:` and the reason. One the package grants
+and upstream does not has `FLATPARK_ADD:` and the reason on the lines above
+it. Metrolist ([flatpark#1821](https://github.com/flatpark/flatpark/issues/1821))
+does both:
+
+```yaml
+finish-args:
+  # FLATPARK_DROP: Upstream grants the full x11 socket, which sets DISPLAY
+  # in a Wayland session too and keeps the app on XWayland: touchpad scrolling
+  # in steps and no fractional scaling (flatpark#1821).
+  # - --socket=x11
+  # FLATPARK_ADD: X11 (AWT, and the wry sign-in window parented to it) only
+  # in an X11 session; native Wayland everywhere else.
+  - --socket=fallback-x11
+```
+
+The reason follows the colon and may run on over more comment lines. A
+`FLATPARK_DROP` covers the `# - --arg` lines under its reason, one or more; a
+`FLATPARK_ADD` covers the one `- --arg` line under its reason, so two added
+permissions take two. `audit-descriptor` fails a directive with no reason or
+no finish-arg under it, a commented-out finish-arg with no `FLATPARK_DROP`
+above it, any other spelling of the keywords, and a directive in a package
+with no `upstream.manifest`. When upstream catches up (it stops granting what
+was dropped, or grants what was added) the check reports the directive as
+stale, so delete it then.
+
+A module upstream builds and the package does not goes in
+`accept_missing_modules` in `upstream:`, with a comment saying why; one only
+the package builds goes in `accept_extra_modules`.
 
 A permission FlatPark never follows upstream on, across a family of packages
 or all of them, goes in [`config/upstream-manifest-filter.yml`](../../config/upstream-manifest-filter.yml)
-instead of every package's accept list: under `missing_permissions` or
+instead of a directive in every package: under `missing_permissions` or
 `extra_permissions`, with `apps:` app-id globs to scope it and a comment saying
 why. ArtCraft's self-updater grants (`--talk-name=org.freedesktop.Flatpak` and
 its versions folder) are recorded there for `ai.storyteller.*` and

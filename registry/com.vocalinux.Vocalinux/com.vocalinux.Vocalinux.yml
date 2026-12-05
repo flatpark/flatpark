@@ -17,11 +17,18 @@ finish-args:
   - --socket=pulseaudio
   # Vulkan acceleration for the bundled whisper.cpp engine.
   - --device=dri
+  # FLATPARK_DROP: The portal and X11 helpers handle text entry. Direct
+  # keyboard access is opt-in for Wayland shortcuts, and the package does not
+  # use uinput.
+  # - --device=all
   # Desktop input method, notifications and tray availability checks.
   - --talk-name=org.freedesktop.IBus
   - --talk-name=org.freedesktop.Notifications
   - --talk-name=org.kde.StatusNotifierWatcher
   - --talk-name=org.gnome.Shell
+  # FLATPARK_DROP: The AppImage launcher already points at its own bundled
+  # typelibs.
+  # - --env=GI_TYPELIB_PATH=/app/lib/girepository-1.0
 modules:
   - name: vocalinux
     buildsystem: simple

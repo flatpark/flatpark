@@ -26,11 +26,19 @@ finish-args:
   - --socket=pulseaudio
   - --filesystem=xdg-run/pwsp:create
   - --filesystem=xdg-run/app/ru.arabianq.pwsp:create
+  # FLATPARK_DROP: Write access to all of home can change shell startup files,
+  # a way out of the sandbox. Sounds outside Music/PWSP are added through the
+  # file chooser.
+  # - --filesystem=home
   # The folder PWSP creates and watches by default is Music/PWSP. Folders
   # added with the file chooser need no grant.
+  # FLATPARK_ADD: Not in upstream's manifest; it holds the default sound
+  # folder.
   - --filesystem=xdg-music
   # `soundpad://sound/url/<address>` links hand the GUI an address to download
   # into Music/PWSP, which is the only thing the network is used for.
+  # FLATPARK_ADD: Upstream dropped the grant in its Flathub preparation
+  # (d4d16f6, #64).
   - --share=network
   # Global hotkeys read keyboards through evdev, as upstream. Those nodes are
   # root:input, so the hotkeys also need the user in the input group; the

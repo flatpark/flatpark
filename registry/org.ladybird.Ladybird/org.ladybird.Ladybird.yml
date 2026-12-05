@@ -29,16 +29,21 @@ finish-args:
   - --filesystem=xdg-download
   # Upstream's Flatpak reads the desktop's window button layout from here.
   - --filesystem=xdg-config/gtk-3.0:ro
+  # FLATPARK_DROP: The whole session bus reaches org.freedesktop.Flatpak too,
+  # a way out of the sandbox.
+  # - --socket=session-bus
   # Web notifications. Upstream's Flatpak grants the whole session bus; the
   # only other names the browser uses are the portal (always reachable) and
   # its own org.ladybird.Ladybird (an app may always own its own id).
+  # FLATPARK_ADD: In place of upstream's whole session bus.
   - --talk-name=org.freedesktop.Notifications
   # Passkey ceremonies scan for the phone over BlueZ, as upstream's manifest.
   # From the release after 2026.48.2.
   - --system-talk-name=org.bluez
-  # Not granted: --device=input (upstream grants it, for gamepads). Flatpak
-  # before 1.15.6 refuses to install an app that asks for it; the metainfo
-  # documents the override.
+  # FLATPARK_DROP: Gamepads in web pages. Flatpak before 1.15.6 (Ubuntu 24.04,
+  # Debian 12) refuses to install an app that asks for "input", so it stays an
+  # override the metainfo documents.
+  # - --device=input
 modules:
   - name: ladybird
     buildsystem: simple

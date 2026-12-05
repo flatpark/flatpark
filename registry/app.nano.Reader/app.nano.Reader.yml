@@ -14,9 +14,15 @@ finish-args:
   - --socket=wayland
   - --socket=fallback-x11
   - --device=dri
+  # FLATPARK_ADD: Accessibility for the GPUI interface; upstream's manifest
+  # leaves it out.
   - --talk-name=org.a11y.Bus
   # GPUI's font database reads the directories in this file directly.
   - --env=FONTCONFIG_FILE=/app/etc/nano/fonts.conf
+  # FLATPARK_DROP: Broad home access and audio are not needed for the core
+  # reader.
+  # - --filesystem=home
+  # - --socket=pulseaudio
 modules:
   - name: nano
     buildsystem: simple

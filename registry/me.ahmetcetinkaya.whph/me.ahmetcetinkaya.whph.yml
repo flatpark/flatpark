@@ -21,7 +21,17 @@ finish-args:
   - --share=network
   # Tray icon (libayatana-appindicator over StatusNotifierItem).
   - --talk-name=org.kde.StatusNotifierWatcher
+  # FLATPARK_ADD: Not in upstream's manifest; the tray library writes its icon
+  # files here.
   - --filesystem=xdg-run/tray-icon:create
+  # FLATPARK_DROP: Active-window detection for app-usage tracking. These let
+  # the app run scripts in the compositor or shell; the metainfo documents the
+  # overrides for KDE Plasma and GNOME.
+  # - --talk-name=org.gnome.Shell
+  # - --talk-name=org.kde.KWin
+  # - --talk-name=org.kde.kwin.Scripting
+  # FLATPARK_DROP: Runs any command on the host, a full sandbox escape.
+  # - --talk-name=org.freedesktop.Flatpak
   # Tasks, habits and notes live in a SQLite database under the XDG data dir,
   # which Flatpak redirects into ~/.var/app/me.ahmetcetinkaya.whph. Exports and
   # imports go through the file chooser. No filesystem grant.

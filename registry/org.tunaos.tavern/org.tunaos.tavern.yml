@@ -23,12 +23,16 @@ finish-args:
   # sandbox escape FlatPark rejects by default; it is declared under
   # policy.dangerous_permissions in flatpark.yml.
   - --talk-name=org.freedesktop.Flatpak
+  # FLATPARK_DROP: Write access to all of home can change shell startup files,
+  # a way out of the sandbox.
+  # - --filesystem=home
   # Read inside the sandbox, never written: the host brew's signed API cache
   # (formula.jws.json, cask.jws.json), which saves downloading the catalog
   # again (tavern/backend_cache.py), and the installed taps
   # (tavern/taps.py). /home/linuxbrew read-only, as upstream's manifest.
   # Upstream also grants all of home read-write; Tavern reads nothing else
   # there, and writes go through brew on the host or the file chooser portal.
+  # FLATPARK_ADD: In place of upstream's home grant.
   - --filesystem=~/.cache/Homebrew:ro
   - --filesystem=/home/linuxbrew:ro
   # GNOME Shell search: "Search Homebrew packages" from the overview.

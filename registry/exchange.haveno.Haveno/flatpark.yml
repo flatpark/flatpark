@@ -17,19 +17,6 @@ update:
 # an issue when its finish-args or modules differ. It does not edit this package.
 upstream:
   manifest: desktop/package/linux/exchange.haveno.Haveno.yml
-  accept_missing_permissions:
-    # Upstream runs the jar on the SDK's OpenJDK; this package runs the
-    # jpackage launcher with the Java runtime bundled in the release .deb. The
-    # SDK paths do not exist here, and a JAVA_HOME pointing nowhere would
-    # mislead anything the app starts that honours it.
-    - --env=PATH=/app/jre/bin:/usr/bin:$PATH
-    - --env=JAVA_HOME=/usr/lib/sdk/openjdk21/
-  accept_extra_permissions:
-    # Trade and chat notification sounds.
-    - --socket=pulseaudio
-    # Java's user.home is not redirected; wallet data would land in the
-    # sandbox's throwaway home without it.
-    - --persist=.local/share/Haveno-reto
   accept_missing_modules:
     # The Java runtime is bundled in the release .deb.
     - openjdk

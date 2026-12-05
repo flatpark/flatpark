@@ -19,6 +19,9 @@ finish-args:
   # IMAP/SMTP, Gmail and Microsoft Graph, CalDAV/CardDAV, OAuth sign-in.
   - --share=network
   # Account passwords and OAuth tokens are kept in the Secret Service.
+  # FLATPARK_ADD: The pinned release keeps credentials in the Secret Service.
+  # Upstream's Flathub build moved to the Secret portal after it (036f897);
+  # its bundle manifest still grants this name to migrate old credentials.
   - --talk-name=org.freedesktop.secrets
   # Unread count on the dock icon: the app watches this name to resend the
   # count when a dock (re)starts.
@@ -27,7 +30,11 @@ finish-args:
   # Flatpak build turns it off). It owns org.kde.StatusNotifierItem-<pid>-<n>
   # and registers that with the watcher; a D-Bus name pattern can only end
   # in a whole element, hence org.kde.* (as XerahS).
+  # FLATPARK_ADD: The .deb build's tray icon, which upstream's Flatpak feature
+  # build turns off.
   - --talk-name=org.kde.StatusNotifierWatcher
+  # FLATPARK_ADD: The tray item's own name, for the same tray icon upstream's
+  # build turns off.
   - --own-name=org.kde.*
 modules:
   - name: flectar-mail

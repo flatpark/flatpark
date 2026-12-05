@@ -21,15 +21,6 @@ update:
 # an issue when its finish-args or modules differ. It does not edit this package.
 upstream:
   manifest: packaging/flathub/com.flectar.mail.yml
-  accept_extra_permissions:
-    # The pinned release keeps credentials in the Secret Service. Upstream's
-    # Flathub build moved to the Secret portal after it (036f897); its bundle
-    # manifest still grants this name to migrate old credentials.
-    - --talk-name=org.freedesktop.secrets
-    # The .deb build keeps its StatusNotifierItem tray icon, which upstream's
-    # Flatpak feature build turns off.
-    - --talk-name=org.kde.StatusNotifierWatcher
-    - --own-name=org.kde.*
   accept_missing_modules:
     # Shipped inside the pinned .deb (usr/lib/flectar-mail/libpdfium.so).
     - pdfium

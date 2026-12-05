@@ -20,14 +20,6 @@ update:
 # an issue when its finish-args or modules differ. It does not edit this package.
 upstream:
   manifest: org.tunaos.tavern.json
-  accept_missing_permissions:
-    # Write access to all of home can change shell startup files, a way out
-    # of the sandbox. Tavern reads only the brew API cache and the
-    # installed taps, granted read-only; writes go through brew on the host.
-    - --filesystem=home
-  accept_extra_permissions:
-    # The brew API cache Tavern reads, in place of upstream's home grant.
-    - --filesystem=~/.cache/Homebrew:ro
   accept_missing_modules:
     # Upstream builds these into its Flatpak; this package installs upstream's
     # AppImage. blueprint-compiler is build-only.

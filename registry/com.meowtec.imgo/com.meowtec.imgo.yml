@@ -17,6 +17,8 @@ finish-args:
   - --device=dri
   # The single-instance plugin registers its bus name under the sandbox; the
   # grant keeps a second launch from dying with "could not acquire name".
+  # FLATPARK_ADD: Not in upstream's manifest; the single-instance plugin
+  # registers this name under the sandbox.
   - --own-name=com.meowtec.imgo.SingleInstance
   # WebKitGTK's DMABUF renderer renders a blank window under many drivers inside
   # the Flatpak sandbox; the compositing path is the reliable default here.
@@ -24,7 +26,11 @@ finish-args:
   # No filesystem grant by default: files picked through the Tauri file-chooser
   # portal need no grant, and the app has no fixed output directory. Broader
   # access (xdg-pictures, xdg-download, home) is documented as overrides in the
-  # metainfo. Upstream's own Flatpak grants --filesystem=host; we don't.
+  # metainfo.
+  # FLATPARK_DROP: We grant the sandbox-narrow set instead of upstream's
+  # --filesystem=host; picked files and folders come through the file-chooser
+  # portal.
+  # - --filesystem=host
 modules:
   - name: imgo
     buildsystem: simple

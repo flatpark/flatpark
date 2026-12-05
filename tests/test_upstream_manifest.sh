@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # The upstream-manifest diff reports a new permission or helper module and
-# stays quiet for an omission the descriptor has accepted.
+# stays quiet for a difference the package manifest marks with FLATPARK_DROP /
+# FLATPARK_ADD, or the descriptor accepts for a module.
 set -u
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$ROOT/tests/lib/assert.sh"
@@ -22,8 +23,6 @@ build:
   manifest: com.example.App.yml
 upstream:
   manifest: packaging/com.example.App.yml
-  accept_missing_permissions:
-    - --share=network
   accept_missing_modules: []
 EOF
 
@@ -32,6 +31,8 @@ id: com.example.App
 finish-args:
   - --socket=wayland
   - --device=dri
+  # FLATPARK_DROP: Update checks stay opt-in.
+  # - --share=network
 modules:
   - name: helper
     sources:
@@ -95,18 +96,56 @@ build:
   manifest: com.example.App.yml
 upstream:
   manifest: packaging/com.example.App.yml
-  accept_missing_permissions:
-    - --share=network
-    - --socket=cups
-    - --talk-name=org.example.Quoted
   accept_missing_modules:
     - cups-client
 EOF
 # And the helper tarball is the one upstream pins.
-sed -i 's/helper-1/helper-2/' "$app/com.example.App.yml"
+cat >"$app/com.example.App.yml" <<'EOF'
+id: com.example.App
+finish-args:
+  - --socket=wayland
+  - --device=dri
+  # FLATPARK_DROP: Update checks stay opt-in; printing and the quoted name
+  # are not needed by this build.
+  # - --share=network
+  # - --socket=cups
+  # - --talk-name=org.example.Quoted
+modules:
+  - name: helper
+    sources:
+      - type: archive
+        url: https://example.com/helper-2.tar.gz
+        sha256: aaaa
+  - name: app
+    sources:
+      - type: extra-data
+        url: https://example.com/app-1.tar.gz
+EOF
 rc="$(run)"
 assert_eq "$rc" "0"
 grep -qF 'ok com.example.App' "$tmp/out" || { echo "FAIL: expected a quiet result"; cat "$tmp/out"; exit 1; }
+
+# FLATPARK_ADD covers a finish-arg upstream does not grant; once upstream
+# grants it (or stops granting a dropped one) the directive is stale.
+cp "$app/com.example.App.yml" "$tmp/quiet.yml"
+cp "$tmp/upstream.yml" "$tmp/upstream-quiet.yml"
+sed -i 's|^  - --device=dri$|&\n  # FLATPARK_ADD: The tray icon.\n  - --talk-name=org.kde.StatusNotifierWatcher|' "$app/com.example.App.yml"
+rc="$(run)"
+assert_eq "$rc" "0"
+grep -qF 'ok com.example.App' "$tmp/out" || { echo "FAIL: FLATPARK_ADD not accepted"; cat "$tmp/out"; exit 1; }
+sed -i 's|^  - --device=dri$|&\n  - --talk-name=org.kde.StatusNotifierWatcher|; /^  - --share=network$/d' "$tmp/upstream.yml"
+rc="$(run)"
+assert_eq "$rc" "1"
+grep -qxF '  stale-directive FLATPARK_ADD: --talk-name=org.kde.StatusNotifierWatcher' "$tmp/out" || { echo "FAIL: stale FLATPARK_ADD not reported"; cat "$tmp/out"; exit 1; }
+grep -qxF '  stale-directive FLATPARK_DROP: --share=network' "$tmp/out" || { echo "FAIL: stale FLATPARK_DROP not reported"; cat "$tmp/out"; exit 1; }
+cp "$tmp/upstream-quiet.yml" "$tmp/upstream.yml"
+
+# A malformed directive is an error, not an ordinary comment.
+sed 's|# FLATPARK_DROP: Update|# FLATPARK-DROP: Update|' "$tmp/quiet.yml" >"$app/com.example.App.yml"
+rc="$(run)"
+assert_eq "$rc" "1"
+grep -qF 'malformed directive' "$tmp/out" || { echo "FAIL: malformed directive not reported"; cat "$tmp/out"; exit 1; }
+cp "$tmp/quiet.yml" "$app/com.example.App.yml"
 
 # An upstream .json manifest, comments and all, is read the same way.
 cat >"$tmp/upstream.json" <<'EOF'
@@ -158,8 +197,8 @@ extra_permissions: []
 EOF
 "${CHECK[@]}" --registry "$tmp/registry" --app com.example.App --upstream-file "$tmp/upstream.json" --filter-file "$tmp/filter.yml" >"$tmp/out" 2>"$tmp/err"
 grep -qF 'org.freedesktop.secrets' "$tmp/out" && { echo "FAIL: permission in the filter reported"; cat "$tmp/out"; exit 1; }
-grep -qxF '  missing-permission --socket=cups' "$tmp/out" && { echo "FAIL: cups is accepted in the descriptor, still reported"; cat "$tmp/out"; exit 1; }
-sed -i '/--socket=cups$/d' "$app/flatpark.yml"
+grep -qxF '  missing-permission --socket=cups' "$tmp/out" && { echo "FAIL: cups is dropped in the manifest, still reported"; cat "$tmp/out"; exit 1; }
+sed -i '/^  # - --socket=cups$/d' "$app/com.example.App.yml"
 "${CHECK[@]}" --registry "$tmp/registry" --app com.example.App --upstream-file "$tmp/upstream.json" --filter-file "$tmp/filter.yml" >"$tmp/out" 2>"$tmp/err"
 grep -qxF '  missing-permission --socket=cups' "$tmp/out" || { echo "FAIL: a rule scoped to other apps hid cups"; cat "$tmp/out"; exit 1; }
 "${CHECK[@]}" --registry "$tmp/registry" --app com.example.App --upstream-file "$tmp/upstream.json" --filter-file /nonexistent >"$tmp/out" 2>"$tmp/err"
@@ -217,5 +256,23 @@ out="$("${AUDIT[@]}" "$fix/flatpark.yml" 2>&1)"
 rc=$?
 rm -rf "$fix"
 printf '%s' "$out" | grep -qF 'upstream.manifest' && { echo "FAIL: .json manifest path rejected"; printf '%s\n' "$out"; exit 1; }
+
+# The gate rejects the old descriptor accept lists for permissions, and a
+# directive in a package that does not follow an upstream manifest.
+fix="$(mktemp -d)"
+cp "$ROOT/tests/fixtures/audit/good/flatpark.yml" "$ROOT/tests/fixtures/audit/good/manifest.yml" "$ROOT/tests/fixtures/audit/good/com.example.App.svg" "$fix/"
+cp "$fix/flatpark.yml" "$fix/plain.yml"
+printf 'source_url: https://github.com/example/app\nupstream:\n  manifest: app.yml\n  accept_missing_permissions:\n    - --share=network\n' >>"$fix/flatpark.yml"
+out="$("${AUDIT[@]}" "$fix/flatpark.yml" 2>&1)"
+rc=$?
+assert_eq "$rc" "1"
+printf '%s' "$out" | grep -qF 'FLATPARK_DROP' || { echo "FAIL: old accept list not pointed at FLATPARK_DROP"; printf '%s\n' "$out"; exit 1; }
+cp "$fix/plain.yml" "$fix/flatpark.yml"
+sed -i 's|^  - --socket=wayland$|&\n  # FLATPARK_ADD: Not compared with anything.\n  - --share=network|' "$fix/manifest.yml"
+out="$("${AUDIT[@]}" "$fix/flatpark.yml" 2>&1)"
+rc=$?
+rm -rf "$fix"
+assert_eq "$rc" "1"
+printf '%s' "$out" | grep -qF 'set upstream.manifest' || { echo "FAIL: directive without upstream.manifest accepted"; printf '%s\n' "$out"; exit 1; }
 
 echo "ok test_upstream_manifest"

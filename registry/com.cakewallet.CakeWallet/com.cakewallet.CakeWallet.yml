@@ -16,9 +16,17 @@ finish-args:
   - --share=network
   # The Flutter connectivity probe tries NetworkManager on the system bus;
   # this unowned name mounts the bus so its connectivity fallback runs promptly.
+  # FLATPARK_ADD: Not in upstream's manifest; without it the NetworkManager
+  # lookup times out instead of failing fast.
   - --system-talk-name=org.flatpark.Placeholder
+  # FLATPARK_DROP: Write access to all of home can change shell startup files,
+  # a way out of the sandbox. Wallet files live in ~/cake_wallet, which is
+  # granted on its own.
+  # - --filesystem=home
   # Upstream stores wallet files in ~/cake_wallet; keep that data compatible
   # with its Linux release without granting access to the rest of the home.
+  # FLATPARK_ADD: Upstream's wallet folder, granted on its own in place of
+  # home.
   - --filesystem=~/cake_wallet:create
   # Audio, as upstream's manifest.
   - --socket=pulseaudio

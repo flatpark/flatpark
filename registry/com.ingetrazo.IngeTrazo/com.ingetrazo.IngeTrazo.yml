@@ -27,13 +27,20 @@ finish-args:
   # Base-map tiles, the elevation model and geocoding. Modelling itself is
   # local; withholding network only disables those.
   - --share=network
+  # FLATPARK_DROP: Write access to all of home can change shell startup files,
+  # a way out of the sandbox. Documents, Downloads and Pictures are granted
+  # instead; the metainfo documents the home override.
+  # - --filesystem=home
   # A model references textures and linked files by path, and reopening it
   # needs those paths to still be reachable. These are the standard document
   # locations. Projects kept elsewhere are an opt-in override in the
   # metainfo. Not --filesystem=home, so QStandardPaths stays under
   # ~/.var/app/com.ingetrazo.IngeTrazo.
+  # FLATPARK_ADD: The narrow replacement for upstream's home grant.
   - --filesystem=xdg-documents
+  # FLATPARK_ADD: Part of the narrow replacement for upstream's home grant.
   - --filesystem=xdg-download
+  # FLATPARK_ADD: Part of the narrow replacement for upstream's home grant.
   - --filesystem=xdg-pictures
   # The 3D mouse (upstream #108): spacenavd serves it on this socket.
   # Read-only, as upstream.

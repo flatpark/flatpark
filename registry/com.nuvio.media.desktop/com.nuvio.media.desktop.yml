@@ -15,6 +15,9 @@ finish-args:
   # is what makes that work.
   - --share=ipc
   - --socket=x11
+  # FLATPARK_DROP: Nothing in the app uses a Wayland socket; it runs on
+  # XWayland.
+  # - --socket=wayland
   # GPU-accelerated Compose rendering and mpv's hardware decoding; upstream's
   # manifest grants every device.
   - --device=all
@@ -52,6 +55,9 @@ finish-args:
   # The loader path and data directories upstream's manifest sets, in this
   # package's layout: the mpv stack under /app/lib and the .deb's tree under
   # /app/extra/nuvio (upstream's /app/opt/Nuvio).
+  # FLATPARK_DROP: Upstream's path, with the .deb tree under /app/opt/Nuvio.
+  # - --env=LD_LIBRARY_PATH=/app/lib:/app/lib64:/app/opt/Nuvio/lib
+  # FLATPARK_ADD: Upstream's loader path in this package's layout.
   - --env=LD_LIBRARY_PATH=/app/lib:/app/lib64:/app/extra/nuvio/lib
   - --env=XDG_DATA_DIRS=/app/share:/usr/share
 modules:

@@ -14,6 +14,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readManifestHead } from './read-extension-points.mjs';
 import { SECTION_MAP } from './catalog-sections.mjs';
+import { parseDirectives } from './manifest-directives.mjs';
 import { SPAWN_DIRECTORY, SPAWN_DOCS, SPAWN_ID, SPAWN_VERSION, grantsSpawn, linksCommand } from './flatpark-spawn.mjs';
 
 const file = process.argv[2];
@@ -66,8 +67,6 @@ let upstreamList = null;
 const dangerousPerms = [];
 const packagingKinds = [];
 const UPSTREAM_LISTS = {
-  accept_missing_permissions: [],
-  accept_extra_permissions: [],
   accept_missing_modules: [],
   accept_extra_modules: [],
 };
@@ -122,7 +121,9 @@ const UPSTREAM_LISTS = {
       upstreamSeen = true;
       upstreamList = null;
       if (k === 'manifest') upstreamManifest = unquote(v);
-      else if (Object.prototype.hasOwnProperty.call(UPSTREAM_LISTS, k)) {
+      else if (k === 'accept_missing_permissions' || k === 'accept_extra_permissions') {
+        fail(`upstream.${k} is gone: mark the finish-arg in the manifest with # FLATPARK_${k === 'accept_missing_permissions' ? 'DROP' : 'ADD'}: <reason> (docs/packagers/permissions.md)`);
+      } else if (Object.prototype.hasOwnProperty.call(UPSTREAM_LISTS, k)) {
         const t = v.trim();
         if (t === '') upstreamList = k;
         else if (t !== '[]') fail(`upstream.${k} must be a block list or []`);
@@ -148,9 +149,6 @@ if (upstreamSeen) {
   }
   if (!/^https:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(sourceUrl)) {
     fail('upstream: source_url must be an https://github.com/owner/repo URL');
-  }
-  for (const p of UPSTREAM_LISTS.accept_missing_permissions.concat(UPSTREAM_LISTS.accept_extra_permissions)) {
-    if (!/^--\S+$/.test(p)) fail(`upstream permission must be a finish-arg, got: ${p}`);
   }
   for (const name of UPSTREAM_LISTS.accept_missing_modules.concat(UPSTREAM_LISTS.accept_extra_modules)) {
     if (!/^[A-Za-z0-9._+-]+$/.test(name)) fail(`upstream module name is not a plain name, got: ${name}`);
@@ -273,6 +271,13 @@ if (manifestName) {
     fail(`cannot read manifest ${manifestName}`);
   }
   if (manifestText) {
+    // FLATPARK_DROP / FLATPARK_ADD mark finish-args that differ from
+    // upstream's manifest on purpose (scripts/manifest-directives.mjs).
+    const directives = parseDirectives(manifestText);
+    for (const e of directives.errors) fail(`${manifestName}: ${e}`);
+    if ((directives.drop.length || directives.add.length) && !upstreamManifest) {
+      fail(`${manifestName}: FLATPARK_DROP / FLATPARK_ADD compare with upstream's manifest; set upstream.manifest in flatpark.yml`);
+    }
     let block = null; // 'finish' | 'build' | 'sources'
     let blockIndent = -1;
     let cur = null; // current source
