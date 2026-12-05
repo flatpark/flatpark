@@ -92,6 +92,15 @@ out="$($AUDIT "$pw/flatpark.yml" 2>&1)"
 printf '%s' "$out" | grep -qF "pipewire-0" && { echo "FAIL: declared PipeWire socket still reported"; exit 1; }
 rm -rf "$pw"
 
+# Every sandbox escape is red on the site; read-only Flatpak dirs are not escapes.
+node --input-type=module -e '
+const m = await import(process.argv[1]);
+const want = { "--talk-name=org.freedesktop.Flatpak": "warning", "--filesystem=/": "warning",
+  "--filesystem=xdg-data/flatpak/overrides:create": "warning", "--filesystem=/var/lib/flatpak": "warning",
+  "--filesystem=xdg-data/flatpak:ro": "caution", "--talk-name=org.freedesktop.Flatpak.SystemHelper": "caution" };
+for (const [a, l] of Object.entries(want)) if (m.describePermission(a).level !== l) throw new Error(a + " is " + m.describePermission(a).level);
+' "$ROOT/scripts/permission-levels.mjs" || { echo "FAIL: escape permission levels"; exit 1; }
+
 # G2: every red permission on the site is declared with a reason. A bare string
 # warns (no reason to show); an entry without a reason fails; a reason may span
 # lines and doesn't swallow the policy keys after it.

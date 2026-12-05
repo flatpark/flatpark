@@ -119,17 +119,26 @@ export function describePermission(arg) {
       if (v === 'xdg-run/gnupg') {
         return base('socket.gpg_agent', 'GPG agent', 'caution', 'System', 'Can sign and decrypt with your GPG keys through the agent');
       }
+      // The rest of the sandbox escapes are red too: the whole filesystem, and
+      // write access to Flatpak's override files.
+      if (v === '/') return base('filesystem.root', 'The whole filesystem', 'warning', 'Filesystem');
+      if (isEscape(arg)) {
+        return base('filesystem.flatpak_overrides', `Files: ${value}`, 'warning', 'Filesystem',
+          'Can change any app\'s permissions, its own included');
+      }
       if (isSecretPath(v)) {
         return base('filesystem.secrets', `Files: ${value}`, 'warning', 'Filesystem', 'Holds private keys, saved passwords or login sessions');
       }
       return base('filesystem.other', `Files: ${value}`, 'caution', 'Filesystem');
     }
     case 'talk-name':
-      // Flatpak's own portal-adjacent bus name is narrow in scope but lets the
-      // app run `flatpak-spawn --host`, i.e. execute commands outside the
-      // sandbox — worth a step above the blanket 'info' every other talk-name
-      // gets.
-      if (value === 'org.freedesktop.Flatpak' || value.startsWith('org.freedesktop.Flatpak.')) {
+      // Flatpak's own bus name lets the app run `flatpak-spawn --host`, i.e.
+      // any command outside the sandbox: a sandbox escape (isEscape), so red.
+      // Its sub-names (SystemHelper) aren't, but stay a step above 'info'.
+      if (value === 'org.freedesktop.Flatpak') {
+        return base('talk_name.flatpak', `Talk to ${value}`, 'warning', 'Services', 'Can run commands on the host via flatpak-spawn');
+      }
+      if (value.startsWith('org.freedesktop.Flatpak.')) {
         return base('talk_name.flatpak', `Talk to ${value}`, 'caution', 'Services', 'Can run commands on the host via flatpak-spawn');
       }
       if (SECRET_SERVICE_NAMES.has(value)) {

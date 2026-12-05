@@ -89,8 +89,8 @@ instead.
 ### Declaring high-risk permissions
 
 Every permission the app page shows in red has to be declared under
-`policy.dangerous_permissions` in `flatpark.yml`, with a reason. So do the
-sandbox escapes below and `--filesystem=home`. The red ones are the full session
+`policy.dangerous_permissions` in `flatpark.yml`, with a reason, and so does
+`--filesystem=home`. The red ones are the sandbox escapes below, the full session
 or system bus, `--device=all`, `--filesystem=host`, `host-os` and `host-etc`,
 the [PipeWire socket](#the-pipewire-socket), a path that holds keys, saved
 passwords or login sessions (`~/.ssh`, `~/.gnupg`, browser profiles, other apps'
