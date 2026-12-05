@@ -18,34 +18,31 @@ finish-args:
   - --socket=wayland
   - --socket=fallback-x11
   - --device=dri
-  # User overrides, read and written: the app's purpose. Writing them can give
-  # any app any permission (declared in flatpark.yml).
-  - --filesystem=xdg-data/flatpak/overrides:create
-  # Installed apps of the user and the system installation, read-only: their
-  # metadata (the manifest's permissions), names and icons.
-  - --filesystem=xdg-data/flatpak/app:ro
-  - --filesystem=/var/lib/flatpak/app:ro
-  # System overrides, shown read-only.
-  - --filesystem=/var/lib/flatpak/overrides:ro
+  # The user installation, read and written: its overrides are what the app
+  # edits, and apps, runtimes and AppStream catalogues are what it shows.
+  # Writing overrides can give any app any permission, itself included, as
+  # Flatseal's grant can (declared in flatpark.yml).
+  - --filesystem=xdg-data/flatpak
+  # The system installation, read-only: the same, with its overrides shown.
+  - --filesystem=/var/lib/flatpak:ro
+  # Not --filesystem=xdg-run/.flatpak:ro: inside a sandbox that
+  # path is flatpak's symlink to the sandbox's own instance directory, and
+  # bwrap refuses to start the app ("Can't mount on symlink destination").
+  # Other apps' running instances cannot be seen from the default mode.
   # flatpark-spawn's config.yaml (the panel edits it) and the status files
-  # its host side writes. flatpak has no xdg-state location, so the state
-  # directory is named by its default path.
+  # its host side writes. flatpak has no xdg-state location
+  # (1.18.6: "Unknown filesystem location"), so the state directory is
+  # named by its default path; a host with its own XDG_STATE_HOME is not
+  # covered.
   - --filesystem=xdg-config/flatpark-spawn:create
   - --filesystem=~/.local/state/flatpark-spawn:ro
-  # Portal permissions (Background, Notifications, Camera, Location…) in the
-  # permission store, as Flatseal reads and writes them.
+  # Portal permissions (Background, Notifications, Camera, Location...).
   - --talk-name=org.freedesktop.impl.portal.PermissionStore
-  # Disk and About tabs, read-only: app data in ~/.var/app (sizes,
-  # left-over data; deleting needs the management profile), runtimes
-  # (sizes, which apps use them), the remotes' AppStream catalogues (newer
-  # releases). The management profile (uninstalling) is not here: the user
-  # turns it on, and the app writes --talk-name=org.freedesktop.Flatpak
-  # into its own user override.
+  # Disk tabs, read-only: app data in ~/.var/app (sizes, left-over data;
+  # deleting needs the management mode). The management mode (uninstalling)
+  # is not here: the user turns it on, and the app writes
+  # --talk-name=org.freedesktop.Flatpak into its own user override.
   - --filesystem=~/.var/app:ro
-  - --filesystem=xdg-data/flatpak/runtime:ro
-  - --filesystem=/var/lib/flatpak/runtime:ro
-  - --filesystem=xdg-data/flatpak/appstream:ro
-  - --filesystem=/var/lib/flatpak/appstream:ro
   # The Disk tabs' Open: the data directory itself in the desktop's file
   # manager (ShowFolders), with an activation token so it comes to the
   # front. Without it the portal's OpenFile opens the default app for
