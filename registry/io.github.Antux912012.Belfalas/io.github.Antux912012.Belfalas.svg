@@ -1,127 +1,92 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
   <defs>
-    <filter id="cardShadow" x="-12%" y="-12%" width="124%" height="128%">
-      <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#071220" flood-opacity="0.45"/>
+    <filter id="cardShadow" x="-12%" y="-12%" width="124%" height="130%">
+      <feDropShadow dx="0" dy="2.5" stdDeviation="2.5" flood-color="#071320" flood-opacity="0.45"/>
     </filter>
-    <linearGradient id="skyGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#bfe4fb"/>
-      <stop offset="100%" stop-color="#87c8f3"/>
+    <linearGradient id="frontBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#35b7a5"/>
+      <stop offset="48%" stop-color="#22688e"/>
+      <stop offset="100%" stop-color="#193b5e"/>
     </linearGradient>
-    <linearGradient id="beamGrad" x1="0%" y1="50%" x2="100%" y2="45%">
-      <stop offset="0%" stop-color="#ffe97d" stop-opacity="0.96"/>
-      <stop offset="100%" stop-color="#ffd55a" stop-opacity="0.88"/>
+    <linearGradient id="beamGrad" x1="100%" y1="50%" x2="0%" y2="50%">
+      <stop offset="0%" stop-color="#f7face" stop-opacity="0.92"/>
+      <stop offset="35%" stop-color="#b8ede3" stop-opacity="0.52"/>
+      <stop offset="100%" stop-color="#6dd5c7" stop-opacity="0.06"/>
     </linearGradient>
-    <linearGradient id="seaGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#4194cf"/>
-      <stop offset="100%" stop-color="#2769a3"/>
+    <linearGradient id="coralGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#e56654"/>
+      <stop offset="55%" stop-color="#ef7a63"/>
+      <stop offset="100%" stop-color="#f28c74"/>
     </linearGradient>
-    <linearGradient id="frameGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#ffffff"/>
-      <stop offset="100%" stop-color="#dde5ee"/>
+    <linearGradient id="skyArc" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#45a3d8" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#215e96" stop-opacity="0.88"/>
     </linearGradient>
-    <linearGradient id="curlGrad" x1="0%" y1="100%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#ffffff"/>
-      <stop offset="65%" stop-color="#e5ebf2"/>
-      <stop offset="100%" stop-color="#b4c0ce"/>
-    </linearGradient>
-    <linearGradient id="towerGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#ffffff"/>
-      <stop offset="70%" stop-color="#edf2f7"/>
-      <stop offset="100%" stop-color="#cfd9e6"/>
-    </linearGradient>
-    <linearGradient id="lanternGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#fff099"/>
-      <stop offset="100%" stop-color="#f5b727"/>
-    </linearGradient>
-    <clipPath id="slideSceneClip">
-      <path d="M 18 22
-               Q 18 16 24 16
-               L 92 16
-               L 112 36
-               L 112 104
-               Q 112 110 106 110
-               L 24 110
-               Q 18 110 18 104 Z"/>
+    <clipPath id="slideClip">
+      <rect x="14" y="24" width="100" height="76" rx="6.5" ry="6.5"/>
+    </clipPath>
+    <clipPath id="towerClip">
+      <polygon points="84,56 96,56 102,100 78,100"/>
     </clipPath>
   </defs>
 
-  <!-- Back stacked presentation cards -->
+  <!-- Back stacked slides (matching screenshot composition) -->
+  <rect x="14" y="21" width="98" height="76" rx="6.5" ry="6.5" transform="rotate(-7.5 64 64)" fill="#244c6b" stroke="#3a6b8c" stroke-width="0.8" filter="url(#cardShadow)"/>
+  <rect x="16" y="23" width="98" height="76" rx="6.5" ry="6.5" transform="rotate(6.2 64 64)" fill="#2d6491" stroke="#4b89b5" stroke-width="0.8" filter="url(#cardShadow)"/>
+  <rect x="15" y="26" width="99" height="75" rx="6.5" ry="6.5" transform="rotate(-1.8 64 64)" fill="#1d4462" opacity="0.9" filter="url(#cardShadow)"/>
+
+  <!-- Front primary 16:10 slide card -->
   <g filter="url(#cardShadow)">
-    <g transform="rotate(-7 64 64)">
-      <rect x="13" y="13" width="102" height="102" rx="9" fill="#132c49" stroke="#0c1c30" stroke-width="2"/>
+    <rect x="14" y="24" width="100" height="76" rx="6.5" ry="6.5" fill="url(#frontBg)"/>
+    <g clip-path="url(#slideClip)">
+      <!-- Translucent cyan/teal left wave -->
+      <path d="M 8 18 L 50 18 C 40 48, 22 66, 8 74 Z" fill="#53cbb7" opacity="0.78"/>
+      <!-- Deep navy upper-mid curve -->
+      <path d="M 38 18 L 106 18 L 106 60 C 82 54, 56 44, 38 18 Z" fill="#1b4d78" opacity="0.76"/>
+      <!-- Bright blue overlapping dome behind lighthouse -->
+      <ellipse cx="82" cy="54" rx="28" ry="30" fill="url(#skyArc)"/>
+      <!-- Coral-salmon diagonal coastal waves -->
+      <path d="M 34 104 C 52 72, 74 56, 118 52 L 118 104 Z" fill="url(#coralGrad)"/>
+      <path d="M 96 20 L 118 20 L 118 60 C 107 48, 100 34, 96 20 Z" fill="#ec7c66" opacity="0.88"/>
+      <path d="M 48 104 C 66 80, 92 70, 118 72 L 118 104 Z" fill="#237294" opacity="0.45"/>
+
+      <!-- Lighthouse Beam projecting left -->
+      <polygon points="86,44 86,54 10,68 10,30" fill="url(#beamGrad)"/>
+      <polygon points="86,45 86,52 10,60 10,38" fill="#e9fcf3" opacity="0.28"/>
+
+      <!-- Lighthouse Tower -->
+      <g clip-path="url(#towerClip)">
+        <rect x="76" y="56" width="28" height="45" fill="#235c74"/>
+        <!-- Diagonal geometric stripes -->
+        <polygon points="75,66 105,54 105,64 75,76" fill="#63d1be"/>
+        <polygon points="75,78 105,66 105,76 75,88" fill="#1a3f66"/>
+        <polygon points="75,90 105,78 105,88 75,100" fill="#5bc8b5"/>
+        <polygon points="75,101 105,89 105,102 75,104" fill="#1d4973"/>
+        <!-- Right-side subtle shading -->
+        <rect x="90" y="56" width="14" height="45" fill="#3a92d0" opacity="0.34"/>
+      </g>
+
+      <!-- Arched coral doorway -->
+      <path d="M 88 86 L 88 79 A 2.2 2.2 0 0 1 92.4 79 L 92.4 86 Z" fill="#e9715d"/>
+
+      <!-- Gallery Deck -->
+      <rect x="81" y="53" width="18" height="3.5" rx="1.2" fill="#1b4658"/>
+      <rect x="82.5" y="51.2" width="15" height="2" rx="0.8" fill="#22556a"/>
+
+      <!-- Lantern Room -->
+      <rect x="84.2" y="44" width="11.6" height="7.5" fill="#1b4658"/>
+      <!-- Glowing lantern panes -->
+      <rect x="85.4" y="45" width="2.2" height="5.6" rx="0.4" fill="#82d9c8"/>
+      <rect x="88.4" y="44.8" width="3.2" height="6" rx="0.5" fill="#f7fad0"/>
+      <rect x="92.4" y="45" width="2.2" height="5.6" rx="0.4" fill="#68c9b8"/>
+
+      <!-- Lantern Roof & Finial -->
+      <path d="M 82.8 44.2 L 90 38.2 L 97.2 44.2 Z" fill="#194254"/>
+      <circle cx="90" cy="38.2" r="1.1" fill="#194254"/>
+      <line x1="90" y1="38.2" x2="90" y2="35.5" stroke="#194254" stroke-width="1.2" stroke-linecap="round"/>
     </g>
-    <g transform="rotate(6.5 64 64)">
-      <rect x="13" y="13" width="102" height="102" rx="9" fill="#e6cfa9" stroke="#132c49" stroke-width="2.2"/>
-    </g>
-    <g transform="rotate(-3.2 64 64)">
-      <rect x="14" y="14" width="100" height="100" rx="9" fill="#1c3b61" stroke="#0d1e33" stroke-width="2"/>
-    </g>
-    <g transform="rotate(2.2 64 64)">
-      <rect x="14" y="14" width="100" height="100" rx="9" fill="#e4caa0" stroke="#183457" stroke-width="2"/>
-    </g>
-  </g>
-
-  <!-- Main front slide frame -->
-  <g filter="url(#cardShadow)">
-    <rect x="14" y="12" width="100" height="102" rx="9" fill="url(#frameGrad)" stroke="#0f233c" stroke-width="2.5"/>
-    <!-- Exposed tan corner behind page curl -->
-    <path d="M 92 12 L 105 12 Q 114 12 114 21 L 114 34 Z" fill="#e8cfa6" stroke="#0f233c" stroke-width="2"/>
-  </g>
-
-  <!-- Inner coastal lighthouse illustration -->
-  <g clip-path="url(#slideSceneClip)">
-    <!-- Sky -->
-    <rect x="16" y="14" width="98" height="98" fill="url(#skyGrad)"/>
-
-    <!-- Warm Lighthouse Light Beam -->
-    <polygon points="39,28 114,15 114,50 39,35" fill="url(#beamGrad)"/>
-
-    <!-- Ocean & Waves -->
-    <rect x="16" y="57" width="98" height="55" fill="url(#seaGrad)"/>
-    <path d="M 58 64 Q 78 60 98 64 Q 108 66 114 64 L 114 70 Q 95 67 74 71 Q 62 73 58 70 Z" fill="#52a4dd" opacity="0.55"/>
-    <path d="M 48 77 Q 72 72 95 77 Q 106 79 114 77 L 114 84 Q 90 80 65 85 Q 52 87 48 82 Z" fill="#52a4dd" opacity="0.48"/>
-    <path d="M 42 93 Q 68 87 96 93 Q 106 95 114 93 L 114 102 Q 86 98 58 103 L 42 103 Z" fill="#235c91" opacity="0.55"/>
-
-    <!-- Rocky Cliff -->
-    <path d="M 16 58 L 65 58 C 66 63 58 65 56 68 C 55 71 68 74 73 79 C 74 82 64 85 57 88 C 56 92 64 97 65 102 L 60 112 L 16 112 Z" fill="#6b5748" stroke="#362b23" stroke-width="2.2" stroke-linejoin="round"/>
-    <!-- Cliff shadow facets -->
-    <path d="M 54 67 C 56 64 64 62 65 58 L 62 58 L 51 67 C 53 71 65 74 70 79 L 61 84 L 54 88 C 54 93 60 97 61 102 L 56 112 L 45 112 L 52 96 L 47 86 L 60 79 L 48 70 Z" fill="#524135" opacity="0.72"/>
-
-    <!-- Green Grassy Cliff Top -->
-    <path d="M 16 54 L 64 56 C 67 59 54 63 52 66 C 50 69 62 73 59 77 C 54 80 42 82 33 88 C 25 93 20 96 16 98 Z" fill="#4aa04e" stroke="#2d5f30" stroke-width="2" stroke-linejoin="round"/>
-    <path d="M 18 57 L 58 58 C 50 61 46 64 47 67 C 48 70 55 73 53 76 C 46 78 33 82 22 90 L 18 92 Z" fill="#58b25c" opacity="0.55"/>
-
-    <!-- Belfalas Lighthouse -->
-    <!-- Tower body -->
-    <path d="M 27 72 L 30 43 L 43 43 L 46 72 Z" fill="url(#towerGrad)" stroke="#1a3454" stroke-width="2.4" stroke-linejoin="round"/>
-    <!-- Door & Window -->
-    <path d="M 34.5 72 L 34.5 64.5 A 2 2 0 0 1 38.5 64.5 L 38.5 72 Z" fill="#1a3454"/>
-    <rect x="35.2" y="51" width="2.6" height="5" rx="1.2" fill="#1a3454"/>
-
-    <!-- Gallery Deck -->
-    <rect x="27" y="38.5" width="19" height="4.8" rx="2.4" fill="#2b5582" stroke="#162d49" stroke-width="2.2"/>
-
-    <!-- Lantern Room -->
-    <rect x="30.5" y="29" width="12" height="9.5" fill="url(#lanternGrad)" stroke="#162d49" stroke-width="2.2"/>
-    <line x1="34.5" y1="29" x2="34.5" y2="38.5" stroke="#162d49" stroke-width="1.6"/>
-    <line x1="38.5" y1="29" x2="38.5" y2="38.5" stroke="#162d49" stroke-width="1.6"/>
-
-    <!-- Lighthouse Roof -->
-    <path d="M 28.5 29.5 L 36.5 21.5 L 44.5 29.5 Z" fill="#214670" stroke="#142942" stroke-width="2.2" stroke-linejoin="round"/>
-    <line x1="36.5" y1="21.5" x2="36.5" y2="19" stroke="#142942" stroke-width="2" stroke-linecap="round"/>
-  </g>
-
-  <!-- Inner frame border -->
-  <path d="M 18 22 Q 18 16 24 16 L 92 16 L 112 36 L 112 104 Q 112 110 106 110 L 24 110 Q 18 110 18 104 Z" fill="none" stroke="#163254" stroke-width="1.6" opacity="0.55"/>
-
-  <!-- Top-right Page Curl -->
-  <path d="M 92 12 L 92 28 Q 92 34 98 34 L 114 34 Z" fill="url(#curlGrad)" stroke="#4f5f72" stroke-width="2" stroke-linejoin="round"/>
-
-  <!-- Bottom-right Play Badge -->
-  <g transform="translate(80, 80)">
-    <path d="M 0 34 L 0 9 Q 0 0 9 0 L 34 0 L 34 25 Q 34 34 25 34 Z" fill="url(#frameGrad)" stroke="#0f233c" stroke-width="2.3"/>
-    <rect x="5" y="5" width="26" height="26" rx="4.5" fill="#1d3d63" stroke="#10253f" stroke-width="1.8"/>
-    <polygon points="14,11.5 24.5,18 14,24.5" fill="#f8fafc"/>
+    <!-- Crisp subtle card rim -->
+    <rect x="14.4" y="24.4" width="99.2" height="75.2" rx="6.2" ry="6.2" fill="none" stroke="#ffffff" stroke-opacity="0.22" stroke-width="0.8"/>
   </g>
 </svg>
