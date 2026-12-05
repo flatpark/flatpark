@@ -34,6 +34,12 @@ upstream:
 policy:
   proprietary: false
   dangerous_permissions:
-    # Every device node, cameras and USB devices included.
-    # Cameras for video calls; Flatpak has no narrower Video4Linux grant.
-    - --device=all
+    - permission: --device=all
+      reason: >-
+        ZapFast uses your camera for one-to-one WhatsApp video calls; Flatpak
+        has no narrower grant for cameras, so this reaches every device node,
+        USB devices included.
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        ZapFast keeps the key of its encrypted local message archive in the
+        system keyring (GNOME Keyring and other Secret Service keyrings).

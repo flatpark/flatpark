@@ -36,11 +36,31 @@ policy:
   # (packaging/flatpak/io.github.killown.flux.yml), which the developer asked
   # FlatPark to keep (killown/flux#34).
   dangerous_permissions:
-    - --filesystem=host
-    - --device=all
-    - --socket=session-bus
-    - --socket=system-bus
-    - --talk-name=org.freedesktop.Flatpak
+    - permission: --filesystem=host
+      reason: >-
+        A file manager that browses, trashes and tags files anywhere on the
+        computer, as upstream's own Flatpak does. It can read, change and delete
+        every file you can.
+    - permission: --device=all
+      reason: >-
+        Removable drives, LUKS containers and MTP devices such as phones. It
+        also exposes cameras and every other device node; upstream's own Flatpak
+        grants the same.
+    - permission: --socket=session-bus
+      reason: >-
+        GVfs mounts and volume monitors, as upstream's own Flatpak grants. The
+        whole session bus lets the app talk to every service in your session,
+        including ones that can run commands outside the sandbox.
+    - permission: --socket=system-bus
+      reason: >-
+        UDisks2, to mount drives and unlock encrypted volumes, as upstream's own
+        Flatpak grants. The whole system bus reaches every system service;
+        actions that need root still ask through polkit.
+    - permission: --talk-name=org.freedesktop.Flatpak
+      reason: >-
+        The integrated terminal pane runs your own shell on the host through
+        flatpak-spawn, as upstream's own Flatpak does. The permission lets the
+        app run any command on the host.
 packaging:
   - kind: host-command
     detail:

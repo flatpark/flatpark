@@ -24,7 +24,10 @@ update:
 policy:
   proprietary: true
   dangerous_permissions:
-    - --allow=multiarch
+    - permission: --allow=multiarch
+      reason: >-
+        Qorvo's downloader is a 32-bit Windows program run under Wine's WoW64
+        mode, and Flatpak's seccomp filter otherwise kills 32-bit processes.
 packaging:
   - kind: seeded-config
     detail:

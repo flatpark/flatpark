@@ -43,13 +43,26 @@ policy:
   proprietary: true
   extra_data_first: true
   dangerous_permissions:
-    # External drives (/media, /run/media, /mnt), read-write: footage on an
-    # external drive, as upstream's manifest.
-    - --filesystem=/media
-    - --filesystem=/run/media
-    - --filesystem=/mnt
-    # GVfs mounts (SMB and other network shares), as upstream's manifest.
-    - --filesystem=xdg-run/gvfs
+    - permission: --filesystem=/media
+      reason: >-
+        Read-write access to external drives mounted under /media: a Resolve
+        project refers to its media by path, and footage often lives on an
+        external drive. Upstream's resolve-flatpak manifest grants the same.
+    - permission: --filesystem=/run/media
+      reason: >-
+        Read-write access to external drives mounted under /run/media: a Resolve
+        project refers to its media by path, and footage often lives on an
+        external drive. Upstream's resolve-flatpak manifest grants the same.
+    - permission: --filesystem=/mnt
+      reason: >-
+        Read-write access to drives mounted under /mnt: a Resolve project refers
+        to its media by path, and footage often lives on a second or external
+        drive. Upstream's resolve-flatpak manifest grants the same.
+    - permission: --filesystem=xdg-run/gvfs
+      reason: >-
+        Read-write access to network shares (SMB and others) mounted through
+        GVfs, so projects can use footage stored on them. Upstream's
+        resolve-flatpak manifest grants the same.
 
 # What this package does around the vendor's build; shown on the site as the
 # packaging level. See docs/packaging-playbook.md (golden rule 1).

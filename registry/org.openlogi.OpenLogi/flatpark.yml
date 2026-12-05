@@ -26,8 +26,9 @@ upstream:
 policy:
   proprietary: false
   dangerous_permissions:
-    # HID++ talks to the receiver or device over /dev/hidraw*, and the button
-    # remapping hook reads /dev/input/event* and writes /dev/uinput. Only
-    # --device=all exposes hidraw and uinput. Upstream's own Flatpak grants the
-    # same.
-    - --device=all
+    - permission: --device=all
+      reason: >-
+        OpenLogi configures Logitech mice and keyboards over /dev/hidraw*
+        (HID++) and remaps their buttons through /dev/input and /dev/uinput,
+        which only this grant exposes. It reaches every device; upstream's own
+        Flatpak grants the same.

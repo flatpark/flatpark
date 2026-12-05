@@ -17,7 +17,11 @@ update:
 policy:
   proprietary: false
   dangerous_permissions:
-    - --talk-name=org.freedesktop.Flatpak
+    - permission: --talk-name=org.freedesktop.Flatpak
+      reason: >-
+        bottom runs on the host through flatpak-spawn, so it shows and can
+        signal your real processes instead of the sandbox's own. The permission
+        lets the app run any command on the host.
 packaging:
   - kind: seeded-config
     detail:

@@ -21,7 +21,8 @@ update:
 policy:
   proprietary: false
   dangerous_permissions:
-    # Rig control: Hamlib keys the transmitter (CAT and PTT) over USB serial
-    # ports, and RTL-SDR receivers are raw USB devices. There is no narrower
-    # --device for either; without it the app can decode but not transmit.
-    - --device=all
+    - permission: --device=all
+      reason: >-
+        Rig control: Hamlib keys the transmitter over USB serial ports, and RTL-
+        SDR receivers are raw USB devices; without it the app can decode but not
+        transmit. It also exposes cameras and every other device node.

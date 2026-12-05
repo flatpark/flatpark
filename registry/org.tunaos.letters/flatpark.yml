@@ -33,5 +33,8 @@ upstream:
 policy:
   proprietary: false
   dangerous_permissions:
-    # GVfs mounts, as upstream's manifest.
-    - --filesystem=xdg-run/gvfs
+    - permission: --filesystem=xdg-run/gvfs
+      reason: >-
+        Opens and saves documents on network shares, phones and other locations
+        your desktop has mounted with GVfs, as upstream's own Flatpak does. That
+        reaches everything on those mounts.

@@ -499,16 +499,15 @@ if (manifestName && existsSync(join(dirname(file), manifestName))) {
 // site shows in red, the sandbox escapes and the whole home folder are declared
 // in policy.dangerous_permissions, each with a reason the site shows next to
 // the permission (docs/packagers/permissions.md#declaring-high-risk-permissions).
-// An undeclared escape fails; an undeclared red permission and an entry with
-// no reason warn until the registry has been brought over.
+// A declared escape still warns, so a maintainer reviews it.
 const REASON_DOC = 'docs/packagers/permissions.md#declaring-high-risk-permissions';
 const declared = new Set(dangerEntries.map((e) => baseFs(e.permission)));
 for (const e of dangerEntries) {
   if (!e.permission) { fail('policy.dangerous_permissions: an entry has no permission'); continue; }
-  if (e.legacy) warn(`policy.dangerous_permissions: ${e.permission} has no reason; write it as "- permission: ${e.permission}" with a "reason:" (${REASON_DOC})`);
+  if (e.legacy) fail(`policy.dangerous_permissions: ${e.permission} has no reason; write it as "- permission: ${e.permission}" with a "reason:" (${REASON_DOC})`);
   else if (!e.reason) fail(`policy.dangerous_permissions: ${e.permission} has no reason (${REASON_DOC})`);
   if (manifestName && !finishArgs.some((fa) => baseFs(fa) === baseFs(e.permission))) {
-    warn(`policy.dangerous_permissions: ${e.permission} is not in the manifest's finish-args`);
+    fail(`policy.dangerous_permissions: ${e.permission} is not in the manifest's finish-args`);
   }
 }
 for (const fa of finishArgs) {
@@ -519,7 +518,7 @@ for (const fa of finishArgs) {
     if (declared.has(base)) warn(`sandbox-escape permission ${fa} (declared in policy.dangerous_permissions)`);
     else fail(`sandbox-escape permission: ${fa}`);
   } else if (needsDeclaration(fa) && !declared.has(base)) {
-    warn(`dangerous permission ${fa} not declared in policy.dangerous_permissions`);
+    fail(`dangerous permission ${fa} not declared in policy.dangerous_permissions (${REASON_DOC})`);
   }
 }
 

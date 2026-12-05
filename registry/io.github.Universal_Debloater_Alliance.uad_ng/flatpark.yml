@@ -16,5 +16,8 @@ update:
 policy:
   proprietary: false
   dangerous_permissions:
-    # Direct USB access lets ADB manage packages on connected Android devices.
-    - --device=all
+    - permission: --device=all
+      reason: >-
+        The bundled ADB talks to Android phones connected over USB to list and
+        remove their apps. Flatpak has no grant for USB devices alone, so this
+        also reaches every other device.

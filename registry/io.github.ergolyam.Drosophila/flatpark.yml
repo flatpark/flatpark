@@ -30,7 +30,11 @@ policy:
   # flatpak-spawn --host + pkexec, as in upstream's own Flatpak manifest; the
   # developer named this grant when asking for the listing (flatpark#1351).
   dangerous_permissions:
-    - --talk-name=org.freedesktop.Flatpak
+    - permission: --talk-name=org.freedesktop.Flatpak
+      reason: >-
+        TUN mode, the default, starts Drosophila's own network worker on the
+        host with pkexec to create the Yggdrasil interface, as upstream's own
+        Flatpak does. The permission lets the app run any command on the host.
 packaging:
   - kind: host-command
     detail:

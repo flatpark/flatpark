@@ -17,9 +17,13 @@ update:
 policy:
   proprietary: true
   dangerous_permissions:
-    # A command-line tool takes files as paths in its arguments, with no file
-    # chooser; a working directory outside the grant is silently replaced by
-    # the sandbox's empty home (docs/packagers/solutions/command-line-tools.md).
-    - --filesystem=home
-    # ADB and fastboot need direct USB device access; this exposes other devices too.
-    - --device=all
+    # docs/packagers/solutions/command-line-tools.md
+    - permission: --filesystem=home
+      reason: >-
+        adb and fastboot take APKs, images and transfer targets as paths on the
+        command line, with no file chooser, and keep their keys in ~/.android,
+        shared with a host adb. Read-write access to your whole home folder.
+    - permission: --device=all
+      reason: >-
+        adb and fastboot talk to your Android device over USB; Flatpak has no
+        narrower grant for USB devices. It also opens webcams and other devices.

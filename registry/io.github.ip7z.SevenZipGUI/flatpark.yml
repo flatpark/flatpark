@@ -20,8 +20,14 @@ update:
 policy:
   proprietary: false
   dangerous_permissions:
-    - --allow=multiarch
-    - --filesystem=home
+    - permission: --allow=multiarch
+      reason: >-
+        The Windows 7-Zip file manager runs under Wine's new-WoW64 mode, which
+        makes 32-bit system calls that Flatpak's seccomp filter otherwise kills.
+    - permission: --filesystem=home
+      reason: >-
+        The 7-Zip file manager browses, creates and extracts archives throughout
+        your home folder. It can read and change any file there.
 packaging:
   - kind: seeded-config
     detail:

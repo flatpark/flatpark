@@ -28,11 +28,11 @@ sed -i 's|^  - --socket=wayland|&\n  - --filesystem=xdg-data/flatpak/overrides:c
 out="$($AUDIT "$ov/flatpark.yml" 2>&1)"; rc=$?
 assert_eq "$rc" "1"
 printf '%s' "$out" | grep -qF "sandbox-escape permission: --filesystem=xdg-data/flatpak/overrides:create" || { echo "FAIL: writable overrides not reported"; exit 1; }
-sed -i 's|dangerous_permissions: \[\]|dangerous_permissions: ["--filesystem=xdg-data/flatpak/overrides"]|' "$ov/flatpark.yml"
+sed -i 's|  dangerous_permissions: \[\]|  dangerous_permissions:\n    - permission: --filesystem=xdg-data/flatpak/overrides\n      reason: Edits other apps'"'"' permissions.|' "$ov/flatpark.yml"
 $AUDIT "$ov/flatpark.yml" >/dev/null 2>&1
 assert_eq "$?" "0"
 sed -i 's|overrides:create|overrides:ro|' "$ov/manifest.yml"
-sed -i 's|dangerous_permissions: \[.*\]|dangerous_permissions: []|' "$ov/flatpark.yml"
+sed -i '/^  dangerous_permissions:/,$d' "$ov/flatpark.yml"; echo '  dangerous_permissions: []' >> "$ov/flatpark.yml"
 out="$($AUDIT "$ov/flatpark.yml" 2>&1)"; rc=$?
 rm -rf "$ov"
 assert_eq "$rc" "0"
@@ -80,15 +80,16 @@ assert_eq "$rc" "1"
 printf '%s' "$out" | grep -qF 'unknown kind "magic"' || { echo "FAIL: unknown packaging kind not reported"; exit 1; }
 rm -rf "$pk"
 
-# G2(b): the PipeWire socket warns until declared, with or without :ro
+# G2(b): the PipeWire socket fails until declared, with or without :ro
 pw="$(mktemp -d)"
 cp "$F/good/flatpark.yml" "$F/good/manifest.yml" "$F/good/com.example.App.svg" "$pw/"
 sed -i 's|  - --socket=wayland|  - --socket=wayland\n  - --filesystem=xdg-run/pipewire-0:ro|' "$pw/manifest.yml"
 out="$($AUDIT "$pw/flatpark.yml" 2>&1)"; rc=$?
-assert_eq "$rc" "0"
+assert_eq "$rc" "1"
 printf '%s' "$out" | grep -qF "xdg-run/pipewire-0:ro not declared" || { echo "FAIL: undeclared PipeWire socket not reported"; exit 1; }
 sed -i 's|  dangerous_permissions: \[\]|  dangerous_permissions:\n    - permission: --filesystem=xdg-run/pipewire-0\n      reason: Records the screen.|' "$pw/flatpark.yml"
-out="$($AUDIT "$pw/flatpark.yml" 2>&1)"
+out="$($AUDIT "$pw/flatpark.yml" 2>&1)"; rc=$?
+assert_eq "$rc" "0"
 printf '%s' "$out" | grep -qF "pipewire-0" && { echo "FAIL: declared PipeWire socket still reported"; exit 1; }
 rm -rf "$pw"
 
@@ -101,14 +102,14 @@ const want = { "--talk-name=org.freedesktop.Flatpak": "warning", "--filesystem=/
 for (const [a, l] of Object.entries(want)) if (m.describePermission(a).level !== l) throw new Error(a + " is " + m.describePermission(a).level);
 ' "$ROOT/scripts/permission-levels.mjs" || { echo "FAIL: escape permission levels"; exit 1; }
 
-# G2: every red permission on the site is declared with a reason. A bare string
-# warns (no reason to show); an entry without a reason fails; a reason may span
-# lines and doesn't swallow the policy keys after it.
+# G2: every red permission on the site is declared with a reason. An undeclared
+# one, a bare string (no reason to show), an entry without a reason and a stale
+# entry fail; a reason may span lines and doesn't swallow the policy keys after it.
 dr="$(mktemp -d)"
 cp "$F/good/flatpark.yml" "$F/good/manifest.yml" "$F/good/com.example.App.svg" "$dr/"
 sed -i 's|  - --socket=wayland|  - --socket=wayland\n  - --talk-name=org.freedesktop.secrets\n  - --device=all   # USB keys|' "$dr/manifest.yml"
 out="$($AUDIT "$dr/flatpark.yml" 2>&1)"; rc=$?
-assert_eq "$rc" "0"
+assert_eq "$rc" "1"
 printf '%s' "$out" | grep -qF "org.freedesktop.secrets not declared" || { echo "FAIL: undeclared keyring not reported"; exit 1; }
 printf '%s' "$out" | grep -qF -- "--device=all not declared" || { echo "FAIL: commented finish-arg not checked"; exit 1; }
 cat > "$dr/policy.yml" <<'Y'
@@ -122,7 +123,7 @@ policy:
 Y
 sed -i '/^policy:/,$d' "$dr/flatpark.yml"; cat "$dr/policy.yml" >> "$dr/flatpark.yml"
 out="$($AUDIT "$dr/flatpark.yml" 2>&1)"; rc=$?
-assert_eq "$rc" "0"
+assert_eq "$rc" "1"
 printf '%s' "$out" | grep -qF "secrets" && { echo "FAIL: declared keyring still reported"; exit 1; }
 printf '%s' "$out" | grep -qF -- "--device=all has no reason" || { echo "FAIL: bare-string entry not reported"; exit 1; }
 sed -i 's|^    - --device=all$|    - permission: --device=all|' "$dr/flatpark.yml"
@@ -134,7 +135,8 @@ $AUDIT "$dr/flatpark.yml" >/dev/null 2>&1
 assert_eq "$?" "0"
 # Declared but not granted.
 sed -i 's|^  - --device=all.*$||' "$dr/manifest.yml"
-out="$($AUDIT "$dr/flatpark.yml" 2>&1)"
+out="$($AUDIT "$dr/flatpark.yml" 2>&1)"; rc=$?
+assert_eq "$rc" "1"
 printf '%s' "$out" | grep -qF -- "--device=all is not in the manifest's finish-args" || { echo "FAIL: stale declaration not reported"; exit 1; }
 rm -rf "$dr"
 

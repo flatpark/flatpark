@@ -20,7 +20,12 @@ update:
   command: ./resolve-update.sh
 policy:
   proprietary: false
-  dangerous_permissions: []
+  dangerous_permissions:
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        Wave keeps connection secrets and SSH key passphrases with Electron's
+        safeStorage, whose key is kept in the system keyring (GNOME Keyring and
+        other Secret Service keyrings).
 
 # What this package does around the vendor's build; shown on the site as the
 # packaging level. See docs/packagers/playbook.md (golden rule 1).

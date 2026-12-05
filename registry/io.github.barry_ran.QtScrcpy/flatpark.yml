@@ -16,6 +16,8 @@ update:
 policy:
   proprietary: false
   dangerous_permissions:
-    # Bundled ADB needs direct access to USB Android devices for mirroring.
-    # Flatpak's device grant also exposes other devices.
-    - --device=all
+    - permission: --device=all
+      reason: >-
+        The bundled ADB talks to Android phones plugged in over USB for
+        mirroring and control, which needs the USB device nodes. It also exposes
+        cameras and every other device node.

@@ -31,4 +31,10 @@ upstream:
     - mpv-stack
 policy:
   proprietary: false
-  dangerous_permissions: []
+  dangerous_permissions:
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        Mornye saves the credentials you enter, such as logins for network music
+        sources, through libsecret. In Flatpak these normally go to a file
+        keyring in its own data folder; the system keyring is reachable as
+        upstream's own Flatpak grants it.

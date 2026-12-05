@@ -32,10 +32,25 @@ upstream:
 policy:
   proprietary: false
   dangerous_permissions:
-    - --device=all
-    # Read-only home, so documents passed by path open, as upstream.
-    - --filesystem=home:ro
-    # Removable drives, read-only, and GVfs mounts, as upstream.
-    - --filesystem=/media:ro
-    - --filesystem=/run/media:ro
-    - --filesystem=xdg-run/gvfs
+    - permission: --device=all
+      reason: >-
+        Scans documents from USB scanners, which the SANE drivers open directly;
+        Flatpak has no narrower grant for scanners. It also opens webcams and
+        other devices.
+    - permission: --filesystem=home:ro
+      reason: >-
+        Read-only, so documents passed by path (from a file manager or the
+        command line) open wherever they are. It can read everything in your
+        home folder, SSH keys included. Upstream's own Flatpak grants the same.
+    - permission: --filesystem=/media:ro
+      reason: >-
+        Read-only, so documents on removable drives mounted under /media open by
+        path. Upstream's own Flatpak grants the same.
+    - permission: --filesystem=/run/media:ro
+      reason: >-
+        Read-only, so documents on removable drives mounted under /run/media
+        open by path. Upstream's own Flatpak grants the same.
+    - permission: --filesystem=xdg-run/gvfs
+      reason: >-
+        Opens documents on network shares and other locations mounted through
+        GVfs by path. Upstream's own Flatpak grants the same.

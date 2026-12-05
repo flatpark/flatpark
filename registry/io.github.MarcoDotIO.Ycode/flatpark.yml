@@ -35,8 +35,16 @@ upstream:
 policy:
   proprietary: false
   dangerous_permissions:
-    - --filesystem=home
-    - --talk-name=org.freedesktop.Flatpak
+    - permission: --filesystem=home
+      reason: >-
+        An IDE opens your Swift projects where they already are, and the host's
+        swift and git, which build them, must see them at the same paths. Ycode
+        can read and change any file in your home folder.
+    - permission: --talk-name=org.freedesktop.Flatpak
+      reason: >-
+        Ycode runs the Swift toolchain you installed (swift, sourcekit-lsp,
+        lldb), git and ssh on the host through flatpak-spawn; no Flatpak runtime
+        ships Swift. The permission lets the app run any command on the host.
 
 # What this package does around the vendor's build; shown on the site as the
 # packaging level. See docs/packagers/permissions.md.

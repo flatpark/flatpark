@@ -31,10 +31,13 @@ upstream:
 policy:
   proprietary: false
   dangerous_permissions:
-    # Every device node, cameras and USB devices included.
-    # Granted because upstream's manifest grants it (mpv's hardware decoding).
-    - --device=all
-    # PipeWire's own socket: it reaches every camera and every other app's
-    # streams without a portal (docs/packagers/permissions.md#the-pipewire-socket).
-    # Read-only changes nothing for a socket. Granted because upstream does.
-    - --filesystem=xdg-run/pipewire-0
+    - permission: --device=all
+      reason: >-
+        GPU rendering and mpv's hardware video decoding. It also exposes every
+        other device node, cameras and USB devices included; upstream's own
+        Flatpak grants the same.
+    - permission: --filesystem=xdg-run/pipewire-0
+      reason: >-
+        Granted because upstream's own Flatpak grants it; playback itself goes
+        through the PulseAudio socket. PipeWire's own socket also reaches every
+        camera and other apps' audio and video streams without asking.

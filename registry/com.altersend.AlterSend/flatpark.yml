@@ -25,6 +25,8 @@ upstream:
 policy:
   proprietary: false
   dangerous_permissions:
-    # Every device node, cameras and USB devices included.
-    # Upstream grants it for scanning a peer's QR code with the webcam.
-    - --device=all
+    - permission: --device=all
+      reason: >-
+        Opens the webcam to scan another device's QR code when pairing; Flatpak
+        has no narrower grant for cameras. It also opens USB and other devices.
+        Upstream's own Flatpak grants the same.

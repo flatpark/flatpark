@@ -24,8 +24,13 @@ upstream:
 policy:
   proprietary: false
   dangerous_permissions:
-    - --filesystem=home
-    # PipeWire's own socket: it reaches every camera and every other app's
-    # streams without a portal (docs/packagers/permissions.md#the-pipewire-socket).
-    # Granted because upstream's manifest grants it for the audio path.
-    - --filesystem=xdg-run/pipewire-0
+    - permission: --filesystem=home
+      reason: >-
+        Audionaut projects are folders, and its own file browser (it has no
+        portal support) opens them straight from disk. Read-write access to your
+        whole home folder; upstream's own Flatpak grants the same.
+    - permission: --filesystem=xdg-run/pipewire-0
+      reason: >-
+        PipeWire's own socket, for the app's audio path, as upstream's Flatpak
+        grants it. It also reaches every camera and every other app's audio and
+        video streams, screen shares included, without a portal asking.

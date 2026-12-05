@@ -20,14 +20,36 @@ update:
 policy:
   proprietary: true
   dangerous_permissions:
-    # Projects open at their real host paths, so terminals, build output and
-    # tool configs agree with the host.
-    - --filesystem=host
-    # Serial ports, USB debuggers and other devices extensions talk to.
-    - --device=all
-    # host-spawn: the integrated terminal and host toolchains run outside the
-    # sandbox.
-    - --talk-name=org.freedesktop.Flatpak
+    - permission: --filesystem=host
+      reason: >-
+        Opens your projects anywhere on the computer at their real paths, so
+        paths in terminals, build output and tool configs agree with the system.
+        VS Code and its extensions can read and change every file you can.
+    - permission: --device=all
+      reason: >-
+        Serial ports, USB debuggers and other devices that extensions talk to,
+        such as microcontroller boards. It also exposes cameras and every other
+        device node.
+    - permission: --talk-name=org.freedesktop.Flatpak
+      reason: >-
+        The integrated terminal and your system's toolchains run outside the
+        sandbox through host-spawn. The permission lets the app run any command
+        on the host.
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        VS Code keeps sign-in tokens and extensions' secrets with Electron's
+        safeStorage, whose key is kept in the system keyring (GNOME Keyring and
+        other Secret Service keyrings).
+    - permission: --talk-name=org.kde.kwalletd5
+      reason: >-
+        VS Code keeps sign-in tokens and extensions' secrets with Electron's
+        safeStorage, whose key is kept in the system keyring (KWallet on KDE
+        Plasma 5).
+    - permission: --talk-name=org.kde.kwalletd6
+      reason: >-
+        VS Code keeps sign-in tokens and extensions' secrets with Electron's
+        safeStorage, whose key is kept in the system keyring (KWallet on KDE
+        Plasma 6).
 
 packaging:
   - kind: host-command

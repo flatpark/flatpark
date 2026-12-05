@@ -23,8 +23,19 @@ upstream:
 policy:
   proprietary: false
   dangerous_permissions:
-    # External drives (/media, /run/media, /mnt), read-write: footage a project
-    # refers to by absolute path often lives there (upstream #107).
-    - --filesystem=/media
-    - --filesystem=/run/media
-    - --filesystem=/mnt
+    - permission: --filesystem=/media
+      reason: >-
+        Read-write access to external drives mounted under /media: a FilmCraft
+        project refers to its footage by absolute path, and footage often lives
+        on an external drive. Upstream's own Flatpak grants the same.
+    - permission: --filesystem=/run/media
+      reason: >-
+        Read-write access to external drives mounted under /run/media: a
+        FilmCraft project refers to its footage by absolute path, and footage
+        often lives on an external drive. Upstream's own Flatpak grants the
+        same.
+    - permission: --filesystem=/mnt
+      reason: >-
+        Read-write access to drives mounted under /mnt: a FilmCraft project
+        refers to its footage by absolute path, and footage often lives on an
+        external or second drive. Upstream's own Flatpak grants the same.

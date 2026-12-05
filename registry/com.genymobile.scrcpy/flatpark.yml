@@ -16,6 +16,8 @@ update:
 policy:
   proprietary: false
   dangerous_permissions:
-    # ADB and libusb need direct access to Android USB devices for mirroring
-    # and OTG input. Flatpak's broad device grant also exposes other devices.
-    - --device=all
+    - permission: --device=all
+      reason: >-
+        ADB and libusb talk to your Android phone over USB, for mirroring and
+        OTG keyboard and mouse input; Flatpak has no narrower grant for USB
+        devices. It also opens webcams and other devices.

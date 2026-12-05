@@ -16,4 +16,8 @@ update:
 policy:
   proprietary: false
   dangerous_permissions:
-    - --device=all
+    - permission: --device=all
+      reason: >-
+        Image generation on NVIDIA GPUs runs through CUDA, which needs the
+        /dev/nvidia* device nodes that the GPU-only grant leaves out. This also
+        reaches every other device, such as webcams and USB devices.

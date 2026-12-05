@@ -33,20 +33,22 @@ upstream:
 policy:
   proprietary: false
   dangerous_permissions:
-    # Blueshell's whole job is running shells: new windows, tabs and panes
-    # spawn the user's login shell, and the containers picker enters
-    # Toolbox, Distrobox and Podman containers. A Flatpak cannot do either
-    # inside the sandbox, so it escapes through `flatpak-spawn --host`,
-    # the same mechanism every terminal and IDE on the remote uses.
-    # Without this the window opens and can run nothing.
-    - --talk-name=org.freedesktop.Flatpak
-    # Reads the host's ~/.config/ghostty (config, themes) and any config-file
-    # includes elsewhere in $HOME, the file the user edits for any Ghostty.
-    # Never writable: the sandbox-local config overrides it.
-    - --filesystem=home:ro
-    # Every device node: the host PTS namespace and container sockets, as
-    # upstream's manifest.
-    - --device=all
+    - permission: --talk-name=org.freedesktop.Flatpak
+      reason: >-
+        Every window, tab and pane runs your login shell on the host, and the
+        containers picker enters Toolbox, Distrobox and Podman containers,
+        through flatpak-spawn --host. The permission lets the app run any
+        command on the host.
+    - permission: --filesystem=home:ro
+      reason: >-
+        Read-only: Blueshell reads the host's Ghostty config and themes in
+        ~/.config/ghostty and the files it includes from elsewhere in your home.
+        It can read your whole home folder but write nothing there.
+    - permission: --device=all
+      reason: >-
+        Gives the terminal the host's terminal devices (PTS) and container
+        sockets, as upstream's own Flatpak does. It also reaches every other
+        device, such as webcams and USB devices.
 # What the package does beyond copying the vendor's files, declared at the
 # packaging level. See docs/packagers/playbook.md (golden rule 1).
 packaging:

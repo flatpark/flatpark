@@ -37,6 +37,14 @@ policy:
   # upstream's packaging/apps.tsv declares per app.
   proprietary: false
   dangerous_permissions:
-    # ElyTree opens repositories wherever the user keeps them and needs the
-    # user's ~/.gitconfig, ~/.ssh and signing keys; see the manifest.
-    - --filesystem=home
+    - permission: --filesystem=home
+      reason: >-
+        ElyTree, the suite's Git app, opens and clones repositories wherever you
+        keep them and reads your ~/.gitconfig, ~/.ssh keys and known_hosts. All
+        seven apps share the sandbox, so each can read and change any file in
+        your home folder.
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        ElyMail keeps your mail passwords and sign-in tokens in the system
+        keyring (GNOME Keyring and other Secret Service keyrings); without it
+        they are kept in memory only and asked for again after every restart.

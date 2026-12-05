@@ -20,4 +20,20 @@ update:
   command: ./resolve-update.sh
 policy:
   proprietary: true
-  dangerous_permissions: []
+  dangerous_permissions:
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        Grok Bot is an Electron app: it encrypts your saved sign-in with
+        Electron's safeStorage, whose key is kept in the system keyring (GNOME
+        Keyring and other Secret Service keyrings). Without it, every restart
+        signs you out.
+    - permission: --talk-name=org.kde.kwalletd5
+      reason: >-
+        Grok Bot is an Electron app: it encrypts your saved sign-in with
+        Electron's safeStorage, whose key is kept in the system keyring (KWallet
+        on KDE Plasma 5). Without it, every restart signs you out.
+    - permission: --talk-name=org.kde.kwalletd6
+      reason: >-
+        Grok Bot is an Electron app: it encrypts your saved sign-in with
+        Electron's safeStorage, whose key is kept in the system keyring (KWallet
+        on KDE Plasma 6). Without it, every restart signs you out.

@@ -27,6 +27,18 @@ upstream:
 policy:
   proprietary: false
   dangerous_permissions:
-    - --device=all
-    - --filesystem=xdg-videos
-    - --filesystem=xdg-run/pipewire-0
+    - permission: --device=all
+      reason: >-
+        Records your webcam: RecGo lists cameras and opens /dev/video* directly,
+        which no narrower grant exposes. It also exposes every other device
+        node, USB devices included.
+    - permission: --filesystem=xdg-videos
+      reason: >-
+        Recordings are saved to your Videos folder, where RecGo can also read,
+        change and delete your other videos.
+    - permission: --filesystem=xdg-run/pipewire-0
+      reason: >-
+        Webcam preview and recording through PipeWire, which RecGo opens on
+        PipeWire's own socket rather than through the camera portal. That socket
+        also reaches every camera and other apps' audio and video streams
+        without asking.

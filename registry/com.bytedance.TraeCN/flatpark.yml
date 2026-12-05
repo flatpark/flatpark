@@ -19,4 +19,14 @@ update:
 policy:
   proprietary: true
   dangerous_permissions:
-    - --filesystem=home
+    - permission: --filesystem=home
+      reason: >-
+        Trae CN opens your source trees where they already live and keeps its
+        settings, extensions and CLI state in ~/.trae-cn; the editor, its
+        terminal, the agent and git all need the same paths. Read-write access
+        to your whole home folder, SSH keys and shell startup files included.
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        Trae CN keeps your sign-in tokens and extension credentials in the
+        system keyring (GNOME Keyring and other Secret Service keyrings), using
+        Electron's safeStorage. Without it, every launch starts signed out.

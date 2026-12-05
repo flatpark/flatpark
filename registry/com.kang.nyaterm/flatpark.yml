@@ -22,12 +22,25 @@ update:
   command: ./resolve-update.sh
 policy:
   proprietary: false
-  # Local terminal tabs open the host login shell through flatpak-spawn --host
-  # (nyaterm-host-shell); serial sessions need the tty devices.
   dangerous_permissions:
-    - --talk-name=org.freedesktop.Flatpak
-    - --filesystem=home
-    - --device=all
+    - permission: --talk-name=org.freedesktop.Flatpak
+      reason: >-
+        Local terminal tabs open your login shell on the host through
+        flatpak-spawn, as a terminal outside the sandbox would. The permission
+        lets the app run any command on the host.
+    - permission: --filesystem=home
+      reason: >-
+        Reads ~/.ssh (keys and config import), is the local side of SFTP
+        transfers and the file browser, and holds NyaTerm's own hosts, settings
+        and vault in ~/.nyaterm. Read-write access to your whole home folder.
+    - permission: --device=all
+      reason: >-
+        Serial sessions open /dev/ttyS*, /dev/ttyUSB* and similar ports, which
+        no narrower grant exposes. It also opens webcams, USB and other devices.
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        NyaTerm keeps your saved passwords, key passphrases and the vault key in
+        the system keyring (GNOME Keyring and other Secret Service keyrings).
 
 # What this package does around the vendor's build; shown on the site as the
 # packaging level. See docs/packagers/playbook.md (golden rule 1).

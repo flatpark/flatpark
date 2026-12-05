@@ -22,8 +22,9 @@ update:
 policy:
   proprietary: false
   dangerous_permissions:
-    # Game controllers. Chromium's Gamepad API finds them through udev and
-    # opens /dev/input/event*, and /dev/hidraw* for some controllers, which
-    # --device=input doesn't expose. The developer asked for this grant
-    # (flatpark#1286), and their own Flatpak of this app id sets the same.
-    - --device=all
+    # The developer asked for this grant (flatpark#1286).
+    - permission: --device=all
+      reason: >-
+        Game controllers for couch mode: some are read through /dev/hidraw,
+        which narrower grants don't expose. It also exposes cameras and every
+        other device node; the developer's own Flatpak grants the same.

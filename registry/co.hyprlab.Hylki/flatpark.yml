@@ -32,11 +32,52 @@ upstream:
 policy:
   proprietary: false
   dangerous_permissions:
-    # Read-only home and removable drives: "Send by email" from a file manager
-    # passes file paths (#90). As upstream.
-    - --filesystem=home:ro
-    - --filesystem=/run/media:ro
-    - --filesystem=/media:ro
+    # "Send by email" from a file manager (#90).
+    - permission: --filesystem=home:ro
+      reason: >-
+        Read-only: "Send by email" from a file manager passes the file's path,
+        and Hylki attaches it from there. It can read everything in your home
+        folder, SSH keys and browser profiles included. Upstream's own Flatpak
+        grants the same.
+    - permission: --filesystem=/run/media:ro
+      reason: >-
+        Read-only, so "Send by email" from a file manager can attach files on
+        removable drives mounted under /run/media. Upstream's own Flatpak grants
+        the same.
+    - permission: --filesystem=/media:ro
+      reason: >-
+        Read-only, so "Send by email" from a file manager can attach files on
+        removable drives mounted under /media. Upstream's own Flatpak grants the
+        same.
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        Hylki keeps your mail account passwords and OAuth tokens in the system
+        keyring (GNOME Keyring and other Secret Service keyrings).
+    # OpenPGP (#133); read-only in place of upstream's read-write grant.
+    - permission: --filesystem=~/.gnupg:ro
+      reason: >-
+        Read-only, for OpenPGP: Hylki reads your GnuPG keyring to sign, encrypt
+        and verify mail, and talks to your gpg-agent for the private keys.
+        Upstream's Flatpak grants it read-write; here Hylki can't change it.
+    - permission: --filesystem=~/.var/app/co.hyprlab.Vireo:ro
+      reason: >-
+        Read-only: carries over the accounts and settings of Vireo, as Hylki was
+        called before. Upstream's own Flatpak grants the same.
+    - permission: --filesystem=~/.var/app/com.getveem.Veem:ro
+      reason: >-
+        Read-only: carries over the accounts and settings of Veem, as Hylki was
+        called before. Upstream's own Flatpak grants the same.
+    - permission: --filesystem=~/.var/app/org.mozilla.thunderbird:ro
+      reason: >-
+        Read-only, for Contacts > Import: reads the address books of the
+        Thunderbird Flatpak. The grant reaches the rest of that Thunderbird
+        profile too, mail and saved passwords included. As upstream's Flatpak.
+    - permission: --filesystem=~/.var/app/org.mozilla.Thunderbird:ro
+      reason: >-
+        Read-only, for Contacts > Import: reads the address books of the
+        Thunderbird Flatpak (its newer app id). The grant reaches the rest of
+        that profile too, mail and saved passwords included. As upstream's
+        Flatpak.
 # No `packaging:` entries: the package starts Hyprlab's binary unmodified. The
 # prebuilt poppler-glib library beside it is support-files, which the site
 # derives from the manifest.

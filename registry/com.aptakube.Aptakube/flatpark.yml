@@ -20,7 +20,17 @@ update:
 policy:
   proprietary: true
   dangerous_permissions:
-    - --talk-name=org.freedesktop.Flatpak
+    - permission: --talk-name=org.freedesktop.Flatpak
+      reason: >-
+        Runs the cloud login helpers your kubeconfig names (aws, gcloud,
+        kubelogin and the like) and your terminal for Open Shell on the host,
+        through a fixed list of shims. The permission itself would let the app
+        run any command on the host.
+    - permission: --filesystem=~/.kube
+      reason: >-
+        Reads your kubeconfig to connect to your clusters, and writes it when
+        you switch the active context. It holds the certificates and tokens that
+        give access to those clusters.
 
 # What this package does around the vendor's build; shown on the site as the
 # packaging level. See docs/packagers/playbook.md (golden rule 1).

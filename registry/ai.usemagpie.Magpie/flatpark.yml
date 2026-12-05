@@ -21,4 +21,9 @@ update:
 policy:
   proprietary: false
   dangerous_permissions:
-    - --filesystem=home
+    - permission: --filesystem=home
+      reason: >-
+        Magpie reads and rewrites the settings of every AI agent it routes,
+        which live in ~/.<agent>, ~/.config/<agent> and ~/.local/share/<agent>.
+        Those files may hold provider API keys and OAuth tokens, and the grant
+        reaches the rest of your home folder too.
