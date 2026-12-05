@@ -88,8 +88,38 @@ instead.
 
 ### Declaring high-risk permissions
 
-List them under `policy.dangerous_permissions` in `flatpark.yml` and explain each
-in the PR. Reaching outside the sandbox (`--filesystem=host`, `--filesystem=/`,
+Every permission the app page shows in red has to be declared under
+`policy.dangerous_permissions` in `flatpark.yml`, with a reason. So do the
+sandbox escapes below and `--filesystem=home`. The red ones are the full session
+or system bus, `--device=all`, `--filesystem=host`, `host-os` and `host-etc`,
+the [PipeWire socket](#the-pipewire-socket), a path that holds keys, saved
+passwords or login sessions (`~/.ssh`, `~/.gnupg`, browser profiles, other apps'
+data under `~/.var/app`), and the keyring's bus names
+(`org.freedesktop.secrets`, `org.gnome.keyring`, `org.kde.kwalletd*`).
+[`scripts/permission-levels.mjs`](../../scripts/permission-levels.mjs) is the
+list; the site and the descriptor audit both read it.
+
+```yaml
+policy:
+  dangerous_permissions:
+    - permission: --device=all
+      reason: >-
+        Talks to USB security keys directly over hidraw; Flatpak has no
+        narrower grant for them.
+```
+
+The page puts a **?** next to the permission, and the reason shows when it is
+hovered or tapped. Write it for a user deciding whether to install: one or two
+sentences, in English, on what the app does with the permission, not that it
+"needs" it. A `:ro`, `:rw` or `:create` suffix doesn't matter: a declaration of
+`--filesystem=home` covers `--filesystem=home:ro`. Argue the permission in the
+PR as well.
+
+The audit warns about a red permission that isn't declared, an entry written as
+a bare string (it has no reason to show), and an entry the manifest doesn't
+grant; it fails an entry with no `reason:`.
+
+Reaching outside the sandbox (`--filesystem=host`, `--filesystem=/`,
 `--talk-name=org.freedesktop.Flatpak`, and write access to Flatpak's override
 files: `xdg-data/flatpak[/overrides]`, `~/.local/share/flatpak[/overrides]`,
 `/var/lib/flatpak[/overrides]`, since an app that can write them can grant

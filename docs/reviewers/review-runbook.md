@@ -182,7 +182,8 @@ artifact provenance tier (1/2/3).
   upstream for support (a forum, Discussions, a chat invite). A manual or
   docs page is fine. Wrong → request changes.
 - **`policy:` block vs reality:** `proprietary` accurate; `dangerous_permissions`
-  covers the high-risk finish-args actually used.
+  covers the high-risk finish-args actually used, each with a `reason:` that is
+  true and says what the app does with it (it is shown on the app page).
 - **build-commands:** read every line; flag network fetch, `curl|bash`, writes
   outside the build dir, and **any modification of the vendor payload/behavior**.
 - **source URLs** resolve to genuine upstream (no lookalike / fork).
@@ -320,7 +321,7 @@ open source · 2 = closed source · ★ = all.
 | 3.1b | Manifest | Only a shared `flatpark/prebuilt` stack lands remote bytes in `/app`; app payload + single-app deps are `extra-data`, not built into the ref | ★ | | |
 | 3.1c | Manifest | A support library or tool that an [existing prebuilt stack](../packagers/prebuilt.md#the-stacks) provides is pinned from that stack, not as a Debian package or second download (unless the stack lacks the part the app uses, said in a manifest comment); a new consumer is added to the stack's "Used by" | 1 | | |
 | 3.2 | Manifest | finish-args has no escape perms (or: declared in `dangerous_permissions` + justified → needs-human); broad perms justified | ★ | | |
-| 3.3 | Manifest | `policy:` block honest: `proprietary` accurate, `dangerous_permissions` vs actual | ★ | | |
+| 3.3 | Manifest | `policy:` block honest: `proprietary` accurate, `dangerous_permissions` vs actual, each reason true | ★ | | |
 | 3.4 | Manifest | build-commands install-only; no patch/recompile of vendor payload (external wrapper/module/`PATH`-script adaptation OK, reviewed as code); injected code (`LD_PRELOAD` shim etc.) → reject if open-source, metainfo disclosure required if proprietary | ★ | | |
 | 3.4b | Manifest | `packaging:` declares what the scripts do (`audit-descriptor.mjs` enforces injected-code / host-command / sandbox-off); detail text is plain and accurate in en + zh-Hans | ★ | | |
 | 3.5 | Manifest | source URLs = genuine upstream (no lookalike / fork) | ★ | | |

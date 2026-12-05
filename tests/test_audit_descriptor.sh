@@ -87,10 +87,47 @@ sed -i 's|  - --socket=wayland|  - --socket=wayland\n  - --filesystem=xdg-run/pi
 out="$($AUDIT "$pw/flatpark.yml" 2>&1)"; rc=$?
 assert_eq "$rc" "0"
 printf '%s' "$out" | grep -qF "xdg-run/pipewire-0:ro not declared" || { echo "FAIL: undeclared PipeWire socket not reported"; exit 1; }
-sed -i 's|  dangerous_permissions: \[\]|  dangerous_permissions:\n    - --filesystem=xdg-run/pipewire-0|' "$pw/flatpark.yml"
+sed -i 's|  dangerous_permissions: \[\]|  dangerous_permissions:\n    - permission: --filesystem=xdg-run/pipewire-0\n      reason: Records the screen.|' "$pw/flatpark.yml"
 out="$($AUDIT "$pw/flatpark.yml" 2>&1)"
 printf '%s' "$out" | grep -qF "pipewire-0" && { echo "FAIL: declared PipeWire socket still reported"; exit 1; }
 rm -rf "$pw"
+
+# G2: every red permission on the site is declared with a reason. A bare string
+# warns (no reason to show); an entry without a reason fails; a reason may span
+# lines and doesn't swallow the policy keys after it.
+dr="$(mktemp -d)"
+cp "$F/good/flatpark.yml" "$F/good/manifest.yml" "$F/good/com.example.App.svg" "$dr/"
+sed -i 's|  - --socket=wayland|  - --socket=wayland\n  - --talk-name=org.freedesktop.secrets\n  - --device=all   # USB keys|' "$dr/manifest.yml"
+out="$($AUDIT "$dr/flatpark.yml" 2>&1)"; rc=$?
+assert_eq "$rc" "0"
+printf '%s' "$out" | grep -qF "org.freedesktop.secrets not declared" || { echo "FAIL: undeclared keyring not reported"; exit 1; }
+printf '%s' "$out" | grep -qF -- "--device=all not declared" || { echo "FAIL: commented finish-arg not checked"; exit 1; }
+cat > "$dr/policy.yml" <<'Y'
+policy:
+  dangerous_permissions:
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: Keeps the login token in the
+        system keyring: like other apps.
+    - --device=all
+  proprietary: false
+Y
+sed -i '/^policy:/,$d' "$dr/flatpark.yml"; cat "$dr/policy.yml" >> "$dr/flatpark.yml"
+out="$($AUDIT "$dr/flatpark.yml" 2>&1)"; rc=$?
+assert_eq "$rc" "0"
+printf '%s' "$out" | grep -qF "secrets" && { echo "FAIL: declared keyring still reported"; exit 1; }
+printf '%s' "$out" | grep -qF -- "--device=all has no reason" || { echo "FAIL: bare-string entry not reported"; exit 1; }
+sed -i 's|^    - --device=all$|    - permission: --device=all|' "$dr/flatpark.yml"
+out="$($AUDIT "$dr/flatpark.yml" 2>&1)"; rc=$?
+assert_eq "$rc" "1"
+printf '%s' "$out" | grep -qF "FAIL: policy.dangerous_permissions: --device=all has no reason" || { echo "FAIL: entry without reason not failed"; exit 1; }
+sed -i 's|^    - permission: --device=all$|&\n      reason: >-\n        Talks to USB security keys.|; s|^  proprietary: false|  proprietary: true|' "$dr/flatpark.yml"
+$AUDIT "$dr/flatpark.yml" >/dev/null 2>&1
+assert_eq "$?" "0"
+# Declared but not granted.
+sed -i 's|^  - --device=all.*$||' "$dr/manifest.yml"
+out="$($AUDIT "$dr/flatpark.yml" 2>&1)"
+printf '%s' "$out" | grep -qF -- "--device=all is not in the manifest's finish-args" || { echo "FAIL: stale declaration not reported"; exit 1; }
+rm -rf "$dr"
 
 # catalog.stars_repo: a build/packaging-repo source_url warns until it says
 # which repository's stars count; a malformed value is a hard failure.

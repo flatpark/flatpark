@@ -24,6 +24,8 @@ finish-args:
   - --share=network
   - --socket=wayland
   - --device=dri
+  - --device=all
+  - --talk-name=org.freedesktop.secrets
 EOF
 cat > "$app/io.flatpark.TestOne.metainfo.xml" <<'EOF'
 <?xml version="1.0" encoding="UTF-8"?>
@@ -72,6 +74,13 @@ website: https://example.org/
 maintainer:
   github: testuser
   email: test@example.org
+policy:
+  dangerous_permissions:
+    - permission: --device=all
+      reason: >-
+        Talks to USB security keys
+        directly over hidraw.
+    - --talk-name=org.freedesktop.secrets
 packaging:
   - kind: seeded-config
     detail:
@@ -114,6 +123,13 @@ assert_file "$out"
 assert_contains "$out" "\"label\": \"Network access\""
 assert_contains "$out" "\"label\": \"Wayland display\""
 assert_contains "$out" "\"label\": \"GPU acceleration\""
+# a declared reason rides on its permission; a bare-string declaration has none
+node -e '
+const a = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+const by = (k) => a.permissions.find((p) => p.key === k);
+if (by("device.all").reason !== "Talks to USB security keys directly over hidraw.") throw new Error("reason " + by("device.all").reason);
+if ("reason" in by("talk_name.secrets") || "reason" in by("device.dri")) throw new Error("unexpected reason");
+' "$out"
 # metainfo-derived fields
 assert_contains "$out" "\"FlatPark Test Dev\""
 assert_contains "$out" "A test application for FlatPark."
