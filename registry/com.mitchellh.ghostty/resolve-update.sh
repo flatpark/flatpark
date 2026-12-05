@@ -28,14 +28,14 @@ pick() {
   jq -r --arg re "$1" '[.assets[] | select(.name | test($re)) | .browser_download_url]
                        | if length == 1 then .[0] else empty end' <<<"$rel"
 }
-url="$(pick '^ghostty-.*x86_64\\.tar\\.gz$')"
-url_arm="$(pick '^ghostty-.*aarch64\\.tar\\.gz$')"
+url="$(pick '^ghostty-.*-x86_64[.]tar[.]gz$')"
+url_arm="$(pick '^ghostty-.*-aarch64[.]tar[.]gz$')"
 [ -n "$url" ] && [ -n "$url_arm" ] || { echo "release $tag lacks one tarball per arch" >&2; exit 1; }
 
 # The tag names the packaging revision: ghostty-<packaging commit>-r<run>a<attempt>
 # (a TunaOS build of a pinned upstream commit, not an upstream version). The
-# version is that commit's short form plus the run.
-version="$(sed -E 's/^ghostty-([0-9a-f]{9})[0-9a-f]*-(r[0-9]+a[0-9]+)$/\1-\2/' <<<"$tag")"
+# version is the run first (so versions sort by build), then the commit.
+version="$(sed -E 's/^ghostty-([0-9a-f]{9})[0-9a-f]*-(r[0-9]+a[0-9]+)$/\2-\1/' <<<"$tag")"
 echo "resolved ghostty $version ($date): $url" >&2
 
 jq -n --arg v "$version" --arg d "$date" --arg u "$url" --arg ua "$url_arm" \
