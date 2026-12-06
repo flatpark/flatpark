@@ -267,4 +267,29 @@ if [ -d "$ROOT/site/node_modules/yaml" ]; then
       want(!app.permissions.some((p) => p.value === "org.freedesktop.Flatpak"), `permissions ${JSON.stringify(app.permissions)}`);
     ' "$data/apps" "$E" "$C" || exit 1
 fi
+# --- Audit: an app that gives its users mise (G8) ---------------------------
+# Declares org.flatpark.Mise, makes its mount point, and puts the wrapper and
+# the app's shims first in a PATH set in finish-args (docs/packagers/toolchains.md).
+M=com.example.MiseConsumer
+fresh "$M"; passes "$M"
+mbreaks() {    # <sed expression> <text the failure must carry>
+    sed -i "$1" "$reg/$M/$M.yml"; rejects "$M" "$2"; fresh "$M"
+}
+mbreaks "s/^    version: '1'/    version: '2'/" "needs version: '1'"
+mbreaks 's#^    directory: .*#    directory: lib/mise#' "needs directory: lib/flatpark-mise"
+mbreaks 's/^    version: .1./&\n    no-autodownload: true/' "can't have no-autodownload: true"
+mbreaks 's/^    version: .1./&\n    autodelete: true/' "can't have autodelete: true"
+mbreaks '/mkdir -p/d' "has to mkdir -p /app/lib/flatpark-mise"
+mbreaks '/--env=PATH=/d' "finish-args need --env=PATH="
+mbreaks 's#--env=PATH=.*#--env=PATH=/app/bin:/app/lib/flatpark-mise/bin:/var/data/mise/shims:/usr/bin#' "PATH has to start with /app/lib/flatpark-mise/bin"
+mbreaks 's#:/var/data/mise/shims##' "PATH has no /var/data/mise/shims"
+mbreaks 's#:/usr/bin$##' "PATH dropped /usr/bin"
+mbreaks 's#--env=PATH=.*#--env=PATH=/app/lib/flatpark-mise/bin:/app/bin:/var/data/mise/shims:/usr/bin#' "PATH has /app/bin before /var/data/mise/shims"
+# A PATH naming the extension without declaring it bundles nothing that works.
+sed -i '/^add-extensions:/,/^modules:/{/^add-extensions:/d;/^  /d}' "$reg/$M/$M.yml"
+rejects "$M" "doesn't declare org.flatpark.Mise under add-extensions"; fresh "$M"
+# The app's own entries can be added, after the wrapper.
+sed -i 's#--env=PATH=.*#--env=PATH=/app/lib/flatpark-mise/bin:/var/data/mise/shims:/app/share/flatpark/mise/shims:/app/tools/bin:/app/bin:/usr/bin#' "$reg/$M/$M.yml"
+passes "$M"; rm -rf "${reg:?}/$M"
+
 echo "test_shared_extensions: PASS"

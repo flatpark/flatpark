@@ -20,14 +20,26 @@ finish-args:
   - --allow=devel
   # Tauri focuses the existing instance on a second launch.
   - --own-name=ai.l0ng.openidea.SingleInstance
+  # mise (org.flatpark.Mise) first: tools the user installs with it for this
+  # app, globally or per project, come before the runtime's. Users switch it
+  # off with FLATPARK_MISE=off (docs/packagers/toolchains.md).
+  - --env=PATH=/app/lib/flatpark-mise/bin:/var/data/mise/shims:/app/bin:/usr/bin
+add-extensions:
+  org.flatpark.Mise:
+    directory: lib/flatpark-mise
+    version: '1'
 modules:
   - name: openidea
     buildsystem: simple
     build-commands:
       - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - mkdir -p /app/lib/flatpark-mise
       - install -Dm755 openidea-wrapper /app/bin/openidea
       - install -Dm755 sdk-extension-launcher.sh /app/bin/flatpark-sdk-extension-launcher
-      - ln -s /app/extra/support/uv /app/bin/uv
+      # uv installs Python language servers in private virtualenvs. It is a
+      # suggested tool (mise.toml), which mise copies into the app's config
+      # the first time it runs; `mise install` then installs it.
+      - install -Dm644 mise.toml /app/share/flatpark/mise/config.toml
       - install -Dm644 ai.l0ng.openidea.desktop /app/share/applications/ai.l0ng.openidea.desktop
       - install -Dm644 ai.l0ng.openidea.metainfo.xml /app/share/metainfo/ai.l0ng.openidea.metainfo.xml
       - install -Dm644 ai.l0ng.openidea.png /app/share/icons/hicolor/256x256/apps/ai.l0ng.openidea.png
@@ -48,27 +60,12 @@ modules:
         sha256: 1a4352c2b29fefde5838534723f2fa1d83da48498ea8e9e6204407cd652a4b6f
         size: 101941252
       # END MANAGED EXTRA-DATA
-      # uv lets OpenIDEA install Python language servers in private virtualenvs.
-      # BEGIN MANAGED DEPENDENCY uv
-      - type: extra-data
-        filename: uv.tar.gz
-        only-arches:
-          - x86_64
-        url: https://github.com/astral-sh/uv/releases/download/0.13.8/uv-x86_64-unknown-linux-gnu.tar.gz
-        sha256: 5acfd9177cfecf0bf87578f059728215ccc884388988f55f7a65041b57387d91
-        size: 16855069
-      - type: extra-data
-        filename: uv.tar.gz
-        only-arches:
-          - aarch64
-        url: https://github.com/astral-sh/uv/releases/download/0.13.8/uv-aarch64-unknown-linux-gnu.tar.gz
-        sha256: 74f2f5c6024d397481db228db8fc25eed420db192243f88438c118e7e013e585
-        size: 16065638
-      # END MANAGED DEPENDENCY
       - type: file
         path: apply_extra.sh
       - type: file
         path: openidea-wrapper
+      - type: file
+        path: mise.toml
       - type: file
         path: ../_shared/sdk-extension-launcher.sh
       - type: file

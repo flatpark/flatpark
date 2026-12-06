@@ -2,4 +2,26 @@
 set -eu
 # Keep Git identity and preferences in persistent Flatpak configuration.
 export GIT_CONFIG_GLOBAL="${GIT_CONFIG_GLOBAL:-$XDG_CONFIG_HOME/gitconfig}"
+
+# First start: open mise's guide (shipped by org.flatpark.Mise) in the
+# editor, once (docs/packagers/toolchains.md#a-guide-on-the-first-start).
+# `openidea --cli <file>` asks the running app over its socket; it is sent
+# only once the socket is there, or the CLI would start a second instance.
+guide=/app/lib/flatpark-mise/share/doc/mise.md
+shown="$XDG_CONFIG_HOME/flatpark-mise-guide-shown"
+case "${FLATPARK_MISE:-on}" in off|0|false|no) guide= ;; esac
+if [ -n "$guide" ] && [ -r "$guide" ] && [ ! -e "$shown" ]; then
+    : > "$shown"
+    (
+        i=0
+        while [ "$i" -lt 60 ]; do
+            for s in "${XDG_RUNTIME_DIR:-/nonexistent}"/openidea-*.sock; do
+                [ -S "$s" ] && exec /app/extra/openidea/ai.l0ng.openidea --cli "$guide"
+            done
+            sleep 0.5
+            i=$((i + 1))
+        done
+    ) >/dev/null 2>&1 &
+fi
+
 exec /app/bin/flatpark-sdk-extension-launcher /app/extra/openidea/ai.l0ng.openidea "$@"

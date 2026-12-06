@@ -1,0 +1,62 @@
+# org.flatpark.Mise: mise (https://mise.jdx.dev/) as a Flatpak extension
+# shared by every app that declares it. Each app gets its own tools and
+# settings, in its own ~/.var/app/<app-id>/; nothing is shared between apps
+# but the mise binary. How an app uses it: docs/packagers/toolchains.md.
+#
+#   add-extensions:
+#     org.flatpark.Mise:
+#       directory: lib/flatpark-mise
+#       version: '1'
+#   finish-args:
+#     - --env=PATH=/app/lib/flatpark-mise/bin:/var/data/mise/shims:/app/bin:/usr/bin
+#
+# The branch is the ABI major (mount path, PATH entries, what bin/mise sets
+# up); an incompatible change starts branch 2. The payload is upstream's
+# static musl release, extra-data unpacked by apply_extra.sh into extra/,
+# so it runs on any runtime. bin/mise is mise-wrapper.sh, which runs
+# extra/bin/mise.
+#
+# Built against the stand-in org.flatpark.Mise.BuildParent.yml, never
+# published (docs/packagers/extensions.md#shared-extensions).
+id: org.flatpark.Mise
+branch: '1'
+runtime: org.flatpark.Mise.BuildParent
+runtime-version: master
+sdk: org.freedesktop.Sdk//26.08
+build-extension: true
+separate-locales: false
+modules:
+  - name: mise
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh ${FLATPAK_DEST}/bin/apply_extra
+      - install -Dm755 mise-wrapper.sh ${FLATPAK_DEST}/bin/mise
+      # Opened once by editors that use the extension, on their first start.
+      - install -Dm644 mise-guide.md ${FLATPAK_DEST}/share/doc/mise.md
+      - install -Dm644 org.flatpark.Mise.metainfo.xml -t ${FLATPAK_DEST}/share/metainfo
+    sources:
+      # From the release assets' digests (resolve-update.sh).
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: mise.tar.xz
+        only-arches:
+          - x86_64
+        url: https://github.com/jdx/mise/releases/download/v2026.12.3/mise-v2026.12.3-linux-x64-musl.tar.xz
+        sha256: 4f632ea3e3ec7cdb3836f557b5b79870e89f496717c839afe339c7faa3f1c3f7
+        size: 36328888
+      - type: extra-data
+        filename: mise.tar.xz
+        only-arches:
+          - aarch64
+        url: https://github.com/jdx/mise/releases/download/v2026.12.3/mise-v2026.12.3-linux-arm64-musl.tar.xz
+        sha256: 6531c55e9d0959cb958a87bf3511a46ed91a9c9c0e4d56343c4f75e97935fda3
+        size: 37359976
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: mise-wrapper.sh
+      - type: file
+        path: mise-guide.md
+      - type: file
+        path: org.flatpark.Mise.metainfo.xml

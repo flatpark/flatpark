@@ -1,0 +1,28 @@
+id: org.flatpark.Mise
+name: mise
+summary: Lets an app install and switch development tools inside its sandbox
+website: https://mise.jdx.dev/
+source_url: https://github.com/jdx/mise
+build:
+  manifest: org.flatpark.Mise.yml
+  # The ABI major, which apps name as the extension point's version: the
+  # mount path, the PATH entries and what bin/mise sets up. mise itself is a
+  # static binary and follows no runtime, so its releases stay on branch 1.
+  branch: '1'
+  mode: extra-data
+  # No parent: every app that declares the extension point mounts it
+  # (docs/packagers/toolchains.md). Built against
+  # org.flatpark.Mise.BuildParent.yml, never published.
+  shared: true
+  arches:
+    - x86_64
+    - aarch64
+catalog:
+  category: Development
+  tags:
+    - Toolchain
+    - CLI
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
