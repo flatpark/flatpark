@@ -6,7 +6,6 @@ const {
   packaging = null,
   parent = null,
   shared = false,
-  hostCommands = false,
 } = Astro.props;
 const lang = getLangFromUrl(Astro.url);
 const t = useTranslations(lang);
@@ -64,11 +63,10 @@ const packItems = (packaging?.items ?? []).map((i) => ({ ...i, ...packagingText(
     {
       shared && (
         <p class="mt-2 text-sm text-muted">
-          {hostCommands ? `${t('panel.shared')} ${t('panel.shared.spawn')}` : t('panel.shared')}
+          {t('panel.shared')}
         </p>
       )
     }
-    {!shared && hostCommands && <p class="mt-2 text-sm text-muted">{t('panel.spawn')}</p>}
     {
       shared ? null : sorted.length === 0 ? (
         <p class="mt-2 text-sm text-muted">{t('panel.none')}</p>
