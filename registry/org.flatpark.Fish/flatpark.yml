@@ -1,0 +1,28 @@
+id: org.flatpark.Fish
+name: fish
+summary: A modern interactive shell for the terminals of apps that use it
+website: https://fishshell.com/
+source_url: https://github.com/fish-shell/fish-shell
+build:
+  manifest: org.flatpark.Fish.yml
+  # The ABI major, which apps name as the extension point's version: the
+  # mount path and bin/fish. fish is a static binary and follows no runtime,
+  # so its releases stay on branch 1.
+  branch: '1'
+  mode: extra-data
+  # No parent: every app that declares the extension point mounts it
+  # (docs/packagers/extensions.md#shared-extensions). Built against
+  # org.flatpark.Fish.BuildParent.yml, never published.
+  shared: true
+  arches:
+    - x86_64
+    - aarch64
+catalog:
+  category: Development
+  tags:
+    - Terminal
+    - Shell
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
