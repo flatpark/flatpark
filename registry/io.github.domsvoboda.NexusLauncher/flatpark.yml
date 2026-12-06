@@ -1,0 +1,31 @@
+id: io.github.domsvoboda.NexusLauncher
+name: Nexus Launcher
+summary: Play your Microsoft Store PC games on Linux
+website: https://github.com/domsvoboda/nexus-launcher
+source_url: https://github.com/domsvoboda/nexus-launcher
+build:
+  manifest: io.github.domsvoboda.NexusLauncher.yml
+  branch: stable
+  mode: extra-data
+catalog:
+  category: Game
+  upstream_approved: false
+  tags:
+    - Games
+    - Store
+    - Proton
+    - Electron
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --device=all
+      reason: >-
+        Games read game controllers and other input devices directly; Flatpak
+        has no narrower grant for them. It also opens webcams, USB and other
+        devices.
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        The launcher's backend keeps your Microsoft sign-in credentials in the
+        system keyring (Secret Service).

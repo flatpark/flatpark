@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+# Electron app from upstream's AppImage, run through zypak so Chromium keeps
+# its own sandbox. LD_LIBRARY_PATH mirrors the AppDir's AppRun.
+unset ELECTRON_RUN_AS_NODE
+export LD_LIBRARY_PATH="/app/extra/nexus/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+launcher="$(cat /app/extra/launcher 2>/dev/null || true)"
+[ -n "$launcher" ] || launcher=xodus-nexus.bin
+exec zypak-wrapper "/app/extra/nexus/$launcher" --ozone-platform-hint=auto "$@"

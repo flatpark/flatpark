@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.domsvoboda.NexusLauncher</id>
+  <name>Nexus Launcher</name>
+  <summary>Play your Microsoft Store PC games on Linux</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <developer id="io.github.domsvoboda">
+    <name>domsvoboda</name>
+  </developer>
+  <url type="homepage">https://github.com/domsvoboda/nexus-launcher</url>
+  <url type="vcs-browser">https://github.com/domsvoboda/nexus-launcher</url>
+  <url type="bugtracker">https://github.com/flatpark/flatpark/issues</url>
+  <url type="help">https://github.com/domsvoboda/nexus-launcher/wiki/Getting-started</url>
+  <description>
+    <p>This is a community package of Nexus Launcher, maintained independently. It repackages the official AppImage from the project's GitHub releases unmodified. It is not an official build: please report problems with this package to FlatPark, not to the Nexus Launcher project.</p>
+    <p>Nexus Launcher is an Xbox-inspired launcher for the Microsoft Store PC games you own or have through a subscription: sign in with your Microsoft account, browse your library and the store, download games and play them. A valid game license is required. It is an independent project, not affiliated with Microsoft or Xbox.</p>
+    <p>On first start the launcher downloads its own backend, and you install the Nexus Runtime (based on Proton) from Settings before playing. Both are kept inside this app's data folder. Proton also needs 32-bit libraries, which come from Flathub; install them once with <code>flatpak install flathub org.freedesktop.Platform.Compat.i386//26.08 org.freedesktop.Platform.GL32.default//26.08</code>.</p>
+    <p>Games are installed in the Games folder in your home folder, the launcher's default, which this package can reach. To install them somewhere else, such as a second drive, grant that folder first, for example <code>flatpak override --user --filesystem=/mnt/games io.github.domsvoboda.NexusLauncher</code>. Remove such grants with <code>flatpak override --user --reset io.github.domsvoboda.NexusLauncher</code>.</p>
+    <p>Known limitations of this package:</p>
+    <ul>
+      <li>The launcher's keyring status check uses the busctl command, which the Flatpak runtime does not include, so the keyring may show as unavailable even when your desktop keyring works. Sign-in credentials are still saved through the Secret Service. Wallet unlocking from the launcher and the offline PC designation check may not work.</li>
+      <li>"Add to Steam" needs a native Steam installation and does not work from inside the sandbox.</li>
+      <li>Game and launcher shortcuts that the launcher creates point inside the sandbox and do not open from the desktop; start games from the launcher.</li>
+      <li>The "Continue in browser" fallback for passkey sign-in cannot start Google Chrome from inside the sandbox.</li>
+      <li>Sign-in, game downloads and playing a game have not been tested in this package yet.</li>
+    </ul>
+    <p>Updates come through Flatpak, not through the launcher's own updater.</p>
+  </description>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Home screen</caption>
+      <image>https://raw.githubusercontent.com/domsvoboda/nexus-launcher/v0.5.1/docs/screenshots/demo-home.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Game library</caption>
+      <image>https://raw.githubusercontent.com/domsvoboda/nexus-launcher/v0.5.1/docs/screenshots/demo-library.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Store</caption>
+      <image>https://raw.githubusercontent.com/domsvoboda/nexus-launcher/v0.5.1/docs/screenshots/demo-store.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Downloads</caption>
+      <image>https://raw.githubusercontent.com/domsvoboda/nexus-launcher/v0.5.1/docs/screenshots/demo-downloads.png</image>
+    </screenshot>
+  </screenshots>
+  <launchable type="desktop-id">io.github.domsvoboda.NexusLauncher.desktop</launchable>
+  <categories>
+    <category>Game</category>
+  </categories>
+  <keywords>
+    <keyword>Xbox</keyword>
+    <keyword>Microsoft Store</keyword>
+    <keyword>Game Pass</keyword>
+    <keyword>games</keyword>
+    <keyword>Proton</keyword>
+  </keywords>
+  <content_rating type="oars-1.1">
+    <content_attribute id="money-purchasing">intense</content_attribute>
+    <content_attribute id="social-chat">intense</content_attribute>
+  </content_rating>
+  <supports>
+    <control>keyboard</control>
+    <control>pointing</control>
+    <control>gamepad</control>
+  </supports>
+  <provides>
+    <binary>nexus-launcher</binary>
+  </provides>
+  <releases>
+    <release version="0.5.1" date="2026-11-18"/>
+  </releases>
+</component>
