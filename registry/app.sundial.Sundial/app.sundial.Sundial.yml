@@ -1,0 +1,58 @@
+id: app.sundial.Sundial
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+command: sundial
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # Interaction and alarm sounds.
+  - --socket=pulseaudio
+  # Optional LAN replica sync and loopback MCP.
+  - --share=network
+  # Reminders through the desktop notification service.
+  - --talk-name=org.freedesktop.Notifications
+  # mDNS discovery for LAN sync.
+  - --system-talk-name=org.freedesktop.Avahi
+modules:
+  - name: sundial
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 sundial-wrapper /app/bin/sundial
+      - install -Dm644 app.sundial.Sundial.desktop /app/share/applications/app.sundial.Sundial.desktop
+      - install -Dm644 app.sundial.Sundial.metainfo.xml /app/share/metainfo/app.sundial.Sundial.metainfo.xml
+      - install -Dm644 app.sundial.Sundial.png /app/share/icons/hicolor/512x512/apps/app.sundial.Sundial.png
+    sources:
+      # Kept outside the managed block, which the update sweep rewrites.
+      - type: extra-data
+        filename: appimage-tools.tar.xz
+        only-arches:
+          - x86_64
+        url: https://github.com/flatpark/prebuilt/releases/download/appimage-tools-v3/appimage-tools-appimage-tools-v3-fd-26.08-x86_64.tar.xz
+        sha256: 2ad7847e871c2f7f24506ecf202ea971ab684aaa457e2f6a594f6bfac96f1297
+        size: 57508
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: sundial.AppImage
+        only-arches:
+          - x86_64
+        url: https://github.com/GabrieleAncillai/Sundial/releases/download/v3/Sundial-3-x86_64.AppImage
+        sha256: aefdd9eff6c2ba8c979a74b746f4dea8e647a7c5e2f9570cafb69701d6034ab9
+        size: 16329208
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: sundial-wrapper
+      - type: file
+        path: app.sundial.Sundial.desktop
+      - type: file
+        path: app.sundial.Sundial.metainfo.xml
+      - type: file
+        path: app.sundial.Sundial.png
