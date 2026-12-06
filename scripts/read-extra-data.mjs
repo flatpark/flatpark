@@ -60,6 +60,12 @@ for (const raw of lines) {
   if (!cur) continue;
 
   if (t === 'only-arches:') { inArches = true; continue; }
+  // Flow style, `only-arches: [x86_64]`, as hand-written manifests often have it.
+  if ((m = t.match(/^only-arches:\s*\[(.*)\]$/))) {
+    cur.arches.push(...m[1].split(',').map(strip).filter(Boolean));
+    inArches = false;
+    continue;
+  }
   if (inArches && (m = t.match(/^-\s*(\S+)$/))) { cur.arches.push(strip(m[1])); continue; }
   inArches = false;
 
