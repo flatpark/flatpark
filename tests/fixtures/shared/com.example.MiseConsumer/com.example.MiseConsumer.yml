@@ -1,0 +1,26 @@
+id: com.example.MiseConsumer
+runtime: org.freedesktop.Platform
+runtime-version: '26.08'
+sdk: org.freedesktop.Sdk
+command: consumer
+finish-args:
+  - --share=network
+  - --env=PATH=/app/lib/flatpark-mise/bin:/var/data/mise/shims:/app/bin:/usr/bin
+add-extensions:
+  org.flatpark.Mise:
+    directory: lib/flatpark-mise
+    version: '1'
+modules:
+  - name: consumer
+    buildsystem: simple
+    build-commands:
+      - mkdir -p /app/lib/flatpark-mise
+      - install -Dm755 consumer-wrapper /app/bin/consumer
+    sources:
+      - type: extra-data
+        filename: consumer.tar.gz
+        url: https://example.org/consumer.tar.gz
+        sha256: 2222222222222222222222222222222222222222222222222222222222222222
+        size: 1
+      - type: file
+        path: consumer-wrapper

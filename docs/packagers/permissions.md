@@ -150,7 +150,10 @@ development tools. In order of preference:
    ([development tools](formats/README.md#development-tools)). The tools are in
    the sandbox, the same on every host, and nothing leaves it. This is the
    default for IDEs, editors and coding agents.
-2. **A script for one or two host tools.** When the feature needs a specific
+2. **mise.** For the tools that differ from user to user and project to
+   project (node, python, go and their versions), give the app
+   [mise](toolchains.md): users install them inside the sandbox themselves.
+3. **A script for one or two host tools.** When the feature needs a specific
    program only the host can have (`lsof` on host processes, a CLI the app
    manages), put a small script on `PATH` for each of those commands that runs
    it through `flatpak-spawn --host`, as [Enpass](#declaring-high-risk-permissions)

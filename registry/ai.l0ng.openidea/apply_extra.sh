@@ -19,12 +19,3 @@ mv stage/usr openidea/usr
 ln -s "usr/bin/$launcher" openidea/ai.l0ng.openidea
 rm -rf stage openidea.deb
 
-# uv is a separate pinned support download.
-rm -rf support
-mkdir support
-mkdir stage
-bsdtar --no-same-owner -xf uv.tar.gz -C stage
-set -- stage/uv-*/uv
-[ "$#" -eq 1 ] && [ -x "$1" ] || { echo "uv executable missing" >&2; exit 1; }
-mv "$1" support/uv
-rm -rf stage uv.tar.gz

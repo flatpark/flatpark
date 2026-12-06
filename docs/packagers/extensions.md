@@ -112,10 +112,12 @@ it. An extension that installs and that the parent never loads is not tested.
 ## Shared extensions
 
 A shared extension belongs to no app. Every app that declares its extension
-point mounts it, on whatever runtime the app uses. FlatPark has one,
+point mounts it, on whatever runtime the app uses. FlatPark has two,
 [flatpark-spawn](../../registry/org.flatpark.Spawn/flatpark.yml), which lets an
 app run the host's command-line tools
-([README](https://github.com/flatpark/flatpark-spawn)).
+([README](https://github.com/flatpark/flatpark-spawn)), and
+[mise](../../registry/org.flatpark.Mise/flatpark.yml), which lets its users
+install tools inside the app's sandbox ([toolchains with mise](toolchains.md)).
 
 - **It has no parent.** `build.shared: true` takes the place of `build.extends`,
   and the two exclude each other. Its page is filed under Extensions, lists the

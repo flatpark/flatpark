@@ -17,6 +17,7 @@ import { SECTION_MAP } from './catalog-sections.mjs';
 import { parseDirectives } from './manifest-directives.mjs';
 import { baseFs, isEscape, needsDeclaration } from './permission-levels.mjs';
 import { SPAWN_DIRECTORY, SPAWN_DOCS, SPAWN_ID, SPAWN_VERSION, grantsSpawn, linksCommand } from './flatpark-spawn.mjs';
+import { MISE_DIRECTORY, MISE_DOCS, MISE_ID, MISE_VERSION, misePathProblem, pathArg } from './flatpark-mise.mjs';
 
 const file = process.argv[2];
 if (!file) {
@@ -583,7 +584,9 @@ for (const k of packagingKinds) if (!PACKAGING_KINDS.has(k)) fail(`packaging: un
 // can't be seen without reading the script (docs/packagers/basics.md#environment-variables-go-in-the-manifest).
 // Values built from other variables, PATH-style lists and anything inside an
 // if/case stay in the script; only top-level literal assignments are checked.
-{
+// An extension (build.extends or build.shared) has no finish-args, so its
+// scripts are where its environment is set.
+if (!extendsId && !shared) {
   const LIST_VARS = new Set(['PATH', 'LD_LIBRARY_PATH', 'LD_PRELOAD']);
   try {
     for (const f of readdirSync(dir)) {
@@ -649,6 +652,42 @@ if (appId && appId !== SPAWN_ID) {
     }
     if (!packagingKinds.includes('host-command')) {
       fail(`${why}: packaging: needs a "host-command" entry, so its page says it can be switched on to run commands on the host`);
+    }
+  }
+}
+
+// G8 — org.flatpark.Mise gives an app its own mise. It is the same shared
+// extension point in every app that uses it, and its bin/mise has to come
+// first in PATH: mise's shims are symlinks to the mise they were made by, so
+// every tool call then goes through the wrapper the extension ships
+// (docs/packagers/toolchains.md). The user switches it off by overriding
+// PATH, so it is set in finish-args, not in a launcher.
+if (appId && appId !== MISE_ID) {
+  const point = own.points[MISE_ID];
+  const path = pathArg(finishArgs);
+  const mentioned = path !== null && path.includes(`/app/${MISE_DIRECTORY}`);
+  if (point || mentioned) {
+    const why = `${appId} uses mise`;
+    if (!point) {
+      fail(`${why}, but its manifest doesn't declare ${MISE_ID} under add-extensions: use the shared extension, don't bundle it (${MISE_DOCS})`);
+    } else {
+      if (point.version !== MISE_VERSION) {
+        fail(`add-extensions: ${MISE_ID} needs version: '${MISE_VERSION}' (the extension's branch), got: ${point.version ?? 'none'}`);
+      }
+      if (point.directory !== MISE_DIRECTORY) {
+        fail(`add-extensions: ${MISE_ID} needs directory: ${MISE_DIRECTORY}, got: ${point.directory ?? 'none'}`);
+      }
+      if (point.autodelete === 'true') {
+        fail(`add-extensions: ${MISE_ID} can't have autodelete: true: uninstalling this app would delete it under every other app using it`);
+      }
+      if (point['no-autodownload'] === 'true') {
+        fail(`add-extensions: ${MISE_ID} can't have no-autodownload: true: it has to install with the app`);
+      }
+      if (!makesDir(code, MISE_DIRECTORY)) {
+        fail(`${why}: a build command has to mkdir -p /app/${MISE_DIRECTORY}, or the app can't start (bwrap can't mount the extension on a missing directory)`);
+      }
+      const problem = misePathProblem(path);
+      if (problem) fail(`${why}: ${problem} (${MISE_DOCS})`);
     }
   }
 }
