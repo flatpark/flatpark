@@ -1,0 +1,20 @@
+#!/bin/sh
+# Runs the Ghostty build from the tarball apply_extra unpacked, on the
+# runtime's GTK 4 and libadwaita. GHOSTTY_RESOURCES_DIR is set in the
+# manifest.
+#
+# The tarball carries libraries the runtime lacks (gtk4-layer-shell,
+# libghostty-vt) under its own lib/. The build links them by runpath against
+# /app/lib; here they live a level deeper, so they go on the loader path.
+export LD_LIBRARY_PATH="/app/extra/ghostty/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+#
+# Flatpak points XDG_CONFIG_HOME at ~/.var/app/com.mitchellh.ghostty/config,
+# so Ghostty would never read ~/.config/ghostty, the file users edit. The
+# host files are passed as optional config files (the leading `?` skips a
+# missing one), after the sandbox-local defaults, as the build's own
+# launcher does. Both names: the default filename changed across versions.
+host_base="${HOST_XDG_CONFIG_HOME:-$HOME/.config}/ghostty"
+exec /app/extra/ghostty/bin/ghostty.bin \
+    "--config-file=?$host_base/config" \
+    "--config-file=?$host_base/config.ghostty" \
+    "$@"

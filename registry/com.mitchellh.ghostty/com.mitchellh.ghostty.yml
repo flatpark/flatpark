@@ -1,0 +1,78 @@
+id: com.mitchellh.ghostty
+# TunaOS's prebuilt /app tree of upstream Ghostty, as its Flatpak CI exports
+# it (tuna-os/blueshell, publish-ghostty-flatpak.yml, docs/ghostty-releases.md):
+# upstream's own `zig build -Dflatpak=true` at a pinned commit, on GNOME 50.
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: ghostty
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Wayland-native GTK 4 / libadwaita app. fallback-x11 (with ipc) only for
+  # X11 sessions.
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --share=ipc
+  - --device=dri
+  # A terminal's job is running shells, and shells live on the host: every
+  # new window, tab and pane spawns the user's login shell through
+  # `flatpak-spawn --host` (upstream's Flatpak build does this itself). This
+  # is the sandbox escape FlatPark rejects by default; it is declared under
+  # policy.dangerous_permissions in flatpark.yml.
+  - --talk-name=org.freedesktop.Flatpak
+  # Read the host's ~/.config/ghostty (config, themes) and the files it
+  # includes from elsewhere in $HOME: the wrapper passes them as config files.
+  # Written never.
+  - --filesystem=home:ro
+  # Host PTS namespace, as upstream's manifest.
+  - --device=all
+  # FLATPARK_ADD: The payload's themes and resources live where apply_extra
+  # unpacks the tree, not at the build's /app/share/ghostty; /app/share
+  # symlinks also expose shell-integration and terminfo at the paths Ghostty
+  # passes to host shells.
+  - --env=GHOSTTY_RESOURCES_DIR=/app/extra/ghostty/share/ghostty
+modules:
+  - name: ghostty
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 ghostty-wrapper /app/bin/ghostty
+      - install -Dm644 com.mitchellh.ghostty.desktop /app/share/applications/com.mitchellh.ghostty.desktop
+      - install -Dm644 com.mitchellh.ghostty.service /app/share/dbus-1/services/com.mitchellh.ghostty.service
+      - install -Dm644 com.mitchellh.ghostty.metainfo.xml /app/share/metainfo/com.mitchellh.ghostty.metainfo.xml
+      - install -Dm644 com.mitchellh.ghostty.png /app/share/icons/hicolor/256x256/apps/com.mitchellh.ghostty.png
+      # Ghostty passes these paths to host shells; relative links work both
+      # inside /app and under the installed app's host-side files directory.
+      - ln -s ../extra/ghostty/share/ghostty /app/share/ghostty
+      - ln -s ../extra/ghostty/share/terminfo /app/share/terminfo
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: ghostty.tar.gz
+        only-arches:
+          - x86_64
+        url: https://github.com/tuna-os/blueshell/releases/download/ghostty-aa4b46bdc9bf21f5dd484f18687b85fd19473aac-r47560701018a1/ghostty-aa4b46bdc9bf21f5dd484f18687b85fd19473aac-r47560701018a1-x86_64.tar.gz
+        sha256: 2385a432fc3a8a4e3cf4f04ede1eba1bcc84b4c98dc5518a446f0446d6413046
+        size: 20891158
+      - type: extra-data
+        filename: ghostty.tar.gz
+        only-arches:
+          - aarch64
+        url: https://github.com/tuna-os/blueshell/releases/download/ghostty-aa4b46bdc9bf21f5dd484f18687b85fd19473aac-r47560701018a1/ghostty-aa4b46bdc9bf21f5dd484f18687b85fd19473aac-r47560701018a1-aarch64.tar.gz
+        sha256: 8da2c730ad2dd709bc4d35b51d29d04cb8a0bf49d457ffc2fc94cce1958cfe28
+        size: 20509887
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: ghostty-wrapper
+      - type: file
+        path: com.mitchellh.ghostty.desktop
+      - type: file
+        path: com.mitchellh.ghostty.service
+      - type: file
+        path: com.mitchellh.ghostty.metainfo.xml
+      - type: file
+        path: com.mitchellh.ghostty.png
