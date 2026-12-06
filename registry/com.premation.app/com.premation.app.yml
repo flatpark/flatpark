@@ -1,0 +1,78 @@
+id: com.premation.app
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+# Electron app: layer in the Electron base app, which ships zypak. zypak
+# redirects Chromium's SUID sandbox onto the Flatpak sandbox so the app keeps an
+# internal sandbox (the wrapper runs it via zypak-wrapper). The base is merged
+# into the app at build time; the payload itself is still upstream's own
+# release, fetched as extra-data. The AppImage's desktop entry starts AppRun
+# with --no-sandbox. This package does not: zypak replaces that.
+base: org.electronjs.Electron2.BaseApp
+base-version: "26.08"
+command: premation
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Electron motion editor. Upstream ships its Linux build as an AppImage.
+  # The bundle carries Chromium, ffmpeg, the C++ engine and its models. GTK 3,
+  # NSS, CUPS, X11, ALSA and libatomic come from the runtime.
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # The account, the AI features and a model the user adds.
+  - --share=network
+  # A voice-over uses the microphone. The socket covers playback as well.
+  - --socket=pulseaudio
+  # Upstream's hatch for a locked-down install. With it set, the app does not
+  # ask GitHub for a newer AppImage or download one.
+  - --env=MOTION_DISABLE_UPDATES=1
+  # Strip a leaked ELECTRON_RUN_AS_NODE so the binary starts as the GUI.
+  - --unset-env=ELECTRON_RUN_AS_NODE
+  # A project opened again from the recent list, by its path.
+  - --filesystem=xdg-documents
+  - --filesystem=xdg-download
+modules:
+  - name: premation
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 premation-wrapper /app/bin/premation
+      - install -Dm644 com.premation.app.desktop /app/share/applications/com.premation.app.desktop
+      - install -Dm644 com.premation.app.metainfo.xml /app/share/metainfo/com.premation.app.metainfo.xml
+      - install -Dm644 com.premation.app.mime.xml /app/share/mime/packages/com.premation.app.xml
+      - install -Dm644 com.premation.app.png /app/share/icons/hicolor/512x512/apps/com.premation.app.png
+    sources:
+      # The offline AppImage extractor (appimage-offset + unsquashfs) from
+      # https://github.com/flatpark/prebuilt. Kept OUTSIDE the managed block:
+      # the updater rewrites that block from the resolver and would drop it.
+      - type: extra-data
+        filename: appimage-tools.tar.xz
+        only-arches:
+          - x86_64
+        url: https://github.com/flatpark/prebuilt/releases/download/appimage-tools-v3/appimage-tools-appimage-tools-v3-fd-26.08-x86_64.tar.xz
+        sha256: 2ad7847e871c2f7f24506ecf202ea971ab684aaa457e2f6a594f6bfac96f1297
+        size: 57508
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: premation.AppImage
+        only-arches:
+          - x86_64
+        url: https://github.com/isroil01/premation/releases/download/v1.2.6/Premation-Linux-x86_64.AppImage
+        sha256: 39f6e4f7e95c8bff5c53ab3f4ce8093336a237ddd246e1f8f1776224e5f08d91
+        size: 430865989
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: premation-wrapper
+      - type: file
+        path: com.premation.app.desktop
+      - type: file
+        path: com.premation.app.metainfo.xml
+      - type: file
+        path: com.premation.app.mime.xml
+      - type: file
+        path: com.premation.app.png
