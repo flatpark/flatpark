@@ -112,12 +112,21 @@ it. An extension that installs and that the parent never loads is not tested.
 ## Shared extensions
 
 A shared extension belongs to no app. Every app that declares its extension
-point mounts it, on whatever runtime the app uses. FlatPark has two,
+point mounts it, on whatever runtime the app uses. FlatPark has three:
 [flatpark-spawn](../../registry/org.flatpark.Spawn/flatpark.yml), which lets an
 app run the host's command-line tools
-([README](https://github.com/flatpark/flatpark-spawn)), and
+([README](https://github.com/flatpark/flatpark-spawn));
 [mise](../../registry/org.flatpark.Mise/flatpark.yml), which lets its users
-install tools inside the app's sandbox ([toolchains with mise](toolchains.md)).
+install tools inside the app's sandbox ([toolchains with mise](toolchains.md));
+and [fish](../../registry/org.flatpark.Fish/flatpark.yml), an interactive shell
+for the app's terminal ([shells](#shells)).
+
+- **Its id starts with `org.flatpark.`** A shared extension belongs to
+  FlatPark, not to the program it carries or to another remote, so it is named
+  in FlatPark's namespace: `org.flatpark.Fish`, not
+  `org.freedesktop.Sdk.Extension.fish`. Ids such as
+  `org.freedesktop.Sdk.Extension.*` belong to the Freedesktop SDK and Flathub;
+  the same ref from two remotes would clash for users who have both.
 
 - **It has no parent.** `build.shared: true` takes the place of `build.extends`,
   and the two exclude each other. Its page is filed under Extensions, lists the
@@ -163,6 +172,33 @@ modules:
   (`bwrap: Can't create file /app/lib/flatpark-spawn: Read-only file system`),
   whether or not the extension is installed.
 
+### Shells
+
+The runtime's only shell is `sh`, which leaves an IDE's or a coding agent's
+terminal close to unusable. An app with a terminal can declare
+[`org.flatpark.Fish`](../../registry/org.flatpark.Fish/flatpark.yml) and
+link the shell into its `/app/bin`:
+
+```yaml
+add-extensions:
+  org.flatpark.Fish:
+    directory: lib/flatpark-fish
+    version: '1'
+modules:
+  - name: app
+    buildsystem: simple
+    build-commands:
+      - mkdir -p /app/lib/flatpark-fish
+      - ln -s /app/lib/flatpark-fish/bin/fish /app/bin/fish
+      # ...
+```
+
+That is all the package does: no wrapper, no `SHELL` or `PATH` changes.
+Users type `fish` in the terminal, or make it their terminal's default shell
+in the app's own settings (a terminal profile with `/app/bin/fish`). fish
+adds no permission, and keeps its settings and history in the app's
+`~/.var/app/<app-id>/config/fish`. Say on the app's page that `fish` is there.
+
 ## For agents
 
 ### What the audit checks
@@ -187,6 +223,7 @@ it when:
 
 - `build.extends` is also set, or `build.shared` is something other than
   `true` or `false`;
+- its id doesn't start with `org.flatpark.`;
 - the stand-in is missing, its `app-id` isn't `<id>.BuildParent`, or a registry
   entry has that id (it would be published);
 - the manifest's `runtime` isn't the stand-in, or its `runtime-version` isn't the

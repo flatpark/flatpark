@@ -177,6 +177,12 @@ if (!manifestName) fail('descriptor missing build.manifest');
 const shared = sharedRaw === 'true';
 if (sharedRaw !== null && sharedRaw !== 'true' && sharedRaw !== 'false') fail(`build.shared must be true or false, got: ${sharedRaw}`);
 if (shared && extendsId) fail('build.shared and build.extends exclude each other: a shared extension has no parent');
+// A shared extension is FlatPark's own, so it lives in FlatPark's namespace,
+// never in that of an SDK, a vendor or another remote (org.freedesktop.Sdk.Extension.*
+// is Flathub's: the same ref from two remotes clashes).
+if (shared && appId && !appId.startsWith('org.flatpark.')) {
+  fail(`build.shared: a shared extension's id has to start with org.flatpark., got: ${appId} (docs/packagers/extensions.md#shared-extensions)`);
+}
 
 // Opt-in drift check (scripts/check-upstream-manifests.mjs). A typo here would
 // either point the sweep at the wrong file or hide a real permission change,
