@@ -1,0 +1,67 @@
+id: co.posit.positron
+runtime: org.freedesktop.Sdk
+runtime-version: '26.08'
+sdk: org.freedesktop.Sdk
+base: org.electronjs.Electron2.BaseApp
+base-version: '26.08'
+command: positron
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  - --share=network
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  - --filesystem=xdg-documents
+  - --talk-name=org.freedesktop.secrets
+  - --talk-name=org.kde.kwalletd5
+  - --talk-name=org.kde.kwalletd6
+  # Persist the default per-user R package library.
+  - --persist=R
+  # Positron discovers the current R on PATH. Keep bundled R ahead of mise shims.
+  - --env=PATH=/app/lib/flatpark-mise/bin:/app/extra/portable-r/bin:/var/data/mise/shims:/app/bin:/usr/bin
+add-extensions:
+  org.flatpark.Mise:
+    directory: lib/flatpark-mise
+    version: '1'
+modules:
+  - name: positron
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 positron-wrapper /app/bin/positron
+      - install -Dm755 sdk-extension-launcher.sh /app/bin/flatpark-sdk-extension-launcher
+      - mkdir -p /app/lib/flatpark-mise
+      - install -Dm644 co.posit.positron.desktop -t /app/share/applications
+      - install -Dm644 co.posit.positron.metainfo.xml -t /app/share/metainfo
+      - install -Dm644 co.posit.positron.png /app/share/icons/hicolor/512x512/apps/co.posit.positron.png
+    sources:
+      # Positron and the Portable R runtime update independently.
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: positron.deb
+        only-arches: [x86_64]
+        url: https://cdn.posit.co/positron/releases/deb/x86_64/Positron-2026.11.1-4-x64.deb
+        sha256: 3569815ed54083add81a7856f81b33a2d64b3c8e349e2b0cff8154d8fbf29106
+        size: 531438704
+      - type: extra-data
+        filename: portable-r.tar.gz
+        only-arches: [x86_64]
+        url: https://cdn.posit.co/r/manylinux_2_34/R-4.6.2-manylinux_2_34.tar.gz
+        sha256: 4c7aa9b0c2232565b0f580cb32a15b72a83a7cd1cdc388cae8997baa27346047
+        size: 110100867
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: positron-wrapper
+      - type: file
+        path: ../_shared/sdk-extension-launcher.sh
+      - type: file
+        path: co.posit.positron.desktop
+      - type: file
+        path: co.posit.positron.metainfo.xml
+      - type: file
+        path: co.posit.positron.png
