@@ -1,0 +1,30 @@
+id: co.posit.positron
+name: Positron
+summary: Data science IDE for R and Python
+website: https://positron.posit.co/
+source_url: https://github.com/posit-dev/positron
+build:
+  manifest: co.posit.positron.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64]
+catalog:
+  category: Development
+  tags: [IDE, Data Science, R, Python]
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: true
+  dangerous_permissions:
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: Stores credentials and extension secrets in the desktop keyring.
+    - permission: --talk-name=org.kde.kwalletd5
+      reason: Stores credentials and extension secrets in the KDE keyring.
+    - permission: --talk-name=org.kde.kwalletd6
+      reason: Stores credentials and extension secrets in the KDE keyring.
+
+packaging:
+  - kind: file-change
+    detail:
+      en: "The Portable R launcher names its sandbox install path so Positron can discover it. The launcher's relocation logic still runs."
+      zh-Hans: "Portable R 启动脚本声明了沙箱内的安装路径，以便 Positron 发现它。启动脚本仍会执行原有的路径定位逻辑。"
