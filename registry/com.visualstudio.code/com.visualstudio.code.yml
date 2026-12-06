@@ -77,6 +77,9 @@ modules:
         /app/lib/libtinfo.so.5
       - mkdir /app/tools
     sources:
+      # VS Code, then host-spawn: upstream's static release binary, a second
+      # download with releases of its own that resolve-update.sh resolves along
+      # with VS Code.
       # BEGIN MANAGED EXTRA-DATA
       - type: extra-data
         filename: code.deb
@@ -92,9 +95,6 @@ modules:
         url: https://vscode.download.prss.microsoft.com/dbazure/download/stable/fd90a6deb021003d28f232fd2199a70348aa3d28/code_1.149.0-1796167586_arm64.deb
         sha256: f17218b7b90e88deabddf283e3969cc26c7d43e75a6e2bfb711adbc88e643e99
         size: 259989062
-      # END MANAGED EXTRA-DATA
-      # host-spawn, upstream's static release binary, updated independently.
-      # BEGIN MANAGED DEPENDENCY host-spawn
       - type: extra-data
         filename: host-spawn
         only-arches:
@@ -109,7 +109,7 @@ modules:
         url: https://github.com/1player/host-spawn/releases/download/v1.6.2/host-spawn-aarch64
         sha256: 8b30215b0b6b66c8c34a3e22d372dd39020295cd0904608bc2c5f5ecff829e5f
         size: 4631691
-      # END MANAGED DEPENDENCY
+      # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh
       - type: file

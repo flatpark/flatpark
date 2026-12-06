@@ -87,8 +87,7 @@ needed to decide → escalate to a human.
 Classify: new app (`registry/<id>/`) / existing-app change / infrastructure.
 **High-scrutiny surface (STOP if anyone but a maintainer touches it):** `.github/`,
 `scripts/`, `config/` (except `config/collections.yml`), signing config, and — for an app that **already exists on
-the base commit** — its `resolve-update.sh`, `update.command` or `dependencies.json`
-(which repo or project `dependency-pins.yml` pins its extra-data from). These are
+the base commit** — its `resolve-update.sh` or `update.command`. These are
 CI-executed on a repo-write token (`update-check.yml` runs `contents: write` +
 `pull-requests: write`; `check-updates.sh` `eval`s `update.command`).
 
@@ -309,7 +308,7 @@ open source · 2 = closed source · ★ = all.
 |---|---|---|---|---|---|
 | 0 | Safety | Static-only; nothing executed; artifacts handled in an isolated dir | ★ | | |
 | 1.1 | Scope | Classified: new app / app change / infra | ★ | | |
-| 1.2 | Scope | Touches high-scrutiny surface (`.github/`·`scripts/`·`config/` except `collections.yml`·signing, or an **existing** app's `resolve-update.sh`/`update.command`/`dependencies.json`)? not a maintainer → STOP. A resolver in a brand-new app dir is routine | ★ | | |
+| 1.2 | Scope | Touches high-scrutiny surface (`.github/`·`scripts/`·`config/` except `collections.yml`·signing, or an **existing** app's `resolve-update.sh`/`update.command`)? not a maintainer → STOP. A resolver in a brand-new app dir is routine | ★ | | |
 | 1.3 | Scope | New app not in [de-listed apps](../reference/delisted.md), or the PR meets its section's condition (developer's public yes linked / what changed) | ★ | | |
 | 2.1 | Provenance | Submitter account age / history / graph / other repos | ★ | | |
 | 2.2 | Provenance | Source repo age, corroboration | ★ | | |

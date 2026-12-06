@@ -61,6 +61,22 @@ modules:
       # AppImage of the same build for x86_64 only - there is no aarch64 Linux
       # artifact to pin. The .deb is the smallest of the three and unpacks with
       # the runtime's bsdtar, so that is what this pins.
+      #
+      # Two tools follow it in the block, each with releases of its own, which
+      # resolve-update.sh resolves along with the app (the app stays first):
+      # - ghostscript-snap.tgz: Ghostscript, as Artifex's own Linux build. They
+      #   publish no plain tarball — the only prebuilt Linux artifact in their
+      #   release is a snap, which is a plain xz squashfs image — so it is
+      #   unpacked offline at install time with the unsquashfs from
+      #   flatpark/prebuilt's appimage-tools (below). The gs inside is built with
+      #   its init files, ICC profiles and the base-35 fonts compiled in, so it
+      #   needs no resource tree beside it; the two libraries it takes from the
+      #   snap's base, and which neither the runtime nor the snap carries, are
+      #   pinned from Debian further down.
+      # - qpdf.zip: qpdf's own Linux build, which the project publishes beside
+      #   its source release. Self-contained: RUNPATH=$ORIGIN/../lib and it
+      #   carries the gnutls/jpeg/nettle it links, so only
+      #   libstdc++/libgcc/libz/libc come from the runtime.
       # BEGIN MANAGED EXTRA-DATA
       - type: extra-data
         filename: stirling-pdf.deb
@@ -69,16 +85,6 @@ modules:
         url: https://github.com/Stirling-Tools/Stirling-PDF/releases/download/v3.5.0/Stirling-PDF-linux-x86_64.deb
         sha256: a106a36a5567d51e903e8553c68a40ca6bbc5dfb7f5e16cb15aadf186be71985
         size: 240592982
-      # END MANAGED EXTRA-DATA
-      # Ghostscript, as Artifex's own Linux build. They publish no plain tarball —
-      # the only prebuilt Linux artifact in their release is a snap, which is a
-      # plain xz squashfs image — so it is unpacked offline at install time with
-      # the unsquashfs from flatpark/prebuilt's appimage-tools (below). The gs
-      # inside is built with its init files, ICC profiles and the base-35 fonts
-      # compiled in, so it needs no resource tree beside it; the two libraries it
-      # takes from the snap's base, and which neither the runtime nor the snap
-      # carries, are pinned from Debian right after.
-      # BEGIN MANAGED DEPENDENCY ghostscript
       - type: extra-data
         filename: ghostscript-snap.tgz
         only-arches:
@@ -86,22 +92,6 @@ modules:
         url: https://github.com/ArtifexSoftware/ghostpdl-downloads/releases/download/gs10080/gs_10.08.0_amd64_snap.tgz
         sha256: ca843a6ab0031fe9e969a8af55bcec9510d1cda9fecf77d80432fb88d43da99e
         size: 54062085
-      # END MANAGED DEPENDENCY
-      # unsquashfs + appimage-offset, built against the same freedesktop base as
-      # this runtime. Never executed as an AppImage tool here — only unsquashfs is
-      # used, to crack the squashfs above. Same pin as registry/is.folo.Folo.
-      - type: extra-data
-        filename: appimage-tools.tar.xz
-        only-arches:
-          - x86_64
-        url: https://github.com/flatpark/prebuilt/releases/download/appimage-tools-v3/appimage-tools-appimage-tools-v3-fd-26.08-x86_64.tar.xz
-        sha256: 2ad7847e871c2f7f24506ecf202ea971ab684aaa457e2f6a594f6bfac96f1297
-        size: 57508
-      # qpdf's own Linux build, which the project publishes beside its source
-      # release. Self-contained: RUNPATH=$ORIGIN/../lib and it carries the
-      # gnutls/jpeg/nettle it links, so only libstdc++/libgcc/libz/libc come from
-      # the runtime.
-      # BEGIN MANAGED DEPENDENCY qpdf
       - type: extra-data
         filename: qpdf.zip
         only-arches:
@@ -109,7 +99,18 @@ modules:
         url: https://github.com/qpdf/qpdf/releases/download/v12.4.1/qpdf-12.4.1-bin-linux-x86_64.zip
         sha256: db9122e88ec00c76ac6a14e09ffb92406db1773d47b968911ff6e69f28c09bf9
         size: 4040061
-      # END MANAGED DEPENDENCY
+      # END MANAGED EXTRA-DATA
+      # unsquashfs + appimage-offset, built against the same freedesktop base as
+      # this runtime. Never executed as an AppImage tool here — only unsquashfs is
+      # used, to crack the Ghostscript snap above. Same pin as
+      # registry/is.folo.Folo.
+      - type: extra-data
+        filename: appimage-tools.tar.xz
+        only-arches:
+          - x86_64
+        url: https://github.com/flatpark/prebuilt/releases/download/appimage-tools-v3/appimage-tools-appimage-tools-v3-fd-26.08-x86_64.tar.xz
+        sha256: 2ad7847e871c2f7f24506ecf202ea971ab684aaa457e2f6a594f6bfac96f1297
+        size: 57508
       # Tesseract, for the OCR tool and for the orientation check in Auto Rotate.
       # Both are FlatPark's prebuilt stacks, built against this runtime; the
       # engine links leptonica, which is released on its own, so both are pinned.
