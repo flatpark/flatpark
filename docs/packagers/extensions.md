@@ -112,10 +112,7 @@ it. An extension that installs and that the parent never loads is not tested.
 ## Shared extensions
 
 A shared extension belongs to no app. Every app that declares its extension
-point mounts it, on whatever runtime the app uses. FlatPark has three:
-[flatpark-spawn](../../registry/org.flatpark.Spawn/flatpark.yml), which lets an
-app run the host's command-line tools
-([README](https://github.com/flatpark/flatpark-spawn));
+point mounts it, on whatever runtime the app uses. FlatPark has two:
 [mise](../../registry/org.flatpark.Mise/flatpark.yml), which lets its users
 install tools inside the app's sandbox ([toolchains with mise](toolchains.md));
 and [fish](../../registry/org.flatpark.Fish/flatpark.yml), an interactive shell
@@ -150,14 +147,14 @@ otherwise leaves it to Flatpak:
 
 ```yaml
 add-extensions:
-  org.flatpark.Spawn:
-    directory: lib/flatpark-spawn
+  org.flatpark.Mise:
+    directory: lib/flatpark-mise
     version: '1'
 modules:
   - name: app
     buildsystem: simple
     build-commands:
-      - mkdir -p /app/lib/flatpark-spawn
+      - mkdir -p /app/lib/flatpark-mise
       # ...
 ```
 
@@ -169,7 +166,7 @@ modules:
   using it.
 - The `mkdir` is required. `flatpak-builder` doesn't create an extension
   point's directory, and without it `flatpak run` fails before the app starts
-  (`bwrap: Can't create file /app/lib/flatpark-spawn: Read-only file system`),
+  (`bwrap: Can't create file /app/lib/flatpark-mise: Read-only file system`),
   whether or not the extension is installed.
 
 ### Shells
@@ -274,7 +271,7 @@ The built extension's metadata names the stand-in:
 
 ```ini
 [ExtensionOf]
-ref=app/org.flatpark.Spawn.BuildParent/x86_64/master
+ref=app/org.flatpark.Mise.BuildParent/x86_64/master
 runtime=org.freedesktop.Platform/x86_64/26.08
 ```
 

@@ -16,7 +16,6 @@ import { readManifestHead } from './read-extension-points.mjs';
 import { SECTION_MAP } from './catalog-sections.mjs';
 import { parseDirectives } from './manifest-directives.mjs';
 import { baseFs, isEscape, needsDeclaration } from './permission-levels.mjs';
-import { SPAWN_DIRECTORY, SPAWN_DOCS, SPAWN_ID, SPAWN_VERSION, grantsSpawn, linksCommand } from './flatpark-spawn.mjs';
 import { MISE_DIRECTORY, MISE_DOCS, MISE_ID, MISE_VERSION, misePathProblem, pathArg } from './flatpark-mise.mjs';
 
 const file = process.argv[2];
@@ -612,54 +611,6 @@ if (!extendsId && !shared) {
       });
     }
   } catch { /* ignore */ }
-}
-
-// G7 — flatpark-spawn runs the commands an app's tools call on the host, as
-// the user. Since its 0.3 the package never grants that: the app ships without
-// --talk-name=org.freedesktop.Flatpak and the user switches flatpark-spawn on
-// per app (flatpak run --command=flatpark-spawn <app-id> set <app-id>
-// level=...), so the manifest must not carry the permission, and it must put
-// the command in the app's PATH for that. The extension point has to be
-// written the one way that works for every app sharing it
-// (docs/packagers/extensions.md#using-a-shared-extension), and the page says
-// the app can be switched on to run host commands (`kind: host-command`).
-if (appId && appId !== SPAWN_ID) {
-  const point = own.points[SPAWN_ID];
-  // Its files as paths (--filesystem=xdg-config/flatpark-spawn, as a
-  // permission editor that edits its configuration has) are not using it.
-  const mentioned = /flatpark-spawn/.test(code.replace(/^.*--filesystem=.*$/gm, ''));
-  if (point || mentioned) {
-    const why = `${appId} uses flatpark-spawn`;
-    if (!point) {
-      fail(`${why}, but its manifest doesn't declare ${SPAWN_ID} under add-extensions: use the shared extension, don't bundle it`);
-    } else {
-      if (point.version !== SPAWN_VERSION) {
-        fail(`add-extensions: ${SPAWN_ID} needs version: '${SPAWN_VERSION}' (the extension's branch), got: ${point.version ?? 'none'}`);
-      }
-      if (point.directory !== SPAWN_DIRECTORY) {
-        fail(`add-extensions: ${SPAWN_ID} needs directory: ${SPAWN_DIRECTORY}, got: ${point.directory ?? 'none'}`);
-      }
-      if (point.autodelete === 'true') {
-        fail(`add-extensions: ${SPAWN_ID} can't have autodelete: true: uninstalling this app would delete it under every other app using it`);
-      }
-      if (point['no-autodownload'] === 'true') {
-        fail(`add-extensions: ${SPAWN_ID} can't have no-autodownload: true: it has to install with the app`);
-      }
-      if (!makesDir(code, SPAWN_DIRECTORY)) {
-        fail(`${why}: a build command has to mkdir -p /app/${SPAWN_DIRECTORY}, or the app can't start (bwrap can't mount the extension on a missing directory)`);
-      }
-      if (!linksCommand(code)) {
-        fail(`${why}: a build command has to ln -s /app/${SPAWN_DIRECTORY}/bin/flatpark-spawn /app/bin/flatpark-spawn, so that users can switch it on with flatpak run --command=flatpark-spawn ${appId} (${SPAWN_DOCS})`);
-      }
-    }
-    const grant = grantsSpawn(finishArgs);
-    if (grant) {
-      fail(`${why}: finish-args can't carry ${grant}: since flatpark-spawn 0.3 the app ships without org.freedesktop.Flatpak and users switch it on themselves (${SPAWN_DOCS})`);
-    }
-    if (!packagingKinds.includes('host-command')) {
-      fail(`${why}: packaging: needs a "host-command" entry, so its page says it can be switched on to run commands on the host`);
-    }
-  }
 }
 
 // G8 — org.flatpark.Mise gives an app its own mise. It is the same shared

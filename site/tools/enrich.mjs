@@ -12,7 +12,6 @@ import sharp from 'sharp';
 import { requiresOf, installWith } from '../src/lib/requires.mjs';
 import { starsRepoOf, fetchStars } from '../src/lib/stars.mjs';
 import { sectionFor } from '../../scripts/catalog-sections.mjs';
-import { SPAWN_ID } from '../../scripts/flatpark-spawn.mjs';
 import { baseFs, describePermission } from '../../scripts/permission-levels.mjs';
 
 
@@ -650,11 +649,6 @@ async function enrichOne(file) {
       // The shared extensions this app mounts.
       const uses = sharedLinks.uses.get(base.id) ?? [];
       if (uses.length) out.uses = uses;
-      // hostCommands: the page says the app (or, for flatpark-spawn itself,
-      // an app using it) can run commands on the host through it once the
-      // user switches it on. The package itself carries no permission for
-      // it (flatpark-spawn 0.3, audit G7).
-      if (base.id === SPAWN_ID || uses.some((u) => u.id === SPAWN_ID)) out.hostCommands = true;
       supportDerived = supportFiles(m, readFileSync(base._manifest, 'utf8'));
       if (toArray(m.tags).includes('proprietary')) out.proprietary = true;
     }

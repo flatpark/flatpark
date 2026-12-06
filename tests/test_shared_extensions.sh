@@ -1,15 +1,13 @@
 #!/usr/bin/env bash
 # A shared extension (build.shared) and the apps that use it: the descriptor,
-# the audit of the extension and of its users (flatpark-spawn 0.3's rules:
-# no talk-name in the package, the command linked into PATH), the stand-in it
-# builds against, discovery, change detection, the delist, and the site data.
+# the audit of the extension, the stand-in it builds against, discovery, change detection, the delist, and the site data.
 set -u
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$ROOT/tests/lib/assert.sh"
 command -v git >/dev/null || { echo "test_shared_extensions: SKIP (no git)"; exit 0; }
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
 cp -r "$ROOT/scripts" "$ROOT/config" "$tmp/"
-reg="$tmp/registry"; E=org.flatpark.Spawn; C=com.example.Consumer
+reg="$tmp/registry"; E=org.flatpark.Example; C=com.example.Consumer
 mkdir -p "$reg"
 cp -r "$ROOT/tests/fixtures/shared/$E" "$ROOT/tests/fixtures/shared/$C" "$reg/"
 fresh() { rm -rf "${reg:?}/$1"; cp -r "$ROOT/tests/fixtures/shared/$1" "$reg/"; }
@@ -56,13 +54,13 @@ sed -i '/^  shared: true/d' "$reg/$E/flatpark.yml"; rejects "$E" "needs build.ex
 rm "$reg/$E/$E.BuildParent.yml"; rejects "$E" "the stand-in $E.BuildParent.yml is missing"; fresh "$E"
 sed -i '/^add-extensions:/,/^modules:/{/^add-extensions:/d;/^  /d}' "$reg/$E/$E.BuildParent.yml"
 rejects "$E" "declares no extension point $E"; fresh "$E"
-sed -i 's/^  org.flatpark.Spawn:/  org.flatpark.Other:/' "$reg/$E/$E.BuildParent.yml"
+sed -i 's/^  org.flatpark.Example:/  org.flatpark.Other:/' "$reg/$E/$E.BuildParent.yml"
 rejects "$E" "declares no extension point $E"; fresh "$E"
 sed -i "s/^runtime-version: .*/runtime-version: '25.08'/" "$reg/$E/$E.BuildParent.yml"
 rejects "$E" "sdk version 26.08 differs from the stand-in's runtime 25.08"; fresh "$E"
 sed -i 's#^sdk: .*#sdk: org.freedesktop.Sdk//25.08#' "$reg/$E/$E.yml"
 rejects "$E" "sdk version 25.08 differs"; fresh "$E"
-sed -i '/mkdir -p/d' "$reg/$E/$E.BuildParent.yml"; rejects "$E" "has to mkdir -p /app/lib/flatpark-spawn"; fresh "$E"
+sed -i '/mkdir -p/d' "$reg/$E/$E.BuildParent.yml"; rejects "$E" "has to mkdir -p /app/lib/flatpark-example"; fresh "$E"
 sed -i "s/^    version: '1'/    version: '2'/" "$reg/$E/$E.BuildParent.yml"; rejects "$E" "with version 2"; fresh "$E"
 sed -i 's/^app-id: .*/app-id: org.example.Stub/' "$reg/$E/$E.BuildParent.yml"; rejects "$E" "must have app-id $E.BuildParent"; fresh "$E"
 sed -i 's/^runtime: .*/runtime: org.freedesktop.Platform/' "$reg/$E/$E.yml"; rejects "$E" "runtime must be the stand-in"; fresh "$E"
@@ -74,76 +72,8 @@ mkdir -p "$reg/$E.BuildParent"; printf 'id: %s.BuildParent\n' "$E" > "$reg/$E.Bu
 rejects "$E" "a stand-in is never published"; rm -r "$reg/$E.BuildParent"
 passes "$E"
 
-# --- Audit: an app that uses flatpark-spawn (0.3) ---------------------------
-# The package declares the extension, makes its mount point, links the command
-# into PATH and says it can run host commands; the user switches it on.
+# --- Audit: an app that uses it -------------------------------------------
 passes "$C"
-breaks() {     # <file> <sed expression> <text the failure must carry>
-    sed -i "$2" "$reg/$C/$1"; rejects "$C" "$3"; fresh "$C"
-}
-# The permission is the user's to give, in any of its forms.
-grant='finish-args can'"'"'t carry'
-breaks "$C.yml" 's/^  - --share=network/&\n  - --talk-name=org.freedesktop.Flatpak/' "$grant --talk-name=org.freedesktop.Flatpak: since flatpark-spawn 0.3"
-breaks "$C.yml" 's/^  - --share=network/&\n  - --talk-name=org.freedesktop.*/' "$grant --talk-name=org.freedesktop.*"
-breaks "$C.yml" 's/^  - --share=network/&\n  - --own-name=org.freedesktop.Flatpak/' "$grant --own-name=org.freedesktop.Flatpak"
-breaks "$C.yml" 's/^  - --share=network/&\n  - --socket=session-bus/' "$grant --socket=session-bus"
-# Declaring the talk-name doesn't make it allowed.
-sed -i 's/^  - --share=network/&\n  - --talk-name=org.freedesktop.Flatpak/' "$reg/$C/$C.yml"
-sed -i 's/^  proprietary: true/&\n  dangerous_permissions:\n    - --talk-name=org.freedesktop.Flatpak/' "$reg/$C/flatpark.yml"
-rejects "$C" "$grant --talk-name=org.freedesktop.Flatpak"; fresh "$C"
-# Another app's talk-name is no grant.
-sed -i 's/^  - --share=network/&\n  - --talk-name=org.freedesktop.Notifications/' "$reg/$C/$C.yml"; passes "$C"; fresh "$C"
-# The command in PATH, for flatpak run --command=flatpark-spawn.
-link="has to ln -s /app/lib/flatpark-spawn/bin/flatpark-spawn /app/bin/flatpark-spawn"
-breaks "$C.yml" '/ln -s /d' "$link"
-breaks "$C.yml" 's/ln -s /ln /' "$link"                 # a hard link
-breaks "$C.yml" 's/ln -s /cp /' "$link"                 # a copy of an empty mount point
-breaks "$C.yml" 's#/app/bin/flatpark-spawn$#/app/libexec/flatpark-spawn#' "$link"
-breaks "$C.yml" 's#ln -s /app/lib/flatpark-spawn/bin/flatpark-spawn#ln -s /app/lib/flatpark-spawn/bin/host-spawn#' "$link"
-breaks "$C.yml" 's/^      - ln -s /      # - ln -s /' "$link"   # commented out
-for form in 'ln -sf /app/lib/flatpark-spawn/bin/flatpark-spawn /app/bin/' \
-            'ln -s ${FLATPAK_DEST}/lib/flatpark-spawn/bin/flatpark-spawn ${FLATPAK_DEST}/bin/flatpark-spawn' \
-            'ln -s ../lib/flatpark-spawn/bin/flatpark-spawn /app/bin/flatpark-spawn' \
-            'ln --symbolic /app/lib/flatpark-spawn/bin/flatpark-spawn "/app/bin/flatpark-spawn"'; do
-    sed -i "s#^      - ln -s .*#      - $form#" "$reg/$C/$C.yml"
-    audit "$C" >/dev/null || { echo "FAIL: audit rejected the link written as [$form]: $(audit "$C")"; exit 1; }
-    fresh "$C"
-done
-# In a build script of the package rather than the manifest: the same.
-sed -i '/ln -s /d; s#^      - mkdir -p /app/lib/flatpark-spawn#      - ./build.sh#' "$reg/$C/$C.yml"
-printf '#!/bin/sh\nmkdir -p /app/lib/flatpark-spawn\nln -s /app/lib/flatpark-spawn/bin/flatpark-spawn /app/bin/flatpark-spawn\n' > "$reg/$C/build.sh"
-passes "$C"; fresh "$C"
-# Its page says it can run host commands.
-breaks flatpark.yml '/^packaging:/,$d' 'needs a "host-command" entry'
-# The extension point, written the one way every app sharing it needs.
-breaks "$C.yml" "s/^    version: '1'/&\n    autodelete: true/" "can't have autodelete: true"
-breaks "$C.yml" "s/^    version: '1'/&\n    no-autodownload: true/" "can't have no-autodownload: true"
-breaks "$C.yml" "s/^    version: '1'/    version: '2'/" "needs version: '1'"
-breaks "$C.yml" '/^    version:/d' "needs version: '1'"
-breaks "$C.yml" 's#^    directory: lib/flatpark-spawn#    directory: lib/spawn#' "needs directory: lib/flatpark-spawn"
-breaks "$C.yml" '/mkdir -p/d' "mkdir -p /app/lib/flatpark-spawn"
-# autodelete: false is the documented way to say it out loud.
-sed -i "s/^    version: '1'/&\n    autodelete: false/" "$reg/$C/$C.yml"; passes "$C"; fresh "$C"
-# Bundling flatpark-spawn, or reaching for it without the extension point, is
-# using it all the same.
-breaks "$C.yml" '/^add-extensions:/,/^modules:/{/^add-extensions:/d;/^  /d}' "doesn't declare $E under add-extensions"
-# An app that has nothing to do with it is not asked for any of this.
-sed -i '/^add-extensions:/,/^modules:/{/^add-extensions:/d;/^  /d}' "$reg/$C/$C.yml"
-rm "$reg/$C/consumer-wrapper"; sed -i '/flatpark-spawn/d; /consumer-wrapper/d; /type: file/d' "$reg/$C/$C.yml"
-sed -i '/^packaging:/,$d' "$reg/$C/flatpark.yml"
-out="$(audit "$C")"; rc=$?
-assert_eq "$rc" "0"
-printf '%s' "$out" | grep -q "flatpark-spawn" && { echo "FAIL: an app without flatpark-spawn got a flatpark-spawn finding: $out"; exit 1; }
-# Nor is one that only reaches its files (a permission editor editing its
-# config.yaml and reading its status files).
-sed -i 's#^  - --share=network#&\n  - --filesystem=xdg-config/flatpark-spawn:create\n  - --filesystem=~/.local/state/flatpark-spawn:ro#' "$reg/$C/$C.yml"
-grep -q 'xdg-config/flatpark-spawn' "$reg/$C/$C.yml" || { echo "FAIL: fixture edit did not apply"; exit 1; }
-out="$(audit "$C")"; rc=$?
-assert_eq "$rc" "0"
-printf '%s' "$out" | grep -q "uses flatpark-spawn" && { echo "FAIL: --filesystem paths of flatpark-spawn counted as using it: $out"; exit 1; }
-fresh "$C"
-# The allow-list of 0.2 is gone.
-[ ! -e "$ROOT/config/flatpark-spawn.yml" ] || { echo "FAIL: config/flatpark-spawn.yml is back"; exit 1; }
 
 # --- The stand-in --------------------------------------------------------
 meta="$(node "$tmp/scripts/read-extension-points.mjs" "$reg/$E/$E.BuildParent.yml" x86_64)"
@@ -151,7 +81,7 @@ printf '%s\n' "$meta" > "$tmp/meta"
 assert_contains "$tmp/meta" "name=$E.BuildParent"
 assert_contains "$tmp/meta" "runtime=org.freedesktop.Platform/x86_64/26.08"
 assert_contains "$tmp/meta" "[Extension $E]"
-assert_contains "$tmp/meta" "directory=lib/flatpark-spawn"
+assert_contains "$tmp/meta" "directory=lib/flatpark-example"
 assert_eq "$(node "$tmp/scripts/read-extension-points.mjs" --branch "$reg/$E/$E.BuildParent.yml")" "master"
 
 env_common=(OUT_DIR="$tmp/out" GNUPGHOME_DIR="$tmp/gnupg" REPO_URL="file://$tmp/out/repo" REGISTRY_DIR="$reg")
@@ -257,14 +187,10 @@ if [ -d "$ROOT/site/node_modules/yaml" ]; then
       want(ext.shared === true && !ext.parent, "shared extension has a parent");
       want(ext.permissions.length === 0, "shared extension lists permissions");
       want(ext.runtime === "", `shared extension shows runtime ${ext.runtime}`);
-      want(ext.hostCommands === true, "flatpark-spawn does not say it runs host commands");
       want(JSON.stringify(ext.consumers) === JSON.stringify([{ id: C, name: "Consumer" }]), `consumers ${JSON.stringify(ext.consumers)}`);
       want(ext.requires.length === 0, "shared extension requires a parent");
       want(app.section !== "extensions" && !app.shared, "the app using it became an extension");
-      want(JSON.stringify(app.uses) === JSON.stringify([{ id: E, name: "flatpark-spawn" }]), `uses ${JSON.stringify(app.uses)}`);
-      want(app.hostCommands === true, "the app using flatpark-spawn does not say it can run host commands");
-      // The package carries no talk-name (0.3): the page lists none.
-      want(!app.permissions.some((p) => p.value === "org.freedesktop.Flatpak"), `permissions ${JSON.stringify(app.permissions)}`);
+      want(JSON.stringify(app.uses) === JSON.stringify([{ id: E, name: "Example" }]), `uses ${JSON.stringify(app.uses)}`);
     ' "$data/apps" "$E" "$C" || exit 1
 fi
 # --- Audit: an app that gives its users mise (G8) ---------------------------
