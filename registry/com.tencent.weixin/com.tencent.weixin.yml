@@ -10,15 +10,11 @@ finish-args:
   # second account — that is the whole point of this package (flatpark#281).
   - --share=ipc
   - --share=network
-  - --socket=x11
+  - --socket=wayland
   - --socket=pulseaudio
   # Camera, microphone and GPU for calls. Declared in policy.dangerous_permissions.
   - --device=all
   - --talk-name=org.freedesktop.Notifications
-  # Input method: the bundled fcitx5 Qt plugin talks to fcitx5 directly, or
-  # through its portal. The wrapper sets QT_IM_MODULE from XMODIFIERS.
-  - --talk-name=org.fcitx.Fcitx5
-  - --talk-name=org.freedesktop.portal.Fcitx
   - --talk-name=org.kde.StatusNotifierWatcher
   # WeChat's bundled Qt tray claims org.kde.StatusNotifierItem-<pid>-<n>. The
   # wrapper keeps the app off PID 2 so this name differs from Flathub WeChat's;
@@ -28,10 +24,6 @@ finish-args:
   # shared with another WeChat install.
   - --persist=.xwechat
   - --persist=xwechat_files
-  # X11 only, like Flathub's package. Pin Qt to xcb so a host-wide
-  # QT_QPA_PLATFORM=wayland does not reach the app: without a Wayland socket
-  # WeChat's Qt aborts at start instead of falling back.
-  - --env=QT_QPA_PLATFORM=xcb
   - --env=QT_AUTO_SCREEN_SCALE_FACTOR=1
   # Qt UI breaks on locales with a comma decimal separator.
   - --env=LC_NUMERIC=C
