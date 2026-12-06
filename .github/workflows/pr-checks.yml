@@ -157,11 +157,6 @@ jobs:
               registry/*/resolve-update.sh)
                 new_app_dir "$id" ||
                   flagged="${flagged}  - ${f} (resolver of an existing app)"$'\n' ;;
-              # Picks the repo dependency-pins.yml pins this app's extra-data
-              # from, on a write token: a resolver in all but name.
-              registry/*/dependencies.json)
-                new_app_dir "$id" ||
-                  flagged="${flagged}  - ${f} (dependency policy of an existing app)"$'\n' ;;
               registry/*/flatpark.yml)
                 if ! new_app_dir "$id" &&
                    git diff "$base" HEAD -- "$f" | grep -qE '^[+-][[:space:]]*command:'; then

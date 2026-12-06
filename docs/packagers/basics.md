@@ -203,9 +203,9 @@ modules:
   whole by the updater. Anything else inside it is lost on the next update, so
   a fixed second download (a prebuilt tool, a fonts archive) goes *outside* the
   block. Debian packages pinned as extra-data have their own block,
-  `# BEGIN MANAGED DEBIAN <suite> <components>`, re-pinned by a separate job,
-  and so do third-party downloads that opt in to
-  [dependency pins](#dependency-pins).
+  `# BEGIN MANAGED DEBIAN <suite> <components>`, re-pinned by a separate job.
+  A second download that has releases of its own goes *inside* the block,
+  resolved by the app's resolver; see [bundled downloads](#bundled-downloads).
 - **`size` must be right.** Flatpak checks it before the checksum. When you
   change a URL by hand, change `sha256` and `size` together; a wrong size
   builds fine and fails only at install ("Wrong size for extra data").
@@ -566,51 +566,31 @@ merged by hand. Keep the resolver: when the upstream PR doesn't come,
 Debian deletes a superseded package from its pool and new installs would fail
 on the download while the app itself hasn't changed.
 
-### Dependency pins
+### Bundled downloads
 
 A second download that has its own releases (a tool such as `uv` or `yt-dlp`, a
-Node.js runtime, a Python wheel) stays on whatever version it was pinned at:
-the app's resolver only moves the app. To keep it current, wrap its sources in
-`# BEGIN MANAGED DEPENDENCY <id>` … `# END MANAGED DEPENDENCY` and describe it
-in `registry/<id>/dependencies.json`:
+Node.js runtime, a Python wheel) is kept current by the app's own resolver:
 
-```json
-[
-  {
-    "id": "uv",
-    "provider": "github",
-    "repo": "astral-sh/uv",
-    "sources": [
-      { "filename": "uv.tar.gz", "arch": "x86_64", "asset": "uv-x86_64-unknown-linux-gnu.tar.gz" },
-      { "filename": "uv.tar.gz", "arch": "aarch64", "asset": "uv-aarch64-unknown-linux-gnu.tar.gz" }
-    ]
-  }
-]
-```
+- Put its `extra-data` sources in the `MANAGED EXTRA-DATA` block, and the
+  comment saying what it is for above the block (comments inside it are lost
+  on the next update).
+- `resolve-update.sh` resolves it with the app and appends it to `sources`.
+  The app's own source comes **first**: the stale-release check reads the
+  first GitHub download. A download for several arches gets one source per
+  arch, each with `arch` and the same `filename`.
+- Choose its release as tightly as the app's: the newest stable release, a
+  release line (`2.2.x`, Node.js 24 LTS) when the app is only checked against
+  that one, an exact asset name.
+- A download that is not a GitHub release asset reports `sha256` (Node.js's
+  `SHASUMS256.txt`, PyPI's `digests`) or at least `size` (a SHA-1 is not a
+  pin); without either, a new release behind a new URL is not noticed while
+  the app's version stands still.
+- When only such a download moved, update-pins re-pins it and adds no
+  `<release>`: the app's version is the same.
 
-There are four providers:
-
-- `github`: the newest non-prerelease release of `repo`. `asset` is the exact
-  asset name; `{version}` stands for the tag without its `v`. For Ghostscript,
-  `tagFormat: "ghostscript"` checks the compact tag against the dotted snap version.
-- `pypi`: the newest stable, non-yanked release of `project` that has a wheel
-  ending in `wheelSuffix` (`-cp312-cp312-win_amd64.whl`). `series` (`"2.2"`)
-  keeps it on that release line.
-- `node`: the newest LTS release of Node.js `major`.
-- `android-platform-tools`: the newest stable Linux x86_64 platform-tools
-  archive from Google's SDK repository, using a versioned URL.
-
-`dependency-pins.yml` re-resolves them weekly. It unpacks every changed pin with
-the app's `apply_extra.sh` on each architecture, then opens a PR for a human to
-merge; it never bumps the app's version. The block holds only `extra-data`
-sources, one per entry in `sources`, and
-`scripts/check-dependency-coverage.mjs` (run by pr-checks) fails when the block
-and the policy disagree.
-
-Leave a download out when its version is held on purpose, and say why in a
-manifest comment (an ABI the app's code needs, a release that broke it). A
-policy that could take the app onto a release line nobody has checked gets a
-`series`, as `com.epri.OpenDSS` does for numpy.
+Leave a download out of the block when its version is held on purpose, and say
+why in a manifest comment (an ABI the app's code needs, a release that broke
+it).
 
 ### Limits
 
