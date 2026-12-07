@@ -1,0 +1,59 @@
+---
+import { getLangFromUrl, useTranslations } from '../i18n';
+
+interface Props {
+  placeholder?: string;
+  class?: string;
+}
+
+const { placeholder, class: className = '' } = Astro.props;
+const lang = getLangFromUrl(Astro.url);
+const t = useTranslations(lang);
+const label = placeholder || t('nav.search');
+---
+
+<div class:list={['relative', className]} data-search-root>
+  <form role="search" class="relative flex items-center">
+    <svg
+      viewBox="0 0 24 24"
+      width="15"
+      height="15"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+      class="pointer-events-none absolute left-3.5 text-muted"
+    >
+      <circle cx="11" cy="11" r="7.5"></circle>
+      <path d="m20 20-3.5-3.5"></path>
+    </svg>
+    <input
+      class="h-9 w-full rounded-full bg-surface pl-9.5 pr-9 text-[13.5px] text-ink placeholder:text-muted/85 outline-none transition hover:bg-surface-hover focus:bg-surface-elevated focus:ring-2 focus:ring-brand/30"
+      type="search"
+      name="q"
+      placeholder={label}
+      aria-label={t('nav.search')}
+      autocomplete="off"
+      role="combobox"
+      aria-expanded="false"
+      aria-controls="search-results"
+      aria-autocomplete="list"
+      data-search
+    />
+    <kbd
+      aria-hidden="true"
+      class="pointer-events-none absolute right-2.5 hidden h-5 min-w-5 items-center justify-center rounded-full border border-line bg-surface px-1.5 font-mono text-[10.5px] font-medium text-muted sm:inline-flex"
+    >/</kbd>
+  </form>
+  <div
+    id="search-results"
+    role="listbox"
+    aria-label={t('nav.search')}
+    hidden
+    data-search-panel
+    class="absolute inset-x-0 top-full z-40 mt-2 max-h-[70vh] overflow-y-auto rounded-2xl border border-line bg-surface-elevated py-1.5 shadow-2xl shadow-black/12"
+  >
+  </div>
+</div>

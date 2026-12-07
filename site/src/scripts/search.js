@@ -287,7 +287,7 @@ export function initSearch(strings) {
     active = (i + rows.length) % rows.length;
     rows.forEach((row, n) => {
       const on = n === active;
-      row.classList.toggle('bg-canvas', on);
+      row.classList.toggle('bg-surface', on);
       row.setAttribute('aria-selected', String(on));
     });
     input.setAttribute('aria-activedescendant', rows[active].id);
@@ -323,7 +323,7 @@ export function initSearch(strings) {
       for (const cat of catHits) {
         html += `<a id="sr-${n++}" role="option" aria-selected="false" data-hit href="${escapeHtml(
           categoryPath(cat.slug),
-        )}" class="flex items-center justify-between gap-3 px-3 py-2 text-sm hover:bg-canvas">
+        )}" class="flex items-center justify-between gap-3 px-3 py-2 text-sm hover:bg-surface">
           <span class="flex items-center gap-2 truncate">
             <span class="chip chip-mode">${highlight(cat.label, tokens)}</span>
           </span>
@@ -339,12 +339,12 @@ export function initSearch(strings) {
       for (const { app } of shown) {
         const icon = app.icon
           ? `<img src="${escapeHtml(app.icon)}" alt="" width="32" height="32"
-               class="h-8 w-8 shrink-0 rounded-lg border border-line bg-canvas object-contain p-0.5" />`
+               class="app-icon h-8 w-8 shrink-0 object-contain" />`
           : `<span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-brand text-xs font-black text-white"
                aria-hidden="true">${escapeHtml(app.name.slice(0, 1).toUpperCase())}</span>`;
         html += `<a id="sr-${n++}" role="option" aria-selected="false" data-hit href="${escapeHtml(
           appPath(app.id),
-        )}" class="flex items-center gap-3 px-3 py-2 hover:bg-canvas">
+        )}" class="flex items-center gap-3 px-3 py-2 hover:bg-surface">
           ${icon}
           <span class="min-w-0 flex-1">
             <span class="block truncate text-sm font-bold">${highlight(app.name, tokens)}</span>

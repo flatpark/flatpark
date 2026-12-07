@@ -1,46 +1,16 @@
 ---
-import { defaultLang, getLangFromUrl, localizePath, useTranslations, sectionLabel } from '../i18n';
+import { getLangFromUrl, localizePath, useTranslations } from '../i18n';
 const { app } = Astro.props;
 const lang = getLangFromUrl(Astro.url);
 const t = useTranslations(lang);
-const tags = app.tags ?? [];
-// The slug is what data-section carries (the client filter matches on it);
-// sectionLabel is only what the reader sees.
+// The slug is what data-section carries (the client filter matches on it).
 const section = app.section || app.category || 'utilities';
-const sectionText = sectionLabel(lang, section);
 const fallback = (app.name.match(/[A-Za-z0-9]/g) ?? []).slice(0, 2).join('').toUpperCase();
-
-// Short relative age for the "Recently updated" sort. ponyfill: coarse buckets,
-// good enough for a card stat; the sort itself uses the ISO data-updated.
-//
-// English keeps the original short, fixed-width labels ("1w ago") so the
-// English build stays byte-identical to its pre-i18n output; other locales use
-// Intl.RelativeTimeFormat, which gets pluralisation right where a hand-coded
-// table cannot (Chinese has no plural form at all).
-function ago(iso) {
-  if (!iso) return '';
-  const days = Math.floor((Date.now() - Date.parse(iso)) / 86400000);
-  if (!Number.isFinite(days) || days < 0) return '';
-  if (lang === defaultLang) {
-    if (days === 0) return 'today';
-    if (days < 7) return `${days}d ago`;
-    if (days < 30) return `${Math.floor(days / 7)}w ago`;
-    if (days < 365) return `${Math.floor(days / 30)}mo ago`;
-    return `${Math.floor(days / 365)}y ago`;
-  }
-  const rtf = new Intl.RelativeTimeFormat(lang, { numeric: 'auto' });
-  if (days === 0) return rtf.format(0, 'day');
-  if (days < 7) return rtf.format(-days, 'day');
-  if (days < 30) return rtf.format(-Math.floor(days / 7), 'week');
-  if (days < 365) return rtf.format(-Math.floor(days / 30), 'month');
-  return rtf.format(-Math.floor(days / 365), 'year');
-}
-const updatedLabel = ago(app.updated);
 ---
 
 <a
   href={localizePath(`/apps/${app.id}/`, lang)}
-  class="flex items-start gap-4 rounded-2xl border border-line bg-surface p-4 transition hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-lg"
+  class="bento-card flex min-h-[6rem] items-center gap-4 rounded-2xl px-5 py-4"
   data-app-card
   data-name={app.name}
   data-section={section}
@@ -53,34 +23,31 @@ const updatedLabel = ago(app.updated);
   {
     app.icon ? (
       <img
-        class="h-16 w-16 shrink-0 rounded-2xl border border-line bg-canvas object-contain p-2"
+        class="app-icon h-14 w-14 shrink-0 object-contain"
         src={app.iconThumb || app.icon}
         alt=""
-        width="64"
-        height="64"
+        width="56"
+        height="56"
+        loading="lazy"
       />
     ) : (
-      <div class="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-brand text-lg font-black text-white" aria-hidden="true">
+      <div class="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-brand/12 text-base font-black text-brand" aria-hidden="true">
         {fallback}
       </div>
     )
   }
-  <div class="min-w-0">
-    <h3 class="flex items-center gap-1.5 truncate text-base font-bold">
-      {app.name}
+  <div class="min-w-0 flex-1">
+    <h3 class="flex items-center gap-1.5 text-[15px] leading-tight font-bold tracking-tight text-ink">
+      <span class="truncate">{app.name}</span>
       {app.upstreamApproved && (
-        <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" class="shrink-0 text-brand" role="img" aria-label={t('appcard.approved')}>
+        <svg viewBox="2 0 20 22" width="13" height="13" fill="currentColor" class="-translate-y-[1.5px] shrink-0 text-brand" role="img" aria-label={t('appcard.approved')}>
           <title>{t('appcard.approved')}</title>
           <path d="M12 1l9 4v6c0 5-3.8 9.7-9 11-5.2-1.3-9-6-9-11V5l9-4z"></path>
         </svg>
       )}
     </h3>
-    <p class="line-clamp-2 text-sm text-muted">{app.summary}</p>
-    <div class="mt-2 flex flex-wrap items-center gap-2">
-      <span class="chip chip-mode">{sectionText}</span>
-      {app.cli && <span class="chip" title={t('appcard.cli.title')}>{t('appcard.cli')}</span>}
-      {app.webUi && <span class="chip" title={t('appcard.webui.title')}>{t('appcard.webui')}</span>}
-      {updatedLabel && <span class="text-xs text-muted">{t('appcard.updated', { label: updatedLabel })}</span>}
-    </div>
+    {app.summary && (
+      <p class="mt-1 line-clamp-2 text-[13.5px] leading-snug text-muted">{app.summary}</p>
+    )}
   </div>
 </a>

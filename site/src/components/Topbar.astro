@@ -1,6 +1,14 @@
 ---
+import BrandLogo from './BrandLogo.astro';
+import SearchBox from './SearchBox.astro';
 import { getLangFromUrl, languages, localizePath, locales, stripLang, useTranslations } from '../i18n';
-const { repo } = Astro.props;
+
+interface Props {
+  repo: { title: string };
+  searchPlaceholder?: string;
+}
+
+const { repo, searchPlaceholder } = Astro.props;
 
 const lang = getLangFromUrl(Astro.url);
 const t = useTranslations(lang);
@@ -14,166 +22,282 @@ const langLinks = locales.map((l) => ({
   href: localizePath(basePath, l),
   current: l === lang,
 }));
+
+const isHome = basePath === '/' || basePath === '';
+const navLinks = [
+  {
+    href: localizePath('/', lang),
+    label: t('nav.discover'),
+    active: isHome,
+    icon: 'M12 22v-7M9 10.5C6.5 10.5 5 8.8 5 6.8 5 4.7 6.8 3 9 3c1.2 0 2.3.5 3 1.4.7-.9 1.8-1.4 3-1.4 2.2 0 4 1.7 4 3.8 0 2-1.5 3.7-4 3.7H9z',
+  },
+  {
+    href: localizePath('/apps/', lang),
+    label: t('nav.apps'),
+    active: basePath.startsWith('/apps'),
+    icon: 'M12 3 2 8l10 5 10-5-10-5zM2 13l10 5 10-5M2 18l10 5 10-5',
+  },
+  {
+    href: localizePath('/collections/', lang),
+    label: t('nav.collections'),
+    active: basePath.startsWith('/collections'),
+    icon: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+  },
+  {
+    href: localizePath('/docs/', lang),
+    label: t('nav.docs'),
+    active: basePath.startsWith('/docs'),
+    icon: 'M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z',
+  },
+];
 ---
 
-<header class="sticky top-0 z-20 border-b border-line bg-surface/85 backdrop-blur">
-  <!--
-    Under 480px the search drops to its own full-width row. On one line it is
-    the only child that may shrink, so it absorbs the whole squeeze: the
-    controls cost 184px plus 64px of gaps plus 40px of padding, which leaves the
-    input 34px at a 320px viewport - less than its own 32px of horizontal
-    padding, so nothing you type is visible.
-
-    480px rather than the sm breakpoint on purpose: at 480 the single row still
-    gives the input ~143px of text area, which is usable, and wrapping earlier
-    than necessary would cost 52px of sticky header height on screens that do
-    not need it. At and above 480px this header is unchanged.
-  -->
-  <div
-    class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-3 px-5 py-3 min-[480px]:h-16 min-[480px]:flex-nowrap min-[480px]:py-0"
-  >
-    <a href={localizePath('/', lang)} class="flex shrink-0 items-center gap-2 font-extrabold tracking-tight">
-      <img src="/logo.svg" alt="" width="32" height="32" class="h-8 w-8" />
-      <span class="hidden sm:inline">{repo.title}</span>
-    </a>
-
-    <!--
-      Results drop out of the box itself (see src/scripts/search.js), so the
-      search works the same on every page — including app pages, which have no
-      grid to filter. The wrapper is the positioning context for that panel and
-      the click-outside boundary; the form stays only for the search landmark.
-    -->
-    <div
-      class="relative order-last w-full basis-full min-[480px]:order-none min-[480px]:mx-auto min-[480px]:max-w-md min-[480px]:basis-auto"
-      data-search-root
-    >
-      <form role="search">
-        <input
-          class="h-10 w-full rounded-full border border-line bg-canvas px-4 text-sm outline-none focus:border-brand focus:bg-surface focus:ring-2 focus:ring-brand/20"
-          type="search"
-          name="q"
-          placeholder={t('nav.search')}
-          aria-label={t('nav.search')}
-          autocomplete="off"
-          role="combobox"
-          aria-expanded="false"
-          aria-controls="search-results"
-          aria-autocomplete="list"
-          data-search
-        />
-      </form>
-      <div
-        id="search-results"
-        role="listbox"
-        aria-label={t('nav.search')}
-        hidden
-        data-search-panel
-        class="absolute inset-x-0 top-full z-30 mt-2 max-h-[70vh] overflow-y-auto rounded-2xl border border-line bg-surface py-1 shadow-xl"
-      >
-      </div>
-    </div>
-
-    <!--
-      Hidden only from 480px to sm: in that band the search shares the row and
-      one more 40px control would squeeze its text area below usable. Under
-      480px the search has its own row, so the icon fits.
-    -->
-    <a
-      href={localizePath('/docs/', lang)}
-      aria-label={t('nav.docs')}
-      title={t('nav.docs')}
-      class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-canvas hover:text-ink min-[480px]:max-sm:hidden"
-    >
-      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
-        <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
-      </svg>
-    </a>
-
+<header class="sticky top-0 z-30 bg-canvas/92 backdrop-blur-md" data-site-header>
+  <div class="relative z-20 mx-auto flex h-14 max-w-7xl items-center gap-3 px-5 md:gap-4">
+    <!-- Mobile left: flush-left menu / crisp symmetrical X toggle -->
     <button
       type="button"
-      data-theme-toggle
-      aria-label={t('nav.theme_toggle')}
-      title={t('nav.theme_toggle')}
-      class="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted hover:bg-canvas hover:text-ink"
+      data-mobile-menu-toggle
+      aria-label="Menu"
+      aria-expanded="false"
+      class="mobile-bar-default inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-start text-brand transition hover:opacity-75 md:hidden"
     >
-      <svg class="theme-moon" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
-        <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path>
+      <svg class="mobile-icon-open" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <line x1="3" y1="8.5" x2="21" y2="8.5"></line>
+        <line x1="3" y1="15.5" x2="21" y2="15.5"></line>
       </svg>
-      <svg class="theme-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <circle cx="12" cy="12" r="4"></circle>
-        <path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6 19 19M19 5l-1.4 1.4M6.4 17.6 5 19"></path>
+      <svg class="mobile-icon-close" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <line x1="5" y1="5" x2="19" y2="19"></line>
+        <line x1="19" y1="5" x2="5" y2="19"></line>
       </svg>
     </button>
 
-    <!--
-      Plain <details> rather than a scripted menu: the switcher is the one
-      control a reader who landed on the wrong locale needs, so it must work
-      before (and without) the bundled script. Anchors keep it crawlable, which
-      is also how the alternates get followed.
-    -->
-    <details class="relative shrink-0" data-lang-menu>
-      <summary
-        class="inline-flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-lg text-muted hover:bg-canvas hover:text-ink [&::-webkit-details-marker]:hidden"
-        aria-label={t('lang.switch')}
-        title={t('lang.switch')}
+    <!-- Brand + desktop nav (centered on mobile like Apple App Store, left-aligned on md+) -->
+    <div class="mobile-bar-default flex flex-1 items-center justify-center md:flex-none md:justify-start md:gap-6">
+      <a
+        href={localizePath('/', lang)}
+        class="flex shrink-0 items-center gap-2 text-ink transition hover:opacity-85"
       >
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="9"></circle>
-          <path d="M3 12h18M12 3a15 15 0 0 1 0 18a15 15 0 0 1 0-18z"></path>
+        <BrandLogo class="h-7 w-7 shrink-0" />
+        <span class="text-[16px] font-bold tracking-tight">{repo.title}</span>
+      </a>
+
+      <nav aria-label="Main navigation" class="hidden h-14 items-center gap-1 md:flex">
+        {navLinks.map((item) => (
+          <a
+            href={item.href}
+            aria-current={item.active ? 'page' : undefined}
+            class:list={[
+              'relative inline-flex h-full items-center px-3 text-[13.5px] transition',
+              item.active
+                ? 'font-semibold text-brand after:absolute after:inset-x-3 after:bottom-0 after:h-[2.5px] after:rounded-full after:bg-brand'
+                : 'font-medium text-muted hover:text-ink',
+            ]}
+          >
+            {item.label}
+          </a>
+        ))}
+      </nav>
+    </div>
+
+    <!-- Mobile right: flush-right search trigger (symmetrically aligned with menu toggle) -->
+    <button
+      type="button"
+      data-mobile-search-open
+      aria-label={t('nav.search')}
+      class="mobile-bar-default inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-end text-ink transition hover:opacity-75 md:hidden"
+    >
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="7.5"></circle>
+        <path d="m20 20-3.5-3.5"></path>
+      </svg>
+    </button>
+
+    <!-- Shared SearchBox: inline right on desktop (md+), full-width bar when mobile search is opened -->
+    <div class="mobile-search-wrap flex min-w-0 flex-1 items-center gap-2 md:ml-auto md:justify-end">
+      <SearchBox
+        placeholder={searchPlaceholder}
+        class="w-full md:max-w-[22rem] lg:max-w-[26rem]"
+      />
+      <button
+        type="button"
+        data-mobile-search-close
+        aria-label="Close search"
+        class="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted transition hover:bg-surface hover:text-ink md:hidden"
+      >
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M18 6 6 18M6 6l12 12"></path>
         </svg>
-      </summary>
-      <ul class="absolute right-0 z-30 mt-2 min-w-40 rounded-lg border border-line bg-surface py-1 shadow-lg">
-        {langLinks.map((l) => (
-          <li>
+      </button>
+    </div>
+
+    <!-- Desktop utility actions (md+) -->
+    <div class="hidden shrink-0 items-center gap-2 md:flex">
+      <a
+        href={localizePath('/docs/users/setup/', lang)}
+        class="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-brand/10 px-3.5 text-[13px] font-semibold text-brand transition hover:bg-brand/18"
+      >
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3v12m0 0-4-4m4 4 4-4"></path>
+          <path d="M4 19h16"></path>
+        </svg>
+        {t('nav.setup')}
+      </a>
+
+      <div class="flex shrink-0 items-center gap-0.5 pl-0.5">
+        <button
+          type="button"
+          data-theme-toggle
+          aria-label={t('nav.theme_toggle')}
+          title={t('nav.theme_toggle')}
+          class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-muted transition hover:bg-surface hover:text-ink"
+        >
+          <svg class="theme-moon" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+            <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path>
+          </svg>
+          <svg class="theme-sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6 19 19M19 5l-1.4 1.4M6.4 17.6 5 19"></path>
+          </svg>
+        </button>
+
+        <!-- Plain <details> so the language switcher works without JS and remains crawlable. -->
+        <details class="relative shrink-0" data-lang-menu>
+          <summary
+            class="inline-flex h-8 w-8 cursor-pointer list-none items-center justify-center rounded-full text-muted transition hover:bg-surface hover:text-ink [&::-webkit-details-marker]:hidden"
+            aria-label={t('lang.switch')}
+            title={t('lang.switch')}
+          >
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"></circle>
+              <path d="M3 12h18M12 3a15 15 0 0 1 0 18a15 15 0 0 1 0-18z"></path>
+            </svg>
+          </summary>
+          <ul class="absolute right-0 z-40 mt-2 min-w-36 rounded-xl bg-surface-elevated py-1.5 shadow-xl ring-1 ring-inset ring-line/80">
+            {langLinks.map((l) => (
+              <li>
+                <a
+                  href={l.href}
+                  hreflang={l.code}
+                  lang={l.code}
+                  data-lang-pick={l.code}
+                  aria-current={l.current ? 'true' : undefined}
+                  class:list={[
+                    'block px-3.5 py-2 text-sm transition hover:bg-surface',
+                    l.current ? 'font-semibold text-brand' : 'text-ink/80',
+                  ]}
+                >
+                  {l.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </details>
+
+        <a
+          href="https://github.com/flatpark/flatpark"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={t('nav.github')}
+          title={t('nav.github')}
+          class="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted transition hover:bg-surface hover:text-ink"
+        >
+          <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true">
+            <path
+              d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.65 7.65 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"
+            ></path>
+          </svg>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Apple App Store-style Full-Width Mobile Top Sheet (< md) -->
+  <div class="mobile-backdrop fixed inset-0 top-14 z-10 bg-black/25 backdrop-blur-[2px] md:hidden" data-mobile-backdrop></div>
+  <div class="mobile-drawer absolute inset-x-0 top-full z-20 bg-canvas shadow-[0_16px_40px_rgba(0,0,0,0.12)] md:hidden">
+    <div class="overflow-hidden">
+      <div class="mx-auto max-w-7xl px-5 pt-2 pb-5">
+        <nav aria-label="Mobile navigation" class="flex flex-col gap-1">
+          {navLinks.map((item) => (
             <a
-              href={l.href}
-              hreflang={l.code}
-              lang={l.code}
-              data-lang-pick={l.code}
-              aria-current={l.current ? 'true' : undefined}
+              href={item.href}
+              aria-current={item.active ? 'page' : undefined}
               class:list={[
-                'block px-4 py-2 text-sm hover:bg-canvas',
-                l.current ? 'font-semibold text-brand' : 'text-ink/80',
+                'flex items-center gap-3.5 rounded-xl px-4 py-3 text-[16px] transition',
+                item.active
+                  ? 'bg-surface font-bold text-ink'
+                  : 'font-medium text-ink/85 hover:bg-surface/70',
               ]}
             >
-              {l.label}
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0 text-brand" aria-hidden="true">
+                <path d={item.icon}></path>
+              </svg>
+              <span>{item.label}</span>
             </a>
-          </li>
-        ))}
-      </ul>
-    </details>
+          ))}
+          <a
+            href={localizePath('/docs/users/setup/', lang)}
+            class="flex items-center gap-3.5 rounded-xl px-4 py-3 text-[16px] font-medium text-ink/85 transition hover:bg-surface/70"
+          >
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0 text-brand" aria-hidden="true">
+              <path d="M12 3v12m0 0-4-4m4 4 4-4M4 19h16"></path>
+            </svg>
+            <span>{t('nav.setup')}</span>
+          </a>
+        </nav>
 
-    <!--
-      Hidden under sm so the 480px single-row budget above stays as computed;
-      narrow screens still reach the account from the footer.
-    -->
-    <a
-      href="https://x.com/flatparkorg"
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label={t('nav.x')}
-      title={t('nav.x')}
-      class="hidden h-10 w-10 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-canvas hover:text-ink sm:inline-flex"
-    >
-      <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
-        <path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"></path>
-      </svg>
-    </a>
+        <!-- Clean footer row inside the sheet: Language + Theme + GitHub -->
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-3 px-2 pt-3">
+          <div class="inline-flex items-center gap-1 rounded-full bg-surface p-1">
+            {langLinks.map((l) => (
+              <a
+                href={l.href}
+                hreflang={l.code}
+                lang={l.code}
+                data-lang-pick={l.code}
+                aria-current={l.current ? 'true' : undefined}
+                class:list={[
+                  'rounded-full px-3 py-1 text-xs font-medium transition',
+                  l.current ? 'bg-surface-elevated font-semibold text-ink shadow-2xs' : 'text-muted hover:text-ink',
+                ]}
+              >
+                {l.label}
+              </a>
+            ))}
+          </div>
 
-    <a
-      href="https://github.com/flatpark/flatpark"
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label={t('nav.github')}
-      title={t('nav.github')}
-      class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-canvas hover:text-ink"
-    >
-      <svg viewBox="0 0 16 16" width="20" height="20" fill="currentColor" aria-hidden="true">
-        <path
-          d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.65 7.65 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"
-        ></path>
-      </svg>
-    </a>
+          <div class="flex items-center gap-1">
+            <button
+              type="button"
+              data-theme-toggle
+              aria-label={t('nav.theme_toggle')}
+              class="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-surface text-ink transition hover:bg-surface-hover"
+            >
+              <svg class="theme-moon" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+                <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path>
+              </svg>
+              <svg class="theme-sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="4"></circle>
+                <path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6 19 19M19 5l-1.4 1.4M6.4 17.6 5 19"></path>
+              </svg>
+            </button>
+
+            <a
+              href="https://github.com/flatpark/flatpark"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={t('nav.github')}
+              class="inline-flex h-9 w-9 items-center justify-center rounded-full bg-surface text-ink transition hover:bg-surface-hover"
+            >
+              <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true">
+                <path
+                  d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.65 7.65 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"
+                ></path>
+              </svg>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 </header>
