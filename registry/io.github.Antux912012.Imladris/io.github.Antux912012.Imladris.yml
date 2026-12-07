@@ -14,17 +14,13 @@ finish-args:
   - --device=dri
   # Network access for AI models, Shiny live server, and package installations
   - --share=network
-  # An optional system-wide config, read-only, as upstream's manifest. /etc is
-  # reserved by Flatpak, so this grant only matches upstream; the sandbox's
-  # /etc is the runtime's.
-  - --filesystem=/etc/imladris:ro
-  # Projects live anywhere under home.
+  # Workspace file access across user home and shared cache for plots/scripts
   - --filesystem=home
-  # WebKitGTK's DMABUF renderer can render a blank/frozen window under certain
-  # GPU drivers inside a Flatpak container sandbox; disable DMABUF by default for safety.
+  - --filesystem=xdg-cache/imladris:create
+  - --env=GSETTINGS_BACKEND=dconf
+  - --talk-name=ca.desrt.dconf
+  - --filesystem=xdg-run/dconf
   - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
-  # FLATPARK_DROP: The wrapper sets PATH for the /app/extra layout instead.
-  # - --env=PATH=/app/bin:/app/toolchain/bin:/usr/bin
 modules:
   - name: imladris
     buildsystem: simple
@@ -42,9 +38,9 @@ modules:
         filename: imladris-flatpak.tar.gz
         only-arches:
           - x86_64
-        url: https://github.com/Antux912012/imladris/releases/download/v0.47.2/io.github.Antux912012.Imladris-flatpak-x86_64.tar.gz
-        sha256: 7da70e5b79d51d958d4e21d4764d4cb0231b5ba122d83f46792e5fdf422227d6
-        size: 3298982
+        url: https://github.com/Antux912012/imladris/releases/download/v0.47.0/io.github.Antux912012.Imladris-flatpak-x86_64.tar.gz
+        sha256: 99aa0e7431772fdc3a224bd57281a577305871c6fb142a028c9f85b5f911bd42
+        size: 3023057
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

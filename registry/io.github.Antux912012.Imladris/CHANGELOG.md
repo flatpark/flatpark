@@ -5,6 +5,16 @@ SPDX-License-Identifier: Apache-2.0
 
 # FlatPark Release Changelog (`io.github.Antux912012.Imladris`)
 
+## [0.46.0] - 2026-12-02 — Stable Release (`stable` branch, `Apache-2.0`)
+
+- **Coding View (`LayoutTopology.CODING_IDE`, `Ctrl+Alt+3`):** Familiar 3-column VS Code / Codium / Zed layout alongside 4-Quadrant, 6-Quadrant Ultrawide, and Focus Mode.
+- **Embedded POSIX PTY Terminal (`pty_native.c`, `TerminalPanel`):** Interactive `xterm-256color` shell with VT100 alternate-screen (`CSI ?1049h/l`), cursor addressing, ANSI SGR colors, `Ctrl+C` (`SIGINT`), and lazy spawn.
+- **Real Git Source Control & Conflict Resolver (`GitService`, `GitPanel`):** Branch switcher, ahead/behind badges, unified diff viewer, stage/unstage/discard, `Ctrl+Enter` commit, and inline Ours/Theirs merge-conflict resolution.
+- **Lazy LSP Client (`LspClient`) & `F12` Go-to-Definition:** Auto-discovers `pyright-langserver`, `pylsp`, `ruff`, and `R languageserver` with `F12` Go-to-Definition, hover, and `publishDiagnostics`.
+- **Nextflow (`.nf`) & Snakemake (`Snakefile`, `.smk`) Support:** Added format profiles, GtkSourceView 5 `.lang` specs, and DSL completions.
+- **Remote-SSH / SSHFS & HPC Slurm (`Ctrl+Alt+H`), Taniquetil 3D Viewer & Pantone Plugin:** Key-based SSHFS mounting, live `squeue` monitor, offline 3D C-alpha pLDDT viewer, and Pantone Colors Theme Studio plugin.
+- **Verified:** All 19/19 Meson test suites pass (`GSETTINGS_BACKEND=memory`).
+
 ## [0.45.0] - 2026-11-28 — Stable Release (`stable` branch, `Apache-2.0`)
 
 - **Qualitative Analysis Engine & ALCOA+ Provenance:** Added plain-text Pandoc `{.qual}` spans backed by an SQLite WAL sidecar (`.imladris-qual.db`), SHA-256 Source Data Verification (SDV), immutable ALCOA+ `audit_log`, Blinded Dual-Coding mode, hierarchical Codebook Sidebar, and virtualized Evidence Matrix with Quarto/CSV/TSV exports.
