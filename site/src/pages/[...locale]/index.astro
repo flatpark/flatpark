@@ -6,8 +6,9 @@ import CollectionRow from '../../components/CollectionRow.astro';
 import AppCard from '../../components/AppCard.astro';
 import { isExtension, loadApps, loadCatalog } from '../../lib/data.mjs';
 import { loadCollections } from '../../lib/collections.mjs';
+import { brandBannerStyle, extractIconPalette } from '../../lib/accent.mjs';
 import { localeOnlyPaths } from '../../i18n/paths.mjs';
-import { getLangFromUrl, localizePath, useTranslations } from '../../i18n';
+import { getLangFromUrl, localizePath, sectionLabel, useTranslations } from '../../i18n';
 
 // Same page in every locale; the chrome around it is what differs.
 export const getStaticPaths = localeOnlyPaths;
@@ -17,26 +18,10 @@ const t = useTranslations(lang);
 
 const { repo } = loadCatalog();
 const allApps = loadApps();
-// Collections and the carousel name extensions like any member; the grid, the
-// tabs and the counts are of apps, so the rest of the page leaves them out.
 const collections = loadCollections(allApps);
 const apps = allApps.filter((a) => !isExtension(a));
-// Five rows, like the card grid; each "show more" press reveals as many
-// again (the fold is in Base.astro); /collections/ is still a click away.
 const HOME_COLLECTIONS = 5;
-// The tabs pick which apps (all, developer-approved, listed in the last 30
-// days, updated in the last 14) and the switch beside them picks the order:
-// new installs in the last 30 days, or upstream GitHub stars. The order holds
-// across Popular and Approved; New and Updated always list newest first by
-// their own date (the switch hides there), since ranking them by popularity
-// buries exactly what those tabs exist to show. The windows are applied
-// in the browser against today's date (Base.astro), since the site is only
-// rebuilt on merge.
-// Updated is shorter than New because upstream ships often: 30 days of
-// releases is most of the catalog, which would make the tab filter nothing.
-// Both counts are optional (the build reads them best-effort), so the switch
-// offers only what was measured, and without either there is no switch and
-// no Popular tab: every scope lists newest first.
+
 const hasStats = apps.some((a) => a.stats);
 const hasStars = apps.some((a) => a.upstreamStars);
 const metrics = [
@@ -48,9 +33,8 @@ const byInstalls30 = (a, b) =>
   (b.stats?.installs30 ?? 0) - (a.stats?.installs30 ?? 0) || a.name.localeCompare(b.name);
 const byStars = (a, b) =>
   (b.upstreamStars?.count ?? -1) - (a.upstreamStars?.count ?? -1) || a.name.localeCompare(b.name);
-// Server order matches the first metric so the page reads right before the
-// script runs; the script re-sorts if the reader picked the other one.
 const ordered = [...apps].sort(hasStats ? byInstalls30 : hasStars ? byStars : byAdded);
+
 const NEW_DAYS = 30;
 const UPDATED_DAYS = 14;
 const tabs = [
@@ -58,77 +42,390 @@ const tabs = [
   { mode: 'approved', label: t('apps.tab.approved') },
   { mode: 'added', label: t('apps.tab.added'), title: t('apps.tab.added.title', { days: NEW_DAYS }), field: 'added', days: NEW_DAYS },
   { mode: 'updated', label: t('apps.tab.updated'), title: t('apps.tab.updated.title', { days: UPDATED_DAYS }), field: 'updated', days: UPDATED_DAYS },
-  // Not an order: swaps the grid for the collection rows (see Base.astro).
   ...(collections.length ? [{ mode: 'collections', label: t('apps.tab.collections') }] : []),
 ];
-// Hero, first point: two numbers a reader can check, both counted at build time so
-// the copy never drifts. Installs are new installs over the last 30 days
-// (scripts/rollup-install-stats.mjs), floored to the thousand with a "+" so a
-// rebuild does not jitter the headline. There is no per-user identifier in the
-// stats, so the copy says installs, not users. Without stats the point is
-// the app count alone.
-const installs30 = apps.reduce((n, a) => n + (a.stats?.installs30 ?? 0), 0);
-const fmt = (n) => n.toLocaleString(lang === 'zh-Hans' ? 'zh-CN' : 'en-US');
-// Chinese sets no space between the title's two halves; English does.
-const sep = lang === 'zh-Hans' ? '' : ' ';
-const installsLabel = installs30 >= 1000 ? `${fmt(Math.floor(installs30 / 1000) * 1000)}+` : fmt(installs30);
+
+// Curated icons for the top-right Collections banner — round-robin across collections
+// so the mosaic showcases diverse app suites instead of one single suite.
+const seenIcons = new Set<string>();
+const collectionWallIcons: { icon: string; name: string }[] = [];
+const maxCollectionLen = Math.max(0, ...collections.map((c) => c.apps.length));
+for (let idx = 0; idx < maxCollectionLen && collectionWallIcons.length < 12; idx++) {
+  for (const col of collections) {
+    const member = col.apps[idx];
+    if (member?.icon && !seenIcons.has(member.icon)) {
+      seenIcons.add(member.icon);
+      collectionWallIcons.push({ icon: member.icon, name: member.name });
+      if (collectionWallIcons.length >= 12) break;
+    }
+  }
+}
+
+// Strict homepage showcase deduplication pipeline:
+// Reserve IDs layer by layer (Featured -> Spotlight tiles -> Popular -> New arrivals)
+// so zero apps ever appear twice across the above-the-fold showcase and leaderboards.
+const showcasedIds = new Set<string>(apps.filter((a) => a.featured).map((a) => a.id));
+
+const takeUnique = (source, count, predicate = () => true) => {
+  const picked = [];
+  for (const app of source) {
+    if (showcasedIds.has(app.id) || !predicate(app)) continue;
+    showcasedIds.add(app.id);
+    picked.push(app);
+    if (picked.length >= count) break;
+  }
+  return picked;
+};
+
+// Bottom-right spotlight tiles: 2 popular apps with icons from distinct sections.
+const spotlightPicked = [];
+const spotlightSections = new Set<string>();
+for (const app of ordered) {
+  if (showcasedIds.has(app.id) || !app.icon) continue;
+  const sec = app.section || 'utilities';
+  if (spotlightSections.has(sec)) continue;
+  showcasedIds.add(app.id);
+  spotlightSections.add(sec);
+  spotlightPicked.push(app);
+  if (spotlightPicked.length >= 2) break;
+}
+if (spotlightPicked.length < 2) {
+  spotlightPicked.push(...takeUnique(ordered, 2 - spotlightPicked.length));
+}
+const spotlightTiles = await Promise.all(
+  spotlightPicked.map(async (app) => {
+    const palette = await extractIconPalette(app.icon, app.id);
+    return {
+      app,
+      style: brandBannerStyle(palette),
+      forceDark: palette.forceDark,
+    };
+  }),
+);
+
+// High-density dual leaderboards (6 unique apps each, zero overlap with hero or each other).
+const popularBoard = takeUnique(ordered, 6);
+const freshBoard = takeUnique([...apps].sort(byAdded), 6);
+
+// Top 6 categories with live counts for a slim horizontal category strip.
+const sectionCounts = new Map<string, number>();
+for (const app of apps) {
+  const slug = app.section || 'utilities';
+  sectionCounts.set(slug, (sectionCounts.get(slug) || 0) + 1);
+}
+const topCategories = [...sectionCounts.entries()]
+  .sort((a, b) => b[1] - a[1])
+  .slice(0, 6)
+  .map(([slug, count]) => ({ slug, count, label: sectionLabel(lang, slug) }));
+
+const categoryStyle: Record<string, { color: string; path: string }> = {
+  development: {
+    color: 'text-[#3b6fd8] dark:text-[#78a2f7]',
+    path: 'M8 9l-4 3 4 3M16 9l4 3-4 3M13.5 6l-3 12',
+  },
+  ai: {
+    color: 'text-[#7c4dff] dark:text-[#b294ff]',
+    path: 'M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16z',
+  },
+  utilities: {
+    color: 'text-[#1f7a4c] dark:text-[#3fb97a]',
+    path: 'M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z',
+  },
+  'audio-video': {
+    color: 'text-[#c94a38] dark:text-[#f08373]',
+    path: 'M9 18V6l11-2v12M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zm11-2a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
+  },
+  internet: {
+    color: 'text-[#0e7c86] dark:text-[#4cc7d1]',
+    path: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3.6 9h16.8M3.6 15h16.8M12 3a13 13 0 0 1 0 18M12 3a13 13 0 0 0 0 18',
+  },
+  office: {
+    color: 'text-[#b56b16] dark:text-[#e8a855]',
+    path: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5zM14 3v5h5M9 13h6M9 17h4',
+  },
+  graphics: {
+    color: 'text-[#b83b7a] dark:text-[#e87cb2]',
+    path: 'M12 3a9 9 0 0 0 0 18h1.5a2.5 2.5 0 0 0 0-5H12a2 2 0 0 1 0-4h4a5 5 0 0 0 0-9h-4zM7.5 10.5h.01M10.5 7.5h.01M15.5 8.5h.01',
+  },
+  games: {
+    color: 'text-[#2b8a3e] dark:text-[#5fd177]',
+    path: 'M6 11h4M8 9v4M15 12h.01M18 10h.01M6.5 6h11a4.5 4.5 0 0 1 4.4 5.4l-.8 3.8A3 3 0 0 1 18.2 18a3 3 0 0 1-2.4-1.2l-1-1.3H9.2l-1 1.3A3 3 0 0 1 5.8 18a3 3 0 0 1-2.9-2.8l-.8-3.8A4.5 4.5 0 0 1 6.5 6z',
+  },
+  system: {
+    color: 'text-[#4c566a] dark:text-[#98a6bd]',
+    path: 'M4 6h16M4 12h16M4 18h16M8 4v4M15 10v4M10 16v4',
+  },
+  science: {
+    color: 'text-[#2c6e91] dark:text-[#6ab3d9]',
+    path: 'M9 3h6M10 3v5.2L5.2 17a2.5 2.5 0 0 0 2.2 3.7h9.2a2.5 2.5 0 0 0 2.2-3.7L14 8.2V3',
+  },
+  finance: {
+    color: 'text-[#2d7a46] dark:text-[#5dc77f]',
+    path: 'M4 19h16M7 15v-4M12 15V7M17 15v-6',
+  },
+};
+const fallbackCategoryStyle = {
+  color: 'text-brand',
+  path: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
+};
 ---
 
 <Base
   title={repo.title}
   description={t('home.meta.description')}
 >
-  <Topbar repo={repo} />
+  <Topbar repo={repo} searchPlaceholder={t('nav.search_count', { count: apps.length })} />
+
   <main>
-    <!-- hero (copy left, editor's pick right) -->
-    <section class="mx-auto max-w-6xl px-5 pt-10 pb-4">
-      <div class="grid items-center gap-8 lg:grid-cols-2">
-        <div>
-          <span class="inline-flex items-center gap-2 rounded-full border border-brand/20 bg-brand/10 px-3 py-1.5 text-sm font-semibold text-brand">{t('home.hero.badge')}</span>
-          <h1 class="mt-4 text-4xl font-extrabold tracking-tight md:text-5xl">{t('home.hero.title.lead')}{sep}<span class="text-brand">{t('home.hero.title.accent')}</span></h1>
-          <ul class="mt-5 max-w-md space-y-2 text-lg text-muted">
-            <li class="flex gap-2.5">
-              <span class="mt-0.5 shrink-0 text-brand" aria-hidden="true">&#9679;</span>
-              <span class="font-semibold text-ink">{t('home.hero.point.count', { count: fmt(apps.length) })}{hasStats && <>{t('home.hero.point.sep')}{t('home.hero.point.installs', { count: installsLabel })}</>}</span>
-            </li>
-            <li class="flex gap-2.5">
-              <span class="mt-0.5 shrink-0 text-brand" aria-hidden="true">&#9679;</span>
-              <span>{t('home.hero.point.developers')}</span>
-            </li>
-            <li class="flex gap-2.5">
-              <span class="mt-0.5 shrink-0 text-brand" aria-hidden="true">&#9679;</span>
-              <span>{t('home.hero.point.users')}</span>
-            </li>
-          </ul>
-          <div class="mt-6 flex flex-wrap gap-3">
-            <a href={localizePath('/docs/users/setup/', lang)} class="inline-flex h-11 items-center rounded-full bg-brand px-6 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-dark">{t('home.hero.setup')}</a>
-            <a href={localizePath('/docs/users/rpak/', lang)} class="inline-flex h-11 items-center rounded-full bg-ink px-6 text-sm font-semibold text-canvas shadow-sm transition hover:opacity-85">{t('home.hero.rpak')}</a>
-          </div>
+    <!-- Clean Editorial Discover Header (subtle 2px optical inset balances the rounded-2xl card curve below) -->
+    <section class="mx-auto max-w-7xl px-5 pt-6 pb-4">
+      <h1 class="pl-0.5 text-3xl font-extrabold tracking-tight text-ink sm:text-[2.15rem]">
+        {t('home.discover.title')}
+      </h1>
+    </section>
+
+    <!-- High-Density MS Store Style Bento Showcase (unified 16px grid rhythm) -->
+    <section class="mx-auto max-w-7xl px-5 pb-4">
+      <div class="grid gap-4 lg:grid-cols-12">
+        <!-- Left (7 cols): Brand-Colored Hero App Showcase Carousel -->
+        <div class="min-w-0 lg:col-span-7">
+          <Featured apps={allApps} />
         </div>
-        <Featured apps={allApps} />
+
+        <!-- Right (5 cols): Stacked Wide Collections Banner + Two App Spotlight Tiles -->
+        <div class="flex min-w-0 flex-col gap-4 lg:col-span-5">
+          <!-- Top-right: Curated Collections Banner with Tilted App Icon Wall -->
+          <a
+            href={localizePath('/collections/', lang)}
+            class="group relative flex min-h-[12.5rem] flex-1 items-end overflow-hidden rounded-2xl bg-[radial-gradient(circle_at_80%_25%,rgba(63,185,122,0.38),transparent_58%),linear-gradient(135deg,#132a1f_0%,#131a17_55%,#0f1412_100%)] p-5"
+          >
+            {collectionWallIcons.length > 0 && (
+              <div
+                class="pointer-events-none absolute -right-3 -top-4 grid w-[52%] -rotate-6 grid-cols-4 gap-3 opacity-95 transition duration-500 group-hover:-rotate-3 group-hover:scale-[1.03]"
+                aria-hidden="true"
+              >
+                {collectionWallIcons.map((item) => (
+                  <img
+                    src={item.icon}
+                    alt=""
+                    width="48"
+                    height="48"
+                    loading="lazy"
+                    class="app-icon aspect-square w-full object-contain drop-shadow-[0_6px_12px_rgba(0,0,0,0.32)]"
+                  />
+                ))}
+              </div>
+            )}
+            <div class="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0e1a14] via-[#0e1a14]/75 to-transparent"></div>
+            <div class="relative z-10 max-w-[65%]">
+              <h2 class="text-lg font-extrabold tracking-tight text-white sm:text-xl">
+                {t('home.bento.collections.title')}
+              </h2>
+              <p class="mt-1 text-xs font-medium text-white/70">
+                {t('home.bento.collections.cta', { count: collections.length })}
+              </p>
+            </div>
+          </a>
+
+          <!-- Bottom-right: Two Compact Brand-Colored App Spotlight Tiles -->
+          {spotlightTiles.length > 0 && (
+            <div class="grid grid-cols-2 gap-4">
+              {spotlightTiles.map(({ app, style, forceDark }) => (
+                <a
+                  href={localizePath(`/apps/${app.id}/`, lang)}
+                  class:list={[
+                    'brand-banner relative flex h-40 flex-col justify-between overflow-hidden rounded-2xl p-5',
+                    forceDark && 'is-dark-surface',
+                  ]}
+                  style={style}
+                >
+                  <div class="flex justify-end">
+                    {app.icon ? (
+                      <img
+                        src={app.icon}
+                        alt=""
+                        width="56"
+                        height="56"
+                        loading="lazy"
+                        class="app-icon h-14 w-14 object-contain"
+                      />
+                    ) : (
+                      <span class="grid h-14 w-14 place-items-center rounded-2xl bg-black/10 text-base font-black">
+                        {app.name.slice(0, 2).toUpperCase()}
+                      </span>
+                    )}
+                  </div>
+                  <div class="min-w-0">
+                    <div class="truncate text-[15px] font-extrabold tracking-tight">{app.name}</div>
+                    <div class="brand-banner-muted mt-0.5 truncate text-xs">{app.summary}</div>
+                  </div>
+                </a>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
     </section>
 
-    <!-- catalog -->
-    <section id="apps" class="mx-auto max-w-6xl px-5 pb-12">
-      <h2 class="sr-only">{t('apps.all')}</h2>
-      <!--
-        The catalog controls follow you down the grid: 51 cards is several
-        screens, and the order tabs are useless once it has scrolled away. It parks under
-        the header (--topbar-h) rather than at the top of the viewport, and the
-        negative margin lets its background span the container's gutters.
-      -->
+    <!-- Dual High-Density Leaderboards (MS Store Style: Popular + New Arrivals, 2x3 each) -->
+    <section class="mx-auto max-w-7xl px-5 pb-10">
+      <div class="grid gap-4 lg:grid-cols-2">
+        <!-- Popular Leaderboard -->
+        <div class="bento-card rounded-2xl p-5">
+          <div class="mb-3 flex items-center justify-between">
+            <a
+              href="#apps"
+              class="group inline-flex items-center gap-1 text-[16px] font-bold tracking-tight text-ink transition hover:text-brand"
+            >
+              <span>{t('home.board.popular')}</span>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="text-muted transition group-hover:translate-x-0.5 group-hover:text-brand" aria-hidden="true">
+                <path d="m9 18 6-6-6-6"></path>
+              </svg>
+            </a>
+          </div>
+          <div class="grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2">
+            {popularBoard.map((app) => (
+              <a
+                href={localizePath(`/apps/${app.id}/`, lang)}
+                class="flex items-center gap-3 py-2"
+              >
+                {app.icon ? (
+                  <img
+                    src={app.icon}
+                    alt=""
+                    width="40"
+                    height="40"
+                    loading="lazy"
+                    class="app-icon h-10 w-10 shrink-0 object-contain"
+                  />
+                ) : (
+                  <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand/12 text-xs font-black text-brand">
+                    {app.name.slice(0, 2).toUpperCase()}
+                  </span>
+                )}
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-1.5 text-[13.5px] leading-tight font-bold text-ink">
+                    <span class="truncate">{app.name}</span>
+                    {app.upstreamApproved && (
+                      <svg viewBox="2 0 20 22" width="12" height="12" fill="currentColor" class="-translate-y-[1.5px] shrink-0 text-brand" aria-hidden="true">
+                        <path d="M12 1l9 4v6c0 5-3.8 9.7-9 11-5.2-1.3-9-6-9-11V5l9-4z"></path>
+                      </svg>
+                    )}
+                  </div>
+                  <div class="truncate text-xs text-muted">
+                    {sectionLabel(lang, app.section) || app.category}
+                  </div>
+                </div>
+              </a>
+            ))}
+          </div>
+        </div>
+
+        <!-- New Arrivals Leaderboard -->
+        <div class="bento-card rounded-2xl p-5">
+          <div class="mb-3 flex items-center justify-between">
+            <a
+              href={localizePath('/apps/', lang)}
+              class="group inline-flex items-center gap-1 text-[16px] font-bold tracking-tight text-ink transition hover:text-brand"
+            >
+              <span>{t('home.board.fresh')}</span>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="text-muted transition group-hover:translate-x-0.5 group-hover:text-brand" aria-hidden="true">
+                <path d="m9 18 6-6-6-6"></path>
+              </svg>
+            </a>
+          </div>
+          <div class="grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2">
+            {freshBoard.map((app) => (
+              <a
+                href={localizePath(`/apps/${app.id}/`, lang)}
+                class="flex items-center gap-3 py-2"
+              >
+                {app.icon ? (
+                  <img
+                    src={app.icon}
+                    alt=""
+                    width="40"
+                    height="40"
+                    loading="lazy"
+                    class="app-icon h-10 w-10 shrink-0 object-contain"
+                  />
+                ) : (
+                  <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand/12 text-xs font-black text-brand">
+                    {app.name.slice(0, 2).toUpperCase()}
+                  </span>
+                )}
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-1.5 text-[13.5px] leading-tight font-bold text-ink">
+                    <span class="truncate">{app.name}</span>
+                    {app.upstreamApproved && (
+                      <svg viewBox="2 0 20 22" width="12" height="12" fill="currentColor" class="-translate-y-[1.5px] shrink-0 text-brand" aria-hidden="true">
+                        <path d="M12 1l9 4v6c0 5-3.8 9.7-9 11-5.2-1.3-9-6-9-11V5l9-4z"></path>
+                      </svg>
+                    )}
+                  </div>
+                  <div class="truncate text-xs text-muted">
+                    {sectionLabel(lang, app.section) || app.category}
+                  </div>
+                </div>
+              </a>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <!-- Compact Single-Row Category Strip (6 cols align cleanly with 2-col boards & 3-col app grid) -->
+      {topCategories.length > 0 && (
+        <div class="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+          {topCategories.map((cat) => {
+            const style = categoryStyle[cat.slug] || fallbackCategoryStyle;
+            return (
+              <a
+                href={localizePath(`/apps/?section=${encodeURIComponent(cat.slug)}`, lang)}
+                class="bento-card bento-card-interactive group flex items-center gap-3 rounded-2xl px-5 py-3.5"
+              >
+                <span class:list={['inline-flex shrink-0 items-center justify-center', style.color]}>
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d={style.path}></path>
+                  </svg>
+                </span>
+                <div class="min-w-0">
+                  <div class="truncate text-[13.5px] font-bold tracking-tight text-ink transition-colors duration-200 group-hover:text-brand">
+                    {cat.label}
+                  </div>
+                  <div class="text-[11.5px] text-muted">
+                    {t('home.categories.count', { n: cat.count })}
+                  </div>
+                </div>
+              </a>
+            );
+          })}
+        </div>
+      )}
+    </section>
+
+    <!-- Main Catalog Section -->
+    <section id="apps" class="mx-auto max-w-7xl px-5 pb-16">
+      <div class="flex flex-wrap items-center justify-between gap-4 pb-2">
+        <h2 class="text-xl font-extrabold tracking-tight text-ink sm:text-2xl">
+          {t('home.catalog.title')}
+        </h2>
+        <a
+          href={localizePath('/apps/', lang)}
+          class="group inline-flex items-center gap-1 text-sm font-semibold text-muted transition hover:text-brand"
+        >
+          <span>{t('home.catalog.browse_count', { count: apps.length })}</span>
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="transition group-hover:translate-x-0.5" aria-hidden="true">
+            <path d="m9 18 6-6-6-6"></path>
+          </svg>
+        </a>
+      </div>
+
+      <!-- Sticky Catalog Controls (borderless, breathing naturally on the canvas) -->
       <div
-        class="sticky top-[var(--topbar-h)] z-10 -mx-5 mt-4 flex flex-wrap items-center justify-between gap-3
-          border-t border-line bg-canvas/90 px-5 py-3 backdrop-blur"
+        class="sticky top-[var(--topbar-h)] z-20 -mx-5 mt-2 flex flex-wrap items-center justify-between gap-3
+          bg-canvas/90 px-5 py-2.5 backdrop-blur-md"
       >
-        <!--
-          Flathub-style tabs rather than a dropdown: three orders, all one
-          click away, and the active one is visible without opening anything.
-          On a phone the tabs size to their labels and the track scrolls
-          sideways if they still do not fit.
-        -->
-        <div role="tablist" aria-label={t('apps.sort.label')} class="inline-grid max-w-full grid-flow-col auto-cols-max overflow-x-auto rounded-lg border border-line bg-surface p-0.5 text-sm sm:auto-cols-fr">
+        <div role="tablist" aria-label={t('apps.sort.label')} class="inline-grid max-w-full grid-flow-col auto-cols-max overflow-x-auto rounded-xl bg-surface p-1 text-sm sm:auto-cols-fr">
           {tabs.map((tab, i) => (
             <button
               type="button"
@@ -142,13 +439,14 @@ const installsLabel = installs30 >= 1000 ? `${fmt(Math.floor(installs30 / 1000) 
             >{tab.label}</button>
           ))}
         </div>
-        <div class="flex items-center gap-3">
+
+        <div class="flex items-center gap-2.5">
           {metrics.length > 1 && (
             <div
               role="radiogroup"
               aria-label={t('apps.metric.label')}
               data-metric-group
-              class="inline-grid grid-flow-col auto-cols-fr rounded-lg border border-line bg-surface p-0.5 text-sm"
+              class="inline-grid grid-flow-col auto-cols-fr rounded-xl bg-surface p-1 text-sm"
             >
               {metrics.map((m, i) => (
                 <button
@@ -162,53 +460,47 @@ const installsLabel = installs30 >= 1000 ? `${fmt(Math.floor(installs30 / 1000) 
               ))}
             </div>
           )}
-          {/* One metric is not a choice: no switch, but the script still orders by it. */}
           {metrics.length === 1 && <span hidden data-metric={metrics[0].mode}></span>}
-          <a
-          href={localizePath('/apps/', lang)}
-          class="inline-flex h-9 items-center rounded-lg border border-line bg-surface px-3 text-sm font-semibold transition hover:border-brand"
-        >{t('apps.browse')}</a>
         </div>
       </div>
 
-      <!--
-        No top margin: the bar's own py-3 is the gap on both sides, so the
-        controls sit centred between the rule above and the first card row.
-      -->
-      <div data-grid class="grid grid-cols-[repeat(auto-fill,minmax(320px,1fr))] gap-4 pt-0.5">
+      <!-- App Grid (3 cols on desktop: shares exact vertical gutters with 6-col categories) -->
+      <div data-grid class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {ordered.map((app) => <AppCard app={app} />)}
       </div>
-      <div class="rounded-2xl border border-dashed border-line p-12 text-center text-muted" data-empty hidden>
+
+      <div class="mt-5 rounded-2xl border border-dashed border-line p-12 text-center text-muted" data-empty hidden>
         <h3 class="font-bold text-ink">{t('apps.window.empty.title')}</h3>
         <p>{t('apps.window.empty.body')}</p>
       </div>
+
       {collections.length > 0 && (
-        <div data-collections-panel data-fold-step={HOME_COLLECTIONS} hidden class="min-h-[28rem] pt-0.5">
-          <div class="grid gap-4">
+        <div data-collections-panel data-fold-step={HOME_COLLECTIONS} hidden class="mt-4 min-h-[28rem]">
+          <div class="grid gap-3.5">
             {collections.map((collection, i) => <CollectionRow collection={collection} hidden={i >= HOME_COLLECTIONS} />)}
           </div>
-          <div class="mt-6 flex flex-wrap justify-center gap-3">
+          <div class="mt-7 flex flex-wrap justify-center gap-3">
             {collections.length > HOME_COLLECTIONS && (
               <button
                 type="button"
                 data-more-collections
-                class="inline-flex h-11 items-center rounded-full border border-line bg-surface px-6 text-sm font-semibold transition hover:border-brand"
+                class="inline-flex h-10 items-center rounded-full border border-line bg-surface-elevated px-5 text-sm font-semibold text-ink transition hover:border-ink/30 hover:bg-surface"
               >{t('collections.more')}</button>
             )}
             <a
               href={localizePath('/collections/', lang)}
-              class="inline-flex h-11 items-center rounded-full border border-line bg-surface px-6 text-sm font-semibold transition hover:border-brand"
+              class="inline-flex h-10 items-center rounded-full bg-ink px-5 text-sm font-semibold text-canvas transition hover:opacity-85"
             >{t('collections.all')} &rarr;</a>
           </div>
         </div>
       )}
-      <!-- Folded to the first five rows until asked; see the fold in Base.astro. -->
-      <div class="mt-6 flex justify-center">
+
+      <div class="mt-8 flex justify-center">
         <button
           type="button"
           data-more
           hidden
-          class="inline-flex h-11 items-center rounded-full border border-line bg-surface px-6 text-sm font-semibold transition hover:border-brand"
+          class="inline-flex h-10 items-center rounded-full border border-line bg-surface-elevated px-6 text-sm font-semibold text-ink transition hover:border-ink/30 hover:bg-surface"
         >{t('apps.more')}</button>
       </div>
     </section>
