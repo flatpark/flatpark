@@ -82,7 +82,7 @@ back if the Flathub package stops following upstream or is marked end-of-life.
 
 | App | ID | Flathub package | De-listed |
 |-----|----|-----------------|-----------|
-| Epic Games Launcher | `com.epicgames.eglv2` | [`com.epicgames.launcher`](https://flathub.org/apps/com.epicgames.launcher) (not verified), listed 2026-11-13 and maintained by experienced community packagers (CommandMC of Heroic, with commits from GloriousEggroll), who say Epic's team approved it in private ([flathub/flathub#11033](https://github.com/flathub/flathub/pull/11033)); new installs here dropped off once it was up | #PR, 2026-12-07 |
+| Epic Games Launcher | `com.epicgames.eglv2` | [`com.epicgames.launcher`](https://flathub.org/apps/com.epicgames.launcher) (not verified), listed 2026-11-13 and maintained by experienced community packagers (CommandMC of Heroic, with commits from GloriousEggroll), who say Epic's team approved it in private ([flathub/flathub#11033](https://github.com/flathub/flathub/pull/11033)); new installs here dropped off once it was up | [#1883](https://github.com/flatpark/flatpark/pull/1883), 2026-12-07 |
 
 ## Renamed
 
