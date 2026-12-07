@@ -21,6 +21,13 @@
       <li>Run <code>sum(1:6)</code> in the R console. The result is <code>21</code>.</li>
       <li>Run <code>install.packages("R6")</code>. If prompted, select a CRAN mirror and accept the personal library prompt. Then run <code>library(R6)</code>. The personal library persists in the Flatpak's app data.</li>
     </ol>
+    <p>To debug R or Python, open a script and click in the editor gutter next to a line of code to set a breakpoint. If Positron opens the folder in Restricted Mode, trust it only if you know its contents.</p>
+    <ul>
+      <li>For R, start an R session and choose <em>Source R File with Echo</em> in the editor toolbar.</li>
+      <li>For Python, open the Command Palette and choose <em>Python Debugger: Debug Python File</em>. The SDK provides a Python interpreter.</li>
+      <li>When execution pauses, inspect local variables and the call stack in <em>Run and Debug</em>. Use <em>Step Over</em> to run the current line or <em>Continue</em> to resume.</li>
+    </ul>
+    <p>The R and Python debuggers work with the default sandbox permissions, which block <code>ptrace</code>. Native debugging with GDB requires <code>ptrace</code>. Run <code>flatpak run --allow=devel --command=gdb co.posit.positron</code> to grant it for that invocation.</p>
     <p>The default CRAN repository supplies source packages. These can build when the SDK provides their dependencies. For example, <code>curl</code> builds with the SDK's libcurl, while a source build of <code>units</code> requires UDUNITS2, which this sandbox lacks.</p>
     <p>Select Posit Public Package Manager explicitly to install portable Linux binaries. Both <code>units</code> and <code>data.table</code> were tested with the bundled R's default user agent.</p>
     <ol>
