@@ -1,0 +1,52 @@
+# WeCom (企业微信): Tencent's official Windows installer (NSIS), unmodified
+# (extra-data). On first launch cellar runs it silently in the user's prefix,
+# and again whenever the package brings a newer installer. The registry below,
+# DllOverrides included, is written before the installer runs, so the helper
+# processes disabled here never start, not even from the installer.
+
+locale = "zh_CN"
+font_sets = ["core", "cjk"]
+# Without a Wine desktop window WeCom's windows break under XWayland on
+# Wayland desktops. Change the size with
+# `flatpak run --command=cellar com.tencent.WeCom config desktop=WxH`.
+virtual_desktop = "1920x1080"
+# Microsoft's rich-edit control (winetricks), as in the long-running Wine
+# setup this package comes from.
+dependencies = ["riched20"]
+
+[install]
+source = "WeCom-setup.exe"   # the extra-data filename
+method = "run"
+args = ["/S"]                # NSIS silent install, default folder
+
+[dll_overrides]
+# "disabled" keeps Wine from starting these programs: WeCom's side processes
+# that messaging and calls do not need, off as in the long-running Wine setup
+# this package comes from. The features behind them (crash reports, Mail,
+# WeDrive, the web helper, OCR, mini apps) are unavailable in this package.
+"crashpad_handler.exe" = "disabled"
+"weworkcrashhandler.exe" = "disabled"
+"wxworkweb.exe" = "disabled"
+"wemail.exe" = "disabled"
+"wemailnode.exe" = "disabled"
+"wemailnode_x64.exe" = "disabled"
+"wxdrive.exe" = "disabled"
+"wxdrive_x64.exe" = "disabled"
+"wecom-agent.exe" = "disabled"
+"wwmapp.exe" = "disabled"
+"wechatocr.exe" = "disabled"
+# The in-app updater: the package brings new versions (flatpak update).
+"wxworkupgrader.exe" = "disabled"
+
+[registry.'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders']
+# The installer's desktop shortcut stays in the prefix, not on the host's desktop.
+Desktop = 'C:\users\Public\Desktop'
+
+[registry.'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Shell Folders']
+Desktop = 'C:\users\Public\Desktop'
+
+[[apps]]
+id = "wecom"
+name = "WeCom"
+exe = 'C:\Program Files (x86)\WXWork\WXWork.exe'
+workdir = 'C:\Program Files (x86)\WXWork'

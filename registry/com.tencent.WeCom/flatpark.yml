@@ -1,0 +1,48 @@
+# FlatPark catalog descriptor for WeCom (企业微信).
+#
+# FlatPark (https://flatpark.org/) is a signed Flatpak remote that repackages
+# official vendor downloads as extra-data - it does not build from source. This
+# file is the catalog entry; com.tencent.WeCom.yml is the Flatpak manifest it
+# points at.
+#
+# read-descriptor.mjs in flatpark/flatpark is a line scanner, not a YAML parser,
+# so keep the plain two-space block style below exactly as it is.
+id: com.tencent.WeCom
+name: WeCom
+summary: Tencent's workplace messenger, the Windows client run with Wine
+website: https://work.weixin.qq.com
+source_url: https://work.weixin.qq.com/#indexDownload
+build:
+  manifest: com.tencent.WeCom.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64]
+catalog:
+  category: Network
+  tags:
+    - Chat
+    - Messaging
+    - Office
+    - Wine
+# Other Flatpak apps it runs with, installed alongside by the site's install
+# command (Flatpak has no dependency between apps). Wine is read from where
+# flatpak installed it (the manifest's read-only grants).
+requires:
+  - remote: flathub
+    ref: org.winehq.Wine//stable-26.08
+    name: Wine
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: true
+  dangerous_permissions:
+    - permission: --allow=multiarch
+      reason: >-
+        Lets Wine run WeCom's 32-bit Windows code: Flatpak's default
+        system-call filter otherwise kills it, even though Wine needs no 32-bit
+        Linux libraries. It opens no files or devices.
+packaging:
+  - kind: seeded-config
+    detail:
+      en: "Before the installer first runs, the Wine prefix is set to never start WeCom's in-app updater and the side processes messaging does not need (crash reporters, Mail, WeDrive, the web helper, OCR, mini apps); updates come with the package."
+      zh-Hans: "首次运行安装程序之前，Wine 环境就设为不启动企业微信的内置更新程序和聊天用不到的附属进程（崩溃上报、邮件、微盘、网页助手、文字识别、小程序）；更新随软件包提供。"

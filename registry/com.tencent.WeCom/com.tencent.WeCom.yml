@@ -1,0 +1,76 @@
+id: com.tencent.WeCom
+runtime: org.freedesktop.Platform
+runtime-version: '26.08'
+sdk: org.freedesktop.Sdk
+# Wine is org.winehq.Wine as the user installed it from Flathub, not bundled
+# (flatpark.yml requires it; the launcher says how to install it when it is
+# missing). The launcher is cellar's static CLI: it builds the user's Wine
+# prefix from /app/share/cellar/cellar.toml, runs Tencent's installer there on
+# first launch (and again when the package brings a newer one), then starts
+# WeCom. --dialog in the .desktop file shows that first-launch setup in a
+# progress window.
+command: cellar
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  - --share=ipc
+  - --share=network
+  # Wine draws through its X11 driver (XWayland on Wayland desktops).
+  - --socket=x11
+  - --device=dri
+  # Voice and video calls, notification sounds: Wine's winepulse driver.
+  - --socket=pulseaudio
+  # WeCom keeps chat history and received files under Documents\WXWork, which
+  # Wine maps to ~/Documents: only that folder is granted, so the data lives
+  # where a WeCom run in another Wine prefix keeps it, and survives
+  # uninstalling the app.
+  - --filesystem=xdg-documents/WXWork:create
+  # Where "Save as" lands by default.
+  - --filesystem=xdg-download
+  # New-WoW64 Wine runs WeCom's 32-bit code with no 32-bit Linux libraries,
+  # but Flatpak's default seccomp filter still kills it without this.
+  - --allow=multiarch
+  # org.winehq.Wine where flatpak installs it, per user and system-wide: the
+  # Wine cellar runs. An app, so it can't be mounted as an extension.
+  - --filesystem=~/.local/share/flatpak/app/org.winehq.Wine:ro
+  - --filesystem=/var/lib/flatpak/app/org.winehq.Wine:ro
+modules:
+  - name: wecom
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - ln -s /app/extra/cellar /app/bin/cellar
+      - install -Dm644 cellar.toml /app/share/cellar/cellar.toml
+      - install -Dm644 com.tencent.WeCom.desktop /app/share/applications/com.tencent.WeCom.desktop
+      - install -Dm644 com.tencent.WeCom.metainfo.xml /app/share/metainfo/com.tencent.WeCom.metainfo.xml
+      - install -Dm644 com.tencent.WeCom.png /app/share/icons/hicolor/256x256/apps/com.tencent.WeCom.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: WeCom-setup.exe
+        only-arches:
+          - x86_64
+        url: https://dldir1.qq.com/wework/work_weixin/WeCom_5.0.16.6016.exe
+        sha256: 5f5555b9607c4d36af67b8b66eabb49e7e2917a17d6db6c19956c609ae8f3b27
+        size: 684834384
+      # END MANAGED EXTRA-DATA
+      # cellar's static CLI (github.com/jing2uo/cellar), the launcher shared by
+      # FlatPark's Wine packages. Pinned by hand, outside the managed block.
+      - type: extra-data
+        filename: cellar-cli-x86_64
+        only-arches:
+          - x86_64
+        url: https://github.com/jing2uo/cellar/releases/download/v0.8.1/cellar-cli-x86_64
+        sha256: aded09a38b3bbc4b2e6773e0d72ed1d70a880c27f38dcb530c240bf0a8e5a2ac
+        size: 11128992
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: cellar.toml
+      - type: file
+        path: com.tencent.WeCom.desktop
+      - type: file
+        path: com.tencent.WeCom.metainfo.xml
+      - type: file
+        path: com.tencent.WeCom.png
