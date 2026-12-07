@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>co.posit.positron</id>
+  <name>Positron</name>
+  <summary>Data science IDE for R and Python</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>LicenseRef-proprietary=https://github.com/posit-dev/positron/blob/main/LICENSE.txt</project_license>
+  <developer id="co.posit">
+    <name>Posit</name>
+  </developer>
+  <url type="homepage">https://positron.posit.co/</url>
+  <url type="vcs-browser">https://github.com/posit-dev/positron</url>
+  <url type="bugtracker">https://github.com/flatpark/flatpark/issues</url>
+  <url type="help">https://github.com/flatpark/flatpark/issues</url>
+  <description>
+    <p>This community package uses Posit's official Linux build of Positron. It includes a Portable R runtime for the R console and uses the Freedesktop SDK to provide compilers and other development tools in the sandbox.</p>
+    <p>The Portable R launcher declares its sandbox installation path for Positron discovery. R still resolves its location when the launcher runs.</p>
+    <p>You can run R immediately after installing Positron.</p>
+    <ol>
+      <li>Click <em>Start Session</em> and choose the recommended R interpreter. Positron discovers the bundled R automatically.</li>
+      <li>Run <code>sum(1:6)</code> in the R console. The result is <code>21</code>.</li>
+      <li>Run <code>install.packages("R6")</code>. If prompted, select a CRAN mirror and accept the personal library prompt. Then run <code>library(R6)</code>. The personal library persists in the Flatpak's app data.</li>
+    </ol>
+    <p>To debug R or Python, open a script and click in the editor gutter next to a line of code to set a breakpoint. If Positron opens the folder in Restricted Mode, trust it only if you know its contents.</p>
+    <ul>
+      <li>For R, start an R session and choose <em>Source R File with Echo</em> in the editor toolbar.</li>
+      <li>For Python, open the Command Palette and choose <em>Python Debugger: Debug Python File</em>. The SDK provides a Python interpreter.</li>
+      <li>When execution pauses, inspect local variables and the call stack in <em>Run and Debug</em>. Use <em>Step Over</em> to run the current line or <em>Continue</em> to resume.</li>
+    </ul>
+    <p>The R and Python debuggers work with the default sandbox permissions, which block <code>ptrace</code>. Native debugging with GDB requires <code>ptrace</code>. Run <code>flatpak run --allow=devel --command=gdb co.posit.positron</code> to grant it for that invocation.</p>
+    <p>The default CRAN repository supplies source packages. These can build when the SDK provides their dependencies. For example, <code>curl</code> builds with the SDK's libcurl, while a source build of <code>units</code> requires UDUNITS2, which this sandbox lacks.</p>
+    <p>Select Posit Public Package Manager explicitly to install portable Linux binaries. Both <code>units</code> and <code>data.table</code> were tested with the bundled R's default user agent.</p>
+    <ol>
+      <li>In Posit Public Package Manager, open the CRAN repository's <em>Setup</em> page and copy the repository URL for <em>manylinux glibc 2.28+</em>.</li>
+      <li>Replace <code>REPOSITORY_URL</code> with the copied URL in <code>install.packages("units", repos = "REPOSITORY_URL")</code>, then run <code>library(units)</code>. The install log reports whether the server provided a binary or fell back to source.</li>
+    </ol>
+    <p>Use mise for additional tools in the integrated terminal. For example, run <code>mise exec jq@1.8.1 -- jq --version</code>. To turn mise off, run <code>flatpak override --user --env=FLATPARK_MISE=off co.posit.positron</code> and restart Positron. To restore it, run <code>flatpak override --user --unset-env=FLATPARK_MISE co.posit.positron</code>. The R console uses bundled R even with mise disabled.</p>
+    <p>To activate an installed SDK extension for this session, launch Positron with its extension name. For example, run <code>flatpak run --env=FLATPAK_ENABLE_SDK_EXT=node26 co.posit.positron</code> with the Node.js 26 extension for Freedesktop SDK 26.08 installed.</p>
+    <p>This package is available for x86_64. Testing covered X11, where R plots rendered with Fontconfig warnings.</p>
+    <p>FlatPark tracks stable Portable R releases independently of Positron. Run <code>flatpak update co.posit.positron</code> to get updates to either component. An update to a new R minor version may require reinstalling packages in its new personal library.</p>
+  </description>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Run R code and load packages in the console</caption>
+      <!-- Captured using the FlatPark build of Positron 2026.11.1-4. -->
+      <image>https://raw.githubusercontent.com/flatpark/flatpark/main/registry/co.posit.positron/screenshots/r-console.png</image>
+    </screenshot>
+  </screenshots>
+  <launchable type="desktop-id">co.posit.positron.desktop</launchable>
+  <categories>
+    <category>Development</category>
+    <category>IDE</category>
+  </categories>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="2026.11.1-4" date="2026-11-09"/>
+  </releases>
+</component>
