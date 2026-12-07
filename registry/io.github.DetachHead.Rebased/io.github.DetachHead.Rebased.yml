@@ -1,0 +1,59 @@
+id: io.github.DetachHead.Rebased
+# Git and SSH are supplied by the SDK inside the sandbox.
+runtime: org.freedesktop.Sdk
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+command: rebased
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  - --own-name=dbus.JBR.server
+  - --share=network
+  - --filesystem=xdg-documents
+  - --filesystem=~/.gitconfig:ro
+  - --filesystem=xdg-config/git:ro
+  - --socket=ssh-auth
+  - --env=REBASED_JDK=/app/extra/rebased/jbr
+  - --env=REBASED_PROPERTIES=/app/etc/rebased.properties
+modules:
+  - name: rebased
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 rebased-wrapper /app/bin/rebased
+      - install -Dm644 rebased.properties /app/etc/rebased.properties
+      - install -Dm644 io.github.DetachHead.Rebased.desktop /app/share/applications/io.github.DetachHead.Rebased.desktop
+      - install -Dm644 io.github.DetachHead.Rebased.metainfo.xml /app/share/metainfo/io.github.DetachHead.Rebased.metainfo.xml
+      - install -Dm644 io.github.DetachHead.Rebased.svg /app/share/icons/hicolor/scalable/apps/io.github.DetachHead.Rebased.svg
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: rebased.tar.gz
+        only-arches: [x86_64]
+        url: https://github.com/DetachHead/rebased/releases/download/1.1.25/rebased.tar.gz
+        sha256: f93250e017840c57be2e93a9ff394d67cbf46011f58bb6c1dde44eb7d2ed7e90
+        size: 339355340
+      - type: extra-data
+        filename: rebased.tar.gz
+        only-arches: [aarch64]
+        url: https://github.com/DetachHead/rebased/releases/download/1.1.25/rebased-aarch64.tar.gz
+        sha256: 9f958f409692f977eccf85bedd17eb8a5d161e7818157df23b32c4c71620fbc0
+        size: 338222968
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: rebased-wrapper
+      - type: file
+        path: rebased.properties
+      - type: file
+        path: io.github.DetachHead.Rebased.desktop
+      - type: file
+        path: io.github.DetachHead.Rebased.metainfo.xml
+      - type: file
+        path: io.github.DetachHead.Rebased.svg
