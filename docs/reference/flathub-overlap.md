@@ -56,7 +56,6 @@ developer asks for removal
 | [PKHeX-Avalonia](https://flathub.org/apps/io.github.realgarit.PKHeX-Avalonia) | 2026-10-27 | The developer (verified, GitHub realgarit) | [#589](https://github.com/flatpark/flatpark/pull/589), 2026-10-09 |
 | [Timezones](https://flathub.org/apps/io.github.hernantz.timezones) | 2026-10-28 | The developer (verified, GitHub hernantz) | [#647](https://github.com/flatpark/flatpark/pull/647), 2026-10-13 |
 | [OpenCloud Desktop](https://flathub.org/apps/eu.opencloud.desktop.opencloud) | 2026-10-27 | A third party (not verified), built from source on the KDE runtime (flathub/flathub#9623) | [#798](https://github.com/flatpark/flatpark/pull/798), 2026-10-22 |
-| [Epic Games Launcher](https://flathub.org/apps/com.epicgames.launcher) | 2026-11-13 | Not verified; listed under Epic Games, Inc. | [#799](https://github.com/flatpark/flatpark/pull/799), 2026-10-22 |
 
 ## Same name, different app
 

@@ -72,6 +72,18 @@ will. It comes back only if that channel goes away and upstream doesn't object.
 | CodeBurn | `org.agentseal.CodeBurn` | Flathub ([getagentseal/codeburn#1011](https://github.com/getagentseal/codeburn/issues/1011)) | [#985](https://github.com/flatpark/flatpark/pull/985), 2026-11-05 |
 | OneKeePass | `io.github.onekeepass.desktop` | The developer publishes it on Flathub as `com.onekeepass.OneKeePass`; the FlatPark listing never had the developer's approval | [#1516](https://github.com/flatpark/flatpark/pull/1516), 2026-11-23 |
 
+## A Flathub package took over
+
+A third party's package on Flathub does the job, and keeping a second listing
+here no longer helps anyone. This is a maintainer's call, made case by case:
+apps that arrive on Flathub later normally stay
+([apps also on Flathub](flathub-overlap.md#arrived-on-flathub-later)). It comes
+back if the Flathub package stops following upstream or is marked end-of-life.
+
+| App | ID | Flathub package | De-listed |
+|-----|----|-----------------|-----------|
+| Epic Games Launcher | `com.epicgames.eglv2` | [`com.epicgames.launcher`](https://flathub.org/apps/com.epicgames.launcher) (not verified), listed 2026-11-13 and maintained by experienced community packagers (CommandMC of Heroic, with commits from GloriousEggroll), who say Epic's team approved it in private ([flathub/flathub#11033](https://github.com/flathub/flathub/pull/11033)); new installs here dropped off once it was up | #PR, 2026-12-07 |
+
 ## Renamed
 
 The app is still listed, under a new id; only the old id is gone. The old id
