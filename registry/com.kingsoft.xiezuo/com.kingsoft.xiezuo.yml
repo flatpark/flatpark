@@ -1,0 +1,82 @@
+id: com.kingsoft.xiezuo
+runtime: org.freedesktop.Platform
+runtime-version: '26.08'
+sdk: org.freedesktop.Sdk
+base: org.electronjs.Electron2.BaseApp
+base-version: '26.08'
+command: xiezuo
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  - --share=network
+  - --share=ipc
+  # The meeting screen picker opens an X11 display, including on Wayland hosts.
+  - --socket=x11
+  - --env=XCURSOR_PATH=/run/host/user-share/icons:/run/host/share/icons:/usr/share/icons
+  - --socket=pulseaudio
+  - --filesystem=xdg-download
+  - --filesystem=xdg-documents
+  # The meeting component needs direct access to camera devices.
+  - --device=all
+  - --talk-name=org.freedesktop.Notifications
+  - --talk-name=org.freedesktop.secrets
+  # Chromium uses KWallet directly on KDE for stored credentials.
+  - --talk-name=org.kde.kwalletd5
+  - --talk-name=org.kde.kwalletd6
+  - --talk-name=org.kde.StatusNotifierWatcher
+  - --unset-env=ELECTRON_RUN_AS_NODE
+  - --unset-env=ELECTRON_NO_ATTACH_CONSOLE
+modules:
+  - name: xiezuo
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 xiezuo /app/bin/xiezuo
+      - install -Dm644 com.kingsoft.xiezuo.desktop /app/share/applications/com.kingsoft.xiezuo.desktop
+      - install -Dm644 com.kingsoft.xiezuo.image.desktop /app/share/applications/com.kingsoft.xiezuo.image.desktop
+      - install -Dm644 com.kingsoft.xiezuo.metainfo.xml /app/share/metainfo/com.kingsoft.xiezuo.metainfo.xml
+      - for size in 32 48 64 128 256; do install -Dm644 "$size.png" "/app/share/icons/hicolor/${size}x${size}/apps/com.kingsoft.xiezuo.png"; done
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: xiezuo.deb
+        only-arches: [x86_64]
+        url: https://woa.wps.cn/download/deb-X64
+        sha256: 1e52c0c3f577ccf8e0bb999d49f125bc00a99019e4739506104a8f0bfe761439
+        size: 380943938
+      # END MANAGED EXTRA-DATA
+      # BEGIN MANAGED DEBIAN trixie main
+      - type: extra-data
+        filename: libbsd0.deb
+        only-arches: [x86_64]
+        url: https://deb.debian.org/debian/pool/main/libb/libbsd/libbsd0_0.12.2-2_amd64.deb
+        sha256: e5a85986fa6bec3307ab1bc860736b478b331882bc45e17675a7bdf88eecb43a
+        size: 130968
+      - type: extra-data
+        filename: libmd0.deb
+        only-arches: [x86_64]
+        url: https://deb.debian.org/debian/pool/main/libm/libmd/libmd0_1.1.0-2+b1_amd64.deb
+        sha256: 7244ec3839b61fac0c1884fe08aaa040f26e8f1f35f1f5d3482eacefd30d1b44
+        size: 36272
+      # END MANAGED DEBIAN
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: xiezuo
+      - type: file
+        path: com.kingsoft.xiezuo.desktop
+      - type: file
+        path: com.kingsoft.xiezuo.image.desktop
+      - type: file
+        path: com.kingsoft.xiezuo.metainfo.xml
+      - type: file
+        path: icons/32.png
+      - type: file
+        path: icons/48.png
+      - type: file
+        path: icons/64.png
+      - type: file
+        path: icons/128.png
+      - type: file
+        path: icons/256.png
