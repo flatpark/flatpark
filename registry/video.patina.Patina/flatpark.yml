@@ -5,6 +5,12 @@ website: https://patina.video/
 source_url: https://github.com/jzbz/patina
 upstream:
   manifest: packaging/video.patina.Patina.yml
+  accept_missing_modules:
+    # Built by upstream's Flatpak CI and shipped inside the release tarball
+    # (lib/libmpv.so.2 with its libraries; bin/yt-dlp, bin/deno and
+    # yt_dlp_ejs), which this package unpacks as extra-data.
+    - libmpv
+    - yt-dlp
 build:
   manifest: video.patina.Patina.yml
   branch: stable
