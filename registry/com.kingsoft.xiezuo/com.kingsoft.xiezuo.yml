@@ -24,7 +24,10 @@ finish-args:
   # Chromium uses KWallet directly on KDE for stored credentials.
   - --talk-name=org.kde.kwalletd5
   - --talk-name=org.kde.kwalletd6
+  # Electron 22 owns org.kde.StatusNotifierItem-<pid>-<n> for its tray icon.
+  # D-Bus wildcards match complete name elements, so the grant is org.kde.*.
   - --talk-name=org.kde.StatusNotifierWatcher
+  - --own-name=org.kde.*
   - --unset-env=ELECTRON_RUN_AS_NODE
   - --unset-env=ELECTRON_NO_ATTACH_CONSOLE
 modules:
