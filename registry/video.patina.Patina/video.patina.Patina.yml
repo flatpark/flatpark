@@ -1,0 +1,69 @@
+id: video.patina.Patina
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+command: patina
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Wayland first, X11 as the fallback; shared IPC is what the X11 path needs.
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  # OpenGL rendering (Slint femtovg + libmpv) and hardware video decoding.
+  - --device=dri
+  # Audio output through PulseAudio or PipeWire's PulseAudio server.
+  - --socket=pulseaudio
+  # Streams, yt-dlp, OpenSubtitles, Jellyfin servers, and YouTube feeds.
+  - --share=network
+  # Read-only access to local media folders, sibling playlists, sidecar
+  # subtitles, and files dropped from a file manager.
+  - --filesystem=host:ro
+  # Screenshots saved to Pictures/Patina by default.
+  - --filesystem=xdg-pictures/Patina:create
+  # Downloads written by yt-dlp and the Jellyfin client.
+  - --filesystem=xdg-download
+  # Optional OpenSubtitles password and Jellyfin sign-in tokens via Secret Service.
+  - --talk-name=org.freedesktop.secrets
+  # Show in Folder via the desktop file manager.
+  - --talk-name=org.freedesktop.FileManager1
+modules:
+  - name: patina
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 patina-wrapper /app/bin/patina
+      - install -Dm644 video.patina.Patina.desktop /app/share/applications/video.patina.Patina.desktop
+      - install -Dm644 video.patina.Patina.metainfo.xml /app/share/metainfo/video.patina.Patina.metainfo.xml
+      - install -Dm644 video.patina.Patina.png /app/share/icons/hicolor/512x512/apps/video.patina.Patina.png
+      - install -Dm644 video.patina.Patina.svg /app/share/icons/hicolor/scalable/apps/video.patina.Patina.svg
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: patina.tar.gz
+        only-arches:
+          - x86_64
+        url: https://github.com/jzbz/patina/releases/download/v0.2.1/patina-v0.2.1-linux-x86_64.tar.gz
+        sha256: 928ef884a2b81639b9814633e73981ebbee63908494faebbe3229931c3b632ca
+        size: 65914131
+      - type: extra-data
+        filename: patina.tar.gz
+        only-arches:
+          - aarch64
+        url: https://github.com/jzbz/patina/releases/download/v0.2.1/patina-v0.2.1-linux-aarch64.tar.gz
+        sha256: 293606e5056d3afa4980d53f684a6ea944ac9b8838bca43d5d9d5449bb68be44
+        size: 62908733
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: patina-wrapper
+      - type: file
+        path: video.patina.Patina.desktop
+      - type: file
+        path: video.patina.Patina.metainfo.xml
+      - type: file
+        path: video.patina.Patina.png
+      - type: file
+        path: video.patina.Patina.svg

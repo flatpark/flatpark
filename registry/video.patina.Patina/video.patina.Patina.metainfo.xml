@@ -1,0 +1,227 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Copyright 2026 Jonathan Zeppettini -->
+<component type="desktop-application">
+  <id>video.patina.Patina</id>
+
+  <name>Patina</name>
+  <summary>Play videos and music</summary>
+
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+
+  <developer id="video.patina">
+    <name>Jonathan Zeppettini</name>
+  </developer>
+
+  <description>
+    <p>
+      Patina is a media player for video and music, built on mpv, with a
+      Jellyfin client and a YouTube client. The video fills the window edge
+      to edge, and the title bar and a floating controller fade out together
+      while it plays.
+    </p>
+    <p>
+      Files opened from a file manager, a terminal or a patina:// link go to
+      the Patina already running. The other files of the same folder join the
+      playlist, and subtitle files are matched to each one by name or by
+      episode number.
+    </p>
+    <p>Features:</p>
+    <ul>
+      <li>Hardware decoding, and a seek bar with chapter ticks and a thumbnail
+      preview</li>
+      <li>Quick settings for tracks, aspect ratio, crop, rotation, colour,
+      delays and a 10-band equalizer</li>
+      <li>Music mode, a mini player with the cover, compact controls and the
+      playlist below</li>
+      <li>Picture-in-picture, A-B loops, screenshots, resuming where you left
+      off, and a playback history</li>
+      <li>Online video through yt-dlp, with quality menus and downloads</li>
+      <li>A Jellyfin client: your server's films, shows and music to browse
+      and play, with your place and what you've watched kept on the
+      server</li>
+      <li>A YouTube section with no account: a feed of the channels you follow,
+      search, a Watch Later list and downloads, in lists of Patina's own that
+      import from and export to the files of Google's data export</li>
+      <li>Subtitles from OpenSubtitles.com, with your own API key</li>
+      <li>Key bindings in mpv's input.conf format, and the desktop's media
+      keys and player controls</li>
+    </ul>
+    <p>
+      The YouTube section never signs in, and its lists don't appear on
+      YouTube. It still talks to YouTube: opening it asks for your channels'
+      new videos and for thumbnails, so Google can see which channels you follow
+      from your network address, or from a proxy's if you set one. Nothing is
+      sent before you open it.
+    </p>
+    <p>
+      Patina is an independent project, not affiliated with Jellyfin, YouTube
+      or Google.
+    </p>
+  </description>
+
+  <launchable type="desktop-id">video.patina.Patina.desktop</launchable>
+
+  <!-- The binary only. The file types Patina opens are the desktop file's
+       MimeType line, which a test keeps in step with media-types.tsv, and
+       AppStream's catalog generator copies that line into the catalog as
+       mediatypes; a second copy here would be one more list to drift. -->
+  <provides>
+    <binary>patina</binary>
+  </provides>
+
+  <!-- Each URL names the commit that last changed the screenshots, not a
+       branch, as Flathub asks: a later retake cannot then change what an
+       older release shows. Retaking them means pointing every URL at the
+       new commit. -->
+  <screenshots>
+    <screenshot type="default">
+      <image>https://raw.githubusercontent.com/jzbz/patina/0f28faea3e30f0a3e561d4ee8278a117d1bd2350/packaging/screenshots/01-video.png</image>
+      <caption>A film playing, with the title bar and the controller's chapter marks</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/jzbz/patina/ce6c465e45a9aef37efd4964064700a6e4db3799/packaging/screenshots/02-jellyfin.png</image>
+      <caption>Browse your Jellyfin library, and pick up where you left off</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/jzbz/patina/ce6c465e45a9aef37efd4964064700a6e4db3799/packaging/screenshots/03-jellyfin-detail.png</image>
+      <caption>See what a film is about, then resume it or start again</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/jzbz/patina/ce6c465e45a9aef37efd4964064700a6e4db3799/packaging/screenshots/04-youtube.png</image>
+      <caption>The YouTube section's feed of followed channels, with no account</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/jzbz/patina/ce6c465e45a9aef37efd4964064700a6e4db3799/packaging/screenshots/05-playlist.png</image>
+      <caption>The playlist beside a playing film</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/jzbz/patina/ce6c465e45a9aef37efd4964064700a6e4db3799/packaging/screenshots/06-quick-settings.png</image>
+      <caption>Subtitle tracks and settings in the quick settings sidebar</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/jzbz/patina/ce6c465e45a9aef37efd4964064700a6e4db3799/packaging/screenshots/07-music-mode.png</image>
+      <caption>Music mode, with the album cover and the playlist below</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/jzbz/patina/ce6c465e45a9aef37efd4964064700a6e4db3799/packaging/screenshots/08-welcome.png</image>
+      <caption>The welcome screen with recent media, YouTube and a Jellyfin server</caption>
+    </screenshot>
+  </screenshots>
+
+  <url type="homepage">https://patina.video/</url>
+  <url type="bugtracker">https://github.com/jzbz/patina/issues</url>
+  <url type="vcs-browser">https://github.com/jzbz/patina</url>
+
+  <!-- The desktop file's, so that both say the same. -->
+  <categories>
+    <category>AudioVideo</category>
+    <category>Video</category>
+    <category>Audio</category>
+    <category>Player</category>
+    <category>TV</category>
+  </categories>
+
+  <!-- In a software center these replace the desktop file's Keywords rather
+       than adding to them, so the list repeats that one and goes further. -->
+  <keywords>
+    <keyword>video</keyword>
+    <keyword>movie</keyword>
+    <keyword>audio</keyword>
+    <keyword>music</keyword>
+    <keyword>player</keyword>
+    <keyword>mpv</keyword>
+    <keyword>Jellyfin</keyword>
+    <keyword>YouTube</keyword>
+    <keyword>subtitles</keyword>
+    <keyword>playlist</keyword>
+    <keyword>streaming</keyword>
+  </keywords>
+
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </supports>
+
+  <!-- Nothing is laid out for a phone, and the preferences window is at
+       least 680 pixels wide. -->
+  <requires>
+    <display_length compare="ge">768</display_length>
+  </requires>
+
+  <!-- A store draws the icon on these. They stay verdigris, as the icon is,
+       but outside the tile's own range: a pale verdigris lighter than all of
+       it for light, a deep copper green darker than its far corner for dark. -->
+  <branding>
+    <color type="primary" scheme_preference="light">#d2f0e7</color>
+    <color type="primary" scheme_preference="dark">#123b33</color>
+  </branding>
+
+  <!-- Rated as web browsers and other players are, with no attributes, as
+       Firefox, Chromium, VLC and mpv have on Flathub (November 2026). These
+       attributes describe what an app itself holds, and Patina holds no
+       content of its own. It does reach other people's: what the user opens,
+       and in the YouTube section whatever YouTube's search and channel pages
+       list, by anyone, as a browser reaches the web. Patina adds no filter and
+       asks for no Restricted Mode, and OARS has no attribute for this, so the
+       rating says nothing of what such a search finds. What YouTube keeps for
+       signed-in adults takes an account, and there is none.
+
+       What leaves the machine is what the user asks for or sets up, and the
+       YouTube section is where that needs saying. A stream or a page goes to
+       mpv or yt-dlp. A subtitle search sends a file's hash and name, only with
+       the user's own OpenSubtitles API key. A Jellyfin server the user added
+       hears from Patina when the user picks it or plays one of its entries,
+       and of what it plays. Opening the YouTube section is itself asking: if
+       its last check is over 30 minutes old, it asks YouTube about every
+       channel the user follows, and it fetches thumbnails for what is on
+       screen, and titles for saved videos and for the playback history's
+       YouTube videos that lack them, one every 15 seconds. Searching, playing
+       and downloading go when the user does them. So Google sees the address
+       (or a proxy's) and those lists, though with no account or cookie of the
+       user's. Nothing goes before the section is opened. docs/youtube.md says
+       what each request carries.
+
+       social-info is left unset, as for a browser: those requests go to the
+       service the user is reading and are what reading it takes, and nothing
+       goes to Patina's developer or to any other party. There is no chat, no
+       sharing of contacts or location, no purchasing and no telemetry. -->
+  <content_rating type="oars-1.1"/>
+
+  <releases>
+    <!-- Each release is added here, newest first, dated the day of its tag,
+         before tagging: release.yml's version job refuses a tag that has no
+         release here. -->
+    <release version="0.2.1" date="2026-12-07">
+      <url type="details">https://github.com/jzbz/patina/releases/tag/v0.2.1</url>
+      <description>
+        <p>
+          Updates Rust dependencies (including ureq 3.6.0 and rustls 0.23.48),
+          bundled yt-dlp (2026.12.06) and yt-dlp-ejs (0.9.0), and macOS libmpv
+          libraries (OpenSSL 3.5.10, HarfBuzz 15.2.0, dav1d 1.5.5), and adds
+          Linux release tarballs and a Nix flake.
+        </p>
+      </description>
+    </release>
+    <release version="0.2.0" date="2026-12-01">
+      <url type="details">https://github.com/jzbz/patina/releases/tag/v0.2.0</url>
+      <description>
+        <p>
+          Refreshes the interface with the Patina Atelier theme, adds a Media
+          Info button to the player toolbar, restores video lengths in the
+          YouTube feed, updates bundled yt-dlp (2026.11.23) and FFmpeg (9.1),
+          and fixes security, playback, Wayland, Jellyfin, and YouTube bugs.
+        </p>
+      </description>
+    </release>
+    <release version="0.1.0" date="2026-11-12">
+      <url type="details">https://github.com/jzbz/patina/releases/tag/v0.1.0</url>
+      <description>
+        <p>
+          The first release: playback through mpv, music mode, the Jellyfin
+          client and the YouTube section, for Linux, macOS and Windows.
+        </p>
+      </description>
+    </release>
+  </releases>
+</component>

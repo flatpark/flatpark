@@ -1,0 +1,39 @@
+#!/bin/sh
+set -eu
+
+unset ELECTRON_RUN_AS_NODE ELECTRON_NO_ATTACH_CONSOLE
+export TMPDIR="$XDG_RUNTIME_DIR/app/$FLATPAK_ID"
+
+portal_has_owner() {
+  [ "$(gdbus call --session --timeout 1 --dest org.freedesktop.DBus \
+    --object-path /org/freedesktop/DBus --method org.freedesktop.DBus.NameHasOwner \
+    "$1" 2>/dev/null)" = '(true,)' ]
+}
+
+# Prefer the desktop session's input method and preserve explicit overrides.
+input_method=
+modifiers=${XMODIFIERS:-}
+xim_method=${modifiers##*@im=}
+for hint in "${xim_method%%@*}" "${GTK_IM_MODULE:-}" "${QT_IM_MODULE:-}"; do
+  case "$hint" in
+    ibus) input_method=ibus; break ;;
+    fcitx|fcitx5) input_method=fcitx; break ;;
+  esac
+done
+
+if [ -z "$input_method" ] && [ -z "${modifiers}${GTK_IM_MODULE:-}${QT_IM_MODULE:-}" ] && \
+  command -v gdbus >/dev/null 2>&1; then
+  if portal_has_owner org.freedesktop.portal.Fcitx; then
+    input_method=fcitx
+  elif portal_has_owner org.freedesktop.portal.IBus; then
+    input_method=ibus
+  fi
+fi
+
+if [ -n "$input_method" ]; then
+  export GTK_IM_MODULE="${GTK_IM_MODULE:-$input_method}"
+  export QT_IM_MODULE="${QT_IM_MODULE:-$input_method}"
+  export XMODIFIERS="${XMODIFIERS:-@im=$input_method}"
+fi
+
+exec zypak-wrapper /app/extra/xiezuo/xiezuo --ozone-platform=x11 --package-format=deb "$@"
