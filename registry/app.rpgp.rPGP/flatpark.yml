@@ -1,0 +1,33 @@
+id: app.rpgp.rPGP
+name: rPGP
+summary: Manage OpenPGP certificates and keys
+website: https://rpgp.app/
+source_url: https://github.com/jzbz/rpgp
+upstream:
+  manifest: packaging/app.rpgp.rPGP.yml
+  accept_missing_modules:
+    # Build-time only: sequoia-ipc's build script runs the Cap'n Proto
+    # compiler. Nothing from it is linked into or shipped with bin/rpgp,
+    # which this package unpacks from upstream's release tarball.
+    - capnproto
+build:
+  manifest: app.rpgp.rPGP.yml
+  branch: stable
+  mode: extra-data
+  arches:
+    - x86_64
+    - aarch64
+catalog:
+  upstream_approved: true
+  category: Utility
+  tags:
+    - OpenPGP
+    - PGP
+    - GPG
+    - Encryption
+    - Signing
+    - Smartcard
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
