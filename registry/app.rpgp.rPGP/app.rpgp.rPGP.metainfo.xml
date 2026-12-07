@@ -1,0 +1,422 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Copyright 2026 Jonathan Zeppettini -->
+<component type="desktop-application">
+  <id>app.rpgp.rPGP</id>
+
+  <name>rPGP</name>
+  <summary>Encrypt, sign and manage keys</summary>
+
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+
+  <developer id="app.rpgp">
+    <name>Jonathan Zeppettini</name>
+  </developer>
+
+  <description>
+    <p>
+      rPGP is an OpenPGP certificate manager in the spirit of KDE's Kleopatra:
+      a window that lists your certificates and lets you generate, import,
+      export, certify, sign, encrypt, decrypt and verify without touching a
+      command line.
+    </p>
+    <p>
+      It keeps two questions apart that are easy to confuse and dangerous to
+      mix up: whether a certificate is internally valid, and whether the name
+      on it belongs to the person you think. The first is arithmetic; the
+      second is the web of trust, computed from the certifications in your own
+      store.
+    </p>
+    <p>Features:</p>
+    <ul>
+      <li>Generate keys to RFC 9580 or RFC 4880, with a passphrase and a
+      pre-made revocation certificate</li>
+      <li>Sign, encrypt, decrypt and verify files, or text in a built-in
+      notepad</li>
+      <li>Encrypt to certificates, to a password, or to both at once</li>
+      <li>Certify identities, mark trusted introducers, and see what
+      authenticates a key</li>
+      <li>Revoke keys, user IDs and subkeys, with the consequences spelled
+      out</li>
+      <li>Look up keys over WKD and HKPS, and publish your own to a
+      keyserver</li>
+      <li>Use keys held on a smartcard through the GnuPG agent already on
+      your system, so the secret never leaves the card</li>
+    </ul>
+    <p>
+      Written in Rust throughout, using Sequoia for OpenPGP and Slint for the
+      interface. No webview, no Qt, and it never shells out to gpg.
+    </p>
+  </description>
+
+  <launchable type="desktop-id">app.rpgp.rPGP.desktop</launchable>
+
+  <!-- Each URL names the commit that last changed the screenshots, not a
+       branch, as Flathub asks: a later retake cannot then change what an
+       older release shows. Retaking them means pointing every URL at the
+       new commit. -->
+  <screenshots>
+    <screenshot type="default">
+      <image>https://raw.githubusercontent.com/jzbz/rpgp/4ec2c2f130d0a75cf6bb7c073dc55ad8ff1dfdbf/packaging/screenshots/01-main-window.png</image>
+      <caption>The certificate list, with Carol verified through a certification from Trent</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/jzbz/rpgp/4ec2c2f130d0a75cf6bb7c073dc55ad8ff1dfdbf/packaging/screenshots/02-notepad.png</image>
+      <caption>Decrypting a pasted message in the notepad and verifying Bob's signature</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/jzbz/rpgp/4ec2c2f130d0a75cf6bb7c073dc55ad8ff1dfdbf/packaging/screenshots/03-sign-encrypt.png</image>
+      <caption>Encrypting a file for Bob and Carol and signing it as Alice</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/jzbz/rpgp/4ec2c2f130d0a75cf6bb7c073dc55ad8ff1dfdbf/packaging/screenshots/04-new-key-pair.png</image>
+      <caption>Creating a passphrase-protected key pair to RFC 9580</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/jzbz/rpgp/4ec2c2f130d0a75cf6bb7c073dc55ad8ff1dfdbf/packaging/screenshots/05-decrypt-verify.png</image>
+      <caption>Decrypting a file and checking that Bob's signature on it is good</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/jzbz/rpgp/4ec2c2f130d0a75cf6bb7c073dc55ad8ff1dfdbf/packaging/screenshots/06-main-window-light.png</image>
+      <caption>The certificate list in the light style</caption>
+    </screenshot>
+  </screenshots>
+
+  <url type="homepage">https://rpgp.app/</url>
+  <url type="bugtracker">https://github.com/jzbz/rpgp/issues</url>
+  <url type="vcs-browser">https://github.com/jzbz/rpgp</url>
+
+  <categories>
+    <category>Utility</category>
+    <category>Security</category>
+  </categories>
+
+  <keywords>
+    <keyword>OpenPGP</keyword>
+    <keyword>PGP</keyword>
+    <keyword>GPG</keyword>
+    <keyword>encryption</keyword>
+    <keyword>signing</keyword>
+    <keyword>certificate</keyword>
+    <keyword>keyring</keyword>
+  </keywords>
+
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </supports>
+
+  <requires>
+    <display_length compare="ge">768</display_length>
+  </requires>
+
+  <!-- A store draws the icon on these, so they have to stand apart from its
+       #3457dc tile: a pale tint of it for light, a deep navy for dark. -->
+  <branding>
+    <color type="primary" scheme_preference="light">#b4c2f7</color>
+    <color type="primary" scheme_preference="dark">#1b2557</color>
+  </branding>
+
+  <!-- Publish sends the certificate, with its names and email addresses, to
+       the keyserver, keys.openpgp.org unless RPGP_KEYSERVER names another. -->
+  <content_rating type="oars-1.1">
+    <content_attribute id="social-contacts">intense</content_attribute>
+  </content_rating>
+
+  <releases>
+    <release version="0.1.7" date="2026-12-07">
+      <description>
+        <p>Updates crate dependencies and adds Linux release tarballs and a Nix flake.</p>
+        <ul>
+          <li>Updated Rust dependencies, including sequoia-openpgp 2.5.1, sequoia-cert-store 0.7.7, rusqlite 0.43.0, and rustls 0.23.48.</li>
+          <li>Added x86_64 and aarch64 Linux release tarballs alongside the Flatpak bundles for extra-data Flatpak repositories.</li>
+          <li>Added a Nix flake for reproducible Linux builds.</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.1.6" date="2026-12-01">
+      <description>
+        <p>A refreshed interface in both dark and light themes, broad security
+        and reliability hardening across key storage, lookups and dialogs, and
+        upgrades to Slint 1.19 and Sequoia 2.5.</p>
+        <ul>
+          <li>Refreshed interface with higher-contrast dark and light surfaces,
+          framed certificate list and details panels, inset selected rows,
+          sidebar count pills, a dedicated copyable fingerprint card, a
+          two-column metadata grid, and quick Encrypt and Export actions at the
+          top of the inspector</li>
+          <li>Long user IDs in Delete, Certify and Revoke subtitles now scroll
+          instead of pushing warnings or footer buttons out of view, user IDs
+          in Certify wrap instead of eliding, and Decrypt / Verify scrolls when
+          many signatures are shown</li>
+          <li>Fixed dialog state races when background reloads, late file
+          pickers, or in-flight operations overlap, and derived the Decrypt /
+          Verify banner and signature list from one snapshot</li>
+          <li>Cleartext-signed messages in the Notepad are now detected from
+          OpenPGP armor headers rather than a substring match, so a comment
+          header cannot bypass decryption or hide the unencrypted warning</li>
+          <li>Unlocking a secret key now enforces RFC 9580 Argon2 memory and
+          work limits, and reading revocation files resists decompression
+          bombs, issuer amplification and concurrent file swaps</li>
+          <li>Malformed WKD domains are rejected before DNS or HTTPS requests,
+          and remaining non-global IPv4, IPv6 and tunnel ranges are blocked
+          during key lookups</li>
+          <li>Hardened key storage and lifecycle handling: existing usable
+          secret keys are preserved during secret merges, secret packets are
+          stripped from Keybox imports, unsigned third-party user IDs are
+          ignored when adding a user ID, self-certification and revoked
+          retries are refused, and directory and secret-file I/O errors fail
+          closed</li>
+          <li>Key descriptions passed to gpg-agent are sanitized and bounded,
+          cygpath.exe on Windows is resolved by absolute path, and staged
+          writes avoid following or damaging dangling symlinks</li>
+          <li>Upgraded to Slint 1.19.1, sequoia-openpgp 2.5.0 and current
+          dependencies, and switched certificate list filtering to a lazy model
+          with fewer allocations</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.1.5" date="2026-11-12">
+      <description>
+        <p>Keyboard access to the lists in the dialogs, fixes to
+        authentication and to withdrawing certifications, and a title bar
+        fix on macOS.</p>
+        <ul>
+          <li>The recipient lists in Sign / Encrypt and the notepad, and the
+          user ID list in Certify, now work from the keyboard: Tab reaches the
+          list, the arrow keys move through it, and Space or Enter ticks a
+          row</li>
+          <li>A certification made with a key that only gpg-agent or a
+          smartcard holds is now shown as yours and can be withdrawn, also
+          after that key has expired</li>
+          <li>A signature from a key whose primary user ID changed since the
+          list was last read no longer shows the new name as verified, and
+          two user IDs that read alike no longer lend each other a verified
+          badge</li>
+          <li>Changing an expiry or adding a user ID no longer brings back a
+          subkey or user ID retired on another machine, when the retirement
+          reached rPGP only through an import or a keyserver refresh</li>
+          <li>Saving a revocation certificate over an existing file replaces
+          it whole or not at all</li>
+          <li>A detached signature or a GnuPG Keybox made to be enormous is
+          refused instead of closing rPGP</li>
+          <li>On macOS the title bar is painted rather than left
+          transparent</li>
+          <li>A terminal pinentry that has no terminal to draw in, and a
+          signature gpg-agent refuses, are now reported with what to
+          change</li>
+          <li>File names carrying control or direction-changing characters
+          are shown as code points, as user IDs already were, and in the
+          Flatpak a chosen file is shown by its name rather than by a portal
+          path</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.1.4" date="2026-10-06">
+      <description>
+        <p>Fixes for ways an ordinary import or edit could damage a key you
+        hold, for file output and Copy in the Flatpak, and for reaching
+        gpg-agent beyond Linux, plus a Windows installer.</p>
+        <ul>
+          <li>Importing a GnuPG export of a key you already held could replace
+          its secret with a stub, the placeholder GnuPG writes for a key kept
+          on a smartcard or offline. A stub no longer displaces a usable
+          secret, and signing passes over a stub to a key that can sign</li>
+          <li>Choosing the revocation certificate of a key you hold in Import
+          revoked the key at once and for good. rPGP now asks first, unless
+          the same file also holds the key</li>
+          <li>Add user ID wrote a binding with no key flags and no expiry. On a
+          key made by GnuPG that binding became the primary one, leaving the
+          primary key unable to certify or sign, and without an expiry. The
+          new binding is now copied from the primary user ID's</li>
+          <li>Upgrading does not repair a key damaged by any of the three
+          above. A secret replaced by a stub comes back by importing a full
+          secret export again. A key revoked through Import, or given a user
+          ID that way, has to be deleted from rPGP and imported again from a
+          backup or from GnuPG, after which Trust root needs ticking again;
+          until then, adding another user ID copies the damage. A revocation
+          already published cannot be withdrawn</li>
+          <li>A certificate revoked as a whole was still offered and used as a
+          recipient, and a revoked key of your own still signed. Revoked
+          certificates are now refused for encrypting, signing and certifying,
+          and changing the expiry or adding a user ID no longer brings a
+          retired key back into use</li>
+          <li>Changing a key's expiry failed outright when a subkey was on a
+          smartcard, and skipped signing and authentication subkeys whose
+          secret is on another machine, so they lapsed on their old date while
+          the details pane showed the new one. Both are now renewed, as long as
+          the primary key is on this machine</li>
+          <li>A secret key that GnuPG 2.3 or later exported with a passphrase
+          could not decrypt, and often could not sign, when it used elliptic
+          curves, as GnuPG's default keys do. It now unlocks, except on
+          Brainpool curves, which this build cannot use</li>
+          <li>gpg-agent is now found on Windows with Gpg4win, on macOS when
+          rPGP is opened from the Finder, and in the Flatpak when the host's
+          agent is running or started by systemd. Certify is offered for a key
+          whose primary is held only by the agent, and a message is decrypted
+          with the agent key it was encrypted to</li>
+          <li>Windows releases add a per-user installer that puts rPGP in the
+          Start Menu and in Apps &amp; Features without asking for an
+          administrator. When winget offers this version it installs that, and
+          a 0.1.3 install from winget will not upgrade to it: with rPGP closed,
+          uninstall jzbz.rPGP and install it again, once. Certificates and keys
+          stay where they are</li>
+          <li>In the Flatpak, Sign / Encrypt and Decrypt reported a file that
+          never appeared under its name. The output was left in the input's
+          folder as a hidden .xdp- file, which upgrading does not remove, and
+          after a decrypt that file holds the plaintext. They now ask where to
+          save through the desktop's save dialog</li>
+          <li>Copy in the Flatpak failed on sway, and is expected to have
+          failed on GNOME, since neither offers a sandboxed app the clipboard
+          protocol it used. It now falls back to the standard Wayland
+          clipboard there. The Flatpak also moves to the 26.08 freedesktop
+          runtime</li>
+          <li>Someone holding no key that can sign could not encrypt a file,
+          because Sign could not be unticked. A new key's passphrase is now
+          asked for twice, so a typo in one of the two is caught before it
+          becomes the key's</li>
+          <li>The Trust root box of an imported secret key was drawn ticked and
+          could not be changed, while the web of trust ignored the key. It now
+          works, so a restored backup can be made a trust root again</li>
+          <li>Control, formatting and direction-changing characters in a user
+          ID are shown as code points, so a name can no longer rearrange the
+          words around it. Where a key is chosen, identities that read alike
+          are told apart by key ID</li>
+          <li>A message rPGP signs and encrypts now names its intended
+          recipients, so when one of them encrypts it on to someone else, rPGP
+          shows that reader a signature that is not valid. A copy passed on
+          under a password is not caught</li>
+          <li>Key lookups no longer reach loopback, private or carrier-grade
+          NAT addresses, whether written as an address or reached through a
+          name that resolves to one, so a Web Key Directory inside a private
+          network is no longer reached. The configured keyserver is exempt. A
+          Web Key Directory reply keeps only the certificates carrying the
+          address asked for</li>
+          <li>Lookups and publishing ignore proxy settings in the environment,
+          so where a proxy is the only way out they stop working. Outside the
+          Flatpak they trust the system's certificate store as well as the
+          bundled roots. Two advisories in the HTTPS stack are fixed</li>
+          <li>A password-protected message can no longer make a decrypt spend
+          more than 2 GiB of memory, or minutes of Argon2 hashing, before the
+          password is even checked, and a truncated Keybox file no longer hangs
+          Import</li>
+          <li>rPGP's own copies of a passphrase are wiped once used, and
+          passphrase fields no longer copy or cut. What the notepad's Copy
+          button copies is marked private for clipboard managers that honour
+          the mark, except in the Flatpak on GNOME or sway, where the status
+          line says so</li>
+          <li>Two rPGP windows sharing a store no longer overwrite each other's
+          changes. The store now takes a lock when it opens, so rPGP cannot
+          open a store on a filesystem that refuses file locks. On Linux and
+          macOS, decrypted files are created readable by their owner only</li>
+          <li>Dialogs and the certificate list work from the keyboard, apart
+          from ticking recipients and user IDs. A disabled button can no longer
+          be pressed through a screen reader, and the window stays responsive
+          while a large store reloads</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.1.3" date="2026-08-31">
+      <description>
+        <p>A way to read signatures from certificates too old for the standard
+        policy, and fixes to what the verification banner manages to say.</p>
+        <ul>
+          <li>Keys certified before about 2010 sign themselves with SHA-1, so
+          rPGP found no valid identity and no valid subkey on them and showed
+          the whole certificate as unusable — accurate, and no help to someone
+          trying to check a signature a project still publishes. Such a
+          certificate now offers to accept SHA-1 from that one certificate</li>
+          <li>Accepting it widens what can be checked and nothing else. The
+          certificate still cannot be authenticated through the web of trust,
+          act as a trust root, vouch for another key, or be encrypted to, and
+          every other certificate is judged exactly as strictly as before in
+          the same operation</li>
+          <li>What comes back is not a guarantee, and says so. SHA-1 collisions
+          are practical, so a signature that checks out shows the signer's key
+          was involved rather than that its holder approved the document. The
+          result leads with that, ahead of the identity verdict, and the
+          signature is marked SHA-1 wherever it is listed</li>
+          <li>The offer appears only where it would help — where SHA-1 is the
+          reason the certificate is unusable, not on one that is broken some
+          other way</li>
+          <li>The reason a verification failed could be cut off in the decrypt
+          and verify banner, sliced along the top and bottom of a box built for
+          a single line. The longer the failure, the less of it survived, which
+          is backwards for the message that most needs reading</li>
+          <li>That banner counted every wrapped line as one, so a verdict
+          running to three lines was drawn outside its coloured box entirely.
+          It is now sized to the text it actually draws</li>
+          <li>A certificate list that loads while part of the store cannot be
+          read now names the part that failed, rather than leaving a badge
+          missing with no explanation</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.1.2" date="2026-08-30">
+      <description>
+        <p>A Windows build, and fixes from a second review of the whole tree
+        plus the first end-to-end testing on each platform.</p>
+        <ul>
+          <li>rPGP now runs on Windows</li>
+          <li>Signing text that ended without a proper line ending produced a
+          signature rPGP itself then called invalid. Text copied from a Windows
+          application and trimmed of its last blank line did exactly that</li>
+          <li>A certificate revoked twice showed the most recent reason rather
+          than the most serious, so a later "no longer used" could hide "the
+          secret key may be compromised" — which anyone holding the stolen key
+          could arrange</li>
+          <li>Certifying an identity its owner had revoked is now refused. A
+          revoked address is one the holder has disowned, and often one the
+          provider has since given to somebody else</li>
+          <li>The expiry of a key imported from GnuPG could not be changed at
+          all. Keys with an authentication subkey, which is what GnuPG makes,
+          failed the whole operation</li>
+          <li>A message that was signed but never encrypted was reported as
+          decrypted, telling the reader that something which crossed the network
+          in clear had arrived confidentially</li>
+          <li>Importing a file that held part of a key you already had could
+          discard the material you held. The two are now merged</li>
+          <li>A certification is attributed only after it verifies, so a packet
+          naming your key without being signed by it can no longer appear in the
+          list as yours</li>
+          <li>Verified badges belong to an identity rather than to the whole
+          certificate, so an unauthenticated name on a key can no longer inherit
+          another identity's verdict</li>
+          <li>A screen reader can now see which recipients are selected, and
+          every dropdown says what it is for</li>
+          <li>Toolbar buttons no longer overlap when the window is narrow</li>
+          <li>A failure to open the certificate store now says so, instead of
+          the app starting and vanishing without a word</li>
+          <li>An oversized or padded message is refused rather than allowed to
+          exhaust memory or CPU</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.1.1" date="2026-08-21">
+      <description>
+        <p>Fixes found by a security and optimization review of the whole tree.</p>
+        <ul>
+          <li>Decrypting a file could destroy an unrelated file that happened to
+          sit at the name used for the temporary output</li>
+          <li>A secret key that arrived by import silently became a web-of-trust
+          root, so an imported key could make identities it had certified read
+          as verified. Keys you generate are still roots; an imported one can be
+          made one from its details pane</li>
+          <li>Certifying an identity could be silently prevented by a planted
+          revocation packet that named your key without being signed by it</li>
+          <li>Publishing reported success when the confirmation-mail request had
+          failed, leaving an address the keyserver would never serve</li>
+          <li>Keyserver lookups no longer follow redirects to private addresses</li>
+          <li>The interface font is bundled, so the app looks the same however
+          it is installed</li>
+          <li>Reloading a large keyring is roughly twice as fast</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.1.0" date="2026-08-19">
+      <description>
+        <p>First release.</p>
+      </description>
+    </release>
+  </releases>
+</component>

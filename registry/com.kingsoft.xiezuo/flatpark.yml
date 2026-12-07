@@ -1,0 +1,34 @@
+id: com.kingsoft.xiezuo
+name: WPS协作
+summary: Messaging, document collaboration and meetings
+website: https://www.kimxz.com/
+source_url: https://www.kimxz.com/
+build:
+  manifest: com.kingsoft.xiezuo.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64]
+catalog:
+  category: Office
+  tags:
+    - Collaboration
+    - Messaging
+    - Meetings
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: true
+  dangerous_permissions:
+    - permission: --device=all
+      reason: The meeting component accesses the camera directly; this also exposes other devices.
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: The application can store login secrets using the desktop keyring.
+    - permission: --talk-name=org.kde.kwalletd5
+      reason: Chromium can store credentials in KWallet on KDE Plasma 5.
+    - permission: --talk-name=org.kde.kwalletd6
+      reason: Chromium can store credentials in KWallet on KDE Plasma 6.
+packaging:
+  - kind: file-change
+    detail:
+      en: The bundled NSS libraries are removed so the application uses the runtime certificate store.
+      zh-Hans: 移除应用自带的 NSS 库，以使用运行时的证书存储。

@@ -1,0 +1,43 @@
+id: video.patina.Patina
+name: Patina
+summary: A media player powered by mpv, with Jellyfin and YouTube clients
+website: https://patina.video/
+source_url: https://github.com/jzbz/patina
+upstream:
+  manifest: packaging/video.patina.Patina.yml
+  accept_missing_modules:
+    # Built by upstream's Flatpak CI and shipped inside the release tarball
+    # (lib/libmpv.so.2 with its libraries; bin/yt-dlp, bin/deno and
+    # yt_dlp_ejs), which this package unpacks as extra-data.
+    - libmpv
+    - yt-dlp
+build:
+  manifest: video.patina.Patina.yml
+  branch: stable
+  mode: extra-data
+  arches:
+    - x86_64
+    - aarch64
+catalog:
+  upstream_approved: true
+  category: AudioVideo
+  tags:
+    - Video
+    - Media Player
+    - mpv
+    - Jellyfin
+    - YouTube
+    - Music
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --filesystem=host:ro
+      reason: >-
+        Reads local media folders, sibling playlist files, sidecar subtitles,
+        and files dropped from a file manager by path without write access.
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        Stores and retrieves the optional OpenSubtitles password and Jellyfin
+        sign-in tokens in the desktop keyring via Secret Service.

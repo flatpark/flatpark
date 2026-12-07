@@ -139,4 +139,6 @@ Developers who said no to a listing are recorded in
 | Belfalas | `io.github.Antux912012.Belfalas` | Approved by construction — submitted and maintained by its own developer ([flatpark#1778](https://github.com/flatpark/flatpark/pull/1778)) | 2026-12-04 |
 | Sundial | `app.sundial.Sundial` | Approved by construction — submitted and maintained by its own developer ([flatpark#1845](https://github.com/flatpark/flatpark/pull/1845)) | 2026-12-05 |
 | BedrockOnLinux | `io.github.wyze3306.BedrockOnLinux` | Approved by construction — submitted and maintained by its own developer ([flatpark#1867](https://github.com/flatpark/flatpark/pull/1867)) | 2026-12-06 |
+| Patina | `video.patina.Patina` | Approved by construction — submitted and maintained by its own developer ([flatpark#1892](https://github.com/flatpark/flatpark/pull/1892)) | 2026-12-07 |
+| rPGP | `app.rpgp.rPGP` | Approved by construction — submitted and maintained by its own developer ([flatpark#1891](https://github.com/flatpark/flatpark/pull/1891)) | 2026-12-07 |
 | Azzurro | `blue.azzurro.Azzurro` | Approved by construction — submitted and maintained by its own developer ([flatpark#1890](https://github.com/flatpark/flatpark/pull/1890)) | 2026-12-07 |
