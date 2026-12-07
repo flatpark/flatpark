@@ -14,6 +14,8 @@ finish-args:
   - --device=dri
   # Git remotes, SDK/language-server downloads, databases and HTTP clients.
   - --share=network
+  # Integrated terminal access to the host user’s rootless Podman API.
+  - --filesystem=xdg-run/podman/podman.sock
   # Project trees require directory access, including sibling source files.
   - --filesystem=xdg-documents
   # Native debuggers need ptrace to launch and inspect sandboxed targets.
@@ -37,6 +39,9 @@ add-extensions:
     directory: lib/flatpark-fish
     version: '1'
     no-autodownload: true
+  org.flatpark.Podman:
+    directory: lib/flatpark-podman
+    version: '1'
 modules:
   - name: openidea
     buildsystem: simple
@@ -45,6 +50,9 @@ modules:
       - mkdir -p /app/lib/flatpark-mise
       - mkdir -p /app/lib/flatpark-fish
       - install -Dm755 fish-launcher.sh /app/bin/fish
+      - mkdir -p /app/lib/flatpark-podman
+      - ln -s /app/lib/flatpark-podman/bin/podman /app/bin/podman
+      - ln -s /app/lib/flatpark-podman/bin/podman-remote /app/bin/podman-remote
       - install -Dm755 openidea-wrapper /app/bin/openidea
       - install -Dm755 sdk-extension-launcher.sh /app/bin/flatpark-sdk-extension-launcher
       # uv installs Python language servers in private virtualenvs. It is a
