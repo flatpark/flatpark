@@ -29,17 +29,14 @@ function readConfig() {
   }
 }
 
-let cache = null;
-
 /**
  * Every collection with at least one listed app, members resolved to their app
  * objects in config order. Unknown ids are dropped with a warning, so a
  * de-listed app never leaves a dead card behind.
  */
 export function loadCollections(apps) {
-  if (cache) return cache;
   const byId = new Map(apps.map((a) => [a.id, a]));
-  cache = readConfig()
+  return readConfig()
     .filter((c) => c?.slug && c?.name)
     .map((c) => {
       const groups = (c.groups ?? [])
@@ -68,7 +65,6 @@ export function loadCollections(apps) {
       };
     })
     .filter((c) => c.apps.length > 0);
-  return cache;
 }
 
 /** The collections an app belongs to, for its detail page backlink. */
