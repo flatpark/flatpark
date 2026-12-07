@@ -25,7 +25,11 @@ policy:
     # flatpak-spawn. The launcher only tries the desktop settings programs
     # listed in the metainfo, but this permission technically allows host
     # command execution and therefore reduces the sandbox boundary.
-    - --talk-name=org.freedesktop.Flatpak
+    - permission: --talk-name=org.freedesktop.Flatpak
+      reason: >-
+        Opens the host desktop Bluetooth settings through a fixed launcher
+        list using flatpak-spawn. The permission itself can let the app run
+        commands on the host with the user's privileges.
 
 packaging:
   - kind: host-command
