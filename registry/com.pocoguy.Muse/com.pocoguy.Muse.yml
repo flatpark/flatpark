@@ -25,9 +25,13 @@ finish-args:
   # FLATPARK_ADD: The one MPRIS name the app registers, in place of the whole
   # session bus.
   - --own-name=org.mpris.MediaPlayer2.Mixtapes
-  # Discord Rich Presence: the socket of a native Discord client, and of
-  # Discord installed as a Flatpak. As upstream's manifest.
-  - --filesystem=xdg-run/app/com.discordapp.Discord
+  # Discord Rich Presence: the socket of a native Discord client, of Discord
+  # installed as a Flatpak, and of Vesktop installed as a Flatpak. Flatpak
+  # exposes only paths that exist at launch, so the Flatpak clients' folders
+  # are created up front and Presence connects when Discord starts after
+  # Mixtapes (upstream #162). As upstream's manifest.
+  - --filesystem=xdg-run/app/com.discordapp.Discord:create
+  - --filesystem=xdg-run/.flatpak/dev.vencord.Vesktop/xdg-run:create
   - --filesystem=xdg-run/discord-ipc-0
   # Keeps the sandbox's whole home under ~/.var/app/com.pocoguy.Muse, as
   # upstream's manifest.
