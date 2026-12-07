@@ -5,6 +5,13 @@ SPDX-License-Identifier: Apache-2.0
 
 # FlatPark Release Changelog (`io.github.Antux912012.Imladris`)
 
+## [0.47.1] - 2026-12-07 — Stable Release (`stable` branch, `Apache-2.0`)
+
+- **Elrond AI & Provider Simplification:** Fixed `ai-elrond` icon theme resolution (`256x256/apps` in Papirus `index.theme`), streamlined providers (OpenAI-Compatible, Claude, NVIDIA NIM, GitHub, Antigravity, Hermes, Pi Agent, plus local Sulimo, LM Studio, Colibrì, AirLLM, Unsloth, HuggingFace), added Elrond Standard alongside Elrond Mini, and added one-click sandboxed engine installation for Flatpak/Snap.
+- **Database Management Window & SQL Autocompletion:** Added SQLite3, DuckDB (Parquet/CSV/Arrow), PostgreSQL, and MySQL/UCSC/Ensembl presets with schema browser, alias-aware SQL autocompletion, read-only/Air-Gapped/PHI guards, SQL audit logging, and one-click `{sql}`/R/Python Quarto chunk injection.
+- **GitHub Publishing & Elrond AI Copilot Fusion:** Added VSCode-style GitHub OAuth Device Flow, repository creation/push, GitHub Pages docs/workflow deployment, GitHub Wiki publishing, and one-click Elrond AI Copilot Fusion activation.
+- **Domain & Security Fixes:** Fixed `json-glib` null-deref crashes in `AiClient`, Taniquetil, Yavanna, Galaxy, and `DoiBibService`; fixed Schoenfeld unequal-allocation & CDISC CNSR survival templates; added IUPAC degenerate base support; expanded HIPAA Safe Harbor PHI redaction; fixed `DataGridViewer` cross-thread/Polars bugs; and added session D-Bus slot in Snap packaging.
+
 ## [0.46.0] - 2026-12-02 — Stable Release (`stable` branch, `Apache-2.0`)
 
 - **Coding View (`LayoutTopology.CODING_IDE`, `Ctrl+Alt+3`):** Familiar 3-column VS Code / Codium / Zed layout alongside 4-Quadrant, 6-Quadrant Ultrawide, and Focus Mode.
