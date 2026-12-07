@@ -1,0 +1,34 @@
+id: com.immurok.Settings
+name: immurok
+summary: Wireless fingerprint key companion for Linux
+website: https://immurok.com
+build:
+  manifest: com.immurok.Settings.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64, aarch64]
+catalog:
+  category: Security
+  upstream_approved: false
+  tags:
+    - Security
+    - Authentication
+    - Fingerprint
+    - BLE
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  extra_data_first: true
+  dangerous_permissions:
+    # The setup wizard opens the host desktop's Bluetooth settings through
+    # flatpak-spawn. The launcher only tries the desktop settings programs
+    # listed in the metainfo, but this permission technically allows host
+    # command execution and therefore reduces the sandbox boundary.
+    - --talk-name=org.freedesktop.Flatpak
+
+packaging:
+  - kind: host-command
+    detail:
+      en: "Open Bluetooth Settings uses flatpak-spawn to launch a host desktop program: KDE systemsettings/systemsettings5, GNOME gnome-control-center, or blueman-manager. If none is installed, open Bluetooth settings manually. The Flatpak bridge can run host commands with your user privileges, reducing the sandbox boundary; disable it with flatpak override --user --no-talk-name=org.freedesktop.Flatpak com.immurok.Settings."
+      zh-Hans: "打开蓝牙设置会通过 flatpak-spawn 启动宿主桌面程序：KDE systemsettings/systemsettings5、GNOME gnome-control-center，或 blueman-manager。若宿主未安装这些程序，请手动打开蓝牙设置。Flatpak bridge 可用你的用户权限运行宿主命令，会降低沙盒隔离边界；可用 flatpak override --user --no-talk-name=org.freedesktop.Flatpak com.immurok.Settings 关闭。"

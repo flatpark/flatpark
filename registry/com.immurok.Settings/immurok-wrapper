@@ -1,0 +1,32 @@
+#!/bin/sh
+set -eu
+
+# Launch wrapper for immurok inside the Flatpak sandbox.
+#
+# The deb normally installs a root systemd unit for the daemon; a sandboxed
+# app cannot own system units, so the wrapper starts the daemon as a plain
+# user process (it survives the wrapper exiting) and keeps all state inside
+# the per-app data dir via IMMUROK_STATE_DIR. PAM-based fingerprint unlock
+# (sudo / polkit / login) needs a host PAM module and is not available here.
+# apply_extra.sh stages the app tree under /app/extra; the wrapper execs from
+# there.
+
+export HOME="$XDG_DATA_HOME/home"
+mkdir -p "$HOME"
+state="$XDG_DATA_HOME/immurok"
+mkdir -p "$state"
+export IMMUROK_STATE_DIR="$state"
+. /app/bin/flatpark-owner.sh
+flatpark_ensure_owner "$state"
+# Sockets and logs: /run/immurok and /var/log/immurok are not writable in
+# the sandbox; keep them inside the per-app runtime/data dirs.
+export IMMUROK_RUNTIME_DIR="$XDG_RUNTIME_DIR/immurok"
+export IMMUROK_LOG_DIR="$state/logs"
+mkdir -p "$IMMUROK_RUNTIME_DIR" "$IMMUROK_LOG_DIR"
+
+# Start the daemon once; it outlives this wrapper.
+if ! pgrep -x immurok-daemon >/dev/null 2>&1; then
+    /app/bin/immurok-daemon >/dev/null 2>&1 &
+fi
+
+exec /app/bin/immurok-gui "$@"
