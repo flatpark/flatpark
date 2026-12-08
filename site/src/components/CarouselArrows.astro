@@ -21,33 +21,45 @@ const t = useTranslations(getLangFromUrl(Astro.url));
 </div>
 
 <script>
-  for (const arrows of document.querySelectorAll('[data-carousel-arrows]')) {
-    const carousel = arrows.closest<HTMLElement>('[data-fcarousel], [data-carousel]');
-    if (!carousel) continue;
-    let hideTimer: ReturnType<typeof setTimeout>;
-    const reveal = () => {
-      clearTimeout(hideTimer);
-      carousel.dataset.carouselArrowsVisible = '';
-    };
-    const scheduleHide = () => {
-      reveal();
-      hideTimer = setTimeout(() => delete carousel.dataset.carouselArrowsVisible, 2000);
-    };
-    const release = () => {
-      if (!carousel.hasAttribute('data-carousel-interacting')) return;
-      delete carousel.dataset.carouselInteracting;
+  let arrowsAC: AbortController | null = null;
+
+  function initCarouselArrows() {
+    arrowsAC?.abort();
+    arrowsAC = new AbortController();
+    const { signal } = arrowsAC;
+
+    for (const arrows of document.querySelectorAll('[data-carousel-arrows]')) {
+      const carousel = arrows.closest<HTMLElement>('[data-fcarousel], [data-carousel]');
+      if (!carousel) continue;
+      let hideTimer: ReturnType<typeof setTimeout>;
+      const reveal = () => {
+        clearTimeout(hideTimer);
+        carousel.dataset.carouselArrowsVisible = '';
+      };
+      const scheduleHide = () => {
+        reveal();
+        hideTimer = setTimeout(() => delete carousel.dataset.carouselArrowsVisible, 2000);
+      };
+      const release = () => {
+        if (!carousel.hasAttribute('data-carousel-interacting')) return;
+        delete carousel.dataset.carouselInteracting;
+        scheduleHide();
+      };
+      carousel.addEventListener('pointerdown', () => {
+        carousel.dataset.carouselInteracting = '';
+        reveal();
+      }, { signal });
+      carousel.addEventListener('pointerenter', scheduleHide, { signal });
+      carousel.addEventListener('pointerleave', scheduleHide, { signal });
+      carousel.addEventListener('focusout', scheduleHide, { signal });
+      window.addEventListener('pointerup', release, { signal });
+      window.addEventListener('pointercancel', release, { signal });
+      window.addEventListener('blur', release, { signal });
+      signal.addEventListener('abort', () => clearTimeout(hideTimer));
       scheduleHide();
-    };
-    carousel.addEventListener('pointerdown', () => {
-      carousel.dataset.carouselInteracting = '';
-      reveal();
-    });
-    carousel.addEventListener('pointerenter', scheduleHide);
-    carousel.addEventListener('pointerleave', scheduleHide);
-    carousel.addEventListener('focusout', scheduleHide);
-    window.addEventListener('pointerup', release);
-    window.addEventListener('pointercancel', release);
-    window.addEventListener('blur', release);
-    scheduleHide();
+    }
   }
+
+  document.addEventListener('astro:page-load', initCarouselArrows);
+  document.addEventListener('astro:before-swap', () => arrowsAC?.abort());
 </script>

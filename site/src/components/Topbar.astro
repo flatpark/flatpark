@@ -1,6 +1,6 @@
 ---
-import BrandLogo from './BrandLogo.astro';
 import SearchBox from './SearchBox.astro';
+import TopbarNavIndicator from './TopbarNavIndicator.astro';
 import { getLangFromUrl, languages, localizePath, locales, stripLang, useTranslations } from '../i18n';
 
 interface Props {
@@ -26,24 +26,28 @@ const langLinks = locales.map((l) => ({
 const isHome = basePath === '/' || basePath === '';
 const navLinks = [
   {
+    key: 'discover',
     href: localizePath('/', lang),
     label: t('nav.discover'),
     active: isHome,
     icon: 'M12 22v-7M9 10.5C6.5 10.5 5 8.8 5 6.8 5 4.7 6.8 3 9 3c1.2 0 2.3.5 3 1.4.7-.9 1.8-1.4 3-1.4 2.2 0 4 1.7 4 3.8 0 2-1.5 3.7-4 3.7H9z',
   },
   {
+    key: 'apps',
     href: localizePath('/apps/', lang),
     label: t('nav.apps'),
     active: basePath.startsWith('/apps'),
     icon: 'M12 3 2 8l10 5 10-5-10-5zM2 13l10 5 10-5M2 18l10 5 10-5',
   },
   {
+    key: 'collections',
     href: localizePath('/collections/', lang),
     label: t('nav.collections'),
     active: basePath.startsWith('/collections'),
     icon: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
   },
   {
+    key: 'docs',
     href: localizePath('/docs/', lang),
     label: t('nav.docs'),
     active: basePath.startsWith('/docs'),
@@ -78,25 +82,27 @@ const navLinks = [
         href={localizePath('/', lang)}
         class="flex shrink-0 items-center gap-2 text-ink transition hover:opacity-85"
       >
-        <BrandLogo class="h-7 w-7 shrink-0" />
+        <img src="/logo.svg" alt="" width="28" height="28" class="h-7 w-7 shrink-0" />
         <span class="text-[16px] font-bold tracking-tight">{repo.title}</span>
       </a>
 
-      <nav aria-label="Main navigation" class="hidden h-14 items-center gap-1 md:flex">
+      <nav aria-label="Main navigation" data-topbar-nav class="relative hidden h-14 items-center gap-1 md:flex">
         {navLinks.map((item) => (
           <a
             href={item.href}
+            data-nav-tab={item.key}
             aria-current={item.active ? 'page' : undefined}
             class:list={[
-              'relative inline-flex h-full items-center px-3 text-[13.5px] transition',
+              'relative inline-flex h-full items-center px-3 text-[13.5px] transition-colors duration-200',
               item.active
-                ? 'font-semibold text-brand after:absolute after:inset-x-3 after:bottom-0 after:h-[2.5px] after:rounded-full after:bg-brand'
+                ? 'font-semibold text-brand'
                 : 'font-medium text-muted hover:text-ink',
             ]}
           >
             {item.label}
           </a>
         ))}
+        <TopbarNavIndicator />
       </nav>
     </div>
 

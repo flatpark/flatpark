@@ -1,7 +1,9 @@
 ---
 import '../styles/global.css';
 import Footer from '../components/Footer.astro';
+import PageTransition from '../components/PageTransition.astro';
 import { jsonForScript } from '../lib/json-script.mjs';
+import { buildSkeletonMarkup, classifyRoute } from '../lib/skeleton-markup.mjs';
 import en from '../i18n/locales/en.json';
 import { defaultLang, getLangFromUrl, languages, localizePath, locales, sectionLabel, stripLang, useTranslations } from '../i18n';
 const { title, description, image, imageWidth, imageHeight, ogType = 'website' } = Astro.props;
@@ -12,6 +14,8 @@ const ogImage = image ? (Astro.site ? new URL(image, Astro.site).href : image) :
 // as a prop, so a locale never has to be threaded down through the tree.
 const lang = getLangFromUrl(Astro.url);
 const t = useTranslations(lang);
+const bootSkeletonKind = classifyRoute(Astro.url.pathname);
+const bootSkeletonMarkup = buildSkeletonMarkup(bootSkeletonKind);
 
 // hreflang alternates: the same page in each locale, plus x-default pointing at
 // the unprefixed English one. Built from this page's own path with the locale
@@ -40,6 +44,7 @@ const clientStrings = {
   searchCount: t('search.count'),
   searchMore: t('search.more'),
   searchEmpty: t('search.empty'),
+  loading: t('nav.loading'),
 };
 
 // What the search index cannot carry, because it is one file for all locales:
@@ -62,17 +67,24 @@ const searchMeta = {
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <script is:inline>
-      // Set theme before paint to avoid a flash. localStorage wins; else system.
+      // Set theme and enable the SSR boot skeleton before first paint.
+      // localStorage wins for theme; else system. Hard fallback clears fp-boot
+      // if module JS ever fails to load so content is never trapped.
       (() => {
         try {
           const t = localStorage.getItem('theme');
           const dark = t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
           if (dark) document.documentElement.classList.add('dark');
         } catch {}
+        document.documentElement.classList.add('fp-boot');
+        window.__fpBootFallback = setTimeout(() => {
+          document.documentElement.classList.remove('fp-boot');
+        }, 4500);
       })();
     </script>
     <link rel="icon" type="image/svg+xml" href="/logo.svg" />
     <meta name="theme-color" content="#1f7a4c" />
+    <PageTransition />
     <link rel="canonical" href={canonical} />
     <link rel="alternate" type="application/atom+xml" title={t('feed.new')} href="/feed.xml" />
     <link rel="alternate" type="application/atom+xml" title={t('feed.updates')} href="/updates.xml" />
@@ -102,6 +114,17 @@ const searchMeta = {
     <slot name="head" />
   </head>
   <body class="min-h-screen">
+    <div
+      class="nav-skeleton nav-skeleton-boot"
+      data-nav-skeleton-boot
+      data-skeleton-kind={bootSkeletonKind}
+      role="status"
+      aria-busy="true"
+      aria-live="polite"
+    >
+      <span class="sr-only">{t('nav.loading')}</span>
+      <div aria-hidden="true" set:html={bootSkeletonMarkup}></div>
+    </div>
     <slot />
     <Footer />
 
@@ -112,7 +135,27 @@ const searchMeta = {
       import { initSearch } from '../scripts/search.js';
       import { initSwipe } from '../scripts/swipe.js';
       import { initShowcase } from '../scripts/showcase.js';
+      import { initNavCache } from '../scripts/nav-cache.js';
+      import { initKeepAlive } from '../scripts/keep-alive.js';
+      import { initNavSkeleton } from '../scripts/nav-skeleton.js';
+      import { bindBackLinks, initBackTracker } from '../scripts/back-link.js';
       import { LANG_COOKIE } from '../i18n/negotiate.mjs';
+
+      let pageAC: AbortController | null = null;
+      const cleanups: (() => void)[] = [];
+
+      function teardownPage() {
+        pageAC?.abort();
+        pageAC = null;
+        while (cleanups.length) {
+          try { cleanups.pop()?.(); } catch {}
+        }
+      }
+
+      function initPage() {
+        teardownPage();
+        pageAC = new AbortController();
+        const { signal } = pageAC;
 
       // Strings the script swaps in at runtime, handed over from the server by
       // Base.astro (see clientStrings there). English is the fallback so a
@@ -136,7 +179,8 @@ const searchMeta = {
       // page. It is deliberately independent of the grid below — the catalog
       // stays put while you search, so a search never rearranges the page you
       // are reading.
-      initSearch(S);
+      initSearch(S, { signal });
+      bindBackLinks({ signal });
 
       // Language switcher: remember an explicit pick. The edge function on `/`
       // (functions/index.js) reads this cookie and stops guessing from
@@ -146,7 +190,7 @@ const searchMeta = {
         link.addEventListener('click', () => {
           const value = link.dataset.langPick;
           document.cookie = `${LANG_COOKIE}=${encodeURIComponent(value)}; path=/; max-age=31536000; samesite=lax; secure`;
-        });
+        }, { signal });
       }
 
       // Dark/light toggle: bind every toggle button (desktop bar + mobile menu).
@@ -154,7 +198,7 @@ const searchMeta = {
         toggle.addEventListener('click', () => {
           const dark = document.documentElement.classList.toggle('dark');
           try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch {}
-        });
+        }, { signal });
       }
 
       // Close desktop language dropdown (<details>) on outside click or Escape.
@@ -164,10 +208,10 @@ const searchMeta = {
           for (const m of langMenus) {
             if (m.open && e.target instanceof Node && !m.contains(e.target)) m.open = false;
           }
-        });
+        }, { signal });
         document.addEventListener('keydown', (e) => {
           if (e.key === 'Escape') langMenus.forEach((m) => { m.open = false; });
-        });
+        }, { signal });
       }
 
       // Apple-style mobile top sheet & inline search toggle.
@@ -198,16 +242,16 @@ const searchMeta = {
           }
         };
 
-        menuToggle?.addEventListener('click', () => setMenu(!('mobileMenuOpen' in siteHeader.dataset)));
-        backdrop?.addEventListener('click', () => setMenu(false));
-        searchOpen?.addEventListener('click', () => setSearch(true));
-        searchClose?.addEventListener('click', () => setSearch(false));
+        menuToggle?.addEventListener('click', () => setMenu(!('mobileMenuOpen' in siteHeader.dataset)), { signal });
+        backdrop?.addEventListener('click', () => setMenu(false), { signal });
+        searchOpen?.addEventListener('click', () => setSearch(true), { signal });
+        searchClose?.addEventListener('click', () => setSearch(false), { signal });
         document.addEventListener('keydown', (e) => {
           if (e.key === 'Escape') {
             setMenu(false);
             setSearch(false);
           }
-        });
+        }, { signal });
       }
 
       const cards = Array.from(document.querySelectorAll('[data-app-card]'));
@@ -240,29 +284,22 @@ const searchMeta = {
       let foldCols = 0;
 
       function columns() {
-        const tracks = grid ? getComputedStyle(grid).gridTemplateColumns : 'none';
+        if (!grid) return 1;
+        const style = getComputedStyle(grid);
+        const n = Number.parseInt(style.getPropertyValue('--cols'), 10);
+        if (n > 0) return n;
+        const tracks = style.gridTemplateColumns;
         return tracks === 'none' ? 1 : tracks.split(' ').filter(Boolean).length;
       }
 
       // `shown` is in DOM order, so the cards left standing are the first rows
       // of whatever sort is active.
-      function fold(shown) {
-        if (!moreBtn || !grid) return;
-        // The Collections tab hides the grid, and its fold button with it.
-        if (grid.hidden) {
-          moreBtn.hidden = true;
-          return;
-        }
-        foldCols = columns();
-        const limit = foldCols * foldRows;
-        shown.forEach((card, i) => {
-          if (i >= limit) card.hidden = true;
-        });
-        moreBtn.hidden = shown.length <= limit;
-      }
-
+      // The Collections tab hides the grid, and its fold button with it.
       function apply() {
-        const shown = [];
+        const folding = !!moreBtn && !!grid && !grid.hidden;
+        if (folding) foldCols = columns();
+        const limit = folding ? foldCols * foldRows : Infinity;
+        let matched = 0;
         for (const card of cards) {
           // On the browse page, no section picked means every app, which
           // leaves the extensions out: they are listed under their own entry.
@@ -273,24 +310,25 @@ const searchMeta = {
               : !(browsePage && card.dataset.section === 'extensions')) &&
             (!approvedOnly || card.dataset.approved === '1') &&
             inWindow(card);
-          card.hidden = !show;
-          if (show) shown.push(card);
+          const visible = show && matched < limit;
+          if (show) matched++;
+          if (card.hidden === visible) card.hidden = !visible;
         }
         // The Collections tab hides the grid, and its empty note with it.
-        if (empty) empty.hidden = shown.length !== 0 || !!grid?.hidden;
-        fold(shown);
+        if (empty) empty.hidden = matched !== 0 || !!grid?.hidden;
+        if (moreBtn && grid) moreBtn.hidden = grid.hidden || matched <= limit;
       }
 
       moreBtn?.addEventListener('click', () => {
         foldRows += FOLD_ROWS;
         apply();
-      });
+      }, { signal });
 
       // A resize that changes the column count moves the fold line with it.
       if (moreBtn) {
         window.addEventListener('resize', () => {
           if (columns() !== foldCols) apply();
-        });
+        }, { signal });
       }
 
       // Category sidebar (browse page): filter cards by curated section.
@@ -304,11 +342,15 @@ const searchMeta = {
       // ?section=<slug> preselects one, which is what the category rows in the
       // header search and an app page's category chip link to — they have to
       // land on this page with a filter already applied.
+      let didInitialApply = false;
       const urlSection = () => new URLSearchParams(location.search).get('section') || '';
       function selectFromUrl() {
         const wanted = urlSection();
         const btn = sectionButtons.find((b) => (b.dataset.sectionFilter || '') === wanted);
-        if (btn) selectSection(btn);
+        if (btn) {
+          selectSection(btn);
+          didInitialApply = true;
+        }
       }
 
       if (sectionButtons.length) {
@@ -324,10 +366,10 @@ const searchMeta = {
             if (slug) url.searchParams.set('section', slug);
             else url.searchParams.delete('section');
             if (url.href !== location.href) history.pushState({ section: slug }, '', url);
-          });
+          }, { signal });
         }
-        window.addEventListener('popstate', selectFromUrl);
-        if (urlSection()) selectFromUrl();
+        window.addEventListener('popstate', selectFromUrl, { signal });
+        selectFromUrl();
       }
 
       // Sort: reorder the grid in place. ISO dates sort as text. The browse
@@ -351,15 +393,17 @@ const searchMeta = {
           const f = (b.dataset.approved === '1' ? 1 : 0) - (a.dataset.approved === '1' ? 1 : 0);
           return f || (a.dataset.name || '').localeCompare(b.dataset.name || '');
         });
-        for (const c of sorted) grid?.appendChild(c);
-        // Keep the array in DOM order: the fold takes the first N cards from it,
-        // and a stale order would fold away the wrong ones after a re-sort.
-        cards.splice(0, cards.length, ...sorted);
+        if (sorted.some((c, i) => c !== cards[i])) {
+          for (const c of sorted) grid?.appendChild(c);
+          // Keep the array in DOM order: the fold takes the first N cards from it,
+          // and a stale order would fold away the wrong ones after a re-sort.
+          cards.splice(0, cards.length, ...sorted);
+        }
         apply();
       }
 
       const sortSel = document.querySelector('[data-sort]');
-      sortSel?.addEventListener('change', () => sortCards(sortSel.value));
+      sortSel?.addEventListener('change', () => sortCards(sortSel.value), { signal });
 
       const sortTabs = Array.from(document.querySelectorAll('[data-sort-tab]'));
       const collectionsPanel = document.querySelector<HTMLElement>('[data-collections-panel]');
@@ -376,7 +420,7 @@ const searchMeta = {
         const next = collectionRows.filter((row) => row.hidden).slice(0, collectionStep);
         for (const row of next) row.hidden = false;
         moreCollectionsBtn.hidden = collectionRows.every((row) => !row.hidden);
-      });
+      }, { signal });
       // Home page: the tab picks which cards (scope), the switch beside it picks
       // the order (metric), and the order holds across Popular and Approved.
       // New and Updated are about recency, so they always list newest first by
@@ -428,7 +472,7 @@ const searchMeta = {
         sortCards(windowField || metric);
       }
 
-      for (const tab of sortTabs) tab.addEventListener('click', () => selectTab(tab));
+      for (const tab of sortTabs) tab.addEventListener('click', () => selectTab(tab), { signal });
       for (const btn of metricBtns) {
         btn.addEventListener('click', () => {
           metric = btn.dataset.metric || metric;
@@ -440,19 +484,24 @@ const searchMeta = {
           showMetric();
           foldRows = FOLD_ROWS;
           sortCards(metric);
-        });
+        }, { signal });
       }
       if (sortTabs.length) {
         showMetric();
         selectTab(sortTabs.find((t) => t.classList.contains('is-active')) || sortTabs[0]);
+        didInitialApply = true;
       }
 
       // Featured showcase: a continuous draggable track; see scripts/showcase.js.
-      for (const car of document.querySelectorAll<HTMLElement>('[data-fcarousel]')) initShowcase(car);
+      for (const car of document.querySelectorAll<HTMLElement>('[data-fcarousel]')) {
+        const inst = initShowcase(car);
+        if (inst?.destroy) cleanups.push(inst.destroy);
+      }
 
       // Docs code blocks get a copy button: wrap each <pre> so the button sits
       // in its corner without scrolling away with long lines.
       for (const pre of document.querySelectorAll<HTMLElement>('.prose pre')) {
+        if (pre.parentElement?.classList.contains('code-block')) continue;
         const wrap = document.createElement('div');
         wrap.className = 'code-block';
         pre.replaceWith(wrap);
@@ -478,10 +527,10 @@ const searchMeta = {
           setTimeout(() => {
             button.textContent = label;
           }, 1200);
-        });
+        }, { signal });
       }
 
-      apply();
+      if (!didInitialApply) apply();
 
       // Screenshot carousel: one slide at a time, dots below to switch. Drop any
       // slide whose hotlinked image fails so the page never shows a broken icon.
@@ -524,11 +573,11 @@ const searchMeta = {
           });
           resetSwipe = swipe.reset;
           for (const button of carousel.querySelectorAll<HTMLElement>('[data-carousel-step]')) {
-            button.addEventListener('click', () => swipe.move(Number(button.dataset.carouselStep)));
+            button.addEventListener('click', () => swipe.move(Number(button.dataset.carouselStep)), { signal });
           }
-          dots.forEach((d) => d.addEventListener('click', () => swipe.goTo(dots.indexOf(d))));
+          dots.forEach((d) => d.addEventListener('click', () => swipe.goTo(dots.indexOf(d)), { signal }));
         }
-        slides.forEach((s) => s.querySelector('img')?.addEventListener('error', () => drop(s)));
+        slides.forEach((s) => s.querySelector('img')?.addEventListener('error', () => drop(s), { signal }));
         render();
       }
 
@@ -543,18 +592,18 @@ const searchMeta = {
         window.addEventListener(
           'wheel',
           (e) => (e.deltaY > 0 ? collapse() : e.deltaY < 0 ? expand() : null),
-          { passive: true },
+          { passive: true, signal },
         );
         window.addEventListener('keydown', (e) => {
           if (['ArrowDown', 'PageDown', ' '].includes(e.key)) collapse();
           else if (['ArrowUp', 'PageUp', 'Home'].includes(e.key)) expand();
-        });
+        }, { signal });
         let touchX = null;
         let touchY = null;
         window.addEventListener('touchstart', (e) => {
           touchX = e.touches[0].clientX;
           touchY = e.touches[0].clientY;
-        }, { passive: true });
+        }, { passive: true, signal });
         window.addEventListener(
           'touchmove',
           (e) => {
@@ -568,7 +617,7 @@ const searchMeta = {
             if (dy > 24) collapse();
             else if (dy < -24) expand();
           },
-          { passive: true },
+          { passive: true, signal },
         );
       }
 
@@ -602,7 +651,7 @@ const searchMeta = {
             clearTimeout(hintTimer);
             hintTimer = setTimeout(() => { hint.hidden = true; }, 6000);
           }
-        });
+        }, { signal });
       }
       // Only the detail page's split button has a menu; the collection page's
       // plain install button reuses the copy + hint above.
@@ -617,20 +666,28 @@ const searchMeta = {
           const willOpen = menu.hidden;
           menu.hidden = !willOpen;
           toggle.setAttribute('aria-expanded', String(willOpen));
-        });
+        }, { signal });
         document.addEventListener('click', (e) => {
           if (!installRoot.contains(e.target)) {
             menu.hidden = true;
             toggle?.setAttribute('aria-expanded', 'false');
           }
-        });
+        }, { signal });
         document.addEventListener('keydown', (e) => {
           if (e.key === 'Escape') {
             menu.hidden = true;
             toggle?.setAttribute('aria-expanded', 'false');
           }
-        });
+        }, { signal });
       }
+      }
+
+      document.addEventListener('astro:page-load', initPage);
+      document.addEventListener('astro:before-swap', teardownPage);
+      initBackTracker();
+      initNavCache();
+      initKeepAlive();
+      initNavSkeleton();
     </script>
   </body>
 </html>

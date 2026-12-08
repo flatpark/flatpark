@@ -2,7 +2,7 @@ export const TUNING = {
   gap: 14,            // px between slides while they move
   snapOmega: 14,      // rad/s, critically damped spring after a user release
   autoOmega: 7.5,     // rad/s, softer glide for auto-advance
-  autoDelay: 6500,    // ms between auto-advances
+  autoDelay: 4000,    // ms between auto-advances
   slop: 6,            // px a press must travel before it becomes a drag
   flickVelocity: 0.3, // px/ms that carries a release to the next slide
   wheelIdleMin: 60,   // ms of trackpad silence that ends a brisk swipe
@@ -110,13 +110,15 @@ export function initShowcase(root) {
   if (n < 2 || !viewport) return;
 
   const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const ac = new AbortController();
+  const { signal } = ac;
 
   let pos = 0;               // fractional track position in slides, not wrapped
   let vel = 0;               // slides per second
   let target = 0;
   let omega = TUNING.snapOmega;
   let mode = 'rest';         // rest | spring
-  let stride = viewport.clientWidth + TUNING.gap;
+  let stride = 0;            // measured lazily via ResizeObserver (avoids forced sync layout on mount)
   let cur = -1;
   let suppressClick = false;
   let gesture = null;
@@ -124,25 +126,31 @@ export function initShowcase(root) {
   let committed = 0;
   let rafId = null;
   let lastTs = null;
-  let userTookControl = false;
   let autoTimer = null;
+  let resetAuto = () => {};
   const tracker = createVelocityTracker();
   const wheel = createWheelGesture();
 
   viewport.dataset.swipe = '';
   for (const slide of slides) slide.classList.remove('invisible');
 
-  const dead = () => stride <= TUNING.gap;
+  const dead = () => {
+    if (stride <= TUNING.gap) stride = viewport.clientWidth + TUNING.gap;
+    return stride <= TUNING.gap;
+  };
 
   const render = () => {
+    const moving = mode === 'spring' || Boolean(gesture?.dragging) || wheel.active;
     for (let i = 0; i < n; i++) {
       const off = wrapOffset(i, pos, n);
       const slide = slides[i];
       if (Math.abs(off) < 1) {
         slide.style.visibility = 'visible';
+        slide.style.willChange = moving ? 'transform' : '';
         slide.style.transform = `translate3d(${(off * stride).toFixed(2)}px, 0, 0)`;
       } else {
         slide.style.visibility = 'hidden';
+        slide.style.willChange = '';
       }
     }
     const next = mod(Math.round(pos), n);
@@ -199,6 +207,7 @@ export function initShowcase(root) {
   };
   const settle = (v) => settleTo(pickTarget(pos, v, TUNING.flickVelocity * 1000 / stride), v);
   const releaseWheel = (now) => {
+    resetAuto();
     if (committed) {
       committed = 0;
       return;
@@ -211,24 +220,43 @@ export function initShowcase(root) {
     );
   };
 
+  let eagerTimer = null;
+  let eagerUsesIdle = false;
   const eagerize = () => {
+    eagerTimer = null;
     for (const slide of slides) {
       for (const img of slide.querySelectorAll('img[loading="lazy"]')) {
         img.loading = 'eager';
       }
     }
   };
-  if (document.readyState === 'complete') eagerize();
-  else window.addEventListener('load', eagerize);
+  const scheduleEagerize = () => {
+    // Defer offscreen slide preloading until after View Transition & idle so
+    // returning to Discover never triggers a synchronous multi-slide decode burst.
+    if ('requestIdleCallback' in window) {
+      eagerUsesIdle = true;
+      eagerTimer = requestIdleCallback(eagerize, { timeout: 1200 });
+    } else {
+      eagerUsesIdle = false;
+      eagerTimer = setTimeout(eagerize, 600);
+    }
+  };
+  if (document.readyState === 'complete') scheduleEagerize();
+  else window.addEventListener('load', scheduleEagerize, { once: true, signal });
 
-  const measure = () => {
-    stride = viewport.clientWidth + TUNING.gap;
+  const measure = (entries) => {
+    const width = entries?.[0]?.contentRect?.width ?? viewport.clientWidth;
+    const nextStride = width + TUNING.gap;
+    if (nextStride === stride) return;
+    stride = nextStride;
     render();
   };
+  let ro = null;
   if (typeof ResizeObserver !== 'undefined') {
-    new ResizeObserver(measure).observe(viewport);
+    ro = new ResizeObserver(measure);
+    ro.observe(viewport);
   } else {
-    window.addEventListener('resize', measure);
+    window.addEventListener('resize', measure, { signal });
   }
 
   const endGesture = (v) => {
@@ -241,6 +269,7 @@ export function initShowcase(root) {
     gesture = null;
     if (dragging) settle(v);
     else if (caught) settle(0);
+    resetAuto();
   };
 
   viewport.addEventListener('pointerdown', (event) => {
@@ -268,7 +297,7 @@ export function initShowcase(root) {
     };
     tracker.reset();
     tracker.add(event.timeStamp, event.clientX);
-  });
+  }, { signal });
 
   viewport.addEventListener('pointermove', (event) => {
     if (!gesture || event.pointerId !== gesture.id) return;
@@ -294,7 +323,7 @@ export function initShowcase(root) {
     event.preventDefault();
     pos = gesture.pos0 - (event.clientX - gesture.x0) / stride;
     render();
-  });
+  }, { signal });
 
   viewport.addEventListener('pointerup', (event) => {
     if (!gesture || event.pointerId !== gesture.id) return;
@@ -305,30 +334,22 @@ export function initShowcase(root) {
     } else {
       endGesture(0);
     }
-  });
+  }, { signal });
 
   viewport.addEventListener('pointercancel', (event) => {
     if (event.pointerId === gesture?.id) endGesture(0);
-  });
+  }, { signal });
   viewport.addEventListener('lostpointercapture', (event) => {
     if (event.target === viewport && event.pointerId === gesture?.id) endGesture(0);
-  });
+  }, { signal });
 
-  viewport.addEventListener('dragstart', (event) => event.preventDefault());
+  viewport.addEventListener('dragstart', (event) => event.preventDefault(), { signal });
   viewport.addEventListener('click', (event) => {
     if (!suppressClick || event.detail === 0) return;
     suppressClick = false;
     event.preventDefault();
     event.stopImmediatePropagation();
-  }, true);
-
-  const takeControl = () => {
-    userTookControl = true;
-    if (autoTimer !== null) {
-      clearTimeout(autoTimer);
-      autoTimer = null;
-    }
-  };
+  }, { capture: true, signal });
 
   viewport.addEventListener(
     'wheel',
@@ -343,7 +364,7 @@ export function initShowcase(root) {
       const opened = wheel.push(dx, event.timeStamp);
       // A new gesture, or fingers pulling back against a swipe the spring is finishing.
       if (opened || (committed && dir === -committed)) {
-        takeControl();
+        resetAuto();
         if (mode === 'spring') {
           mode = 'rest';
           vel = 0;
@@ -366,22 +387,22 @@ export function initShowcase(root) {
         settleTo(anchor + side, v);
       }
     },
-    { passive: false },
+    { passive: false, signal },
   );
 
-  // Auto-advance, same semantics as the old rotator: pause on hover, and stop
-  // permanently the moment the user interacts.
+  // Auto-advance every 4s. Manual sliding resets the 4s countdown rather than
+  // permanently stopping playback; each 4s tick checks whether a pointer or
+  // active gesture is occupying the showcase and retries on the next 4s tick.
   if (!reduced()) {
     const scheduleAuto = () => {
       if (autoTimer !== null) {
         clearTimeout(autoTimer);
         autoTimer = null;
       }
-      if (userTookControl || root.matches(':hover')) return;
       autoTimer = setTimeout(() => {
         autoTimer = null;
-        if (userTookControl || root.matches(':hover')) return;
-        if (!document.hidden && mode === 'rest' && !gesture && !wheel.active) {
+        const occupied = root.matches(':hover') || Boolean(gesture) || wheel.active;
+        if (!document.hidden && !occupied && mode === 'rest' && !dead()) {
           target = Math.round(pos) + 1;
           omega = TUNING.autoOmega;
           vel = 0;
@@ -391,16 +412,9 @@ export function initShowcase(root) {
         scheduleAuto();
       }, TUNING.autoDelay);
     };
-    root.addEventListener('pointerenter', () => {
-      if (autoTimer !== null) {
-        clearTimeout(autoTimer);
-        autoTimer = null;
-      }
-    });
-    root.addEventListener('pointerleave', scheduleAuto);
-    root.addEventListener('pointerdown', takeControl);
-    root.addEventListener('touchstart', takeControl, { passive: true });
-    root.addEventListener('focusin', takeControl);
+    resetAuto = scheduleAuto;
+    root.addEventListener('pointerdown', resetAuto, { signal });
+    root.addEventListener('touchstart', resetAuto, { passive: true, signal });
     scheduleAuto();
   }
 
@@ -409,5 +423,22 @@ export function initShowcase(root) {
   return {
     index: () => mod(Math.round(pos), n),
     position: () => pos,
+    destroy: () => {
+      if (autoTimer !== null) {
+        clearTimeout(autoTimer);
+        autoTimer = null;
+      }
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      if (eagerTimer !== null) {
+        if (eagerUsesIdle && 'cancelIdleCallback' in window) cancelIdleCallback(eagerTimer);
+        else clearTimeout(eagerTimer);
+        eagerTimer = null;
+      }
+      ac.abort();
+      ro?.disconnect();
+    },
   };
 }

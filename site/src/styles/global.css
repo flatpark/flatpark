@@ -27,10 +27,6 @@
   cursor: grabbing;
 }
 
-[data-fcarousel] [data-fslide] {
-  will-change: transform;
-}
-
 .swipe-neighbor {
   position: absolute;
   inset: 0;
@@ -168,6 +164,12 @@ body {
 .marquee-track.is-reverse,
 .marquee-track-y.is-reverse {
   animation-direction: reverse;
+}
+
+/* Skip layout/paint/3D compositing for offscreen collection gallery cards. */
+.collection-gallery > * {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 320px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -333,6 +335,11 @@ header[data-mobile-menu-open] .mobile-icon-close {
   background: var(--color-surface-tint);
 }
 
+[data-grid] > [data-app-card] {
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto 6rem;
+}
+
 /* Brand-colored editorial showcase cards (derived from each app's icon).
    Borderless tonal gradients: soft pastel in light mode, deep velvet in dark mode. */
 .brand-banner {
@@ -476,3 +483,106 @@ a.docs-group:hover { @apply text-brand; }
 .doc-details[open] > summary { @apply border-b border-line; }
 .doc-details > :not(summary) { @apply mx-4; }
 .doc-details > :last-child { @apply mb-4; }
+
+/* Global readiness-gated skeleton overlay (SSR first-byte boot + slow nav). */
+.nav-skeleton {
+  position: fixed;
+  inset: 3.5rem 0 0 0;
+  z-index: 25;
+  overflow: hidden;
+  background-color: var(--color-canvas);
+  animation: nav-skel-fade-in 120ms ease-out both;
+}
+
+/* Boot skeleton sits as the first child of <body>: hidden without JS, and
+   immediately opaque on frame 1 when `html.fp-boot` is set in <head>. */
+.nav-skeleton-boot {
+  display: none;
+}
+
+html.fp-boot .nav-skeleton-boot {
+  display: block;
+  animation: none;
+}
+
+.nav-skeleton.is-leaving {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease-out;
+}
+
+.nav-skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    105deg,
+    transparent 28%,
+    color-mix(in srgb, var(--color-canvas) 78%, transparent) 50%,
+    transparent 72%
+  );
+  transform: translate3d(-100%, 0, 0);
+  will-change: transform;
+  animation: nav-skel-shimmer 1.25s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+html.dark .nav-skeleton::after {
+  background: linear-gradient(
+    105deg,
+    transparent 28%,
+    color-mix(in srgb, var(--color-ink) 9%, transparent) 50%,
+    transparent 72%
+  );
+}
+
+.nav-skel-card {
+  background-color: var(--color-surface);
+  border: 1px solid color-mix(in srgb, var(--color-line) 70%, transparent);
+}
+
+.nav-skel-block {
+  background-color: var(--color-surface-hover);
+}
+
+.nav-skel-block-strong {
+  background-color: var(--color-line);
+}
+
+@keyframes nav-skel-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes nav-skel-shimmer {
+  from { transform: translate3d(-100%, 0, 0); }
+  to { transform: translate3d(100%, 0, 0); }
+}
+
+/* Pure non-directional crossfade when revealing a page after a skeleton. */
+html[data-vt-dir="skeleton"]::view-transition-old(root) {
+  animation: nav-skel-vt-out 180ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+html[data-vt-dir="skeleton"]::view-transition-new(root) {
+  animation: nav-skel-vt-in 220ms cubic-bezier(0.4, 0, 0.2, 1) 40ms both;
+}
+
+@keyframes nav-skel-vt-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes nav-skel-vt-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-skeleton {
+    animation: none;
+  }
+  .nav-skeleton::after {
+    display: none;
+  }
+}

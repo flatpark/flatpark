@@ -235,7 +235,21 @@ function highlight(text, tokens) {
   return out + escapeHtml(text.slice(at));
 }
 
-export function initSearch(strings) {
+let cachedAppsPromise = null;
+
+function fetchCatalogApps() {
+  if (!cachedAppsPromise) {
+    cachedAppsPromise = fetch('/search-index.json')
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .catch(() => {
+        cachedAppsPromise = null;
+        return null;
+      });
+  }
+  return cachedAppsPromise;
+}
+
+export function initSearch(strings, { signal } = {}) {
   const root = document.querySelector('[data-search-root]');
   const input = document.querySelector('[data-search]');
   const panel = document.querySelector('[data-search-panel]');
@@ -255,21 +269,19 @@ export function initSearch(strings) {
   let rows = [];
   let active = -1;
 
-  // One fetch per session; a failure clears the promise so the next keystroke
-  // retries rather than wedging the box permanently.
+  // One fetch per session across SPA navigations; a failure clears the shared
+  // promise so the next keystroke retries rather than wedging the box.
   function load() {
     if (index) return Promise.resolve(index);
     if (!loading) {
-      loading = fetch('/search-index.json')
-        .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-        .then((apps) => {
-          index = buildIndex(apps, meta.sections);
-          return index;
-        })
-        .catch(() => {
+      loading = fetchCatalogApps().then((apps) => {
+        if (!apps) {
           loading = null;
           return null;
-        });
+        }
+        index = buildIndex(apps, meta.sections);
+        return index;
+      });
     }
     return loading;
   }
@@ -382,11 +394,11 @@ export function initSearch(strings) {
     render(query);
   }
 
-  input.addEventListener('input', update);
+  input.addEventListener('input', update, { signal });
   input.addEventListener('focus', () => {
     load();
     if (input.value.trim()) update();
-  });
+  }, { signal });
 
   input.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -399,23 +411,23 @@ export function initSearch(strings) {
     } else if (e.key === 'Enter') {
       if (!panel.hidden && rows[active]) {
         e.preventDefault();
-        window.location.href = rows[active].href;
+        rows[active].click();
       }
     } else if (e.key === 'Escape') {
       if (panel.hidden) input.value = '';
       else close();
     }
-  });
+  }, { signal });
 
   // The panel is anchored to the box, so anything outside dismisses it. Clicks
   // *inside* land on a row, which navigates on its own.
   document.addEventListener('click', (e) => {
     if (!root.contains(e.target)) close();
-  });
+  }, { signal });
 
   // The form only exists so the box reads as a search landmark; there is
   // nowhere to submit to, since results are the dropdown.
-  input.closest('form')?.addEventListener('submit', (e) => e.preventDefault());
+  input.closest('form')?.addEventListener('submit', (e) => e.preventDefault(), { signal });
 
   // "/" focuses the box, the way every catalog people already use behaves.
   document.addEventListener('keydown', (e) => {
@@ -425,5 +437,5 @@ export function initSearch(strings) {
     e.preventDefault();
     input.focus();
     input.select();
-  });
+  }, { signal });
 }

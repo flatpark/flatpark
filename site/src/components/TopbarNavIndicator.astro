@@ -1,0 +1,257 @@
+---
+// Dedicated active tab indicator bar for the desktop Topbar navigation.
+// Ported 1:1 from gagadown's NavIndicator physics: both edges travel toward
+// the target simultaneously using Material's emphasized curve (0.4, 0, 0.2, 1),
+// with the leading edge running ahead (0.0–0.7) and the trailing edge
+// following (0.3–1.0) over 280ms so the pill stretches smoothly mid-flight
+// without ever pausing at either end, and remains interruptible mid-flight.
+import { defaultLang, locales } from '../i18n';
+
+const prefixedLocales = locales.filter((l) => l !== defaultLang);
+---
+
+<span
+  class="topbar-nav-indicator pointer-events-none absolute bottom-0 left-0 h-[2.5px] rounded-full bg-brand opacity-0"
+  data-nav-indicator
+  aria-hidden="true"
+></span>
+
+<style is:global>
+  /* Zero-flash SSR / no-JS fallback: renders the static green bar under the
+     active link until the animated indicator takes over cleanly. */
+  [data-topbar-nav]:not([data-nav-ready]) a[aria-current="page"]::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0.75rem;
+    bottom: 0;
+    height: 2.5px;
+    border-radius: 9999px;
+    background-color: var(--color-brand);
+  }
+</style>
+
+<script is:inline define:vars={{ prefixedLocales }}>
+  (() => {
+    if (window.__fpNavIndicatorBound) return;
+    window.__fpNavIndicatorBound = true;
+
+    const DURATION_MS = 280; // gagadown NAV_INDICATOR_SECS = 0.28
+    const INSET_X = 12;      // matches px-3 (0.75rem) on nav links
+    const LOCALE_RE = prefixedLocales.length
+      ? new RegExp(`^/(?:${prefixedLocales.map((l) => l.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})(?=/|$)`)
+      : null;
+
+    const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+
+    // Material standard emphasized ease-in-out: cubic-bezier(0.4, 0, 0.2, 1).
+    const cubicBezier = (t, x1, y1, x2, y2) => {
+      const comp = (u, p1, p2) =>
+        3 * (1 - u) * (1 - u) * u * p1 + 3 * (1 - u) * u * u * p2 + u * u * u;
+      let lo = 0;
+      let hi = 1;
+      for (let i = 0; i < 12; i++) {
+        const mid = (lo + hi) * 0.5;
+        if (comp(mid, x1, x2) < t) lo = mid;
+        else hi = mid;
+      }
+      return comp((lo + hi) * 0.5, y1, y2);
+    };
+    const pageEase = (t) => cubicBezier(t, 0.4, 0.0, 0.2, 1.0);
+
+    const routeTabKey = (pathname) => {
+      const raw = pathname || '/';
+      const stripped = (LOCALE_RE ? raw.replace(LOCALE_RE, '') : raw) || '/';
+      const p = stripped.endsWith('/') ? stripped : stripped + '/';
+      if (p === '/') return 'discover';
+      if (p.startsWith('/apps/')) return 'apps';
+      if (p.startsWith('/collections/')) return 'collections';
+      if (p.startsWith('/docs/')) return 'docs';
+      return '';
+    };
+
+    const measureTab = (nav, key) => {
+      const link = key
+        ? nav.querySelector(`[data-nav-tab="${key}"]`)
+        : nav.querySelector('a[aria-current="page"]');
+      if (!(link instanceof HTMLElement)) return null;
+      const navR = nav.getBoundingClientRect();
+      const linkR = link.getBoundingClientRect();
+      if (linkR.width <= 0) return null;
+      const left = linkR.left - navR.left + INSET_X;
+      const right = Math.max(left + 8, linkR.right - navR.left - INSET_X);
+      return { key: link.dataset.navTab || '', left, right };
+    };
+
+    // Persistent animation state surviving across ClientRouter DOM swaps.
+    const state = {
+      tab: null,
+      fromLeft: 0,
+      fromRight: 0,
+      toLeft: 0,
+      toRight: 0,
+      started: 0,
+      initialized: false,
+      rafId: null,
+    };
+
+    const sample = (now) => {
+      const t = clamp01((now - state.started) / DURATION_MS);
+      const fromCenter = (state.fromLeft + state.fromRight) * 0.5;
+      const toCenter = (state.toLeft + state.toRight) * 0.5;
+      const dir = toCenter >= fromCenter ? 1 : -1;
+
+      // Leading edge runs ahead (0.0–0.7), trailing edge follows (0.3–1.0)
+      // so the green pill stretches mid-flight and snaps smoothly into place.
+      const lead = pageEase(clamp01(t / 0.7));
+      const trail = pageEase(clamp01((t - 0.3) / 0.7));
+
+      const left = dir > 0
+        ? state.fromLeft + (state.toLeft - state.fromLeft) * trail
+        : state.fromLeft + (state.toLeft - state.fromLeft) * lead;
+      const right = dir > 0
+        ? state.fromRight + (state.toRight - state.fromRight) * lead
+        : state.fromRight + (state.toRight - state.fromRight) * trail;
+
+      const moving = t < 1;
+      if (!moving) {
+        state.fromLeft = state.toLeft;
+        state.fromRight = state.toRight;
+      }
+      return { left, width: Math.max(4, right - left), moving };
+    };
+
+    const applyRect = (bar, left, width) => {
+      bar.style.transform = `translate3d(${left.toFixed(2)}px, 0, 0)`;
+      bar.style.width = `${width.toFixed(2)}px`;
+      bar.style.opacity = '1';
+    };
+
+    const tick = (now) => {
+      state.rafId = null;
+      const nav = document.querySelector('[data-topbar-nav]');
+      const bar = nav?.querySelector('[data-nav-indicator]');
+      if (!(nav instanceof HTMLElement) || !(bar instanceof HTMLElement)) return;
+      nav.dataset.navReady = '';
+      const { left, width, moving } = sample(now);
+      applyRect(bar, left, width);
+      if (moving) {
+        state.rafId = requestAnimationFrame(tick);
+      }
+    };
+
+    const startLoop = () => {
+      if (state.rafId !== null) cancelAnimationFrame(state.rafId);
+      state.rafId = requestAnimationFrame(tick);
+    };
+
+    const moveTo = (target, animate) => {
+      const nav = document.querySelector('[data-topbar-nav]');
+      const bar = nav?.querySelector('[data-nav-indicator]');
+      if (!(nav instanceof HTMLElement) || !(bar instanceof HTMLElement)) return;
+      if (!target) {
+        bar.style.opacity = '0';
+        state.tab = null;
+        return;
+      }
+
+      const now = performance.now();
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      if (!state.initialized || !animate || reduced) {
+        state.fromLeft = target.left;
+        state.fromRight = target.right;
+        state.toLeft = target.left;
+        state.toRight = target.right;
+        state.started = now - DURATION_MS;
+        state.tab = target.key;
+        state.initialized = true;
+        nav.dataset.navReady = '';
+        applyRect(bar, target.left, target.right - target.left);
+        return;
+      }
+
+      if (state.tab !== target.key) {
+        // Capture live mid-flight geometry so rapid tab clicks stay seamless.
+        const cur = sample(now);
+        state.fromLeft = cur.left;
+        state.fromRight = cur.left + cur.width;
+        state.toLeft = target.left;
+        state.toRight = target.right;
+        state.started = now;
+        state.tab = target.key;
+        nav.dataset.navReady = '';
+        startLoop();
+      } else if (Math.abs(state.toLeft - target.left) > 1 || Math.abs(state.toRight - target.right) > 1) {
+        // Resize or locale text width shift without tab navigation.
+        state.fromLeft = target.left;
+        state.fromRight = target.right;
+        state.toLeft = target.left;
+        state.toRight = target.right;
+        state.started = now - DURATION_MS;
+        nav.dataset.navReady = '';
+        applyRect(bar, target.left, target.right - target.left);
+      }
+    };
+
+    // Launch stretch immediately when navigating to another tab!
+    document.addEventListener('astro:before-preparation', (ev) => {
+      const nav = document.querySelector('[data-topbar-nav]');
+      if (!(nav instanceof HTMLElement)) return;
+      const nextKey = routeTabKey(ev.to.pathname);
+      if (!nextKey || nextKey === state.tab) return;
+      const target = measureTab(nav, nextKey);
+      if (target) moveTo(target, true);
+    });
+
+    // Carry the exact live mid-flight position into the incoming DOM before swap
+    // so there is zero 1-frame jump or static ::after flicker.
+    document.addEventListener('astro:before-swap', (ev) => {
+      if (!state.initialized) return;
+      const newNav = ev.newDocument.querySelector('[data-topbar-nav]');
+      const newBar = newNav?.querySelector('[data-nav-indicator]');
+      if (!(newNav instanceof HTMLElement) || !(newBar instanceof HTMLElement)) return;
+      newNav.dataset.navReady = '';
+      const cur = sample(performance.now());
+      applyRect(newBar, cur.left, cur.width);
+    });
+
+    // Re-sync cleanly on initial load and after every ClientRouter swap.
+    const syncCurrent = () => {
+      const nav = document.querySelector('[data-topbar-nav]');
+      if (!(nav instanceof HTMLElement)) return;
+      const target = measureTab(nav, '');
+      if (!target) {
+        const bar = nav.querySelector('[data-nav-indicator]');
+        if (bar instanceof HTMLElement) bar.style.opacity = '0';
+        state.tab = null;
+        return;
+      }
+      if (!state.initialized) {
+        moveTo(target, false);
+        return;
+      }
+      // If still mid-flight from astro:before-preparation, update target width
+      // (in case of locale change) and keep the rAF glide rolling seamlessly.
+      const now = performance.now();
+      if (now - state.started < DURATION_MS && state.tab === target.key) {
+        state.toLeft = target.left;
+        state.toRight = target.right;
+        nav.dataset.navReady = '';
+        startLoop();
+      } else {
+        moveTo(target, state.tab !== target.key);
+      }
+    };
+
+    document.addEventListener('astro:page-load', () => requestAnimationFrame(syncCurrent));
+    window.addEventListener('resize', () => {
+      const nav = document.querySelector('[data-topbar-nav]');
+      if (!(nav instanceof HTMLElement)) return;
+      const target = measureTab(nav, '');
+      if (target) moveTo(target, false);
+    });
+
+    // Run immediately on first parse if DOM is already ready.
+    if (document.readyState !== 'loading') syncCurrent();
+  })();
+</script>
