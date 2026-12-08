@@ -1,0 +1,61 @@
+id: io.github.simpsoka.zigzag
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+command: zigzag-studio
+separate-locales: false
+build-options:
+  no-debuginfo: true
+# The official tarball is the editor, the command-line tool and the MCP
+# bridge, plus the lettering fonts. They link glibc and libm and open
+# OpenGL, X11, Wayland and D-Bus themselves. The runtime provides those.
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # A design opened from zigzag.diy is downloaded. The studio also listens
+  # so a coding agent on this computer can drive it.
+  - --share=network
+  # A design opened again from the recent list, by its path. A link from
+  # zigzag.diy is saved under Downloads/ZigZag.
+  - --filesystem=xdg-documents
+  - --filesystem=xdg-download
+modules:
+  - name: zigzag
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 zigzag-studio /app/bin/zigzag-studio
+      - install -Dm755 zigzag /app/bin/zigzag
+      - install -Dm755 zigzag-mcp /app/bin/zigzag-mcp
+      - install -Dm644 io.github.simpsoka.zigzag.desktop /app/share/applications/io.github.simpsoka.zigzag.desktop
+      - install -Dm644 io.github.simpsoka.zigzag.metainfo.xml /app/share/metainfo/io.github.simpsoka.zigzag.metainfo.xml
+      - install -Dm644 io.github.simpsoka.zigzag.mime.xml /app/share/mime/packages/io.github.simpsoka.zigzag.xml
+      - install -Dm644 io.github.simpsoka.zigzag.svg /app/share/icons/hicolor/scalable/apps/io.github.simpsoka.zigzag.svg
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: zigzag.tar.gz
+        only-arches:
+          - x86_64
+        url: https://github.com/simpsoka/zigzag/releases/download/v0.1.19/ZigZag-0.1.19-x86_64-linux.tar.gz
+        sha256: 215a024e6a180020b90f74c39d73049479586cb8b8ae245100ed6da8238a3bcc
+        size: 29901766
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: zigzag-studio
+      - type: file
+        path: zigzag
+      - type: file
+        path: zigzag-mcp
+      - type: file
+        path: io.github.simpsoka.zigzag.desktop
+      - type: file
+        path: io.github.simpsoka.zigzag.metainfo.xml
+      - type: file
+        path: io.github.simpsoka.zigzag.mime.xml
+      - type: file
+        path: io.github.simpsoka.zigzag.svg
