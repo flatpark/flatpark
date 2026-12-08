@@ -5,7 +5,7 @@
 import { readFileSync, writeFileSync, readdirSync, existsSync, mkdirSync, rmSync } from 'node:fs';
 import { execSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { join } from 'node:path';
+import { basename, extname, join } from 'node:path';
 import YAML from 'yaml';
 import { XMLParser } from 'fast-xml-parser';
 import sharp from 'sharp';
@@ -88,6 +88,7 @@ if (process.env.FLATPARK_ALLOW_SHALLOW !== '1') {
 
 const dataDir = process.env.FLATPARK_DATA_DIR || 'public';
 const appsDir = join(dataDir, 'apps');
+const iconsDir = join(dataDir, 'icons');
 const shotsDir = join(dataDir, 'screenshots');
 
 // Homepage "Editor's pick" — a site-level curated, ordered id list, decoupled
@@ -207,8 +208,60 @@ const sharedLinks = (() => {
 const enrichedIds = new Set();
 
 // Every cache filename produced this run, so orphans from removed/changed
-// screenshots can be pruned once all apps enrich cleanly (keeps R2 lean).
+// screenshots or icons can be pruned once all apps enrich cleanly (keeps R2 lean).
 const keptShots = new Set();
+const keptIconThumbs = new Set();
+
+// App icons in the registry can be 512px PNGs or multi-hundred-KB SVGs, while
+// cards, search rows, collection strips and feeds render them at 32–64 px.
+// Emit a 128 px webp (2x Retina for <= 64 px placements) beside each original
+// and keep the original untouched for OG cards, JSON-LD, catalog.json and
+// larger (>= 80 px) placements. Content-hashed like screenshots so an updated
+// icon replaces its thumb cleanly and stale ones are pruned below.
+const ICON_THUMB_SIZE = 128;
+const ICON_THUMB_RE = new RegExp(`-${ICON_THUMB_SIZE}-[0-9a-f]{10}\\.webp$`);
+
+async function cacheIconThumb(id, iconUrl) {
+  if (!iconUrl) return null;
+  const srcPath = join(dataDir, iconUrl.replace(/^\/+/, ''));
+  if (!existsSync(srcPath)) return null;
+  let bytes;
+  try {
+    bytes = readFileSync(srcPath);
+  } catch (e) {
+    console.warn(`[enrich] ${id}: icon read failed (${e.message}); using original`);
+    return null;
+  }
+  const h = createHash('sha1').update(bytes).digest('hex').slice(0, 10);
+  const stem = basename(iconUrl, extname(iconUrl));
+  const name = `${stem}-${ICON_THUMB_SIZE}-${h}.webp`;
+  const dest = join(iconsDir, name);
+  const localUrl = `/icons/${name}`;
+  keptIconThumbs.add(name);
+  if (existsSync(dest)) return localUrl;
+  try {
+    mkdirSync(iconsDir, { recursive: true });
+    const meta = await sharp(bytes).metadata();
+    const native = Math.max(meta.width ?? ICON_THUMB_SIZE, meta.height ?? ICON_THUMB_SIZE);
+    const svg = meta.format === 'svg';
+    // Rasterise small-viewBox SVGs straight at ICON_THUMB_SIZE (72 DPI = 1:1)
+    // so 24–64 px viewBoxes stay sharp; cap density so malformed tiny viewBoxes
+    // cannot blow memory.
+    const inputOpts =
+      svg && native > 0 && native < ICON_THUMB_SIZE
+        ? { density: Math.min(1200, Math.ceil((72 * ICON_THUMB_SIZE) / native)) }
+        : {};
+    await sharp(bytes, inputOpts)
+      .resize(ICON_THUMB_SIZE, ICON_THUMB_SIZE, { fit: 'inside', withoutEnlargement: !svg })
+      .webp({ quality: 82, alphaQuality: 90 })
+      .toFile(dest);
+    return localUrl;
+  } catch (e) {
+    keptIconThumbs.delete(name);
+    console.warn(`[enrich] ${id}: icon thumb failed (${e.message}); using original`);
+    return null;
+  }
+}
 
 // Hotlinked upstream screenshots are slow and frequently time out. Download
 // each once, downscale + recompress to webp, and serve locally. The cache
@@ -729,6 +782,9 @@ async function enrichOne(file) {
   }
   out.installCmd = installWith(base.installCmd, [out]);
 
+  const iconThumb = await cacheIconThumb(out.id, out.icon);
+  if (iconThumb) out.iconThumb = iconThumb;
+
   out.screenshots = await cacheScreenshots(out.id, out.screenshots, srcDir);
 
   if (!out.website) out.website = out.urls.homepage || '';
@@ -794,9 +850,9 @@ for (const id of editorPicks) {
 }
 
 // Drop cached webps no longer referenced by any app (renamed after an upstream
-// screenshot swap, or a removed app). Only when every app enriched cleanly —
-// a skipped app keeps its old JSON pointing at its old files, so pruning them
-// would break its detail page.
+// screenshot swap or icon edit, or a removed app). Only when every app enriched
+// cleanly — a skipped app keeps its old JSON pointing at its old files, so
+// pruning them would break its detail page.
 if (n === files.length && existsSync(shotsDir)) {
   let pruned = 0;
   for (const f of readdirSync(shotsDir)) {
@@ -806,4 +862,14 @@ if (n === files.length && existsSync(shotsDir)) {
     }
   }
   if (pruned) console.log(`[enrich] pruned ${pruned} orphaned screenshot(s)`);
+}
+if (n === files.length && existsSync(iconsDir)) {
+  let pruned = 0;
+  for (const f of readdirSync(iconsDir)) {
+    if (ICON_THUMB_RE.test(f) && !keptIconThumbs.has(f)) {
+      rmSync(join(iconsDir, f));
+      pruned += 1;
+    }
+  }
+  if (pruned) console.log(`[enrich] pruned ${pruned} orphaned icon thumbnail(s)`);
 }

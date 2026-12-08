@@ -38,7 +38,7 @@ const featured = [
             <div class="flex max-w-[22rem] flex-wrap justify-center gap-2.5 sm:gap-3" aria-hidden="true">
               {collection.apps.map((member) => (
                 <span class="grid h-12 w-12 place-items-center rounded-2xl border border-line bg-surface shadow-sm sm:h-14 sm:w-14">
-                  {member.icon && <img src={member.icon} alt="" width="56" height="56" loading="lazy" class="h-9 w-9 object-contain sm:h-11 sm:w-11" />}
+                  {member.icon && <img src={member.iconThumb || member.icon} alt="" width="56" height="56" loading="lazy" class="h-9 w-9 object-contain sm:h-11 sm:w-11" />}
                 </span>
               ))}
             </div>
@@ -59,7 +59,7 @@ const featured = [
             </a>
           )}
           <div class="flex items-center gap-3 p-4">
-            {app.icon && <img src={app.icon} alt="" width="46" height="46" class="h-[46px] w-[46px] shrink-0 rounded-xl border border-line bg-canvas object-contain p-1.5" />}
+            {app.icon && <img src={app.iconThumb || app.icon} alt="" width="46" height="46" class="h-[46px] w-[46px] shrink-0 rounded-xl border border-line bg-canvas object-contain p-1.5" />}
             <div class="min-w-0">
               <a href={localizePath(`/apps/${app.id}/`, lang)} class="block truncate text-base font-extrabold hover:text-brand">{app.name}</a>
               <div class="truncate text-xs text-muted">{sectionLabel(lang, app.section) || app.category}{app.upstreamApproved ? t('featured.approved') : ''}</div>

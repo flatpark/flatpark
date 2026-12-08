@@ -62,8 +62,9 @@ export function screenshotHtml(app, origin) {
 export function appHtml(app, origin) {
   const summary = esc(app.summary);
   const install = app.installCmd ? `<pre><code>${esc(app.installCmd)}</code></pre>` : '';
-  const icon = app.icon
-    ? `<td><img src="${esc(new URL(app.icon, origin + '/').href)}" alt="" width="64" height="64"></td>`
+  const iconSrc = app.iconThumb || app.icon;
+  const icon = iconSrc
+    ? `<td><img src="${esc(new URL(iconSrc, origin + '/').href)}" alt="" width="64" height="64"></td>`
     : '';
   const rows = [
     icon || summary ? `<tr>${icon}<td valign="middle">${summary}</td></tr>` : '',
