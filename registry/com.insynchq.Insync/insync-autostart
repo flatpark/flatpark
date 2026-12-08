@@ -6,40 +6,51 @@ set -u
 #
 # Insync's "start at login" switch writes ~/.config/autostart/insync.desktop
 # (the real one: the package grants home) with Exec=insync and TryExec=insync.
-# The host has no insync command, so the session skips that entry, and
-# Insync reads the switch back from whether the file exists. This helper
-# leaves that file alone and follows it: when it appears, it asks the
-# Background portal to start this Flatpak at login with the command Insync's
-# own entry uses; when it goes, it asks the portal to stop. The portal writes
-# (and removes) its own entry for the app, as it does for any Flatpak app,
-# and on GNOME asks the user the first time.
+# The host has no insync command, so the session would skip that entry.
+# Turning the switch off deletes the file, and Insync reads the switch back
+# from whether the file exists, not from its contents. So whenever the entry
+# appears without this package's marker, it is replaced in place by one that
+# starts this Flatpak with the same arguments Insync's own entry uses. One
+# login entry, where Insync expects it, and the switch works as it does
+# natively.
 
 app_pid="$1"
 entry="$HOME/.config/autostart/insync.desktop"
-# What was last asked of the portal, kept in the app's own data directory.
-state_dir="${XDG_DATA_HOME:-$HOME/.local/share}/flatpak-autostart"
-requested="$state_dir/requested"
+marker="X-Flatpak=$FLATPAK_ID"
+tmp="$entry.flatpak-new"
 
-command -v gdbus >/dev/null 2>&1 || exit 0
-
-request() { # true | false
-    gdbus call --session \
-        --dest org.freedesktop.portal.Desktop \
-        --object-path /org/freedesktop/portal/desktop \
-        --method org.freedesktop.portal.Background.RequestBackground \
-        "" "{'reason': <'Insync is set to start at login'>, 'autostart': <$1>, 'commandline': <['insync', 'start', '--no-daemon']>}" \
-        >/dev/null
+point_entry_at_flatpak() {
+    [ -f "$entry" ] || return 0
+    grep -qxF "$marker" "$entry" && return 0
+    if ! cat > "$tmp" <<EOF
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Insync
+GenericName=Insync
+Comment=Launch Insync
+Icon=$FLATPAK_ID
+Categories=Network;
+Exec=flatpak run --command=insync $FLATPAK_ID start --no-daemon
+Terminal=false
+X-GNOME-Autostart-Delay=3
+$marker
+EOF
+    then
+        rm -f "$tmp"
+        return 0
+    fi
+    # The switch may have been turned off while the file was being written:
+    # then the entry is gone and must not come back.
+    if [ -f "$entry" ]; then
+        mv -f "$tmp" "$entry"
+    else
+        rm -f "$tmp"
+    fi
 }
 
-# Without a working Background portal, give up for this session rather than
-# retry every few seconds; the next launch tries again.
 while kill -0 "$app_pid" 2>/dev/null; do
-    if [ -f "$entry" ] && [ ! -f "$requested" ]; then
-        request true || exit 0
-        mkdir -p "$state_dir" && : > "$requested"
-    elif [ ! -f "$entry" ] && [ -f "$requested" ]; then
-        request false || exit 0
-        rm -f "$requested"
-    fi
+    point_entry_at_flatpak
     sleep 5
 done
+rm -f "$tmp"

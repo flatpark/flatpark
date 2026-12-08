@@ -37,9 +37,10 @@ if [ "${1:-}" = start ]; then
         *" --no-daemon "*) ;;
         *) set -- "$@" --no-daemon ;;
     esac
-    # Follows Insync's "start at login" switch through the Background portal
-    # (insync-autostart). Its command line doesn't contain "insync start",
-    # which Insync's own running check looks for.
+    # Points Insync's own login entry at this Flatpak whenever its "start at
+    # login" switch writes it (insync-autostart). The helper's command line
+    # doesn't contain "insync start", which Insync's own running check looks
+    # for.
     /app/bin/insync-autostart "$$" &
 fi
 
