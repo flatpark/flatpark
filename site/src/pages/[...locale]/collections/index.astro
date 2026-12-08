@@ -31,7 +31,7 @@ for (let i = 0; i < maxLen && iconPool.length < 30; i++) {
     const ic = col.apps[i]?.icon;
     if (ic && !seenIcons.has(ic)) {
       seenIcons.add(ic);
-      iconPool.push(ic);
+      iconPool.push(col.apps[i]?.iconThumb || ic);
       if (iconPool.length >= 30) break;
     }
   }
@@ -40,7 +40,7 @@ for (const app of allApps.filter((a) => !isExtension(a) && a.icon)) {
   if (iconPool.length >= 36) break;
   if (!seenIcons.has(app.icon)) {
     seenIcons.add(app.icon);
-    iconPool.push(app.icon);
+    iconPool.push(app.iconThumb || app.icon);
   }
 }
 // Build wide seamless marquee rows (22 icons per half => ~1850px per half, wide
@@ -414,7 +414,7 @@ const padCount = (n: number) => String(n).padStart(2, '0');
                         >
                           {app.icon ? (
                             <img
-                              src={app.icon}
+                              src={app.iconThumb || app.icon}
                               alt=""
                               width="44"
                               height="44"
@@ -462,7 +462,7 @@ const padCount = (n: number) => String(n).padStart(2, '0');
                           {collection.apps.slice(0, 3).map((app) => (
                             app.icon && (
                               <img
-                                src={app.icon}
+                                src={app.iconThumb || app.icon}
                                 alt=""
                                 width="72"
                                 height="72"
@@ -524,7 +524,7 @@ const padCount = (n: number) => String(n).padStart(2, '0');
               >
                 {previewApps.map((app) => (
                   <img
-                    src={app.icon}
+                    src={app.iconThumb || app.icon}
                     alt=""
                     width="48"
                     height="48"
