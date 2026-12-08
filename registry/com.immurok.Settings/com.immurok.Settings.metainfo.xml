@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.immurok.Settings</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>Apache-2.0</project_license>
+  <name>immurok</name>
+  <summary>Wireless fingerprint key companion for Linux</summary>
+  <description>
+    <p>
+      This is an independent community package, maintained separately and
+      unaffiliated with the immurok project. It repackages the official Linux
+      build unmodified. A Bluetooth adapter and an immurok key
+      are required. The Flatpak GUI, CLI/TUI, user-scoped daemon, Bluetooth
+      communication and application-level linking are available inside the
+      sandbox; pairing and linking still require the key to be present and
+      connected.
+    </p>
+    <p>
+      The Open Bluetooth Settings action uses a host bridge because desktop
+      settings programs are not inside the sandbox. It tries KDE
+      <code>systemsettings</code> or <code>systemsettings5</code>, GNOME
+      <code>gnome-control-center</code>, and the generic
+      <code>blueman-manager</code> fallback. It does not pair or connect the
+      key automatically. The button only works when one of those host
+      programs is installed; otherwise open Bluetooth settings yourself.
+    </p>
+    <p>
+      The host bridge is opt-in. To enable it, grant
+      <code>org.freedesktop.Flatpak</code> with
+      <code>flatpak override --user --talk-name=org.freedesktop.Flatpak
+      com.immurok.Settings</code>. This lets the application ask Flatpak to
+      run commands on the host with your normal user privileges, so the
+      bridge reduces the sandbox boundary. GUI, CLI/TUI, the user-scoped
+      daemon and Bluetooth features remain available without the grant; only
+      the settings button needs it.
+    </p>
+    <p>
+      This package does not install the host PAM module or host systemd
+      services. Fingerprint authentication for sudo, polkit and the login
+      screen, host daemon integration and host autostart are unsupported; use
+      the upstream native package for those host integrations. Flatpak state
+      is separate, and data from an upstream Debian installation is not
+      imported. Do not run this Flatpak alongside an upstream immurok
+      installation: both daemons compete for the same Bluetooth key, and the
+      shared application D-Bus identity can route launches to the other
+      installation. Stop the native GUI, daemon and session agent before
+      launching this package.
+      Package updates arrive through <code>flatpak update</code>;
+      installing the upstream Debian package is a separate host operation.
+      Firmware OTA downloads require network access; enable it explicitly with
+      <code>flatpak override --user --share=network com.immurok.Settings</code>.
+      Session-agent desktop prompts, SSH takeover and logind lock hints are
+      unavailable because this package runs the GUI and daemon without the
+      native session agent.
+    </p>
+  </description>
+  <url type="homepage">https://immurok.com</url>
+  <url type="bugtracker">https://github.com/flatpark/flatpark/issues</url>
+  <url type="help">https://github.com/immurok/app-linux-rs#readme</url>
+  <launchable type="desktop-id">com.immurok.Settings.desktop</launchable>
+  <developer id="com.immurok">
+    <name>immurok</name>
+  </developer>
+  <screenshots>
+    <screenshot type="default">
+      <caption>immurok device settings</caption>
+      <image>https://raw.githubusercontent.com/immurok/app-linux-rs/v0.9.4/docs/images/gui-device.png</image>
+    </screenshot>
+  </screenshots>
+  <content_rating type="oars-1.1"/>
+  <provides>
+    <binary>immurok-cli</binary>
+    <binary>immurok-gui</binary>
+  </provides>
+  <releases>
+    <release version="0.9.4" date="2026-11-12">
+      <url type="details">https://github.com/immurok/app-linux-rs/releases/tag/v0.9.4</url>
+      <description></description>
+    </release>
+  </releases>
+</component>
