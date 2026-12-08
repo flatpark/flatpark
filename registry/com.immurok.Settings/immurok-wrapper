@@ -5,8 +5,8 @@ set -eu
 #
 # The deb normally installs a root systemd unit for the daemon; a sandboxed
 # app cannot own system units, so the wrapper starts the daemon as a plain
-# user process (it survives the wrapper exiting) and keeps all state inside
-# the per-app data dir via IMMUROK_STATE_DIR. PAM-based fingerprint unlock
+# user process inside the sandbox (it lives as long as the GUI does) and keeps
+# all state inside the per-app data dir via IMMUROK_STATE_DIR. PAM-based fingerprint unlock
 # (sudo / polkit / login) needs a host PAM module and is not available here.
 # apply_extra.sh stages the app tree under /app/extra; the wrapper execs from
 # there.

@@ -15,8 +15,13 @@ case "$arch" in
     *) echo "unsupported arch: $arch" >&2; exit 1 ;;
 esac
 
+# dbus_fast.whl is a cp314 build and immurok-wrapper puts the python3.14 dir
+# on PYTHONPATH. If a runtime bump changes the interpreter, fail here so the
+# wheel, this dir and the wrapper get bumped together instead of the BLE
+# helper silently losing dbus_fast.
 python_minor="$(python3 -c 'import sys; print("%d.%d" % sys.version_info[:2])')"
-site="$extra_root/python-site-packages/python$python_minor"
+[ "$python_minor" = 3.14 ] || { echo "runtime Python is $python_minor, dbus_fast.whl is cp314: bump the wheel and immurok-wrapper's PYTHONPATH" >&2; exit 1; }
+site="$extra_root/python-site-packages/python3.14"
 if [ ! -d "$site/dbus_fast" ]; then
     [ -f dbus_fast.whl ] || { echo "missing extra-data: dbus_fast.whl" >&2; exit 1; }
     mkdir -p "$site"
