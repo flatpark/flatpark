@@ -34,12 +34,12 @@ finish-args:
   # Removable drives are an override documented in the metainfo.
   - --filesystem=home
   # Tray icon: Insync lives in the tray, and its menu opens the window. Qt 5
-  # owns org.kde.StatusNotifierItem-<pid>-<n> and registers it with the
-  # watcher. The desktop entry starts Insync with --no-daemon (as Insync's own
-  # autostart entry does), and the PyInstaller bootloader re-executes itself
-  # in place without forking, so Insync stays the sandbox's PID 2.
+  # owns org.kde.StatusNotifierItem-<applicationPid>-<n> and registers it with
+  # the watcher. Every Flatpak app is PID 2, so another sandboxed tray app may
+  # already hold ...-2-1; the preloaded library makes applicationPid() return
+  # 4679, and this is the one name the tray needs.
   - --talk-name=org.kde.StatusNotifierWatcher
-  - --own-name=org.kde.StatusNotifierItem-2-1
+  - --own-name=org.kde.StatusNotifierItem-4679-1
   # Sync notifications.
   - --talk-name=org.freedesktop.Notifications
   # The .deb's own launcher, usr/bin/insync, sets LC_TIME=C before it execs
@@ -55,19 +55,19 @@ finish-args:
   - --env=GI_TYPELIB_PATH=
   - --env=NO_AT_BRIDGE=1
 modules:
-  # Declared as injected-code in flatpark.yml: a one-function library the
-  # wrapper preloads so Insync's tray and window icons are found in the
-  # sandbox. The source says why.
-  - name: insync-icon-paths
+  # Declared as injected-code in flatpark.yml: a two-function library the
+  # wrapper preloads so Insync's tray icon is found and gets a bus name of its
+  # own in the sandbox. The source says why.
+  - name: insync-tray
     buildsystem: simple
     build-commands:
-      - cc -shared -fPIC -O2 -Wall -Wl,--version-script=insync-icon-paths.map insync-icon-paths.c -o libinsync-icon-paths.so
-      - install -Dm755 libinsync-icon-paths.so /app/lib/insync/libinsync-icon-paths.so
+      - cc -shared -fPIC -O2 -Wall -Wl,--version-script=insync-tray.map insync-tray.c -o libinsync-tray.so
+      - install -Dm755 libinsync-tray.so /app/lib/insync/libinsync-tray.so
     sources:
       - type: file
-        path: insync-icon-paths.c
+        path: insync-tray.c
       - type: file
-        path: insync-icon-paths.map
+        path: insync-tray.map
 
   - name: insync
     buildsystem: simple

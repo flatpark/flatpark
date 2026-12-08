@@ -19,20 +19,27 @@ if [ -z "${QT_QPA_PLATFORM:-}" ]; then
     export QT_QPA_PLATFORM
 fi
 
-# Tray and window icons. Insync looks them up only under /usr/share/icons,
-# which in the sandbox is the runtime's; the preloaded library
-# (insync-icon-paths.c) leaves Qt on its default search paths, and the icons
-# from Insync's own .deb come first there. A path added to a list, so it
-# stays in the wrapper. The PyInstaller bootloader re-executes itself once, so
-# LD_PRELOAD has to stay in the environment for the second start.
-export XDG_DATA_DIRS="/app/extra/share${XDG_DATA_DIRS:+:$XDG_DATA_DIRS}"
-export LD_PRELOAD="/app/lib/insync/libinsync-icon-paths.so${LD_PRELOAD:+:$LD_PRELOAD}"
+# Tray icon. Insync looks its icons up only under /usr/share/icons, which in
+# the sandbox is the runtime's; the preloaded library (insync-tray.c) leaves
+# Qt on its default search paths, and the icons from Insync's own .deb come
+# first there. The same library gives the tray item a bus name of its own.
+# Paths added to lists, so they stay in the wrapper. The PyInstaller
+# bootloader re-executes itself once, so LD_PRELOAD has to stay in the
+# environment for the second start.
+export XDG_DATA_DIRS="/app/extra/share:${XDG_DATA_DIRS:-/app/share:/usr/share}"
+export LD_PRELOAD="/app/lib/insync/libinsync-tray.so${LD_PRELOAD:+:$LD_PRELOAD}"
 
-# Insync's "start at login" switch writes ~/.config/autostart/insync.desktop
-# with Exec=insync, which the host can't run. While Insync runs, a small
-# helper points that entry at this Flatpak (insync-autostart). Its command line
-# doesn't contain "insync start", which Insync's own running check looks for.
 if [ "${1:-}" = start ]; then
+    # Without --no-daemon, "insync start" forks into the background and its
+    # first process exits, which ends the sandbox and the daemon with it.
+    # Insync's own login entry starts it with --no-daemon too.
+    case " $* " in
+        *" --no-daemon "*) ;;
+        *) set -- "$@" --no-daemon ;;
+    esac
+    # Follows Insync's "start at login" switch through the Background portal
+    # (insync-autostart). Its command line doesn't contain "insync start",
+    # which Insync's own running check looks for.
     /app/bin/insync-autostart "$$" &
 fi
 

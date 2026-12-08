@@ -32,10 +32,13 @@ version="${BASH_REMATCH[1]}"
     || { echo "directory ($version) and file name (${BASH_REMATCH[3]}) disagree: $url" >&2; exit 1; }
 
 # No release feed: the file's Last-Modified is when the build was published.
-modified="$(curl -fsSI "$url" | tr -d '\r' | sed -n 's/^[Ll]ast-[Mm]odified: //p' | head -n1)"
-date="$(date -u -d "$modified" +%F 2>/dev/null || date -u +%F)"
+# Without it, the release is dated the day the update is picked up.
+modified="$(curl -fsSI "$url" 2>/dev/null | tr -d '\r' | sed -n 's/^[Ll]ast-[Mm]odified: //p' | head -n1 || true)"
+date=""
+[ -n "$modified" ] && date="$(date -u -d "$modified" +%F 2>/dev/null || true)"
+[ -n "$date" ] || { echo "no Last-Modified for $url; leaving releaseDate out" >&2; }
 
 echo "resolved insync $version ($date): $url" >&2
 
 jq -n --arg v "$version" --arg d "$date" --arg u "$url" \
-  '{version:$v, releaseDate:$d, sources:[{filename:"insync.deb", url:$u}]}'
+  '{version:$v, sources:[{filename:"insync.deb", url:$u}]} + (if $d == "" then {} else {releaseDate:$d} end)'

@@ -32,9 +32,5 @@ policy:
 packaging:
   - kind: injected-code
     detail:
-      en: "A one-function library, preloaded into Insync, turns Insync's call that limits icon lookups to /usr/share/icons into a no-op, so its tray and window icons are found in the sandbox (inside the sandbox /usr is the runtime, which doesn't have them)."
-      zh-Hans: "一个只含一个函数的预加载库，让 Insync 把图标查找限定在 /usr/share/icons 的那次调用不起作用，这样沙盒里能找到它的托盘和窗口图标（沙盒内的 /usr 属于运行时，里面没有这些图标）。"
-  - kind: seeded-config
-    detail:
-      en: "When Insync's \"start at login\" switch writes its login entry, a helper rewrites that entry to start this Flatpak (flatpak run), since the entry Insync writes runs an insync command the host doesn't have. Turning the switch off still removes the entry."
-      zh-Hans: "Insync 的“登录时启动”开关写入登录项后，一个辅助脚本会把该登录项改为启动这个 Flatpak（flatpak run），因为 Insync 写入的登录项运行的 insync 命令在宿主上并不存在。关闭开关时仍会删除该登录项。"
+      en: "A two-function library is preloaded into Insync for its tray icon. Insync limits icon lookups to /usr/share/icons, which in the sandbox is the runtime's, so that call is made a no-op and Insync's own icons are found; and Qt's process ID for the tray's bus name is fixed, because every Flatpak app is process 2 and another sandboxed tray app could hold the same name."
+      zh-Hans: "为了托盘图标，Insync 进程中预加载了一个只含两个函数的库。Insync 把图标查找限定在 /usr/share/icons，而沙盒中那里属于运行时，所以这次调用被设为无效，让 Insync 自带的图标能被找到；另外，托盘总线名称所用的 Qt 进程号被固定，因为每个 Flatpak 应用都是 2 号进程，其他沙盒托盘应用可能已占用同一名称。"
