@@ -1,0 +1,67 @@
+id: dev.zed.Delta
+runtime: org.freedesktop.Sdk
+runtime-version: '26.08'
+sdk: org.freedesktop.Sdk
+command: delta
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Display and GPU rendering.
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # Delta services, agent providers and Git remotes.
+  - --share=network
+  # Default location for project worktrees.
+  - --filesystem=xdg-documents
+  # Accessibility services.
+  - --talk-name=org.a11y.Bus
+  # Shared mise extension and its per-app tools.
+  - --env=PATH=/app/lib/flatpark-mise/bin:/var/data/mise/shims:/app/bin:/usr/bin
+add-extensions:
+  org.flatpark.Mise:
+    directory: lib/flatpark-mise
+    version: '1'
+modules:
+  - name: delta
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 delta-wrapper /app/bin/delta
+      - install -Dm755 sdk-extension-launcher.sh /app/bin/flatpark-sdk-extension-launcher
+      - mkdir -p /app/lib/flatpark-mise
+      - install -Dm644 fonts.conf /app/etc/delta/fonts.conf
+      - install -Dm644 dev.zed.Delta.desktop /app/share/applications/dev.zed.Delta.desktop
+      - install -Dm644 dev.zed.Delta.metainfo.xml /app/share/metainfo/dev.zed.Delta.metainfo.xml
+      - install -Dm644 dev.zed.Delta.png /app/share/icons/hicolor/512x512/apps/dev.zed.Delta.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: delta.tar.gz
+        only-arches: [x86_64]
+        url: https://releases.delta.dev/releases/stable/0.31.2/delta-linux-x86_64.tar.gz
+        sha256: 9912616ae592e3150486a0b4be52a792f25e6941d30fcaedd05761aba9220961
+        size: 148010473
+      - type: extra-data
+        filename: delta.tar.gz
+        only-arches: [aarch64]
+        url: https://releases.delta.dev/releases/stable/0.31.2/delta-linux-aarch64.tar.gz
+        sha256: 42f4d4d4587b445117af82281e2805c59522589230ae4c6c5749366305a7f6ae
+        size: 142960168
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: delta-wrapper
+      - type: file
+        path: ../_shared/sdk-extension-launcher.sh
+      - type: file
+        path: fonts.conf
+      - type: file
+        path: dev.zed.Delta.desktop
+      - type: file
+        path: dev.zed.Delta.metainfo.xml
+      - type: file
+        path: dev.zed.Delta.png
