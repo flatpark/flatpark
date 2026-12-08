@@ -264,6 +264,12 @@ assert_contains "$detail" "data-search-meta"
 assert_file "$site_out/search-index.json"
 assert_contains "$site_out/search-index.json" '"id":"io.flatpark.TestOne"'
 assert_contains "$site_out/search-index.json" '"section":"utilities"'
+# Icon thumbnails: cards and search index serve the 128px webp, while the 96px
+# detail hero and OG card keep the original icon.
+assert_contains "$index" "/icons/io.flatpark.TestOne-128-"
+assert_contains "$site_out/search-index.json" "/icons/io.flatpark.TestOne-128-"
+assert_contains "$detail" 'src="/icons/io.flatpark.TestOne.svg"'
+assert_file "$site_out/og/io.flatpark.TestOne.png"
 
 # Atom feeds: new listings and upstream releases, linked from every page's
 # head; markup in upstream text is escaped, and a future release is left out.

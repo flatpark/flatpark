@@ -149,6 +149,12 @@ assert_contains "$out" "https://example.org/shot.png"
 assert_contains "$out" "\"registryFile\": \"registry/io.flatpark.TestOne/own.png\""
 assert_contains "$out" "\"url\": \"/screenshots/io.flatpark.TestOne-1-"
 ls "$data"/screenshots/io.flatpark.TestOne-1-*.webp >/dev/null || { echo "FAIL: registry screenshot not cached"; exit 1; }
+# Icon thumbnail: a 128px webp next to the untouched original icon.
+assert_contains "$out" "\"icon\": \"/icons/io.flatpark.TestOne.svg\""
+assert_contains "$out" "\"iconThumb\": \"/icons/io.flatpark.TestOne-128-"
+first_thumb="$(node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).iconThumb)' "$out")"
+assert_file "$data$first_thumb"
+assert_file "$data/icons/io.flatpark.TestOne.svg"
 assert_contains "$out" "\"registryFile\": \"registry/io.flatpark.TestOne/gone.png\""
 assert_contains "$out" "\"missing\": true"
 # Permissions and sections are emitted as stable keys next to their English
@@ -185,11 +191,20 @@ assert_contains "$out" "\"name\": \"Wine\""
 assert_contains "$out" "\"github\": \"testuser\""
 # catalog.interface: web — a terminal launcher that serves a browser page is marked Web UI,
 # not cli — the .desktop alone can't tell a local server from a CLI tool.
+# Also replace the icon bytes to verify the new hash replaces and prunes the old thumb.
 sed -i 's/^  interface: cli$/  interface: web/' "$app/flatpark.yml"
+cat > "$app/io.flatpark.TestOne.svg" <<'EOF'
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="blue"/></svg>
+EOF
 REGISTRY_DIR="$registry" DATA_DIR="$data" "$ROOT/scripts/gen-apps-json.sh" >/dev/null
 FLATPARK_DATA_DIR="$data" node "$ROOT/site/tools/enrich.mjs" >/dev/null 2>&1
 assert_contains "$out" "\"webUi\": true"
 assert_contains "$out" "\"cli\": false"
+second_thumb="$(node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).iconThumb)' "$out")"
+[ "$second_thumb" != "$first_thumb" ] || { echo "FAIL: iconThumb hash did not update on icon change"; exit 1; }
+assert_file "$data$second_thumb"
+[ ! -e "$data$first_thumb" ] || { echo "FAIL: stale iconThumb was not pruned: $first_thumb"; exit 1; }
+assert_file "$data/icons/io.flatpark.TestOne.svg"
 # enrichment must strip the private source-path fields
 if grep -q "_manifest\|_srcDir" "$out"; then echo "FAIL: enriched file still has _ fields"; exit 1; fi
 assert_ok node -e "JSON.parse(require('fs').readFileSync('$out','utf8'))"
