@@ -13,7 +13,8 @@
   <url type="bugtracker">https://github.com/flatpark/flatpark/issues</url>
   <url type="help">https://github.com/flatpark/flatpark/issues</url>
   <description>
-    <p>This is a community package of Insync, maintained independently and unaffiliated with Insync. It repackages the official Insync .deb for Linux unmodified, and follows upstream releases automatically. Report problems with this package on FlatPark&apos;s tracker, not to Insync&apos;s support.</p>
+    <p>This is a community package of Insync, maintained independently and unaffiliated with Insync. It repackages the official Insync .deb for Linux and follows upstream releases automatically. Report problems with this package on FlatPark&apos;s tracker, not to Insync&apos;s support.</p>
+    <p>Two things are added around Insync. A one-function library is preloaded so Insync finds its own tray and window icons in the sandbox: Insync looks for them only under /usr/share/icons, which inside the sandbox belongs to the runtime. And when Insync&apos;s &quot;start at login&quot; switch writes its login entry, a helper points that entry at this Flatpak, since the entry Insync writes runs an insync command the host doesn&apos;t have. Nothing else is changed.</p>
     <p>Insync is a desktop client for Google Drive, OneDrive and Dropbox. It syncs several accounts at once to folders on your computer, with selective sync, ignore rules, two-way or one-way sync, conversion of Google Docs to and from office formats, shared drives, and syncing of any local folder to the cloud. Insync is paid software with a free trial; a licence is bought from Insync.</p>
     <p>Permissions: this package grants network access and your whole home directory. Insync lets you put each account&apos;s base folder, and any folder you sync to the cloud, anywhere in your home directory, and it keeps its settings in ~/.config/Insync, the same place as a native installation: don&apos;t run this package and a native Insync at the same time. Folders outside your home directory are an override:</p>
     <ul>
@@ -21,11 +22,8 @@
       <li>Another mount point, such as /mnt/data: <code>flatpak override --user --filesystem=/mnt/data com.insynchq.Insync</code></li>
       <li>Undo all of these: <code>flatpak override --user --reset com.insynchq.Insync</code></li>
     </ul>
-    <p>What works differently from a native installation:</p>
-    <ul>
-      <li>Starting with the computer: the switch in Insync&apos;s settings has no effect here. Add Insync to your desktop&apos;s autostart applications instead (GNOME Tweaks, or System Settings › Autostart on KDE Plasma).</li>
-      <li>The file-manager integration packages (Nautilus, Dolphin, Nemo, Caja, Thunar) and the insync command in a terminal don&apos;t reach Insync inside the sandbox. Use the tray menu and the Insync window.</li>
-    </ul>
+    <p>Insync sends anonymous usage data unless you untick that box on its first screen.</p>
+    <p>The file-manager integration packages (Nautilus, Dolphin, Nemo, Caja, Thunar) and the insync command in a terminal don&apos;t reach Insync inside the sandbox; use the tray menu and the Insync window.</p>
   </description>
   <content_rating type="oars-1.1"/>
   <categories>
@@ -39,6 +37,13 @@
     <keyword>sync</keyword>
     <keyword>cloud</keyword>
   </keywords>
+  <screenshots>
+    <!-- Insync publishes no screenshot of its Linux client; taken from a test run of 3.9.11.60043. -->
+    <screenshot type="default">
+      <image>https://raw.githubusercontent.com/flatpark/flatpark/main/registry/com.insynchq.Insync/screenshots/add-account.png</image>
+      <caption>Adding a Google Drive, OneDrive or Dropbox account</caption>
+    </screenshot>
+  </screenshots>
   <provides>
     <binary>insync</binary>
   </provides>

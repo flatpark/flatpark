@@ -33,9 +33,11 @@ finish-args:
   # without this grant would be lost on every restart. Declared in flatpark.yml.
   # Removable drives are an override documented in the metainfo.
   - --filesystem=home
-  # Tray icon. Qt 5 owns org.kde.StatusNotifierItem-<pid>-<n> and registers it
-  # with the watcher; the desktop entry starts Insync with --no-daemon (as
-  # Insync's own autostart entry does), so it stays the sandbox's PID 2.
+  # Tray icon: Insync lives in the tray, and its menu opens the window. Qt 5
+  # owns org.kde.StatusNotifierItem-<pid>-<n> and registers it with the
+  # watcher. The desktop entry starts Insync with --no-daemon (as Insync's own
+  # autostart entry does), and the PyInstaller bootloader re-executes itself
+  # in place without forking, so Insync stays the sandbox's PID 2.
   - --talk-name=org.kde.StatusNotifierWatcher
   - --own-name=org.kde.StatusNotifierItem-2-1
   # Sync notifications.
@@ -53,11 +55,26 @@ finish-args:
   - --env=GI_TYPELIB_PATH=
   - --env=NO_AT_BRIDGE=1
 modules:
+  # Declared as injected-code in flatpark.yml: a one-function library the
+  # wrapper preloads so Insync's tray and window icons are found in the
+  # sandbox. The source says why.
+  - name: insync-icon-paths
+    buildsystem: simple
+    build-commands:
+      - cc -shared -fPIC -O2 -Wall -Wl,--version-script=insync-icon-paths.map insync-icon-paths.c -o libinsync-icon-paths.so
+      - install -Dm755 libinsync-icon-paths.so /app/lib/insync/libinsync-icon-paths.so
+    sources:
+      - type: file
+        path: insync-icon-paths.c
+      - type: file
+        path: insync-icon-paths.map
+
   - name: insync
     buildsystem: simple
     build-commands:
       - install -Dm755 apply_extra.sh /app/bin/apply_extra
       - install -Dm755 insync-wrapper /app/bin/insync
+      - install -Dm755 insync-autostart /app/bin/insync-autostart
       # Kept empty: the wrapper points GIO_MODULE_DIR here so the bundle's own
       # GLib doesn't load the runtime's GIO modules.
       - install -d /app/lib/empty-gio-modules
@@ -78,6 +95,8 @@ modules:
         path: apply_extra.sh
       - type: file
         path: insync-wrapper
+      - type: file
+        path: insync-autostart
       - type: file
         path: com.insynchq.Insync.desktop
       - type: file

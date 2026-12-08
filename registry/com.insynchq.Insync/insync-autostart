@@ -1,0 +1,43 @@
+#!/bin/sh
+set -u
+
+# Started in the background by the wrapper, with Insync's PID; exits when
+# Insync does.
+#
+# Insync's "start at login" switch writes its login entry to
+# ~/.config/autostart/insync.desktop (the real one: the package grants home)
+# with Exec=insync and TryExec=insync, which don't exist on the host, so the
+# session skips it. Turning the switch off deletes the file, and Insync reads
+# the switch back from whether the file exists, not from its contents. This
+# rewrites the entry, whenever it appears without the Flatpak marker, to
+# start this Flatpak the way Insync's own entry starts Insync, so the switch
+# works as it does natively.
+
+app_pid="$1"
+entry="$HOME/.config/autostart/insync.desktop"
+marker="X-Flatpak=$FLATPAK_ID"
+
+point_entry_at_flatpak() {
+    [ -f "$entry" ] || return 0
+    grep -qx "$marker" "$entry" && return 0
+    tmp="$entry.flatpak-new"
+    cat > "$tmp" <<EOF || return 0
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Insync
+GenericName=Insync
+Comment=Launch Insync
+Icon=$FLATPAK_ID
+Exec=flatpak run $FLATPAK_ID start --no-daemon
+Terminal=false
+X-GNOME-Autostart-Delay=3
+$marker
+EOF
+    mv -f "$tmp" "$entry"
+}
+
+while kill -0 "$app_pid" 2>/dev/null; do
+    point_entry_at_flatpak
+    sleep 5
+done
