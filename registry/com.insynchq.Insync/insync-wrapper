@@ -1,0 +1,22 @@
+#!/bin/sh
+set -eu
+
+# Insync's PyInstaller bundle, unpacked by apply_extra from usr/lib/insync in
+# upstream's .deb. Its fixed variables (LC_TIME, GIO_MODULE_DIR and the rest)
+# are in the manifest's finish-args.
+
+# The bundled Qt 5 ships both the Wayland and xcb platform plugins but starts
+# on xcb unless told otherwise, and the package grants X11 only as a fallback
+# (--socket=fallback-x11). Pick Wayland when there is a Wayland display: a
+# choice made at launch, so it can't be a --env in the manifest. A
+# QT_QPA_PLATFORM set with flatpak override or flatpak run --env still wins.
+if [ -z "${QT_QPA_PLATFORM:-}" ]; then
+    if [ -n "${WAYLAND_DISPLAY:-}" ]; then
+        QT_QPA_PLATFORM=wayland
+    else
+        QT_QPA_PLATFORM=xcb
+    fi
+    export QT_QPA_PLATFORM
+fi
+
+exec /app/extra/insync/insync "$@"
