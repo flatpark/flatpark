@@ -8,26 +8,17 @@ build-options:
   no-debuginfo: true
 finish-args:
   - --socket=wayland
-  - --socket=x11
+  - --socket=fallback-x11
   - --device=dri
   - --system-talk-name=org.bluez
-  - --talk-name=org.freedesktop.Flatpak
   - --talk-name=org.freedesktop.Notifications
 modules:
   - name: immurok
     buildsystem: simple
     build-commands:
-      # PATH symlinks into /app/extra: /app/bin is on PATH inside the sandbox,
-      # extra/usr/bin is not. The links are created here even though their
-      # targets only materialize at install time, when apply_extra.sh stages
-      # the extra-data payload into the writable /app/extra.
+      # The upstream daemon looks up ble-notify-helper.py beside its own binary.
       - mkdir -p /app/bin
-      - for b in python3 immurok-daemon immurok-gui immurok-cli immurok-session-agent immurok-auth-dialog ble-notify-helper.py; do
-          case "$b" in
-            python3) ln -sf /app/extra/python/bin/python3 /app/bin/python3 ;;
-            *) ln -sf /app/extra/usr/bin/$b /app/bin/$b ;;
-          esac
-        done
+      - for b in immurok-daemon immurok-gui immurok-cli immurok-session-agent immurok-auth-dialog ble-notify-helper.py; do ln -sf /app/extra/usr/bin/$b /app/bin/$b; done
       - install -Dm755 apply_extra.sh /app/bin/apply_extra
       - install -Dm755 flatpark-owner.sh /app/bin/flatpark-owner.sh
       - install -Dm755 systemsettings /app/bin/systemsettings
@@ -39,56 +30,41 @@ modules:
       - install -Dm644 com.immurok.Settings.desktop /app/share/applications/com.immurok.Settings.desktop
       - install -Dm644 com.immurok.Settings.metainfo.xml /app/share/metainfo/com.immurok.Settings.metainfo.xml
       - install -Dm644 com.immurok.Settings.png /app/share/icons/hicolor/256x256/apps/com.immurok.Settings.png
+    # GNOME 51 includes Python 3.14 and PyGObject. The BLE helper's native
+    # dbus-fast wheel is fetched from PyPI's JSON metadata by resolve-update.sh.
+    # Stable filenames plus explicit arches let update-pins preserve both pins
+    # when the upstream version changes. The deb archive and wheel are removed
+    # after apply_extra stages their contents.
     sources:
       # BEGIN MANAGED EXTRA-DATA
-      # Standalone CPython 3.11 (astral-sh/python-build-standalone); the runtime
-      # ships no Python at all. Pinned release; bump via the project's releases
-      # page the same way as the immurok pins below.
       - type: extra-data
-        filename: cpython-3.11.18+20261201-x86_64-unknown-linux-gnu-install_only.tar.gz
-        only-arches:
-          - x86_64
-        url: https://github.com/astral-sh/python-build-standalone/releases/download/20261201/cpython-3.11.18+20261201-x86_64-unknown-linux-gnu-install_only.tar.gz
-        sha256: 5d3be3d499b5b68b95f06e310a1d79fddaad5012b0b657f292e649bda355b749
-        size: 49285206
-      - type: extra-data
-        filename: cpython-3.11.18+20261201-aarch64-unknown-linux-gnu-install_only.tar.gz
-        only-arches:
-          - aarch64
-        url: https://github.com/astral-sh/python-build-standalone/releases/download/20261201/cpython-3.11.18+20261201-aarch64-unknown-linux-gnu-install_only.tar.gz
-        sha256: 31f663075b70b09f97363be3caa84dee1fc394735188f9db476355fe5fada6a9
-        size: 49509723
-      # dbus-fast wheel (pure Python inside the manylinux wheel) for the BLE
-      # notify helper; cp311 matches the bundled CPython.
-      - type: extra-data
-        filename: dbus_fast-5.2.0-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl
-        only-arches:
-          - x86_64
-        url: https://files.pythonhosted.org/packages/e1/8c/3c5c5eb0a09d765d016122a0af1bff21b882ab2b870bca03ddcd3d351a9f/dbus_fast-5.2.0-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl
-        sha256: 4944cb6cf92af103b4127e3935f138a8852b8268444ed8bf7975c507cad45c8a
-        size: 929821
-      - type: extra-data
-        filename: dbus_fast-5.2.0-cp311-cp311-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl
-        only-arches:
-          - aarch64
-        url: https://files.pythonhosted.org/packages/b9/b5/c781f46c21fb123e41987d99859bd38351fa1fd0629a670a009b490d17d8/dbus_fast-5.2.0-cp311-cp311-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl
-        sha256: ddf103405d0fe9b0c764d3ce8d59e557bed1d68aff7d3b16f6eab94bf6f85d91
-        size: 884515
-      # The upstream deb itself; apply_extra.sh unpacks data.tar.gz into /app.
-      - type: extra-data
-        filename: immurok_0.9.4-1_amd64.deb
+        filename: immurok.deb
         only-arches:
           - x86_64
         url: https://github.com/immurok/app-linux-rs/releases/download/v0.9.4/immurok_0.9.4-1_amd64.deb
         sha256: 57a3a32eb9a16735e99aef54a95257f45ac7b2bce337eee13f3935211e7ca069
         size: 8279044
       - type: extra-data
-        filename: immurok_0.9.4-1_arm64.deb
+        filename: immurok.deb
         only-arches:
           - aarch64
         url: https://github.com/immurok/app-linux-rs/releases/download/v0.9.4/immurok_0.9.4-1_arm64.deb
         sha256: d7887a9ed5f6b6e9294efbc4db561455d846c2fd8cb3a67ba3618185b9a90e45
         size: 8230524
+      - type: extra-data
+        filename: dbus_fast.whl
+        only-arches:
+          - x86_64
+        url: https://files.pythonhosted.org/packages/3b/a7/ec412544064624f12681113debf1a991293e9632bd0125a03a8e652d00e8/dbus_fast-5.2.0-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl
+        sha256: 7c66b094e96c221b877ccd6627bc3b9d808ac8317a8f6adc1cb2a0223e7d64e2
+        size: 900696
+      - type: extra-data
+        filename: dbus_fast.whl
+        only-arches:
+          - aarch64
+        url: https://files.pythonhosted.org/packages/f5/4c/cdb494b0aadaf99c970f6baca4a3156506b6ffe9a6061ea2c725b214fea5/dbus_fast-5.2.0-cp314-cp314-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl
+        sha256: 0a772708d25c11e980642781f603882e3dc51b5767be19075ffc5a484c4d3411
+        size: 857487
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

@@ -25,16 +25,14 @@
       programs is installed; otherwise open Bluetooth settings yourself.
     </p>
     <p>
-      The host bridge grants <code>org.freedesktop.Flatpak</code> access, so
-      the application can technically ask Flatpak to run commands on the
-      host with your normal user privileges. The launcher uses only the fixed
-      desktop-settings candidates above, but this permission means the Flatpak
-      sandbox is not a complete security boundary for the application's
-      host-command capability. Disable it with
-      <code>flatpak override --user --no-talk-name=org.freedesktop.Flatpak
-      com.immurok.Settings</code>; GUI, CLI/TUI, the user-scoped daemon and
-      Bluetooth features remain available, while the settings button will no
-      longer work.
+      The host bridge is opt-in. To enable it, grant
+      <code>org.freedesktop.Flatpak</code> with
+      <code>flatpak override --user --talk-name=org.freedesktop.Flatpak
+      com.immurok.Settings</code>. This lets the application ask Flatpak to
+      run commands on the host with your normal user privileges, so the
+      bridge reduces the sandbox boundary. GUI, CLI/TUI, the user-scoped
+      daemon and Bluetooth features remain available without the grant; only
+      the settings button needs it.
     </p>
     <p>
       This package does not install the host PAM module or host systemd
@@ -47,17 +45,28 @@
       shared application D-Bus identity can route launches to the other
       installation. Stop the native GUI, daemon and session agent before
       launching this package.
-      Updates to this package arrive through <code>flatpak update</code>;
+      Package updates arrive through <code>flatpak update</code>;
       installing the upstream Debian package is a separate host operation.
+      Firmware OTA downloads require network access; enable it explicitly with
+      <code>flatpak override --user --share=network com.immurok.Settings</code>.
+      Session-agent desktop prompts, SSH takeover and logind lock hints are
+      unavailable because this package runs the GUI and daemon without the
+      native session agent.
     </p>
   </description>
   <url type="homepage">https://immurok.com</url>
   <url type="bugtracker">https://github.com/flatpark/flatpark/issues</url>
-  <url type="help">https://immurok.com/docs</url>
+  <url type="help">https://github.com/immurok/app-linux-rs#readme</url>
   <launchable type="desktop-id">com.immurok.Settings.desktop</launchable>
   <developer id="com.immurok">
     <name>immurok</name>
   </developer>
+  <screenshots>
+    <screenshot type="default">
+      <caption>immurok device settings</caption>
+      <image>https://raw.githubusercontent.com/immurok/app-linux-rs/v0.9.4/docs/images/gui-device.png</image>
+    </screenshot>
+  </screenshots>
   <content_rating type="oars-1.1"/>
   <provides>
     <binary>immurok-cli</binary>
