@@ -10,7 +10,7 @@
       Mithrandir is a high-performance system maintenance suite, deep cache cleaner, and hardware power utility written in Rust with GTK4 and Libadwaita. It delivers instantaneous cleanup scans, cache pruning, hardware power management, and granular control over startup services and system processes without background resource overhead. (Independent project; not affiliated with or endorsed by CachyOS, GNOME, or Debian.)
     </p>
     <p>
-      Designed with a focus on safety and transparency, Mithrandir protects critical operating system paths, respects user sandboxes, and runs diagnostic telemetry off the main UI thread for stutter-free operation.
+      Designed with a focus on safety and transparency, Mithrandir protects critical operating system paths, respects user sandboxes, and runs diagnostic telemetry off the main UI thread for stutter-free operation. Developed and maintained by Antonio De Gaetano, creator of Imladris and RecGo.
     </p>
     <ul>
       <li>High-Throughput Cleaner: Multi-threaded cleanup for package caches, thumbnails, application logs, and Flatpak caches</li>
@@ -21,12 +21,6 @@
       <li>Debounced Smart Boost: Safe one-click memory optimization and temporary file reclamation</li>
       <li>Adaptive Libadwaita Interface: Responsive layout conforming to GNOME HIG on desktop and mobile screens</li>
     </ul>
-    <p>
-      Permissions: Mithrandir manages the system it runs on, so this package does not keep it in a sandbox. It runs every action (cache cleaning, systemd services, GRUB, BTRFS snapshots, power and kernel settings, uninstalling software) on your computer through flatpak-spawn, with your normal user privileges, and asks for your password through polkit when an action needs root. It can read and write your whole home directory and the data of your other Flatpak apps in ~/.var/app, so it can clean their caches.
-    </p>
-    <p>
-      The AI assistant sends a summary of your system to the provider you choose (a cloud API, or a local model server) and can propose a shell command. When you click Execute Fix or Apply Fix, that command runs on your computer the same way, and as root after a password prompt when it uses sudo. Read a proposed command before running it.
-    </p>
   </description>
   <categories>
     <category>System</category>
@@ -97,29 +91,95 @@
   </branding>
   <content_rating type="oars-1.1" />
   <releases>
+    <release version="1.5.0" date="2026-12-08">
+      <description>
+        <p>Mithrandir v1.5.0 — App Permissions, Advanced Backups, Distro Safe-Optimization &amp; YaST-Inspired System Admin:</p>
+        <ul>
+          <li>Flatpak &amp; Snap Permission Manager: Flatseal-style user overrides (`flatpak override --user`) and Snap interface plug connect/disconnect.</li>
+          <li>Advanced Backups &amp; Snapshots: Upgraded BTRFS subvolume snapshots (read-only `-r`, pruning, `btrfs send | receive`, scrub), EXT4/LVM2 incremental `rsync --link-dest`, local Restic/Borg, and encrypted S3 / Cloudflare R2 / MinIO / Backblaze B2 / rclone cloud backups.</li>
+          <li>Safe Distro Optimizations: Reversible tuning for Ubuntu, Debian, Fedora, and Arch Linux (`fstrim.timer`, journal size cap, `inotify`, TCP BBR, DNF/Pacman parallel downloads, `paccache.timer`).</li>
+          <li>YaST2-Inspired System &amp; Security: Distro-agnostic `firewalld`/`ufw` manager, hostname/timezone/NTP/locale controls, read-only user &amp; bootloader audit, `systemd-analyze` boot profiler, and `/etc/fstab` mount audit.</li>
+          <li>EGM Security &amp; Cleaner Hardening: Eliminated `pkexec sh -c` interpolation, guarded `kill_process` and `AutostartManager`, preserved GPU shader caches, and removed unused `tokio` / dormant Coreboot/legacy code.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.4.3" date="2026-12-05">
-      <description></description>
+      <description>
+        <p>Mithrandir v1.4.3 Symbolic Icon &amp; GNOME Panel Polish:</p>
+        <ul>
+          <li>Bundled monochrome symbolic icons for Elrond AI (ai-elrond-symbolic) and Mithrandir (io.github.antux912012.Mithrandir-symbolic) in GResource so they adapt automatically to Light and Dark themes.</li>
+          <li>Fixed GNOME panel tray icon resolution by using the exported App-ID symbolic icon and explicit icon_theme_path across Flatpak, Snap, and native packages.</li>
+          <li>Fixed literal &amp;amp; entities in Elrond AI expander/action rows.</li>
+        </ul>
+      </description>
     </release>
     <release version="1.4.2" date="2026-12-05">
-      <description></description>
+      <description>
+        <p>Mithrandir v1.4.2 Kernel &amp; DKMS Management, Gaming, Firmware/UEFI &amp; ARM64:</p>
+        <ul>
+          <li>Kernel &amp; DKMS Management: Added installed kernel discovery, safe old-kernel removal, active LSM/SquashFS readiness checks, and DKMS autoinstall rebuilds.</li>
+          <li>Gaming Optimization Tab: Added SteamOS vm.max_map_count, split-lock mitigation toggle, NMI watchdog toggle, GameMode service control, and 12 GB shader cache tuning.</li>
+          <li>Firmware &amp; UEFI (fwupd) Tab: Added LVFS metadata refresh, device/update inspection, firmware update installation, and Reboot to BIOS/UEFI Setup.</li>
+          <li>Cross-Device Performance &amp; ARM64: Moved startup probes off the UI thread for instant launch on older CPUs (e.g. Intel 4th gen) and added initial aarch64/arm64 hardware and packaging support.</li>
+        </ul>
+      </description>
     </release>
     <release version="1.4.1" date="2026-12-05">
-      <description></description>
+      <description>
+        <p>Mithrandir v1.4.1 Elrond Vulkan AI, Desktop/Distro Tuning &amp; Unified Package Management:</p>
+        <ul>
+          <li>Elrond AI with Vulkan llama.cpp: Added Elrond AI branding/icons and hardware-tiered llama-server orchestration with Vulkan GPU detection and automatic CPU fallback.</li>
+          <li>Unified Dev &amp; Container Package Management: Added consistent listing and removal for Podman/Docker images, Conda environments, uv tools, pip, Snap, and global npm packages.</li>
+          <li>Desktop &amp; Distro Optimizations: Replaced GRUB and Plymouth management with dedicated GNOME, KDE Plasma, and Ubuntu/Ubuntu-like tuning controls.</li>
+        </ul>
+      </description>
     </release>
     <release version="1.4.0" date="2026-11-22">
-      <description></description>
+      <description>
+        <p>Mithrandir v1.4.0 Plymouth Boot Splash, Coreboot &amp; GRUB Personalisation, and Battery Diagnostics Release:</p>
+        <ul>
+          <li>Plymouth Boot Splash Manager: Added full Plymouth theme discovery, thumbnail previews, bounded 6s live preview, custom archive import (.tar.gz/.tar.xz/.zip), streaming initramfs rebuilds (update-initramfs, dracut, mkinitcpio, booster), GRUB quiet splash readiness checks, and one-click backup rollback.</li>
+          <li>GRUB Bug Fixes &amp; Visual Personalisation: Fixed submenu indexing (1&gt;0), BootLoaderSpec (BLS) entry parsing, negative timeout (-1) clamping, duplicate key handling, Flatpak backup overwrites, and single-prompt atomic pkexec writes; added GRUB theme/wallpaper/color/font (.pf2 converter)/resolution controls.</li>
+          <li>Coreboot Firmware &amp; Payload Support: Added DMI/sysfs Coreboot detection (Dasharo, MrChromebox, Libreboot, System76, Star Labs), live nvramtool CMOS option editing, CBFS bootsplash staging commands, and Coreboot GRUB2 payload theming snippets.</li>
+          <li>Battery Diagnostic Report: Expanded Hardware Battery tab with charge/discharge cycle wear ratings, live/nominal/max voltage rails, current/power draw, charge thresholds, temperature, EC/BIOS/ACPI firmware info, and Markdown report copy/export.</li>
+        </ul>
+      </description>
     </release>
     <release version="1.3.2" date="2026-11-20">
-      <description></description>
+      <description>
+        <p>Mithrandir v1.3.2 Reliability, Security &amp; Performance Release (by Antonio De Gaetano, developer of Imladris and RecGo):</p>
+        <ul>
+          <li>Flatpak &amp; /tmp Cleaner Hardening: Scoped Flatpak cache scans/cleanups strictly to target directories, enforced symlink_metadata() checks, and skipped active X11/Wayland/PipeWire/SSH session files in /tmp.</li>
+          <li>Error Propagation &amp; UI Feedback: Propagated hardware power/kernel errors, surfaced systemd service and package-cache errors via Libadwaita Toasts, and validated BTRFS snapshot names.</li>
+          <li>Security &amp; Performance: Kept AI API keys out of curl process arguments via 0600 stdin config, paused background dashboard polling when hidden in tray, throttled /tmp scans to 30s, parallelized local AI server detection, and preserved persistent sysinfo CPU% deltas.</li>
+        </ul>
+      </description>
     </release>
     <release version="1.3.1" date="2026-11-13">
-      <description></description>
+      <description>
+        <p>Mithrandir v1.3.1 Bundled Icon Pack Release:</p>
+        <ul>
+          <li>Bundled Papirus Symbolic Icons: Embeds all 58 required Papirus symbolic SVG icons via GResource so sidebar, hardware, and action icons render reliably regardless of the host desktop icon theme.</li>
+        </ul>
+      </description>
     </release>
     <release version="1.3.0" date="2026-11-13">
-      <description></description>
+      <description>
+        <p>Mithrandir v1.3.0 Distro-Aware GRUB Release:</p>
+        <ul>
+          <li>Added distro-aware and capability-probing GRUB strategy supporting Debian/Ubuntu drop-ins (/etc/default/grub.d/99-mithrandir.cfg), Fedora/OpenMandriva BLS with grubby, and Arch/CachyOS/openSUSE/Gentoo hardened /etc/default/grub updates</li>
+          <li>Added Flatpak-safe host path translation (/run/host stripping) and stdin-piped pkexec writes without /tmp staging or shell interpolation</li>
+          <li>Added GRUB input validation, immutable/systemd-boot guards, and live strategy telemetry in the UI</li>
+        </ul>
+      </description>
     </release>
     <release version="1.2.1" date="2026-11-13">
-      <description></description>
+      <description>
+        <p>Mithrandir v1.2.1 Hotfix Release:</p>
+        <ul>
+          <li>Fixed top-left sidebar toggle button so it collapses into a 60px icon-only rail on desktop and expands back cleanly while keeping content pages visible</li>
+        </ul>
+      </description>
     </release>
     <release version="1.2.0" date="2026-11-13">
       <description>
