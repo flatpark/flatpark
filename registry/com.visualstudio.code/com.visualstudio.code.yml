@@ -26,10 +26,11 @@ finish-args:
   - --device=all
   # Debuggers and profilers need ptrace and perf.
   - --allow=devel
-  # An editor opens projects anywhere on the host, at their real paths, so
-  # paths in terminals, build output and tool configs line up.
-  # Declared in flatpark.yml policy.dangerous_permissions.
-  - --filesystem=host
+  # Projects live in the home folder, at the same paths as on the host, so
+  # paths in terminals, build output and tool configs line up. Projects
+  # elsewhere (/opt, /srv, other disks) need a user override; the metainfo
+  # gives the command. Declared in flatpark.yml policy.dangerous_permissions.
+  - --filesystem=home
   # Commit signing through the host's gpg-agent.
   - --filesystem=xdg-run/gnupg:ro
   # Follow the Plasma colour scheme.
