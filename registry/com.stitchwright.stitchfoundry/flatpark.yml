@@ -1,0 +1,27 @@
+id: com.stitchwright.stitchfoundry
+name: StitchFoundry
+summary: Digitize machine embroidery designs
+website: https://stitchfoundry.github.io/StitchFoundry/
+source_url: https://github.com/StitchFoundry/StitchFoundry
+build:
+  manifest: com.stitchwright.stitchfoundry.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64, aarch64]
+catalog:
+  category: Graphics
+  upstream_approved: false
+  tags:
+    - Embroidery
+    - Vector
+# Upstream keeps a release-bundle Flatpak manifest. The update sweep diffs
+# our finish-args and the module name against it. The .flatpak on the
+# release is an OSTree bundle this runtime cannot unpack, so the package
+# uses the tar.gz that bundle is built from.
+upstream:
+  manifest: packaging/linux/flatpak/com.stitchwright.stitchfoundry.bundle.yml
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions: []
