@@ -33,14 +33,20 @@ upstream:
 policy:
   proprietary: false
   # The grants of upstream's own Flatpak manifest
-  # (packaging/flatpak/io.github.killown.flux.yml), which the developer asked
-  # FlatPark to keep (killown/flux#34).
+  # (packaging/flatpak/io.github.killown.flux.yml), which the developer allowed
+  # FlatPark to ship (killown/flux#34), with the filesystem narrowed from host
+  # to home, the drive mount points and a read-only host /usr.
   dangerous_permissions:
-    - permission: --filesystem=host
+    - permission: --filesystem=home
       reason: >-
-        A file manager that browses, trashes and tags files anywhere on the
-        computer, as upstream's own Flatpak does. It can read, change and delete
-        every file you can.
+        A file manager browses, trashes and tags your folders directly, which
+        the file chooser can't do for a whole tree. It can read, change and
+        delete any file in your home folder.
+    - permission: --filesystem=host-os:ro
+      reason: >-
+        Read-only access to the host's /usr, /bin and /lib, so the terminal pane,
+        archive browsing and the file inspector find your installed git, 7z,
+        unar, ffmpeg and shell.
     - permission: --device=all
       reason: >-
         Removable drives, LUKS containers and MTP devices such as phones. It
@@ -64,5 +70,5 @@ policy:
 packaging:
   - kind: host-command
     detail:
-      en: "Flux keeps the sandbox of its upstream Flatpak manifest: the whole host filesystem, all devices, the session and system buses and flatpak-spawn, and it runs host tools such as git, 7z and ffmpeg from the host's /usr/bin. These permissions allow arbitrary host commands and access to host files."
-      zh-Hans: "Flux 沿用上游 Flatpak 清单的沙箱：整个宿主机文件系统、全部设备、会话与系统总线以及 flatpak-spawn，并从宿主机 /usr/bin 运行 git、7z、ffmpeg 等工具。这些权限允许执行任意宿主机命令并访问宿主机文件。"
+      en: "Flux keeps most of the sandbox of its upstream Flatpak manifest: all devices, the session and system buses and flatpak-spawn, and it runs host tools such as git, 7z and ffmpeg from the host's /usr/bin. File access is limited to your home folder and drives under /media, /run/media and /mnt, but these permissions still allow arbitrary host commands."
+      zh-Hans: "Flux 沿用上游 Flatpak 清单的大部分沙箱：全部设备、会话与系统总线以及 flatpak-spawn，并从宿主机 /usr/bin 运行 git、7z、ffmpeg 等工具。文件访问限于主目录和 /media、/run/media、/mnt 下的磁盘，但这些权限仍允许执行任意宿主机命令。"
