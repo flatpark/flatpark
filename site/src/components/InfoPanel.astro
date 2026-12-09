@@ -2,10 +2,10 @@
 // Modular App Detail panels:
 // - mode="safety"  : Google Play-inspired left-aligned 3-column Bento
 //                    (Permissions + Packaging + stacked What's New / Runtime)
-//                    in lightweight paper-bordered cards with Jiggicons motion
+//                    in lightweight paper-bordered cards with Lucide icons
 //                    and secondary detail modals.
 // - mode="details" : Right-rail compact bordered metadata card.
-import JiggIcon from './JiggIcon.astro';
+import Icon from './Icon.astro';
 import ProseBlocks from './ProseBlocks.astro';
 import { getLangFromUrl, localizePath, packagingDot, packagingText, permissionText, useTranslations } from '../i18n';
 
@@ -63,15 +63,15 @@ const levelDot = {
   warning: 'bg-red-500',
 };
 
-function jiggIconOf(key = '') {
+function permissionIconOf(key = '') {
   if (/secrets|ssh_auth|gpg_agent/.test(key)) return 'key';
   if (key.startsWith('filesystem.pipewire') || /pulseaudio|pipewire/.test(key)) return 'headphones';
   if (key.startsWith('filesystem.') || key === 'persist') return 'folder';
   if (key === 'share.network') return 'globe';
   if (/wayland|x11/.test(key)) return 'laptop';
-  if (key === 'device.dri') return 'flash';
+  if (key === 'device.dri') return 'zap';
   if (key.startsWith('device.') || key === 'socket.cups' || /talk_name|own_name|session_bus|system_bus|ipc/.test(key)) {
-    return 'puzzle-piece';
+    return 'puzzle';
   }
   return 'lock';
 }
@@ -142,7 +142,7 @@ const showSafety = mode === 'all' || mode === 'safety';
         >
           <div>
             <div class="flex items-center justify-between gap-2">
-              <JiggIcon name="lock" variant="duotone" size={24} class="text-ink" />
+              <Icon name="lock" size={24} class="text-ink" />
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-muted/70 transition-colors group-hover/card:text-ink" aria-hidden="true">
                 <path d="m9 18 6-6-6-6" />
               </svg>
@@ -187,7 +187,7 @@ const showSafety = mode === 'all' || mode === 'safety';
         >
           <div>
             <div class="flex items-center justify-between gap-2">
-              <JiggIcon name="cube" variant="duotone" size={24} class="text-ink" />
+              <Icon name="box" size={24} class="text-ink" />
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-muted/70 transition-colors group-hover/card:text-ink" aria-hidden="true">
                 <path d="m9 18 6-6-6-6" />
               </svg>
@@ -230,7 +230,7 @@ const showSafety = mode === 'all' || mode === 'safety';
                 class="group/card flex cursor-pointer flex-col justify-between rounded-2xl border border-line bg-canvas p-4.5 text-left transition-colors hover:border-ink/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
               >
                 <div class="flex items-center justify-between gap-2">
-                  <JiggIcon name="rocket" variant="duotone" size={22} class="text-ink" />
+                  <Icon name="rocket" size={22} class="text-ink" />
                   <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-muted/70 transition-colors group-hover/card:text-ink" aria-hidden="true">
                     <path d="m9 18 6-6-6-6" />
                   </svg>
@@ -252,7 +252,7 @@ const showSafety = mode === 'all' || mode === 'safety';
                 class="group/card flex flex-col justify-between rounded-2xl border border-line bg-canvas p-4.5 text-left transition-colors hover:border-ink/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
               >
                 <div class="flex items-center justify-between gap-2">
-                  <JiggIcon name="rocket" variant="duotone" size={22} class="text-ink" />
+                  <Icon name="rocket" size={22} class="text-ink" />
                   <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-muted/70 transition-colors group-hover/card:text-ink" aria-hidden="true">
                     <path d="m9 18 6-6-6-6" />
                   </svg>
@@ -274,7 +274,7 @@ const showSafety = mode === 'all' || mode === 'safety';
               class="group/card flex cursor-pointer flex-col justify-between rounded-2xl border border-line bg-canvas p-4.5 text-left transition-colors hover:border-ink/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
             >
               <div class="flex items-center justify-between gap-2">
-                <JiggIcon name="saved" variant="duotone" size={22} class="text-ink" />
+                <Icon name="bookmark-check" size={22} class="text-ink" />
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-muted/70 transition-colors group-hover/card:text-ink" aria-hidden="true">
                   <path d="m9 18 6-6-6-6" />
                 </svg>
@@ -297,7 +297,7 @@ const showSafety = mode === 'all' || mode === 'safety';
             class="group/card flex cursor-pointer flex-col justify-between rounded-2xl border border-line bg-canvas p-4.5 text-left transition-colors hover:border-ink/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
           >
             <div class="flex items-center justify-between gap-2">
-              <JiggIcon name={runtimeLabel ? 'laptop' : 'book'} variant="duotone" size={22} class="text-ink" />
+              <Icon name={runtimeLabel ? 'laptop' : 'book'} size={22} class="text-ink" />
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-muted/70 transition-colors group-hover/card:text-ink" aria-hidden="true">
                 <path d="m9 18 6-6-6-6" />
               </svg>
@@ -392,9 +392,9 @@ const showSafety = mode === 'all' || mode === 'safety';
                 ) : (
                   <ul class="mt-4 divide-y divide-line overflow-hidden rounded-2xl bg-surface">
                     {sorted.map((p) => (
-                      <li class="flex items-start gap-3.5 px-4 py-3.5" data-jiggicon-trigger>
+                      <li class="flex items-start gap-3.5 px-4 py-3.5">
                         <span class="mt-0.5 shrink-0 text-ink/80" aria-hidden="true">
-                          <JiggIcon name={jiggIconOf(p.key)} variant="outline" size={18} />
+                          <Icon name={permissionIconOf(p.key)} size={18} />
                         </span>
                         <div class="min-w-0 flex-1">
                           <div class="flex items-center gap-2">
@@ -432,9 +432,9 @@ const showSafety = mode === 'all' || mode === 'safety';
               ) : (
                 <ul class="mt-4 divide-y divide-line overflow-hidden rounded-2xl bg-surface">
                   {packItems.map((p) => (
-                    <li class="flex items-start gap-3.5 px-4 py-3.5" data-jiggicon-trigger>
+                    <li class="flex items-start gap-3.5 px-4 py-3.5">
                       <span class="mt-0.5 shrink-0 text-ink/80" aria-hidden="true">
-                        <JiggIcon name="toggle-left" variant="outline" size={18} />
+                        <Icon name="sliders" size={18} />
                       </span>
                       <div class="min-w-0 flex-1">
                         <div class="text-[14px] font-semibold text-ink">{p.label}</div>
