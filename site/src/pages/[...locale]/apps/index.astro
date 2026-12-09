@@ -3,8 +3,9 @@ import Base from '../../../layouts/Base.astro';
 import Topbar from '../../../components/Topbar.astro';
 import AppCard from '../../../components/AppCard.astro';
 import { EXTENSIONS_SECTION, isExtension, loadApps, loadCatalog } from '../../../lib/data.mjs';
+import { jsonForScript } from '../../../lib/json-script.mjs';
 import { localeOnlyPaths } from '../../../i18n/paths.mjs';
-import { getLangFromUrl, useTranslations, sectionLabel } from '../../../i18n';
+import { getLangFromUrl, localizePath, useTranslations, sectionLabel } from '../../../i18n';
 
 // Same page in every locale; the chrome around it is what differs.
 export const getStaticPaths = localeOnlyPaths;
@@ -39,31 +40,77 @@ for (const a of listed) {
 const sections = Object.entries(counts)
   .map(([slug, n]) => ({ slug, n, label: sectionLabel(lang, slug) }))
   .sort((a, b) => a.label.localeCompare(b.label, lang));
+
+// SSR the first 24 non-extension cards for instant paint & SEO; stream the
+// rest in 24-card batches on scroll from a compact JSON payload so first-open
+// HTML parsing & initial DOM tree stay light (~85% fewer initial DOM nodes).
+const INITIAL_BATCH = 24;
+const initialCards = ordered.filter((a) => !isExtension(a)).slice(0, INITIAL_BATCH);
+const browseCatalog = ordered.map((a) => ({
+  id: a.id,
+  n: a.name,
+  s: a.summary || '',
+  c: a.section || a.category || 'utilities',
+  i: a.iconThumb || a.icon || '',
+  a: a.upstreamApproved ? 1 : 0,
+  u: a.updated || '',
+  d: a.added || '',
+  in: a.stats?.installs30 ?? '',
+  st: a.upstreamStars?.count ?? '',
+}));
 ---
 
-<Base title={t('apps.title', { repo: repo.title })} description={t('apps.meta.description', { count: listed.length, repo: repo.title })}>
+<Base title={t('apps.title', { repo: repo.title })} description={t('apps.meta.description', { count: listed.length, repo: repo.title })} footer="none">
   <Topbar repo={repo} />
   <main class="mx-auto max-w-6xl px-5 py-8">
     <div class="grid gap-8 lg:grid-cols-[220px_1fr]">
-      <!-- category sidebar -->
-      <aside class="lg:sticky lg:top-20 lg:self-start">
-        <p class="px-3 pb-2 text-[11px] font-extrabold tracking-widest text-muted uppercase">{t('apps.sidebar.browse')}</p>
-        <nav class="flex flex-wrap gap-2 lg:flex-col lg:gap-0.5" data-sections>
-          <button class="seg-side is-active" data-section-filter="">
-            <span>{t('apps.sidebar.all')}</span><b>{listed.length}</b>
+      <!-- category sidebar (collapsible dropdown on mobile < lg, sticky rail on lg+) -->
+      <aside class="lg:sticky lg:top-20 lg:self-start" data-apps-sections>
+        <p class="hidden px-3 pb-2 text-[11px] font-extrabold tracking-widest text-muted uppercase lg:block">{t('apps.sidebar.browse')}</p>
+
+        <div class="overflow-hidden rounded-xl border border-line bg-canvas lg:overflow-visible lg:rounded-none lg:border-0 lg:bg-transparent">
+          <button
+            type="button"
+            data-apps-cat-toggle
+            aria-expanded="false"
+            class="flex w-full cursor-pointer items-center justify-between gap-3 border-b border-transparent px-4 py-2.5 text-sm font-medium text-ink transition-[background-color,border-color] duration-200 hover:bg-surface/60 aria-expanded:border-line aria-expanded:bg-surface/45 lg:hidden"
+          >
+            <span class="inline-flex min-w-0 items-center gap-2">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0 text-muted" aria-hidden="true">
+                <line x1="4" y1="7" x2="20" y2="7" />
+                <line x1="4" y1="12" x2="20" y2="12" />
+                <line x1="4" y1="17" x2="14" y2="17" />
+              </svg>
+              <span class="text-xs font-medium text-muted">{t('apps.sidebar.browse')}</span>
+              <span class="text-line" aria-hidden="true">/</span>
+              <span data-apps-cat-label class="truncate font-semibold text-ink">{t('apps.sidebar.all')}</span>
+            </span>
+            <svg data-apps-cat-chev viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0 text-muted transition-transform duration-240 ease-[cubic-bezier(0.32,0.72,0,1)]" aria-hidden="true">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
           </button>
-          {sections.map((s) => (
-            <button class="seg-side" data-section-filter={s.slug}>
-              <span>{s.label}</span><b>{s.n}</b>
-            </button>
-          ))}
-          {extensionCount > 0 && <hr class="my-1.5 hidden border-line lg:block" />}
-          {extensionCount > 0 && (
-            <button class="seg-side" data-section-filter={EXTENSIONS_SECTION}>
-              <span>{sectionLabel(lang, EXTENSIONS_SECTION)}</span><b>{extensionCount}</b>
-            </button>
-          )}
-        </nav>
+
+          <div class="apps-cat-collapse" data-apps-cat-panel>
+            <div class="min-h-0 overflow-hidden">
+              <nav class="grid grid-cols-2 gap-1 p-2 sm:grid-cols-3 lg:flex lg:flex-col lg:gap-0.5 lg:p-0" data-sections>
+                <button class="seg-side is-active" data-section-filter="">
+                  <span>{t('apps.sidebar.all')}</span><b>{listed.length}</b>
+                </button>
+                {sections.map((s) => (
+                  <button class="seg-side" data-section-filter={s.slug}>
+                    <span>{s.label}</span><b>{s.n}</b>
+                  </button>
+                ))}
+                {extensionCount > 0 && <hr class="my-1.5 hidden border-line lg:block" />}
+                {extensionCount > 0 && (
+                  <button class="seg-side" data-section-filter={EXTENSIONS_SECTION}>
+                    <span>{sectionLabel(lang, EXTENSIONS_SECTION)}</span><b>{extensionCount}</b>
+                  </button>
+                )}
+              </nav>
+            </div>
+          </div>
+        </div>
       </aside>
 
       <!-- catalog -->
@@ -84,9 +131,17 @@ const sections = Object.entries(counts)
           </select>
         </div>
 
-        <div data-grid class="mt-6 grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-4">
-          {ordered.map((app) => <AppCard app={app} />)}
+        <div
+          data-grid
+          data-browse-grid
+          data-app-base={localizePath('/apps/', lang)}
+          data-approved-label={t('appcard.approved')}
+          class="mt-6 grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-4"
+        >
+          {initialCards.map((app) => <AppCard app={app} />)}
         </div>
+        <div data-browse-sentinel class="h-px w-full" aria-hidden="true"></div>
+        <script type="application/json" data-browse-catalog set:html={jsonForScript(browseCatalog)}></script>
         <div
           class="mt-6 rounded-2xl border border-dashed border-line p-12 text-center text-muted"
           data-empty
@@ -99,3 +154,54 @@ const sections = Object.entries(counts)
     </div>
   </main>
 </Base>
+
+<script>
+  let appsCatAC: AbortController | null = null;
+
+  function initAppsCatDrawer() {
+    appsCatAC?.abort();
+    appsCatAC = new AbortController();
+    const { signal } = appsCatAC;
+
+    const root = document.querySelector<HTMLElement>('[data-apps-sections]');
+    const toggle = root?.querySelector<HTMLButtonElement>('[data-apps-cat-toggle]');
+    const panel = root?.querySelector<HTMLElement>('[data-apps-cat-panel]');
+    const labelEl = root?.querySelector<HTMLElement>('[data-apps-cat-label]');
+    const chev = root?.querySelector<SVGElement>('[data-apps-cat-chev]');
+    if (!root || !toggle || !panel) return;
+
+    let open = false;
+    const setOpen = (next: boolean) => {
+      open = next;
+      panel.classList.toggle('is-open', open);
+      toggle.setAttribute('aria-expanded', String(open));
+      if (chev) chev.style.transform = open ? 'rotate(180deg)' : '';
+    };
+
+    const syncLabel = () => {
+      if (!labelEl) return;
+      const active = root.querySelector<HTMLElement>('[data-section-filter].is-active');
+      const name = active?.querySelector('span')?.textContent?.trim();
+      if (name) labelEl.textContent = name;
+    };
+
+    toggle.addEventListener('click', () => setOpen(!open), { signal });
+    for (const btn of root.querySelectorAll<HTMLElement>('[data-section-filter]')) {
+      btn.addEventListener(
+        'click',
+        () => {
+          // Run after apps-browse updates .is-active
+          queueMicrotask(() => {
+            syncLabel();
+            setOpen(false);
+          });
+        },
+        { signal },
+      );
+    }
+    requestAnimationFrame(syncLabel);
+  }
+
+  document.addEventListener('astro:page-load', initAppsCatDrawer);
+  document.addEventListener('astro:before-swap', () => appsCatAC?.abort());
+</script>

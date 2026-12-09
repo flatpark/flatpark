@@ -167,38 +167,59 @@ const navLinks = [
           </svg>
         </button>
 
-        <!-- Plain <details> so the language switcher works without JS and remains crawlable. -->
-        <details class="relative shrink-0" data-lang-menu>
-          <summary
-            class="inline-flex h-8 w-8 cursor-pointer list-none items-center justify-center rounded-full text-muted transition hover:bg-surface hover:text-ink [&::-webkit-details-marker]:hidden"
+        <!-- Desktop language switcher with wenruo-style vertical .fp-popover -->
+        <div class="relative shrink-0" data-lang-menu>
+          <button
+            type="button"
+            data-lang-toggle
+            aria-haspopup="menu"
+            aria-expanded="false"
             aria-label={t('lang.switch')}
             title={t('lang.switch')}
+            class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-muted transition-colors duration-150 hover:bg-surface hover:text-ink"
           >
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="12" cy="12" r="9"></circle>
               <path d="M3 12h18M12 3a15 15 0 0 1 0 18a15 15 0 0 1 0-18z"></path>
             </svg>
-          </summary>
-          <ul class="absolute right-0 z-40 mt-2 min-w-36 rounded-xl bg-surface-elevated py-1.5 shadow-xl ring-1 ring-inset ring-line/80">
-            {langLinks.map((l) => (
-              <li>
-                <a
-                  href={l.href}
-                  hreflang={l.code}
-                  lang={l.code}
-                  data-lang-pick={l.code}
-                  aria-current={l.current ? 'true' : undefined}
-                  class:list={[
-                    'block px-3.5 py-2 text-sm transition hover:bg-surface',
-                    l.current ? 'font-semibold text-brand' : 'text-ink/80',
-                  ]}
-                >
-                  {l.label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </details>
+          </button>
+          <div
+            data-lang-panel
+            role="menu"
+            aria-hidden="true"
+            inert
+            class="fp-popover absolute right-0 top-full z-40 mt-2 min-w-36 rounded-2xl border border-line/90 bg-surface-elevated shadow-[0_0_0_0.5px_rgba(0,0,0,0.05),0_8px_24px_-4px_rgba(0,0,0,0.08),0_20px_48px_-12px_rgba(0,0,0,0.14)]"
+          >
+            <div class="fp-popover-clip">
+              <ul class="fp-popover-body flex flex-col gap-0.5 p-1.5">
+                {langLinks.map((l) => (
+                  <li role="none">
+                    <a
+                      href={l.href}
+                      hreflang={l.code}
+                      lang={l.code}
+                      role="menuitemradio"
+                      data-lang-pick={l.code}
+                      aria-checked={l.current ? 'true' : 'false'}
+                      aria-current={l.current ? 'true' : undefined}
+                      class:list={[
+                        'flex items-center justify-between gap-3 rounded-xl px-3 py-2 text-[13.5px] transition-colors duration-140 hover:bg-surface',
+                        l.current ? 'font-semibold text-brand' : 'font-medium text-ink/85',
+                      ]}
+                    >
+                      <span>{l.label}</span>
+                      {l.current && (
+                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="shrink-0 text-brand" aria-hidden="true">
+                          <path d="M20 6 9 17l-5-5" />
+                        </svg>
+                      )}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </div>
 
         <a
           href="https://github.com/flatpark/flatpark"
@@ -219,7 +240,7 @@ const navLinks = [
   </div>
 
   <!-- Apple App Store-style Full-Width Mobile Top Sheet (< md) -->
-  <div class="mobile-backdrop fixed inset-0 top-14 z-10 bg-black/25 backdrop-blur-[2px] md:hidden" data-mobile-backdrop></div>
+  <div class="mobile-backdrop fixed inset-0 top-[var(--topbar-h)] z-10 bg-black/25 backdrop-blur-[2px] md:hidden" data-mobile-backdrop></div>
   <div class="mobile-drawer absolute inset-x-0 top-full z-20 bg-canvas shadow-[0_16px_40px_rgba(0,0,0,0.12)] md:hidden">
     <div class="overflow-hidden">
       <div class="mx-auto max-w-7xl px-5 pt-2 pb-5">
@@ -241,20 +262,19 @@ const navLinks = [
               <span>{item.label}</span>
             </a>
           ))}
-          <a
-            href={localizePath('/docs/users/setup/', lang)}
-            class="flex items-center gap-3.5 rounded-xl px-4 py-3 text-[16px] font-medium text-ink/85 transition hover:bg-surface/70"
-          >
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0 text-brand" aria-hidden="true">
-              <path d="M12 3v12m0 0-4-4m4 4 4-4M4 19h16"></path>
-            </svg>
-            <span>{t('nav.setup')}</span>
-          </a>
         </nav>
 
-        <!-- Clean footer row inside the sheet: Language + Theme + GitHub -->
+        <!-- Clean footer row inside the sheet: Sliding Language Pill + Theme + GitHub -->
         <div class="mt-4 flex flex-wrap items-center justify-between gap-3 px-2 pt-3">
-          <div class="inline-flex items-center gap-1 rounded-full bg-surface p-1">
+          <div
+            data-mobile-lang-seg
+            class="relative inline-flex items-center gap-1 rounded-full bg-surface p-1"
+          >
+            <span
+              data-lang-thumb
+              aria-hidden="true"
+              class="pointer-events-none absolute top-1 bottom-1 left-0 rounded-full bg-surface-elevated shadow-2xs will-change-transform"
+            ></span>
             {langLinks.map((l) => (
               <a
                 href={l.href}
@@ -263,8 +283,8 @@ const navLinks = [
                 data-lang-pick={l.code}
                 aria-current={l.current ? 'true' : undefined}
                 class:list={[
-                  'rounded-full px-3 py-1 text-xs font-medium transition',
-                  l.current ? 'bg-surface-elevated font-semibold text-ink shadow-2xs' : 'text-muted hover:text-ink',
+                  'relative z-10 rounded-full px-3 py-1 text-xs transition-colors duration-200',
+                  l.current ? 'font-semibold text-ink' : 'font-medium text-muted hover:text-ink',
                 ]}
               >
                 {l.label}

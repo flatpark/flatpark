@@ -1,43 +1,884 @@
 ---
+// Discover-style spring-glide screenshot carousel + spatial photo-album lightbox.
+// - Each slide occupies the full stage centered with `object-contain` so
+//   mixed-size / mixed-aspect screenshots are never harshly clipped at edges.
+// - Uses the exact same critically damped spring physics, 1:1 drag/swipe, and
+//   horizontal trackpad wheel engine as Discover's showcase (`showcase.js`).
+// - Pure images: no hover scaling, no hover shadows, no in-image overlays.
+// - Clicking opens the fullscreen shared-element FLIP zoom lightbox with
+//   captions cleanly below the enlarged image.
 import { getLangFromUrl, useTranslations } from '../i18n';
-import CarouselArrows from './CarouselArrows.astro';
 const { screenshots = [] } = Astro.props;
 const lang = getLangFromUrl(Astro.url);
 const t = useTranslations(lang);
+const multi = screenshots.length > 1;
 ---
 
 {
   screenshots.length > 0 && (
-    <div data-carousel class="min-w-0">
-      <div class="relative overflow-hidden rounded-2xl border border-line bg-canvas" data-carousel-viewport>
-        {screenshots.map((s, i) => (
-          <figure data-slide class={i === 0 ? '' : 'hidden'}>
-            <img
-              class="h-[22rem] w-full bg-canvas object-contain"
-              src={s.url}
-              alt={s.caption || ''}
-              loading="lazy"
-              data-screenshot
-            />
-            {s.caption ? (
-              <figcaption class="border-t border-line bg-surface px-4 py-2 text-center text-xs text-muted">
-                {s.caption}
-              </figcaption>
-            ) : null}
-          </figure>
-        ))}
-        {screenshots.length > 1 && <CarouselArrows />}
+    <div class="relative min-w-0" data-shot-gallery>
+      <div class="relative">
+        <div
+          data-shot-viewport
+          class:list={[
+            'relative grid overflow-hidden rounded-2xl border border-line/80 bg-surface select-none',
+            multi && 'touch-pan-y',
+          ]}
+        >
+          {screenshots.map((s, i) => (
+            <figure
+              data-slide
+              data-caption={s.caption || ''}
+              class:list={[
+                'relative col-start-1 row-start-1 flex aspect-[16/10] max-h-[26rem] w-full items-center justify-center overflow-hidden p-3 sm:p-4',
+                i !== 0 && 'invisible',
+              ]}
+            >
+              <button
+                type="button"
+                data-shot-open={i}
+                aria-label={s.caption || t('screenshots.dot', { n: i + 1 })}
+                class="flex h-full w-full cursor-pointer items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+              >
+                <img
+                  class="block max-h-full max-w-full rounded-lg object-contain"
+                  src={s.url}
+                  alt={s.caption || ''}
+                  loading={i === 0 ? 'eager' : 'lazy'}
+                  decoding="async"
+                  draggable="false"
+                  data-screenshot
+                />
+              </button>
+            </figure>
+          ))}
+        </div>
+
+        {multi && (
+          <>
+            <button
+              type="button"
+              data-shot-prev
+              aria-label={t('carousel.previous')}
+              class="absolute -left-5 top-1/2 z-10 hidden h-13 w-13 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-surface-elevated text-ink/80 shadow-[0_2px_10px_rgba(0,0,0,0.18)] ring-1 ring-black/6 transition-colors hover:bg-surface hover:text-ink dark:ring-white/12 md:inline-flex"
+            >
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m15 18-6-6 6-6" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              data-shot-next
+              aria-label={t('carousel.next')}
+              class="absolute -right-5 top-1/2 z-10 hidden h-13 w-13 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-surface-elevated text-ink/80 shadow-[0_2px_10px_rgba(0,0,0,0.18)] ring-1 ring-black/6 transition-colors hover:bg-surface hover:text-ink dark:ring-white/12 md:inline-flex"
+            >
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m9 18 6-6-6-6" />
+              </svg>
+            </button>
+          </>
+        )}
       </div>
-      <div data-dots class={`mt-3 flex justify-center gap-2 ${screenshots.length > 1 ? '' : 'hidden'}`}>
-        {screenshots.map((_, i) => (
+
+      {multi && (
+        <div
+          data-shot-dots
+          class="mt-3 flex items-center justify-center gap-1.5"
+          role="tablist"
+          aria-label="Screenshots"
+        >
+          {screenshots.map((_, i) => (
+            <button
+              type="button"
+              data-shot-dot={i}
+              aria-label={t('screenshots.dot', { n: i + 1 })}
+              aria-current={i === 0 ? 'true' : 'false'}
+              class:list={[
+                'h-1.5 cursor-pointer rounded-full transition-all duration-200',
+                i === 0 ? 'w-5 bg-brand' : 'w-1.5 bg-line hover:bg-muted/60',
+              ]}
+            />
+          ))}
+        </div>
+      )}
+
+      {/* Fullscreen spatial-zoom lightbox */}
+      <div
+        data-shot-lightbox
+        hidden
+        tabindex="-1"
+        role="dialog"
+        aria-modal="true"
+        class="fixed inset-0 z-50 flex flex-col items-center justify-center p-4 outline-none sm:p-8"
+      >
+        <div
+          data-lb-backdrop
+          class="fixed inset-0 bg-black/84 backdrop-blur-md"
+          aria-hidden="true"
+        ></div>
+
+        <div
+          data-lb-chrome
+          class="pointer-events-none fixed inset-x-0 top-0 z-20 flex items-center px-5 pb-4 pt-[calc(1rem+var(--safe-top))]"
+        >
+          <span
+            data-lb-counter
+            class="rounded-full bg-white/12 px-3 py-1 font-mono text-xs font-semibold text-white/90"
+          ></span>
           <button
             type="button"
-            data-dot
-            aria-label={t('screenshots.dot', { n: i + 1 })}
-            class={`h-2.5 w-2.5 cursor-pointer rounded-full transition ${i === 0 ? 'bg-brand' : 'bg-line'}`}
+            data-lb-close
+            aria-label="Close"
+            class="pointer-events-auto ml-auto inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-white/12 text-white outline-none transition-colors hover:bg-white/22 focus-visible:ring-2 focus-visible:ring-white/60"
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <button
+          type="button"
+          data-lb-prev
+          aria-label={t('carousel.previous')}
+          class="fixed left-3 top-1/2 z-20 inline-flex h-12 w-12 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-white/12 text-white outline-none transition-colors hover:bg-white/24 focus-visible:ring-2 focus-visible:ring-white/60 sm:left-6"
+        >
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m15 18-6-6 6-6" />
+          </svg>
+        </button>
+
+        <button
+          type="button"
+          data-lb-next
+          aria-label={t('carousel.next')}
+          class="fixed right-3 top-1/2 z-20 inline-flex h-12 w-12 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-white/12 text-white outline-none transition-colors hover:bg-white/24 focus-visible:ring-2 focus-visible:ring-white/60 sm:right-6"
+        >
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m9 18 6-6-6-6" />
+          </svg>
+        </button>
+
+        <figure class="relative z-10 flex max-h-full max-w-full flex-col items-center justify-center gap-4">
+          <img
+            data-lb-img
+            src=""
+            alt=""
+            class="max-h-[78vh] max-w-[90vw] origin-center rounded-xl object-contain will-change-transform"
           />
-        ))}
+          <figcaption
+            data-lb-caption
+            hidden
+            class="max-w-2xl text-center text-sm leading-relaxed text-white/88"
+          ></figcaption>
+        </figure>
       </div>
     </div>
   )
 }
+
+<script>
+  import {
+    TUNING,
+    createVelocityTracker,
+    createWheelGesture,
+    pickTarget,
+    springStep,
+    wrapOffset,
+  } from '../scripts/showcase.js';
+  import { acquireScrollLock } from '../scripts/scroll-lock.js';
+
+  let galleryAC: AbortController | null = null;
+  const mod = (x: number, n: number) => ((x % n) + n) % n;
+  const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
+
+  function initShotGalleries() {
+    galleryAC?.abort();
+    galleryAC = new AbortController();
+    const { signal } = galleryAC;
+
+    const OPEN_EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
+    const CLOSE_EASE = 'cubic-bezier(0.4, 0, 0.2, 1)';
+    const OPEN_MS = 320;
+    const CLOSE_MS = 230;
+
+    for (const root of document.querySelectorAll<HTMLElement>('[data-shot-gallery]')) {
+      const viewport = root.querySelector<HTMLElement>('[data-shot-viewport]');
+      const prev = root.querySelector<HTMLButtonElement>('[data-shot-prev]');
+      const next = root.querySelector<HTMLButtonElement>('[data-shot-next]');
+      const dotsWrap = root.querySelector<HTMLElement>('[data-shot-dots]');
+      const lb = root.querySelector<HTMLElement>('[data-shot-lightbox]');
+      const lbBackdrop = lb?.querySelector<HTMLElement>('[data-lb-backdrop]');
+      const lbChrome = lb?.querySelector<HTMLElement>('[data-lb-chrome]');
+      const lbImg = lb?.querySelector<HTMLImageElement>('[data-lb-img]');
+      const lbCaption = lb?.querySelector<HTMLElement>('[data-lb-caption]');
+      const lbCounter = lb?.querySelector<HTMLElement>('[data-lb-counter]');
+      const lbPrev = lb?.querySelector<HTMLButtonElement>('[data-lb-prev]');
+      const lbNext = lb?.querySelector<HTMLButtonElement>('[data-lb-next]');
+      const lbClose = lb?.querySelector<HTMLButtonElement>('[data-lb-close]');
+      if (!viewport) continue;
+
+      const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const liveSlides = () =>
+        Array.from(viewport.querySelectorAll<HTMLElement>('[data-slide]'));
+      const liveDots = () =>
+        dotsWrap ? Array.from(dotsWrap.querySelectorAll<HTMLButtonElement>('[data-shot-dot]')) : [];
+
+      // Discover-style ring spring state
+      let pos = 0;
+      let vel = 0;
+      let target = 0;
+      let omega = TUNING.snapOmega;
+      let mode: 'rest' | 'spring' = 'rest';
+      let stride = 0;
+      let cur = 0;
+      let suppressClick = false;
+      let gesture: {
+        id: number;
+        x0: number;
+        y0: number;
+        pos0: number;
+        dragging: boolean;
+        caught: boolean;
+      } | null = null;
+      let anchor = 0;
+      let committed = 0;
+      let rafId: number | null = null;
+      let lastTs: number | null = null;
+      const tracker = createVelocityTracker();
+      const wheel = createWheelGesture();
+
+      // Lightbox state
+      let closing = false;
+      let activeAnims: Animation[] = [];
+      let switchAnims: Animation[] = [];
+      let hiddenThumb: HTMLElement | null = null;
+      let releaseScroll: (() => void) | null = null;
+      const unlockScroll = () => {
+        releaseScroll?.();
+        releaseScroll = null;
+      };
+
+      for (const s of liveSlides()) s.classList.remove('invisible');
+
+      const syncDots = (index: number) => {
+        const dots = liveDots();
+        dots.forEach((dot, i) => {
+          const active = i === index;
+          dot.setAttribute('aria-current', active ? 'true' : 'false');
+          dot.classList.toggle('w-5', active);
+          dot.classList.toggle('bg-brand', active);
+          dot.classList.toggle('w-1.5', !active);
+          dot.classList.toggle('bg-line', !active);
+        });
+      };
+
+      const dead = () => {
+        if (stride <= TUNING.gap) stride = viewport.clientWidth + TUNING.gap;
+        return stride <= TUNING.gap;
+      };
+
+      const renderTrack = () => {
+        const slides = liveSlides();
+        const n = slides.length;
+        if (!n) return;
+        if (n === 1) {
+          slides[0].style.visibility = 'visible';
+          slides[0].style.transform = 'translate3d(0, 0, 0)';
+          slides[0].style.willChange = '';
+          slides[0].inert = false;
+          cur = 0;
+          if (prev) prev.hidden = true;
+          if (next) next.hidden = true;
+          if (dotsWrap) dotsWrap.hidden = true;
+          return;
+        }
+        const moving = mode === 'spring' || Boolean(gesture?.dragging) || wheel.active;
+        for (let i = 0; i < n; i++) {
+          const off = wrapOffset(i, pos, n);
+          const slide = slides[i];
+          if (Math.abs(off) < 1) {
+            slide.style.visibility = 'visible';
+            slide.style.willChange = moving ? 'transform' : '';
+            slide.style.transform = `translate3d(${(off * stride).toFixed(2)}px, 0, 0)`;
+          } else {
+            slide.style.visibility = 'hidden';
+            slide.style.willChange = '';
+          }
+        }
+        const nextIdx = mod(Math.round(pos), n);
+        if (nextIdx !== cur || mode === 'rest') {
+          cur = nextIdx;
+          slides.forEach((slide, i) => {
+            slide.inert = i !== cur;
+          });
+          syncDots(cur);
+        }
+      };
+
+      const rest = () => {
+        const n = liveSlides().length;
+        pos = target = n > 0 ? mod(target, n) : 0;
+        vel = 0;
+        mode = 'rest';
+        renderTrack();
+      };
+
+      const tick = (ts: number) => {
+        rafId = null;
+        const dt = lastTs === null ? 1 / 60 : Math.min((ts - lastTs) / 1000, 0.034);
+        lastTs = ts;
+        if (mode === 'spring') {
+          [pos, vel] = springStep(pos, vel, target, omega, dt);
+          if (Math.abs(pos - target) * stride < 0.25 && Math.abs(vel) * stride < 8) rest();
+          else renderTrack();
+        }
+        if (wheel.idle(ts)) releaseWheel(ts);
+        if (mode === 'spring' || wheel.active) {
+          rafId = requestAnimationFrame(tick);
+        } else {
+          lastTs = null;
+        }
+      };
+
+      const startTicker = () => {
+        if (rafId === null) {
+          lastTs = null;
+          rafId = requestAnimationFrame(tick);
+        }
+      };
+
+      const settleTo = (to: number, v = 0, baseOmega = TUNING.snapOmega) => {
+        if (liveSlides().length < 2) return;
+        target = to;
+        if (reduced() || Math.abs(target - pos) < 1e-4 || dead()) {
+          rest();
+          return;
+        }
+        const dist = Math.abs(target - pos);
+        const s = Math.sign(target - pos);
+        const toward = s * v;
+        omega = Math.min(baseOmega * 2.5, Math.max(baseOmega, toward / dist));
+        vel = toward > omega * dist ? s * omega * dist : v;
+        mode = 'spring';
+        startTicker();
+      };
+
+      const settle = (v: number) =>
+        settleTo(pickTarget(pos, v, (TUNING.flickVelocity * 1000) / stride), v);
+
+      const releaseWheel = (now: number) => {
+        if (committed) {
+          committed = 0;
+          return;
+        }
+        const reach = ((wheel.intent() * 1000) / stride) * TUNING.wheelReach;
+        settleTo(
+          clamp(Math.round(pos + reach), anchor - 1, anchor + 1),
+          (wheel.velocity(now) * 1000) / stride,
+          TUNING.wheelOmega,
+        );
+      };
+
+      const stepSlide = (dir: number) => {
+        if (liveSlides().length < 2) return;
+        const base = mode === 'spring' ? target : Math.round(pos);
+        settleTo(base + dir, vel, TUNING.snapOmega);
+      };
+
+      const jumpSlide = (index: number) => {
+        const n = liveSlides().length;
+        if (n < 2) return;
+        const off = wrapOffset(index, pos, n);
+        settleTo(pos + off, 0, TUNING.snapOmega);
+      };
+
+      const snapSlide = (index: number) => {
+        const n = liveSlides().length;
+        if (!n) return;
+        pos = target = mod(index, n);
+        vel = 0;
+        mode = 'rest';
+        renderTrack();
+      };
+
+      const measure = (entries?: ResizeObserverEntry[]) => {
+        const width = entries?.[0]?.contentRect?.width ?? viewport.clientWidth;
+        const nextStride = width + TUNING.gap;
+        if (nextStride === stride) return;
+        stride = nextStride;
+        renderTrack();
+      };
+
+      let ro: ResizeObserver | null = null;
+      if (typeof ResizeObserver !== 'undefined') {
+        ro = new ResizeObserver(measure);
+        ro.observe(viewport);
+      } else {
+        window.addEventListener('resize', () => measure(), { passive: true, signal });
+      }
+
+      // Pointer drag (1:1 follow + spring settle)
+      const endGesture = (v: number) => {
+        if (!gesture) return;
+        if (gesture.dragging && viewport.hasPointerCapture(gesture.id)) {
+          viewport.releasePointerCapture(gesture.id);
+        }
+        viewport.classList.remove('cursor-grabbing');
+        const { dragging, caught } = gesture;
+        gesture = null;
+        if (dragging) settle(v);
+        else if (caught) settle(0);
+      };
+
+      if (liveSlides().length > 1) {
+        viewport.addEventListener(
+          'pointerdown',
+          (event) => {
+            if (liveSlides().length < 2 || dead()) return;
+            if (!event.isPrimary) {
+              if (gesture?.dragging) endGesture(0);
+              return;
+            }
+            if (event.button !== 0) return;
+            suppressClick = mode === 'spring' && Math.abs(pos - target) * stride > 2;
+            let caught = false;
+            if (mode === 'spring') {
+              mode = 'rest';
+              vel = 0;
+              caught = true;
+            }
+            wheel.cancel();
+            gesture = {
+              id: event.pointerId,
+              x0: event.clientX,
+              y0: event.clientY,
+              pos0: pos,
+              dragging: false,
+              caught,
+            };
+            tracker.reset();
+            tracker.add(event.timeStamp, event.clientX);
+          },
+          { signal },
+        );
+
+        viewport.addEventListener(
+          'pointermove',
+          (event) => {
+            if (!gesture || event.pointerId !== gesture.id) return;
+            tracker.add(event.timeStamp, event.clientX);
+            const dx = event.clientX - gesture.x0;
+            const dy = event.clientY - gesture.y0;
+            if (!gesture.dragging) {
+              if (Math.max(Math.abs(dx), Math.abs(dy)) < TUNING.slop) return;
+              if (Math.abs(dy) >= Math.abs(dx)) {
+                const caught = gesture.caught;
+                gesture = null;
+                if (caught) settle(0);
+                return;
+              }
+              gesture.dragging = true;
+              suppressClick = true;
+              viewport.setPointerCapture(event.pointerId);
+              viewport.classList.add('cursor-grabbing');
+              gesture.x0 = event.clientX;
+              gesture.pos0 = pos;
+              return;
+            }
+            event.preventDefault();
+            pos = gesture.pos0 - (event.clientX - gesture.x0) / stride;
+            renderTrack();
+          },
+          { signal },
+        );
+
+        viewport.addEventListener(
+          'pointerup',
+          (event) => {
+            if (!gesture || event.pointerId !== gesture.id) return;
+            if (gesture.dragging) {
+              pos = gesture.pos0 - (event.clientX - gesture.x0) / stride;
+              renderTrack();
+              endGesture((-tracker.get(event.timeStamp) * 1000) / stride);
+            } else {
+              endGesture(0);
+            }
+          },
+          { signal },
+        );
+
+        viewport.addEventListener(
+          'pointercancel',
+          (event) => {
+            if (event.pointerId === gesture?.id) endGesture(0);
+          },
+          { signal },
+        );
+        viewport.addEventListener(
+          'lostpointercapture',
+          (event) => {
+            if (event.target === viewport && event.pointerId === gesture?.id) endGesture(0);
+          },
+          { signal },
+        );
+        viewport.addEventListener('dragstart', (event) => event.preventDefault(), { signal });
+        viewport.addEventListener(
+          'click',
+          (event) => {
+            if (!suppressClick || event.detail === 0) return;
+            suppressClick = false;
+            event.preventDefault();
+            event.stopImmediatePropagation();
+          },
+          { capture: true, signal },
+        );
+
+        // Horizontal trackpad swipe
+        viewport.addEventListener(
+          'wheel',
+          (event) => {
+            if (liveSlides().length < 2 || event.ctrlKey || dead()) return;
+            const dx = event.deltaX * (event.deltaMode ? 16 : 1);
+            const dy = event.deltaY * (event.deltaMode ? 16 : 1);
+            if (gesture?.dragging) return;
+            if (!wheel.active && (Math.abs(dx) <= Math.abs(dy) || Math.abs(dx) < 1)) return;
+            event.preventDefault();
+            const dir = Math.sign(dx);
+            const opened = wheel.push(dx, event.timeStamp);
+            if (opened || (committed && dir === -committed)) {
+              if (mode === 'spring') {
+                mode = 'rest';
+                vel = 0;
+              }
+              anchor = Math.round(pos);
+              committed = 0;
+              startTicker();
+            }
+            if (committed) return;
+            pos = clamp(pos + dx / stride, anchor - 1, anchor + 1);
+            renderTrack();
+            const side = Math.sign(pos - anchor);
+            const v = (wheel.velocity(event.timeStamp) * 1000) / stride;
+            if (
+              side &&
+              dir === side &&
+              1 - Math.abs(pos - anchor) < TUNING.wheelCommit &&
+              Math.abs(v) > (TUNING.flickVelocity * 1000) / stride
+            ) {
+              committed = side;
+              settleTo(anchor + side, v);
+            }
+          },
+          { passive: false, signal },
+        );
+      }
+
+      prev?.addEventListener('click', () => stepSlide(-1), { signal });
+      next?.addEventListener('click', () => stepSlide(1), { signal });
+      liveDots().forEach((dot, i) => {
+        dot.addEventListener('click', () => jumpSlide(i), { signal });
+      });
+
+      // Fullscreen spatial-zoom lightbox
+      const setHiddenThumb = (el: HTMLElement | null) => {
+        if (hiddenThumb === el) return;
+        if (hiddenThumb) hiddenThumb.style.visibility = '';
+        hiddenThumb = el;
+        if (hiddenThumb) hiddenThumb.style.visibility = 'hidden';
+      };
+
+      const cancelSwitchAnims = () => {
+        for (const a of switchAnims) a.cancel();
+        switchAnims = [];
+      };
+
+      const cancelAnims = () => {
+        for (const a of activeAnims) a.cancel();
+        activeAnims = [];
+        cancelSwitchAnims();
+      };
+
+      const computeFlip = (sourceImg: HTMLImageElement | null, targetImg: HTMLImageElement) => {
+        if (!sourceImg) return null;
+        const from = sourceImg.getBoundingClientRect();
+        const to = targetImg.getBoundingClientRect();
+        if (from.width < 12 || from.height < 12 || to.width < 12 || to.height < 12) return null;
+        if (
+          from.right <= 0 ||
+          from.left >= window.innerWidth ||
+          from.bottom <= 0 ||
+          from.top >= window.innerHeight
+        ) {
+          return null;
+        }
+        const dx = from.left + from.width / 2 - (to.left + to.width / 2);
+        const dy = from.top + from.height / 2 - (to.top + to.height / 2);
+        const sx = from.width / to.width;
+        const sy = from.height / to.height;
+        const scale = Math.max(0.08, Math.min(1, Math.min(sx, sy)));
+        return { dx, dy, scale };
+      };
+
+      const renderLightbox = () => {
+        if (!lb || !lbImg) return null;
+        const slides = liveSlides();
+        if (!slides.length) {
+          lb.hidden = true;
+          setHiddenThumb(null);
+          return null;
+        }
+        cur = mod(cur, slides.length);
+        const slide = slides[cur];
+        const btn = slide.querySelector<HTMLElement>('[data-shot-open]');
+        const img = slide.querySelector<HTMLImageElement>('img');
+        const caption = slide.dataset.caption || '';
+        lbImg.src = img?.currentSrc || img?.getAttribute('src') || '';
+        lbImg.alt = caption;
+        if (lbCaption) {
+          lbCaption.textContent = caption;
+          lbCaption.hidden = !caption;
+        }
+        const hasMulti = slides.length > 1;
+        if (lbCounter) {
+          lbCounter.textContent = `${cur + 1} / ${slides.length}`;
+          lbCounter.hidden = !hasMulti;
+        }
+        if (lbPrev) lbPrev.hidden = !hasMulti;
+        if (lbNext) lbNext.hidden = !hasMulti;
+        return { img, btn };
+      };
+
+      const stepLightbox = (dir: number) => {
+        if (!lb || !lbImg || lb.hidden || closing) return;
+        const slides = liveSlides();
+        if (slides.length <= 1) return;
+        cancelSwitchAnims();
+        cur = mod(cur + dir, slides.length);
+        // Keep the stage behind the lightbox synced so closing zooms back into this slide.
+        snapSlide(cur);
+        const active = renderLightbox();
+        setHiddenThumb(active?.btn ?? null);
+        if (reduced() || typeof lbImg.animate !== 'function') return;
+
+        const offset = dir > 0 ? 36 : -36;
+        switchAnims.push(
+          lbImg.animate(
+            [
+              { transform: `translate3d(${offset}px, 0, 0) scale(0.985)`, opacity: 0 },
+              { transform: 'translate3d(0, 0, 0) scale(1)', opacity: 1 },
+            ],
+            { duration: 220, easing: OPEN_EASE },
+          ),
+        );
+        if (lbCaption && !lbCaption.hidden) {
+          switchAnims.push(
+            lbCaption.animate(
+              [{ opacity: 0 }, { opacity: 1 }],
+              { duration: 180, easing: 'ease-out' },
+            ),
+          );
+        }
+      };
+
+      const uiChromeEls = () =>
+        [lbChrome, lbPrev, lbNext, lbCaption].filter(
+          (el): el is HTMLElement => Boolean(el && !el.hidden),
+        );
+
+      const openLightbox = (slideEl: HTMLElement) => {
+        if (!lb || !lbImg) return;
+        const slides = liveSlides();
+        const idx = slides.indexOf(slideEl);
+        if (idx < 0) return;
+
+        cancelAnims();
+        closing = false;
+        if (!releaseScroll) releaseScroll = acquireScrollLock();
+        snapSlide(idx);
+        const active = renderLightbox();
+        lb.hidden = false;
+        lb.focus({ preventScroll: true });
+
+        const flip = computeFlip(active?.img ?? null, lbImg);
+        setHiddenThumb(active?.btn ?? null);
+
+        if (reduced() || typeof lbImg.animate !== 'function') return;
+
+        const fromTransform = flip
+          ? `translate3d(${flip.dx.toFixed(1)}px, ${flip.dy.toFixed(1)}px, 0) scale(${flip.scale.toFixed(4)})`
+          : 'translate3d(0, 12px, 0) scale(0.9)';
+
+        activeAnims.push(
+          lbImg.animate(
+            [
+              { transform: fromTransform, opacity: flip ? 0.96 : 0 },
+              { transform: 'translate3d(0, 0, 0) scale(1)', opacity: 1 },
+            ],
+            { duration: OPEN_MS, easing: OPEN_EASE },
+          ),
+        );
+
+        if (lbBackdrop) {
+          activeAnims.push(
+            lbBackdrop.animate(
+              [{ opacity: 0 }, { opacity: 1 }],
+              { duration: OPEN_MS, easing: OPEN_EASE },
+            ),
+          );
+        }
+
+        for (const el of uiChromeEls()) {
+          activeAnims.push(
+            el.animate(
+              [{ opacity: 0 }, { opacity: 1 }],
+              { duration: 200, delay: 70, easing: 'ease-out', fill: 'backwards' },
+            ),
+          );
+        }
+      };
+
+      const closeLightbox = () => {
+        if (!lb || !lbImg || lb.hidden || closing) return;
+        cancelAnims();
+
+        if (reduced() || typeof lbImg.animate !== 'function') {
+          lb.hidden = true;
+          setHiddenThumb(null);
+          unlockScroll();
+          return;
+        }
+
+        closing = true;
+        const slides = liveSlides();
+        const activeSourceImg = slides[cur]?.querySelector<HTMLImageElement>('img') ?? null;
+        const flip = computeFlip(activeSourceImg, lbImg);
+        const toTransform = flip
+          ? `translate3d(${flip.dx.toFixed(1)}px, ${flip.dy.toFixed(1)}px, 0) scale(${flip.scale.toFixed(4)})`
+          : 'translate3d(0, 10px, 0) scale(0.92)';
+
+        const imgAnim = lbImg.animate(
+          [
+            { transform: 'translate3d(0, 0, 0) scale(1)', opacity: 1 },
+            { transform: toTransform, opacity: flip ? 0.96 : 0 },
+          ],
+          { duration: CLOSE_MS, easing: CLOSE_EASE, fill: 'forwards' },
+        );
+        activeAnims.push(imgAnim);
+
+        if (lbBackdrop) {
+          activeAnims.push(
+            lbBackdrop.animate(
+              [{ opacity: 1 }, { opacity: 0 }],
+              { duration: CLOSE_MS, easing: CLOSE_EASE, fill: 'forwards' },
+            ),
+          );
+        }
+
+        for (const el of uiChromeEls()) {
+          activeAnims.push(
+            el.animate(
+              [{ opacity: 1 }, { opacity: 0 }],
+              { duration: 120, easing: 'ease-out', fill: 'forwards' },
+            ),
+          );
+        }
+
+        imgAnim.onfinish = () => {
+          closing = false;
+          lb.hidden = true;
+          setHiddenThumb(null);
+          unlockScroll();
+          cancelAnims();
+        };
+      };
+
+      lbClose?.addEventListener('click', closeLightbox, { signal });
+      lbPrev?.addEventListener(
+        'click',
+        (e) => {
+          e.stopPropagation();
+          stepLightbox(-1);
+        },
+        { signal },
+      );
+      lbNext?.addEventListener(
+        'click',
+        (e) => {
+          e.stopPropagation();
+          stepLightbox(1);
+        },
+        { signal },
+      );
+      lbBackdrop?.addEventListener('click', closeLightbox, { signal });
+      lb?.addEventListener(
+        'click',
+        (e) => {
+          if (e.target === lb) closeLightbox();
+        },
+        { signal },
+      );
+
+      document.addEventListener(
+        'keydown',
+        (e) => {
+          if (!lb || lb.hidden) return;
+          if (e.key === 'Escape') {
+            e.preventDefault();
+            closeLightbox();
+          } else if (e.key === 'ArrowLeft') {
+            e.preventDefault();
+            stepLightbox(-1);
+          } else if (e.key === 'ArrowRight') {
+            e.preventDefault();
+            stepLightbox(1);
+          }
+        },
+        { signal },
+      );
+
+      for (const slide of liveSlides()) {
+        const btn = slide.querySelector<HTMLButtonElement>('[data-shot-open]');
+        const img = slide.querySelector('img');
+        btn?.addEventListener('click', () => openLightbox(slide), { signal });
+        img?.addEventListener(
+          'error',
+          () => {
+            const idx = liveSlides().indexOf(slide);
+            slide.remove();
+            if (idx >= 0) liveDots()[idx]?.remove();
+            if (!liveSlides().length) {
+              closeLightbox();
+              root.remove();
+            } else {
+              snapSlide(cur);
+              if (lb && !lb.hidden) {
+                const active = renderLightbox();
+                setHiddenThumb(active?.btn ?? null);
+              }
+            }
+          },
+          { once: true, signal },
+        );
+      }
+
+      signal.addEventListener(
+        'abort',
+        () => {
+          if (rafId !== null) cancelAnimationFrame(rafId);
+          ro?.disconnect();
+          cancelAnims();
+          setHiddenThumb(null);
+          unlockScroll();
+        },
+        { once: true },
+      );
+
+      measure();
+      renderTrack();
+    }
+  }
+
+  document.addEventListener('astro:page-load', initShotGalleries);
+  document.addEventListener('astro:before-swap', () => galleryAC?.abort());
+</script>

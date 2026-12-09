@@ -53,9 +53,21 @@ const groups = columns.map((c) => ({
         <div>
           <h3 class="text-xs font-semibold uppercase tracking-wider text-muted">{t(`footer.group.${g.name}`)}</h3>
           <ul class="mt-3 flex flex-col gap-2 text-sm">
-            {g.items.map((it) => (
-              <li><a class="text-ink/75 transition hover:text-brand" href={it.href}>{it.label}</a></li>
-            ))}
+            {g.items.map((it) => {
+              const external = /^https?:\/\//i.test(it.href);
+              return (
+                <li>
+                  <a
+                    class="text-ink/75 transition hover:text-brand"
+                    href={it.href}
+                    target={external ? '_blank' : undefined}
+                    rel={external ? 'noopener noreferrer' : undefined}
+                  >
+                    {it.label}
+                  </a>
+                </li>
+              );
+            })}
           </ul>
         </div>
       ))}

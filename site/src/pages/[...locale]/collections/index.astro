@@ -67,8 +67,8 @@ const makeCol = (offset: number) => {
   const base = iconPool.filter((_, idx) => idx % 3 === offset);
   const source = base.length ? base : iconPool;
   const half: string[] = [];
-  while (half.length < 14 && source.length > 0) half.push(...source);
-  const trimmed = half.slice(0, 14);
+  while (half.length < 8 && source.length > 0) half.push(...source);
+  const trimmed = half.slice(0, 8);
   return [...trimmed, ...trimmed];
 };
 const marqueeCols = [
@@ -181,7 +181,7 @@ const padCount = (n: number) => String(n).padStart(2, '0');
     <section class="relative flex min-h-[34vh] w-full items-end overflow-hidden bg-[#0e1511] py-10 [contain:layout_style_paint] sm:min-h-[36vh] sm:py-12">
       <!-- Desktop (md+): 3 horizontal ambient scrolling icon rows -->
       <div
-        class="pointer-events-none absolute inset-0 hidden flex-col justify-center gap-5 opacity-45 select-none md:flex"
+        class="pointer-events-none absolute inset-0 z-0 hidden flex-col justify-center gap-5 opacity-45 select-none md:flex"
         aria-hidden="true"
       >
         {marqueeRows.map((row) => (
@@ -197,9 +197,9 @@ const padCount = (n: number) => String(n).padStart(2, '0');
                     alt=""
                     width="64"
                     height="64"
-                    loading="lazy"
+                    loading="eager"
                     decoding="async"
-                    class="app-icon h-14 w-14 object-contain opacity-85 sm:h-16 sm:w-16"
+                    class="h-14 w-14 rounded-xl object-contain opacity-85 sm:h-16 sm:w-16"
                   />
                 </div>
               ))}
@@ -210,7 +210,7 @@ const padCount = (n: number) => String(n).padStart(2, '0');
 
       <!-- Mobile (< md): 3 vertical ambient scrolling icon columns anchored on the right -->
       <div
-        class="pointer-events-none absolute inset-y-0 right-4 flex gap-3 opacity-50 select-none md:hidden"
+        class="pointer-events-none absolute inset-y-0 right-4 z-0 flex gap-3 opacity-50 select-none [mask-image:linear-gradient(to_bottom,transparent_0%,#000_18%,#000_72%,transparent_100%)] [-webkit-mask-image:linear-gradient(to_bottom,transparent_0%,#000_18%,#000_72%,transparent_100%)] md:hidden"
         aria-hidden="true"
       >
         {marqueeCols.map((col) => (
@@ -226,9 +226,9 @@ const padCount = (n: number) => String(n).padStart(2, '0');
                     alt=""
                     width="48"
                     height="48"
-                    loading="lazy"
+                    loading="eager"
                     decoding="async"
-                    class="app-icon h-12 w-12 object-contain opacity-90"
+                    class="h-12 w-12 rounded-xl object-contain opacity-90"
                   />
                 </div>
               ))}
@@ -237,22 +237,22 @@ const padCount = (n: number) => String(n).padStart(2, '0');
         ))}
       </div>
 
-      <!-- Atmospheric forest-ink vignette -->
+      <!-- Atmospheric forest-ink vignette (explicit z-10 above GPU marquee layers) -->
       <div
-        class="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_78%_30%,rgba(63,185,122,0.18),transparent_58%)]"
+        class="pointer-events-none absolute inset-0 z-10 bg-[radial-gradient(circle_at_78%_30%,rgba(63,185,122,0.18),transparent_58%)]"
         aria-hidden="true"
       ></div>
       <div
-        class="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0c130f] via-[#0c130f]/82 to-[#0c130f]/30"
+        class="pointer-events-none absolute inset-0 z-10 bg-gradient-to-r from-[#0c130f] via-[#0c130f]/82 to-[#0c130f]/30"
         aria-hidden="true"
       ></div>
       <div
-        class="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0c130f] via-[#0c130f]/45 to-transparent"
+        class="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-[#0c130f] via-[#0c130f]/55 to-transparent"
         aria-hidden="true"
       ></div>
 
       <!-- Foreground Editorial Typography (Bottom-Left, aligned strictly to max-w-7xl px-5) + Gallery Stats -->
-      <div class="relative z-10 mx-auto flex w-full max-w-7xl flex-col justify-between gap-8 px-5 md:flex-row md:items-end">
+      <div class="relative z-20 mx-auto flex w-full max-w-7xl flex-col justify-between gap-8 px-5 md:flex-row md:items-end">
         <div class="max-w-2xl">
           <h1 class="text-5xl font-extrabold tracking-tight text-white sm:text-6xl lg:text-[4.5rem] lg:leading-none">
             {t('collections.heading')}
@@ -386,7 +386,7 @@ const padCount = (n: number) => String(n).padStart(2, '0');
             const heroShot = leadApp?.screenshots?.[0]?.url;
             return (
               <div
-                class="play-stage relative overflow-hidden rounded-2xl p-7 text-white sm:p-9 lg:p-10 md:col-span-2"
+                class="play-stage relative overflow-hidden rounded-2xl p-7 text-white [contain:layout_style_paint] sm:p-9 lg:p-10 md:col-span-2"
                 style={style}
               >
                 <div class="grid items-center gap-8 lg:grid-cols-12 lg:gap-10">

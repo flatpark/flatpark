@@ -2,7 +2,7 @@ export const TUNING = {
   gap: 14,            // px between slides while they move
   snapOmega: 14,      // rad/s, critically damped spring after a user release
   autoOmega: 7.5,     // rad/s, softer glide for auto-advance
-  autoDelay: 4000,    // ms between auto-advances
+  autoDelay: 6000,    // ms between auto-advances
   slop: 6,            // px a press must travel before it becomes a drag
   flickVelocity: 0.3, // px/ms that carries a release to the next slide
   wheelIdleMin: 60,   // ms of trackpad silence that ends a brisk swipe
@@ -390,9 +390,9 @@ export function initShowcase(root) {
     { passive: false, signal },
   );
 
-  // Auto-advance every 4s. Manual sliding resets the 4s countdown rather than
-  // permanently stopping playback; each 4s tick checks whether a pointer or
-  // active gesture is occupying the showcase and retries on the next 4s tick.
+  // Auto-advance every 5s. Manual sliding resets the 5s countdown rather than
+  // permanently stopping playback; each 5s tick checks whether a pointer or
+  // active gesture is occupying the showcase and retries on the next 5s tick.
   if (!reduced()) {
     const scheduleAuto = () => {
       if (autoTimer !== null) {

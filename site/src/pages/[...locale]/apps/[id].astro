@@ -3,9 +3,10 @@ import Base from '../../../layouts/Base.astro';
 import Topbar from '../../../components/Topbar.astro';
 import Screenshots from '../../../components/Screenshots.astro';
 import InfoPanel from '../../../components/InfoPanel.astro';
+import JiggIcon from '../../../components/JiggIcon.astro';
 import AppCard from '../../../components/AppCard.astro';
 import ProseBlocks from '../../../components/ProseBlocks.astro';
-import { loadApps, loadCatalog } from '../../../lib/data.mjs';
+import { isExtension, loadApps, loadCatalog } from '../../../lib/data.mjs';
 import { collectionsOf } from '../../../lib/collections.mjs';
 import { jsonForScript } from '../../../lib/json-script.mjs';
 import { pathsForLocales } from '../../../i18n/paths.mjs';
@@ -14,25 +15,45 @@ import { getLangFromUrl, localizePath, sectionLabel, useTranslations } from '../
 export function getStaticPaths() {
   const { repo } = loadCatalog();
   const apps = loadApps();
+  const listed = apps.filter((a) => !isExtension(a));
+  const byPopularity = (a, b) =>
+    (b.stats?.installs30 ?? -1) - (a.stats?.installs30 ?? -1) ||
+    (b.upstreamStars?.count ?? -1) - (a.upstreamStars?.count ?? -1) ||
+    a.name.localeCompare(b.name);
+  const bySection = new Map();
+  for (const a of listed) {
+    const sec = a.section || a.category || 'utilities';
+    if (!bySection.has(sec)) bySection.set(sec, []);
+    bySection.get(sec).push(a);
+  }
+  for (const list of bySection.values()) list.sort(byPopularity);
+
   // App data itself is locale-independent for now — only the chrome around it
   // is translated — so every locale gets the same entries.
   return pathsForLocales(() =>
-    apps.map((app) => ({
-      params: { id: app.id },
-      props: {
-        app,
-        repo,
-        collections: collectionsOf(apps, app.id),
-        // The lists leave extensions out, so their parent's page is where they are found.
-        extensions: apps.filter((a) => a.parent?.id === app.id),
-        // A shared extension has no parent; its page lists the apps that use it.
-        consumers: app.shared ? apps.filter((a) => a.uses?.some((u) => u.id === app.id)) : [],
-      },
-    })),
+    apps.map((app) => {
+      const sec = app.section || app.category || 'utilities';
+      const similar = (bySection.get(sec) || [])
+        .filter((other) => other.id !== app.id)
+        .slice(0, 4);
+      return {
+        params: { id: app.id },
+        props: {
+          app,
+          repo,
+          collections: collectionsOf(apps, app.id),
+          similar,
+          // The lists leave extensions out, so their parent's page is where they are found.
+          extensions: apps.filter((a) => a.parent?.id === app.id),
+          // A shared extension has no parent; its page lists the apps that use it.
+          consumers: app.shared ? apps.filter((a) => a.uses?.some((u) => u.id === app.id)) : [],
+        },
+      };
+    }),
   );
 }
 
-const { app, repo, collections, extensions, consumers } = Astro.props;
+const { app, repo, collections, similar = [], extensions, consumers } = Astro.props;
 const lang = getLangFromUrl(Astro.url);
 const t = useTranslations(lang);
 const fallback = (app.name.match(/[A-Za-z0-9]/g) ?? []).slice(0, 2).join('').toUpperCase();
@@ -115,7 +136,93 @@ const starsLink =
     app.upstreamStars.repo.toLowerCase()
     ? `https://github.com/${app.upstreamStars.repo}`
     : undefined;
-const StarsTag = starsLink ? 'a' : 'span';
+
+const updatedDate = (() => {
+  const raw = latest?.date || app.updated || '';
+  if (!raw) return '';
+  const ts = Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(raw) ? `${raw}T00:00:00Z` : raw);
+  if (!Number.isFinite(ts)) return raw;
+  return new Intl.DateTimeFormat(lang, { year: 'numeric', month: 'short', day: 'numeric' }).format(ts);
+})();
+
+// Extract the opening sentence of the app's description as a bold editorial
+// lead statement for the About Bento card, keeping the remainder cleanly below.
+function splitLeadSentence(runs) {
+  const leadRuns = [];
+  const restRuns = [];
+  let split = false;
+  const re = /([。！？]|[.!?](?=\s+(?:[A-Z0-9"“'(]|$)))/;
+  for (const run of runs) {
+    if (split) {
+      restRuns.push(run);
+      continue;
+    }
+    if ('code' in run) {
+      leadRuns.push(run);
+      continue;
+    }
+    const m = re.exec(run.text);
+    if (m) {
+      const cut = m.index + m[0].length;
+      const head = run.text.slice(0, cut).trimEnd();
+      const tail = run.text.slice(cut).trimStart();
+      if (head) leadRuns.push({ text: head });
+      if (tail) restRuns.push({ text: tail });
+      split = true;
+    } else {
+      leadRuns.push(run);
+    }
+  }
+  return { leadRuns, restRuns };
+}
+
+const descBlocks = app.description ?? [];
+let aboutLeadRuns = [];
+let aboutRestBlocks = [];
+if (descBlocks.length > 0 && descBlocks[0].type === 'p' && descBlocks[0].runs?.length) {
+  const { leadRuns, restRuns } = splitLeadSentence(descBlocks[0].runs);
+  aboutLeadRuns = leadRuns;
+  aboutRestBlocks = [
+    ...(restRuns.length ? [{ type: 'p', runs: restRuns }] : []),
+    ...descBlocks.slice(1),
+  ];
+} else {
+  if (app.summary) aboutLeadRuns = [{ text: app.summary }];
+  aboutRestBlocks = descBlocks;
+}
+const hasMoreAbout = aboutRestBlocks.length > 0;
+
+const formatCompact = (n) =>
+  n >= 10000
+    ? new Intl.NumberFormat(lang, { notation: 'compact', maximumFractionDigits: 1 }).format(n)
+    : n.toLocaleString(lang);
+
+// Google Play-style top inline stats strip (compact metrics separated by
+// vertical hairline dividers).
+const heroStats = [
+  app.upstreamStars?.count > 0 && {
+    value: app.upstreamStars.count.toLocaleString(lang),
+    label: t('detail.stars.label'),
+    title: t('detail.stars.title', { repo: app.upstreamStars.repo }),
+    href: starsLink,
+    star: true,
+    kind: 'stars',
+  },
+  latest?.version && {
+    value: `v${latest.version}`,
+    label: t('detail.row.version'),
+    title: `v${latest.version}`,
+    truncate: true,
+    kind: 'version',
+  },
+  app.license && {
+    value: app.license.label,
+    label: t('detail.row.license'),
+    href: app.license.url,
+    truncate: true,
+    kind: 'license',
+  },
+].filter(Boolean);
 ---
 
 <Base
@@ -124,261 +231,785 @@ const StarsTag = starsLink ? 'a' : 'span';
   image={app.icon ? `/og/${app.id}.png` : undefined}
   imageWidth={app.icon ? 1200 : undefined}
   imageHeight={app.icon ? 630 : undefined}
+  footer="none"
 >
   <script type="application/ld+json" slot="head" set:html={jsonForScript(ld)} />
   <Topbar repo={repo} />
-  <main>
-    <div class="mx-auto max-w-5xl px-5 pt-6 text-sm text-muted">
-      <a href={localizePath('/apps/', lang)} data-back-link class="hover:text-ink">&larr; {t('apps.all')}</a>
+
+  <main class="mx-auto max-w-7xl px-5 pt-6 pb-16">
+    <!-- Quiet context-aware breadcrumb back to origin page -->
+    <div class="text-sm text-muted">
+      <a href={localizePath('/apps/', lang)} data-back-link class="inline-flex items-center gap-1 transition hover:text-ink">
+        &larr; {t('apps.all')}
+      </a>
     </div>
 
-    <!-- header -->
-    <section class="mx-auto max-w-5xl px-5 pt-4">
-      <div class="flex flex-col gap-6 sm:flex-row sm:items-center">
+    <!-- Google Play-style Editorial Hero aligned to the exact same 2-column grid as the body below -->
+    <section class="mt-6 grid items-center gap-8 border-b border-line/70 pb-9 md:grid-cols-[minmax(0,1fr)_220px] lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-12">
+      <div class="min-w-0">
+        <!-- Title row (compact inline icon on mobile < md; desktop shows large icon on the right) -->
+        <div class="flex items-start gap-4">
+          {
+            app.icon ? (
+              <img
+                class="app-icon h-16 w-16 shrink-0 object-contain md:hidden"
+                src={app.iconThumb || app.icon}
+                alt=""
+                width="64"
+                height="64"
+              />
+            ) : (
+              <div class="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-brand/12 text-lg font-black text-brand md:hidden" aria-hidden="true">
+                {fallback}
+              </div>
+            )
+          }
+          <div class="min-w-0">
+            <h1 class="text-3xl font-extrabold tracking-tight text-ink sm:text-5xl sm:leading-[1.08]">
+              {app.name}
+            </h1>
+            <div class="mt-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[15px]">
+              {app.website ? (
+                <a
+                  href={app.website}
+                  rel="noopener"
+                  class="font-semibold text-brand transition hover:underline"
+                >
+                  {app.developer || t('detail.developer.fallback')}
+                </a>
+              ) : (
+                <span class="font-semibold text-brand">
+                  {app.developer || t('detail.developer.fallback')}
+                </span>
+              )}
+              {app.upstreamApproved && (
+                <span
+                  class="inline-flex items-center gap-1 rounded-full bg-brand/10 px-2.5 py-0.5 text-xs font-semibold text-brand"
+                  title={t('detail.approved.title')}
+                >
+                  <svg viewBox="2 0 20 22" width="11" height="11" fill="currentColor" class="shrink-0" aria-hidden="true">
+                    <path d="M12 1l9 4v6c0 5-3.8 9.7-9 11-5.2-1.3-9-6-9-11V5l9-4z"></path>
+                  </svg>
+                  {t('detail.approved.badge')}
+                </span>
+              )}
+            </div>
+            {(app.proprietary || app.cli || app.webUi) && (
+              <div class="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-muted">
+                {app.proprietary && <span>{t('detail.proprietary')}</span>}
+                {app.proprietary && (app.cli || app.webUi) && <span aria-hidden="true">·</span>}
+                {app.cli && <span title={t('detail.cli.title', { id: app.id })}>{t('appcard.cli')}</span>}
+                {app.cli && app.webUi && <span aria-hidden="true">·</span>}
+                {app.webUi && <span title={t('detail.webui.title')}>{t('appcard.webui')}</span>}
+              </div>
+            )}
+          </div>
+        </div>
+
+        <!-- Inline Vertical-Divider Stats Strip (Google Play signature metadata bar) -->
+        {heroStats.length > 0 && (
+          <div class="mt-6 flex flex-wrap items-center gap-y-3">
+            {heroStats.map((stat, idx) => (
+              <div class:list={['flex items-center', idx > 0 && 'before:mx-5 before:h-7 before:w-px before:bg-line before:content-[""]']}>
+                {stat.href ? (
+                  <a href={stat.href} class="group block min-w-0" title={stat.title}>
+                    <div class="flex items-center gap-1 text-[15px] font-bold tracking-tight text-ink tabular-nums group-hover:text-brand">
+                      <span class={stat.truncate ? 'max-w-[11rem] truncate' : ''}>{stat.value}</span>
+                      {stat.star && (
+                        <JiggIcon name="star" variant="solid" size={14} class="text-ink/80 group-hover:text-brand" />
+                      )}
+                    </div>
+                    <div class="mt-0.5 text-xs text-muted">{stat.label}</div>
+                  </a>
+                ) : (
+                  <div class="min-w-0" title={stat.title}>
+                    <div class="flex items-center gap-1 text-[15px] font-bold tracking-tight text-ink tabular-nums">
+                      <span class={stat.truncate ? 'max-w-[11rem] truncate' : ''}>{stat.value}</span>
+                      {stat.star && (
+                        <JiggIcon name="star" variant="solid" size={14} class="text-ink/80" />
+                      )}
+                    </div>
+                    <div class="mt-0.5 text-xs text-muted">{stat.label}</div>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+
+        <!-- Primary Action Row: Unified Forest Green Install Split Button + Source -->
+        <div class="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3">
+          <div class="relative inline-flex" data-install>
+            <div
+              data-install-pill
+              class="inline-flex h-11 overflow-hidden rounded-xl bg-brand text-white shadow-xs will-change-transform select-none"
+            >
+              <button
+                type="button"
+                class="inline-flex h-11 min-w-[11rem] cursor-pointer items-center justify-center gap-2 px-6 text-[15px] font-semibold text-white outline-none focus-visible:bg-white/12"
+                data-install-copy={app.installCmd}
+              >
+                <span class="grid h-4 w-4 shrink-0 place-items-center" aria-hidden="true">
+                  <svg viewBox="0 0 16 16" fill="currentColor" class="install-icon-copy h-4 w-4">
+                    <path d="M5.75 1A1.75 1.75 0 0 0 4 2.75v.5h-.25A1.75 1.75 0 0 0 2 5v8.25c0 .966.784 1.75 1.75 1.75h6.5A1.75 1.75 0 0 0 12 13.25v-.5h.25A1.75 1.75 0 0 0 14 11V5a.75.75 0 0 0-.22-.53l-3.25-3.25A.75.75 0 0 0 10 1H5.75ZM10 2.56 12.44 5H10V2.56ZM3.5 5c0-.138.112-.25.25-.25H4V11c0 .966.784 1.75 1.75 1.75H10.5v.5a.25.25 0 0 1-.25.25h-6.5a.25.25 0 0 1-.25-.25V5Z"></path>
+                  </svg>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" class="install-icon-check h-4 w-4">
+                    <path d="M4.5 12.75l5 5 10-11"></path>
+                  </svg>
+                </span>
+                <span class="inline-grid overflow-hidden text-center leading-tight">
+                  <span class="install-label-default" data-install-label>{t('action.install')}</span>
+                  <span class="install-label-copied" data-install-copied aria-hidden="true">{t('action.copied_install')}</span>
+                </span>
+              </button>
+              <button
+                type="button"
+                class="inline-flex h-11 cursor-pointer items-center border-l border-white/25 px-3 text-white outline-none focus-visible:bg-white/12"
+                data-install-toggle
+                aria-haspopup="true"
+                aria-expanded="false"
+                aria-label={t('detail.install.more')}
+              >
+                <svg data-install-chevron viewBox="0 0 16 16" fill="currentColor" class="h-4 w-4 transition-transform duration-240 ease-[cubic-bezier(0.32,0.72,0,1)]" aria-hidden="true">
+                  <path d="M4.22 6.22a.75.75 0 0 1 1.06 0L8 8.94l2.72-2.72a.75.75 0 1 1 1.06 1.06l-3.25 3.25a.75.75 0 0 1-1.06 0L4.22 7.28a.75.75 0 0 1 0-1.06Z"></path>
+                </svg>
+              </button>
+            </div>
+            <div
+              class="fp-popover absolute top-[calc(100%+0.5rem)] left-0 z-30 w-76 rounded-2xl border border-line bg-surface-elevated text-left shadow-xl"
+              data-install-menu
+              aria-hidden="true"
+              inert
+            >
+              <div class="fp-popover-clip">
+                <div class="fp-popover-body p-1.5">
+                  <a
+                    href={app.refUrl}
+                    download
+                    class="flex items-start gap-3 rounded-xl px-3 py-2.5 transition-colors duration-140 hover:bg-surface"
+                  >
+                    <JiggIcon name="download" variant="outline" size={16} class="mt-0.5 text-brand" />
+                    <span class="min-w-0 flex-1">
+                      <span class="block text-sm font-semibold text-ink">{t('detail.install.ref.title')}</span>
+                      <span class="block text-xs text-muted">{t('detail.install.ref.body')}</span>
+                      {requiredNames && <span class="block text-xs text-muted">{t('detail.install.ref.requires', { names: requiredNames })}</span>}
+                    </span>
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {app.sourceUrl && (
+            <a
+              href={app.sourceUrl}
+              rel="noopener"
+              class="inline-flex items-center gap-2 text-sm font-semibold text-brand transition hover:opacity-75"
+            >
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="16 18 22 12 16 6"></polyline>
+                <polyline points="8 6 2 12 8 18"></polyline>
+              </svg>
+              <span>{t('detail.row.source')}</span>
+            </a>
+          )}
+        </div>
+
+        <!-- Quiet Compatibility / Setup Context Line (Google Play device-availability style) -->
+        <div class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-muted">
+          {(runtimeLabel || app.arches?.length > 0) && (
+            <span class="inline-flex items-center gap-1.5" data-jiggicon-trigger>
+              <JiggIcon name="laptop" variant="outline" size={15} />
+              <span>
+                {[runtimeLabel, app.arches?.join(', ')].filter(Boolean).join(' · ')}
+              </span>
+            </span>
+          )}
+          <a
+            href={localizePath('/docs/users/setup/', lang)}
+            class="inline-flex items-center gap-1.5 underline decoration-line underline-offset-2 transition hover:text-brand hover:decoration-brand"
+          >
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="4 17 10 11 4 5"></polyline>
+              <line x1="12" y1="19" x2="20" y2="19"></line>
+            </svg>
+            <span>{t('detail.setup_link', { repo: repo.title })}</span>
+          </a>
+        </div>
+
+        {(requiredNames || app.parent || app.uses?.length > 0) && (
+          <div class="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
+            {requiredNames && <span>{t('detail.requires', { names: requiredNames })}</span>}
+            {app.parent && (
+              <a
+                href={localizePath(`/apps/${app.parent.id}/`, lang)}
+                class="font-semibold text-brand hover:underline"
+              >{t('detail.extension', { name: app.parent.name })} &rarr;</a>
+            )}
+            {(app.uses ?? []).map((u) => (
+              <a
+                href={localizePath(`/apps/${u.id}/`, lang)}
+                class="font-semibold text-brand hover:underline"
+              >{t('detail.uses', { name: u.name })} &rarr;</a>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <!-- Desktop Right: Iconic Large Sculptural App Icon centered on the 340px right-rail axis -->
+      <div class="hidden items-center justify-center md:flex">
         {
           app.icon ? (
             <img
-              class="app-icon h-20 w-20 shrink-0 object-contain"
+              class="app-icon h-44 w-44 object-contain drop-shadow-[0_14px_28px_rgba(0,0,0,0.12)] lg:h-52 lg:w-52"
               src={app.icon}
               alt=""
-              width="80"
-              height="80"
+              width="208"
+              height="208"
             />
           ) : (
-            <div class="grid h-24 w-24 shrink-0 place-items-center rounded-3xl bg-brand text-2xl font-black text-white">
+            <div class="grid h-44 w-44 place-items-center rounded-[24%] bg-brand text-5xl font-black text-white shadow-lg lg:h-52 lg:w-52" aria-hidden="true">
               {fallback}
             </div>
           )
         }
-        <div class="min-w-0 flex-1">
-          <div class="flex flex-wrap items-center gap-2.5">
-            <h1 class="text-3xl font-extrabold tracking-tight">{app.name}</h1>
-            {app.upstreamApproved && (
-              <span class="inline-flex items-center gap-1.5 rounded-full border border-brand/20 bg-brand/5 px-2.5 py-1 text-xs font-semibold text-brand" title={t('detail.approved.title')}>
-                <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" class="shrink-0" aria-hidden="true">
-                  <path d="M12 1l9 4v6c0 5-3.8 9.7-9 11-5.2-1.3-9-6-9-11V5l9-4z"></path>
-                </svg>
-                {t('detail.approved.badge')}
-              </span>
-            )}
-          </div>
-          <p class="mt-1 text-sm text-muted">
-            {app.developer || t('detail.developer.fallback')}
-            {app.proprietary ? <span class="ml-2 chip">{t('detail.proprietary')}</span> : null}
-          </p>
-          <p class="mt-2 max-w-2xl text-muted">{app.summary}</p>
-          {/* One link per line: an extension can have both a parent and a collection. */}
-          {(app.parent || app.uses?.length > 0 || collections.length > 0) && (
-            <div class="mt-2 flex flex-col items-start gap-1">
-              {app.parent && (
-                <a
-                  href={localizePath(`/apps/${app.parent.id}/`, lang)}
-                  class="inline-flex items-center gap-1 text-sm font-semibold text-brand hover:underline"
-                >{t('detail.extension', { name: app.parent.name })} &rarr;</a>
-              )}
-              {(app.uses ?? []).map((u) => (
-                <a
-                  href={localizePath(`/apps/${u.id}/`, lang)}
-                  class="inline-flex items-center gap-1 text-sm font-semibold text-brand hover:underline"
-                >{t('detail.uses', { name: u.name })} &rarr;</a>
-              ))}
-              {collections.map((c) => (
-                <a
-                  href={localizePath(`/collections/${c.slug}/`, lang)}
-                  class="inline-flex items-center gap-1 text-sm font-semibold text-brand hover:underline"
-                >{t('collection.member', { name: c.name, count: c.apps.length })} &rarr;</a>
-              ))}
-            </div>
-          )}
-        </div>
-        <div class="flex shrink-0 flex-col items-start gap-2 sm:items-end">
-          <div class="relative inline-flex" data-install>
-            <button
-              type="button"
-              class="inline-flex h-12 items-center gap-2 rounded-l-xl bg-brand pr-5 pl-6 text-base font-semibold text-white shadow-sm transition hover:bg-brand-dark"
-              data-install-copy={app.installCmd}
-              title={app.installCmd}
-            >
-              <svg viewBox="0 0 16 16" fill="currentColor" class="h-4 w-4" aria-hidden="true">
-                <path d="M5.75 1A1.75 1.75 0 0 0 4 2.75v.5h-.25A1.75 1.75 0 0 0 2 5v8.25c0 .966.784 1.75 1.75 1.75h6.5A1.75 1.75 0 0 0 12 13.25v-.5h.25A1.75 1.75 0 0 0 14 11V5a.75.75 0 0 0-.22-.53l-3.25-3.25A.75.75 0 0 0 10 1H5.75ZM10 2.56 12.44 5H10V2.56ZM3.5 5c0-.138.112-.25.25-.25H4V11c0 .966.784 1.75 1.75 1.75H10.5v.5a.25.25 0 0 1-.25.25h-6.5a.25.25 0 0 1-.25-.25V5Z"></path>
-              </svg>
-              <span data-install-label>{t('action.install')}</span>
-            </button>
-            <button
-              type="button"
-              class="inline-flex h-12 items-center rounded-r-xl border-l border-white/25 bg-brand px-3 text-white transition hover:bg-brand-dark"
-              data-install-toggle
-              aria-haspopup="true"
-              aria-expanded="false"
-              aria-label={t('detail.install.more')}
-            >
-              <svg viewBox="0 0 16 16" fill="currentColor" class="h-4 w-4" aria-hidden="true">
-                <path d="M4.22 6.22a.75.75 0 0 1 1.06 0L8 8.94l2.72-2.72a.75.75 0 1 1 1.06 1.06l-3.25 3.25a.75.75 0 0 1-1.06 0L4.22 7.28a.75.75 0 0 1 0-1.06Z"></path>
-              </svg>
-            </button>
-            <div
-              class="absolute top-[calc(100%+0.5rem)] right-0 z-30 w-72 overflow-hidden rounded-xl border border-line bg-surface text-left shadow-lg"
-              data-install-menu
-              hidden
-            >
-              <a href={app.refUrl} download class="flex items-start gap-3 px-4 py-3 hover:bg-canvas">
-                <svg viewBox="0 0 16 16" fill="currentColor" class="mt-0.5 h-4 w-4 text-muted" aria-hidden="true">
-                  <path d="M8 1a.75.75 0 0 1 .75.75v6.69l1.97-1.97a.75.75 0 1 1 1.06 1.06l-3.25 3.25a.75.75 0 0 1-1.06 0L4.22 7.53a.75.75 0 0 1 1.06-1.06l1.97 1.97V1.75A.75.75 0 0 1 8 1Z"></path>
-                  <path d="M2.75 10a.75.75 0 0 1 .75.75v1.75c0 .138.112.25.25.25h8.5a.25.25 0 0 0 .25-.25V10.75a.75.75 0 0 1 1.5 0v1.75A1.75 1.75 0 0 1 12.25 14h-8.5A1.75 1.75 0 0 1 2 12.5V10.75A.75.75 0 0 1 2.75 10Z"></path>
-                </svg>
-                <span>
-                  <span class="block text-sm font-semibold text-ink">{t('detail.install.ref.title')}</span>
-                  <span class="block text-xs text-muted">{t('detail.install.ref.body')}</span>
-                  {requiredNames && <span class="block text-xs text-muted">{t('detail.install.ref.requires', { names: requiredNames })}</span>}
-                </span>
-              </a>
-            </div>
-            <p
-              data-install-hint
-              hidden
-              class="absolute top-[calc(100%+0.5rem)] right-0 z-30 w-64 rounded-xl border border-line bg-surface px-3 py-2 text-left text-xs text-muted shadow-lg"
-            >{t('detail.install.hint')}</p>
-          </div>
-          {requiredNames && <p class="max-w-64 text-xs text-muted sm:text-right">{t('detail.requires', { names: requiredNames })}</p>}
-          <a href={localizePath('/docs/users/setup/', lang)} class="text-xs text-muted hover:text-brand">{t('detail.setup_link', { repo: repo.title })} &rarr;</a>
-        </div>
-      </div>
-
-      <div class="mt-5 flex flex-wrap gap-2">
-        {
-          app.section ? (
-            <a class="chip chip-link" href={sectionHref} title={t('detail.section.browse')}>
-              {sectionLabel(lang, app.section)}
-              <svg viewBox="0 0 16 16" width="10" height="10" fill="currentColor" class="shrink-0 opacity-70" aria-hidden="true">
-                <path d="M6.22 3.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 0 1-1.06-1.06L9.94 8 6.22 4.28a.75.75 0 0 1 0-1.06Z"></path>
-              </svg>
-            </a>
-          ) : (
-            <span class="chip">{app.category}</span>
-          )
-        }
-        {app.cli ? <span class="chip" title={t('detail.cli.title', { id: app.id })}>{t('appcard.cli')}</span> : null}
-        {app.webUi ? <span class="chip" title={t('detail.webui.title')}>{t('appcard.webui')}</span> : null}
-        {app.license ? <span class="chip">{app.license.label}</span> : null}
-        {
-          latest ? (
-            <span class="chip max-w-[14rem]" title={`v${latest.version}`}>
-              <span class="truncate">v{latest.version}</span>
-            </span>
-          ) : null
-        }
-        {
-          app.stats?.installs30 > 0 && (
-            <span
-              class="inline-flex min-h-6 items-center gap-1.5 rounded-full border border-brand/25 bg-brand/10 pr-2.5 pl-2 text-xs text-muted"
-              title={t('detail.installs30.title')}
-            >
-              <svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor" class="shrink-0 text-brand" aria-hidden="true">
-                <path d="M8 1a.75.75 0 0 1 .75.75v6.69l1.97-1.97a.75.75 0 1 1 1.06 1.06l-3.25 3.25a.75.75 0 0 1-1.06 0L4.22 7.53a.75.75 0 0 1 1.06-1.06l1.97 1.97V1.75A.75.75 0 0 1 8 1Z"></path>
-                <path d="M2.75 10a.75.75 0 0 1 .75.75v1.75c0 .138.112.25.25.25h8.5a.25.25 0 0 0 .25-.25V10.75a.75.75 0 0 1 1.5 0v1.75A1.75 1.75 0 0 1 12.25 14h-8.5A1.75 1.75 0 0 1 2 12.5V10.75A.75.75 0 0 1 2.75 10Z"></path>
-              </svg>
-              <span class="text-sm font-extrabold tabular-nums text-brand">{app.stats.installs30.toLocaleString(lang)}</span>
-              <span class="font-semibold">{t('detail.installs30.label')}</span>
-            </span>
-          )
-        }
-        {
-          app.upstreamStars?.count > 0 && (
-            <StarsTag
-              href={starsLink}
-              class="inline-flex min-h-6 items-center gap-1.5 rounded-full border border-line bg-surface pr-2.5 pl-2 text-xs text-muted transition hover:border-brand"
-              title={t('detail.stars.title', { repo: app.upstreamStars.repo })}
-            >
-              <svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor" class="shrink-0 text-brand" aria-hidden="true">
-                <path d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.75.75 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Z"></path>
-              </svg>
-              <span class="text-sm font-extrabold tabular-nums text-ink">{app.upstreamStars.count.toLocaleString(lang)}</span>
-              <span class="font-semibold">{t('detail.stars.label')}</span>
-            </StarsTag>
-          )
-        }
       </div>
     </section>
 
-    {/* left column: screenshot carousel (if any) + About, stacked under the image;
-        right column: the Details + Permissions panel. Keeping About on the left
-        fills the space beside a tall info panel instead of leaving a big gap. */}
-    <section class="mx-auto grid max-w-5xl items-start gap-8 px-5 py-10 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
-      <div class="flex min-w-0 flex-col gap-8">
+    <!-- Two-Column Google Play Body: Main Editorial Flow (Left) + Details & Similar Apps Rail (Right) -->
+    <section class="mt-9 grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-12">
+      <!-- Left Column -->
+      <div class="flex min-w-0 flex-col gap-10">
         {hasShots ? <Screenshots screenshots={app.screenshots} /> : null}
-        <div>
-          <h2 class="text-lg font-bold">{t('detail.about')}</h2>
-          <div class="mt-3 flex flex-col gap-3 text-[15px] leading-relaxed text-ink/90">
-            {
-              app.description?.length > 0 ? (
-                <ProseBlocks blocks={app.description} />
-              ) : (
-                <p class="text-muted">{app.summary}</p>
-              )
-            }
-          </div>
-        </div>
 
-        {
-          showWhatsNew && (
-            <div>
-              <div class="flex items-baseline gap-3">
-                <h2 class="shrink-0 text-lg font-bold">{t('detail.whats_new')}</h2>
-                <span class="min-w-0 truncate text-sm text-muted" title={`v${latest.version}`}>
-                  v{latest.version}
-                  {latest.date ? ` · ${latest.date}` : ''}
+        <!-- About this app: Clean open-canvas Play Store mobile style (title left, circular arrow far right, large calm regular-weight lead) -->
+        <div data-about-section>
+          {hasMoreAbout ? (
+            <button
+              type="button"
+              data-about-open
+              class="group/about block w-full cursor-pointer text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand"
+            >
+              <div class="flex items-center justify-between gap-4">
+                <h2 class="text-xl font-semibold tracking-tight text-ink">
+                  {t('detail.about')}
+                </h2>
+                <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface text-ink/75 transition-colors group-hover/about:bg-surface-hover group-hover/about:text-ink">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M5 12h14"></path>
+                    <path d="m12 5 7 7-7 7"></path>
+                  </svg>
                 </span>
               </div>
-              <div class="mt-3 flex flex-col gap-3 text-[15px] leading-relaxed text-ink/90">
-                {hasNotes && <ProseBlocks blocks={latest.notes} />}
-                {latest.url && (
-                  <a class="text-sm text-brand hover:underline" href={latest.url} target="_blank" rel="noreferrer">
-                    {hasNotes ? t('detail.release_notes.full') : t('detail.release_notes')} &rarr;
-                  </a>
-                )}
+
+              {aboutLeadRuns.length > 0 && (
+                <p class="mt-4 text-[1.45rem] leading-[1.36] font-normal tracking-[-0.025em] text-ink sm:text-[1.75rem] sm:leading-[1.3]">
+                  {aboutLeadRuns.map((run) =>
+                    'code' in run ? (
+                      <code class="rounded-md border border-line bg-surface px-1.5 py-0.5 font-mono text-[0.8em] text-ink break-words">
+                        {run.code}
+                      </code>
+                    ) : (
+                      run.text
+                    ),
+                  )}
+                </p>
+              )}
+            </button>
+          ) : (
+            <div>
+              <h2 class="text-xl font-semibold tracking-tight text-ink">
+                {t('detail.about')}
+              </h2>
+
+              {aboutLeadRuns.length > 0 && (
+                <p class="mt-4 text-[1.45rem] leading-[1.36] font-normal tracking-[-0.025em] text-ink sm:text-[1.75rem] sm:leading-[1.3]">
+                  {aboutLeadRuns.map((run) =>
+                    'code' in run ? (
+                      <code class="rounded-md border border-line bg-surface px-1.5 py-0.5 font-mono text-[0.8em] text-ink break-words">
+                        {run.code}
+                      </code>
+                    ) : (
+                      run.text
+                    ),
+                  )}
+                </p>
+              )}
+            </div>
+          )}
+
+          {hasMoreAbout && (
+            <div
+              data-about-modal
+              hidden
+              tabindex="-1"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="about-modal-title"
+              class="fixed inset-0 z-50 flex items-center justify-center p-4 outline-none sm:p-6"
+            >
+              <div
+                data-about-backdrop
+                class="fixed inset-0 bg-black/55 backdrop-blur-sm"
+                aria-hidden="true"
+              ></div>
+
+              <div
+                data-about-sheet
+                class="relative z-10 flex max-h-[84vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-line bg-surface-elevated shadow-2xl"
+              >
+                <div class="flex items-center gap-3.5 border-b border-line px-6 py-4">
+                  {app.icon ? (
+                    <img
+                      src={app.iconThumb || app.icon}
+                      alt=""
+                      width="36"
+                      height="36"
+                      class="app-icon h-9 w-9 shrink-0 object-contain"
+                    />
+                  ) : (
+                    <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand/12 text-xs font-black text-brand" aria-hidden="true">
+                      {fallback}
+                    </span>
+                  )}
+                  <div class="min-w-0">
+                    <h3 id="about-modal-title" class="truncate text-base font-bold tracking-tight text-ink">
+                      {app.name}
+                    </h3>
+                    <div class="text-xs text-muted">{t('detail.about')}</div>
+                  </div>
+                  <button
+                    type="button"
+                    data-about-close
+                    aria-label="Close"
+                    class="ml-auto inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted outline-none transition-colors hover:bg-surface hover:text-ink focus-visible:ring-2 focus-visible:ring-brand"
+                  >
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                      <path d="M18 6 6 18M6 6l12 12" />
+                    </svg>
+                  </button>
+                </div>
+
+                <div class="overflow-y-auto overscroll-contain px-6 py-6 sm:px-7">
+                  {aboutLeadRuns.length > 0 && (
+                    <p class="text-[1.2rem] leading-[1.48] font-normal tracking-[-0.01em] text-ink sm:text-[1.35rem]">
+                      {aboutLeadRuns.map((run) =>
+                        'code' in run ? (
+                          <code class="rounded-md border border-line bg-surface px-1.5 py-0.5 font-mono text-[0.82em] text-ink break-words">
+                            {run.code}
+                          </code>
+                        ) : (
+                          run.text
+                        ),
+                      )}
+                    </p>
+                  )}
+
+                  <div class="mt-4 flex flex-col gap-3.5 text-[15px] leading-[1.72] text-ink/84">
+                    <ProseBlocks blocks={aboutRestBlocks} />
+                  </div>
+                </div>
               </div>
             </div>
-          )
-        }
+          )}
+        </div>
 
+        <!-- Sandbox & Packaging (Google Play left-aligned 3-column Bento + Jiggicons) -->
+        <InfoPanel
+          mode="safety"
+          appName={app.name}
+          appIcon={app.icon ? (app.iconThumb || app.icon) : ''}
+          appFallback={fallback}
+          latest={latest}
+          runtimeLabel={runtimeLabel}
+          arches={app.arches ?? []}
+          license={app.license}
+          proprietary={!!app.proprietary}
+          upstreamApproved={!!app.upstreamApproved}
+          permissions={app.permissions}
+          packaging={app.packaging}
+          parent={app.parent}
+          shared={app.shared}
+        />
+
+        <!-- Shared extension consumers -->
         {
           app.shared && (
             <div id="consumers">
-              <h2 class="text-lg font-bold">{t('detail.consumers')}</h2>
+              <h2 class="text-xl font-bold tracking-tight text-ink">{t('detail.consumers')}</h2>
               {consumers.length > 0 ? (
                 <>
-                  <p class="mt-1 text-sm text-muted">{t('detail.consumers.body', { name: app.name })}</p>
-                  <div class="mt-3 grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-3">
+                  <p class="mt-1.5 text-sm text-muted">{t('detail.consumers.body', { name: app.name })}</p>
+                  <div class="mt-4 grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-3.5">
                     {consumers.map((c) => <AppCard app={c} />)}
                   </div>
                 </>
               ) : (
-                <p class="mt-1 text-sm text-muted">{t('detail.consumers.none')}</p>
+                <p class="mt-1.5 text-sm text-muted">{t('detail.consumers.none')}</p>
               )}
             </div>
           )
         }
-
-        {
-          extensions.length > 0 && (
-            <div id="extensions">
-              <h2 class="text-lg font-bold">{t('detail.extensions')}</h2>
-              <p class="mt-1 text-sm text-muted">{t('detail.extensions.body', { name: app.name })}</p>
-              <div class="mt-3 grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-3">
-                {extensions.map((ext) => <AppCard app={ext} />)}
-              </div>
-            </div>
-          )
-        }
       </div>
-      <InfoPanel
-        rows={detailRows}
-        permissions={app.permissions}
-        packaging={app.packaging}
-        parent={app.parent}
-        shared={app.shared}
-      />
+
+      <!-- Right Rail: Compact Details Card + Extensions (if present) or Similar Apps -->
+      <aside class="flex min-w-0 flex-col gap-8">
+        <InfoPanel
+          mode="details"
+          rows={detailRows}
+        />
+
+        {extensions.length > 0 ? (
+          <div id="extensions" data-extensions-section>
+            <div class="flex items-center justify-between gap-2 px-1">
+              <h2 class="text-base font-bold tracking-tight text-ink">{t('detail.extensions')}</h2>
+              {extensions.length > 4 && (
+                <button
+                  type="button"
+                  data-extensions-open
+                  class="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-brand hover:underline"
+                >
+                  <span>{t('detail.similar.more')} ({extensions.length})</span>
+                  <span aria-hidden="true">&rarr;</span>
+                </button>
+              )}
+            </div>
+            <p class="mt-1 px-1 text-xs leading-relaxed text-muted">
+              {t('detail.extensions.body', { name: app.name })}
+            </p>
+            <div class="mt-3 flex flex-col gap-1">
+              {extensions.slice(0, 4).map((item) => {
+                const init = (item.name.match(/[A-Za-z0-9]/g) ?? []).slice(0, 2).join('').toUpperCase();
+                return (
+                  <a
+                    href={localizePath(`/apps/${item.id}/`, lang)}
+                    class="group flex items-center gap-3.5 rounded-xl px-2 py-2.5 transition hover:bg-surface"
+                  >
+                    {item.icon ? (
+                      <img
+                        src={item.iconThumb || item.icon}
+                        alt=""
+                        width="52"
+                        height="52"
+                        loading="lazy"
+                        decoding="async"
+                        class="app-icon h-[52px] w-[52px] shrink-0 object-contain"
+                      />
+                    ) : (
+                      <span class="grid h-[52px] w-[52px] shrink-0 place-items-center rounded-2xl bg-brand/12 text-sm font-black text-brand" aria-hidden="true">
+                        {init}
+                      </span>
+                    )}
+                    <div class="min-w-0 flex-1">
+                      <div class="truncate text-[14.5px] font-semibold text-ink transition group-hover:text-brand">
+                        {item.name}
+                      </div>
+                      <div class="mt-0.5 truncate text-xs text-muted">
+                        {item.summary || item.developer}
+                      </div>
+                      {(item.upstreamStars?.count > 0 || item.releases?.[0]?.version) && (
+                        <div class="mt-1 flex items-center gap-2 text-[11.5px] text-muted tabular-nums">
+                          {item.upstreamStars?.count > 0 ? (
+                            <span class="inline-flex items-center gap-0.5">
+                              <span>{formatCompact(item.upstreamStars.count)}</span>
+                              <svg viewBox="0 0 16 16" width="10" height="10" fill="currentColor" aria-hidden="true">
+                                <path d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.75.75 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Z"></path>
+                              </svg>
+                            </span>
+                          ) : (
+                            <span>v{item.releases[0].version}</span>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </a>
+                );
+              })}
+            </div>
+
+            {extensions.length > 4 && (
+              <div
+                data-extensions-modal
+                hidden
+                tabindex="-1"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="extensions-modal-title"
+                class="fixed inset-0 z-50 flex items-center justify-center p-4 outline-none sm:p-6"
+              >
+                <div
+                  data-extensions-backdrop
+                  class="fixed inset-0 bg-black/55 backdrop-blur-sm"
+                  aria-hidden="true"
+                ></div>
+
+                <div
+                  data-extensions-sheet
+                  class="relative z-10 flex max-h-[84vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-line bg-surface-elevated shadow-2xl"
+                >
+                  <div class="flex items-center gap-3.5 border-b border-line px-6 py-4">
+                    {app.icon ? (
+                      <img
+                        src={app.iconThumb || app.icon}
+                        alt=""
+                        width="36"
+                        height="36"
+                        class="app-icon h-9 w-9 shrink-0 object-contain"
+                      />
+                    ) : (
+                      <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand/12 text-xs font-black text-brand" aria-hidden="true">
+                        {fallback}
+                      </span>
+                    )}
+                    <div class="min-w-0">
+                      <h3 id="extensions-modal-title" class="truncate text-base font-bold tracking-tight text-ink">
+                        {t('detail.extensions')} ({extensions.length})
+                      </h3>
+                      <div class="truncate text-xs text-muted">{app.name}</div>
+                    </div>
+                    <button
+                      type="button"
+                      data-extensions-close
+                      aria-label="Close"
+                      class="ml-auto inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted outline-none transition-colors hover:bg-surface hover:text-ink focus-visible:ring-2 focus-visible:ring-brand"
+                    >
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                        <path d="M18 6 6 18M6 6l12 12" />
+                      </svg>
+                    </button>
+                  </div>
+
+                  <div class="overflow-y-auto overscroll-contain px-4 py-4 sm:px-5">
+                    <div class="grid grid-cols-1 gap-1 sm:grid-cols-2">
+                      {extensions.map((item) => {
+                        const init = (item.name.match(/[A-Za-z0-9]/g) ?? []).slice(0, 2).join('').toUpperCase();
+                        return (
+                          <a
+                            href={localizePath(`/apps/${item.id}/`, lang)}
+                            class="group flex items-center gap-3.5 rounded-xl px-2.5 py-2.5 transition hover:bg-surface"
+                          >
+                            {item.icon ? (
+                              <img
+                                src={item.iconThumb || item.icon}
+                                alt=""
+                                width="48"
+                                height="48"
+                                loading="lazy"
+                                decoding="async"
+                                class="app-icon h-12 w-12 shrink-0 object-contain"
+                              />
+                            ) : (
+                              <span class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-brand/12 text-xs font-black text-brand" aria-hidden="true">
+                                {init}
+                              </span>
+                            )}
+                            <div class="min-w-0 flex-1">
+                              <div class="truncate text-[14px] font-semibold text-ink transition group-hover:text-brand">
+                                {item.name}
+                              </div>
+                              <div class="mt-0.5 truncate text-xs text-muted">
+                                {item.summary || item.developer}
+                              </div>
+                            </div>
+                          </a>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        ) : similar.length > 0 && (
+          <div>
+            <div class="flex items-center justify-between gap-2 px-1">
+              <h2 class="text-base font-bold tracking-tight text-ink">{t('detail.similar')}</h2>
+              {sectionHref && (
+                <a
+                  href={sectionHref}
+                  class="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline"
+                >
+                  <span>{t('detail.similar.more')}</span>
+                  <span aria-hidden="true">&rarr;</span>
+                </a>
+              )}
+            </div>
+            <div class="mt-3 flex flex-col gap-1">
+              {similar.map((item) => {
+                const init = (item.name.match(/[A-Za-z0-9]/g) ?? []).slice(0, 2).join('').toUpperCase();
+                return (
+                  <a
+                    href={localizePath(`/apps/${item.id}/`, lang)}
+                    class="group flex items-center gap-3.5 rounded-xl px-2 py-2.5 transition hover:bg-surface"
+                  >
+                    {item.icon ? (
+                      <img
+                        src={item.iconThumb || item.icon}
+                        alt=""
+                        width="52"
+                        height="52"
+                        loading="lazy"
+                        decoding="async"
+                        class="app-icon h-[52px] w-[52px] shrink-0 object-contain"
+                      />
+                    ) : (
+                      <span class="grid h-[52px] w-[52px] shrink-0 place-items-center rounded-2xl bg-brand/12 text-sm font-black text-brand" aria-hidden="true">
+                        {init}
+                      </span>
+                    )}
+                    <div class="min-w-0 flex-1">
+                      <div class="truncate text-[14.5px] font-semibold text-ink transition group-hover:text-brand">
+                        {item.name}
+                      </div>
+                      <div class="mt-0.5 truncate text-xs text-muted">
+                        {item.developer || item.summary}
+                      </div>
+                      <div class="mt-1 flex items-center gap-2 text-[11.5px] text-muted tabular-nums">
+                        {item.upstreamStars?.count > 0 ? (
+                          <span class="inline-flex items-center gap-0.5">
+                            <span>{formatCompact(item.upstreamStars.count)}</span>
+                            <svg viewBox="0 0 16 16" width="10" height="10" fill="currentColor" aria-hidden="true">
+                              <path d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.75.75 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Z"></path>
+                            </svg>
+                          </span>
+                        ) : item.stats?.installs30 > 0 ? (
+                          <span>{formatCompact(item.stats.installs30)}</span>
+                        ) : (
+                          <span>{sectionLabel(lang, item.section) || item.category}</span>
+                        )}
+                      </div>
+                    </div>
+                  </a>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </aside>
     </section>
   </main>
-
 </Base>
+
+<script>
+  import { acquireScrollLock } from '../../../scripts/scroll-lock.js';
+
+  let detailModalAC: AbortController | null = null;
+
+  function bindDetailModal(
+    section: HTMLElement,
+    prefix: 'about' | 'extensions',
+    signal: AbortSignal,
+  ) {
+    const trigger = section.querySelector<HTMLButtonElement>(`[data-${prefix}-open]`);
+    const modal = section.querySelector<HTMLElement>(`[data-${prefix}-modal]`);
+    const backdrop = modal?.querySelector<HTMLElement>(`[data-${prefix}-backdrop]`);
+    const sheet = modal?.querySelector<HTMLElement>(`[data-${prefix}-sheet]`);
+    const closeBtn = modal?.querySelector<HTMLButtonElement>(`[data-${prefix}-close]`);
+    if (!trigger || !modal || !sheet) return;
+
+    const OPEN_EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
+    const CLOSE_EASE = 'cubic-bezier(0.4, 0, 0.2, 1)';
+    let closing = false;
+    let anims: Animation[] = [];
+    let releaseScroll: (() => void) | null = null;
+    const unlockScroll = () => {
+      releaseScroll?.();
+      releaseScroll = null;
+    };
+    const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const cancel = () => {
+      for (const a of anims) a.cancel();
+      anims = [];
+    };
+
+    const open = () => {
+      cancel();
+      closing = false;
+      if (!releaseScroll) releaseScroll = acquireScrollLock();
+      modal.hidden = false;
+      modal.focus({ preventScroll: true });
+      if (reduced() || typeof sheet.animate !== 'function') return;
+      anims.push(
+        sheet.animate(
+          [
+            { opacity: 0, transform: 'translate3d(0, 14px, 0) scale(0.97)' },
+            { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)' },
+          ],
+          { duration: 260, easing: OPEN_EASE },
+        ),
+      );
+      if (backdrop) {
+        anims.push(
+          backdrop.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: OPEN_EASE }),
+        );
+      }
+    };
+
+    const close = () => {
+      if (modal.hidden || closing) return;
+      cancel();
+      if (reduced() || typeof sheet.animate !== 'function') {
+        modal.hidden = true;
+        unlockScroll();
+        return;
+      }
+      closing = true;
+      const a = sheet.animate(
+        [
+          { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)' },
+          { opacity: 0, transform: 'translate3d(0, 10px, 0) scale(0.97)' },
+        ],
+        { duration: 190, easing: CLOSE_EASE, fill: 'forwards' },
+      );
+      anims.push(a);
+      if (backdrop) {
+        anims.push(
+          backdrop.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 190, easing: CLOSE_EASE, fill: 'forwards' }),
+        );
+      }
+      a.onfinish = () => {
+        closing = false;
+        modal.hidden = true;
+        unlockScroll();
+        cancel();
+      };
+    };
+
+    trigger.addEventListener('click', open, { signal });
+    closeBtn?.addEventListener('click', close, { signal });
+    backdrop?.addEventListener('click', close, { signal });
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) close();
+    }, { signal });
+    document.addEventListener(
+      'keydown',
+      (e) => {
+        if (!modal.hidden && e.key === 'Escape') {
+          e.preventDefault();
+          close();
+        }
+      },
+      { signal },
+    );
+    signal.addEventListener('abort', () => {
+      cancel();
+      unlockScroll();
+    }, { once: true });
+  }
+
+  function initDetailModals() {
+    detailModalAC?.abort();
+    detailModalAC = new AbortController();
+    const { signal } = detailModalAC;
+
+    for (const section of document.querySelectorAll<HTMLElement>('[data-about-section]')) {
+      bindDetailModal(section, 'about', signal);
+    }
+    for (const section of document.querySelectorAll<HTMLElement>('[data-extensions-section]')) {
+      bindDetailModal(section, 'extensions', signal);
+    }
+  }
+
+  document.addEventListener('astro:page-load', initDetailModals);
+  document.addEventListener('astro:before-swap', () => detailModalAC?.abort());
+</script>

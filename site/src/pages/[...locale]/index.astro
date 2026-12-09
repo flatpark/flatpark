@@ -7,6 +7,7 @@ import AppCard from '../../components/AppCard.astro';
 import { isExtension, loadApps, loadCatalog } from '../../lib/data.mjs';
 import { loadCollections } from '../../lib/collections.mjs';
 import { brandBannerStyle, extractIconPalette } from '../../lib/accent.mjs';
+import { jsonForScript } from '../../lib/json-script.mjs';
 import { localeOnlyPaths } from '../../i18n/paths.mjs';
 import { getLangFromUrl, localizePath, sectionLabel, useTranslations } from '../../i18n';
 
@@ -34,6 +35,20 @@ const byInstalls30 = (a, b) =>
 const byStars = (a, b) =>
   (b.upstreamStars?.count ?? -1) - (a.upstreamStars?.count ?? -1) || a.name.localeCompare(b.name);
 const ordered = [...apps].sort(hasStats ? byInstalls30 : hasStars ? byStars : byAdded);
+const INITIAL_HOME_CARDS = 15;
+const initialHomeCards = ordered.slice(0, INITIAL_HOME_CARDS);
+const homeCatalog = ordered.map((a) => ({
+  id: a.id,
+  n: a.name,
+  s: a.summary || '',
+  c: a.section || a.category || 'utilities',
+  i: a.iconThumb || a.icon || '',
+  a: a.upstreamApproved ? 1 : 0,
+  u: a.updated || '',
+  d: a.added || '',
+  in: a.stats?.installs30 ?? '',
+  st: a.upstreamStars?.count ?? '',
+}));
 
 const NEW_DAYS = 30;
 const UPDATED_DAYS = 14;
@@ -174,7 +189,7 @@ const fallbackCategoryStyle = {
   title={repo.title}
   description={t('home.meta.description')}
 >
-  <Topbar repo={repo} searchPlaceholder={t('nav.search_count', { count: apps.length })} />
+  <Topbar repo={repo} />
 
   <main>
     <!-- Clean Editorial Discover Header (subtle 2px optical inset balances the rounded-2xl card curve below) -->
@@ -420,17 +435,17 @@ const fallbackCategoryStyle = {
         </a>
       </div>
 
-      <!-- Sticky Catalog Controls (borderless, breathing naturally on the canvas) -->
+      <!-- Sticky Catalog Controls (single compact row on mobile, breathing naturally on desktop) -->
       <div
-        class="sticky top-[var(--topbar-h)] z-20 -mx-5 mt-2 flex flex-wrap items-center justify-between gap-3
-          bg-canvas/90 px-5 py-2.5 backdrop-blur-md"
+        class="sticky top-[var(--topbar-h)] z-20 -mx-5 mt-2 flex flex-nowrap items-center justify-between gap-2
+          bg-canvas/90 px-5 py-2 backdrop-blur-md sm:gap-3 sm:py-2.5"
       >
-        <div role="tablist" aria-label={t('apps.sort.label')} class="inline-grid max-w-full grid-flow-col auto-cols-max overflow-x-auto rounded-xl bg-surface p-1 text-sm sm:auto-cols-fr">
+        <div role="tablist" aria-label={t('apps.sort.label')} class="inline-grid min-w-0 grid-flow-col auto-cols-max overflow-x-auto rounded-xl bg-surface p-1 text-sm sm:auto-cols-fr">
           {tabs.map((tab, i) => (
             <button
               type="button"
               role="tab"
-              class:list={['seg', i === 0 && 'is-active']}
+              class:list={['seg', i === 0 && 'is-active', tab.mode === 'collections' && 'hidden sm:inline-flex']}
               aria-selected={i === 0 ? 'true' : 'false'}
               data-sort-tab={tab.mode}
               data-window-field={tab.field}
@@ -440,7 +455,7 @@ const fallbackCategoryStyle = {
           ))}
         </div>
 
-        <div class="flex items-center gap-2.5">
+        <div class="flex shrink-0 items-center gap-2.5">
           {metrics.length > 1 && (
             <div
               role="radiogroup"
@@ -465,9 +480,16 @@ const fallbackCategoryStyle = {
       </div>
 
       <!-- App Grid (3 cols on desktop: shares exact vertical gutters with 6-col categories) -->
-      <div data-grid class="mt-4 grid grid-cols-[repeat(var(--cols),minmax(0,1fr))] gap-4 [--cols:1] sm:[--cols:2] lg:[--cols:3]">
-        {ordered.map((app) => <AppCard app={app} />)}
+      <div
+        data-grid
+        data-home-grid
+        data-app-base={localizePath('/apps/', lang)}
+        data-approved-label={t('appcard.approved')}
+        class="mt-4 grid grid-cols-[repeat(var(--cols),minmax(0,1fr))] gap-4 [--cols:1] sm:[--cols:2] lg:[--cols:3]"
+      >
+        {initialHomeCards.map((app) => <AppCard app={app} />)}
       </div>
+      <script type="application/json" data-home-catalog set:html={jsonForScript(homeCatalog)}></script>
 
       <div class="mt-5 rounded-2xl border border-dashed border-line p-12 text-center text-muted" data-empty hidden>
         <h3 class="font-bold text-ink">{t('apps.window.empty.title')}</h3>
@@ -499,7 +521,7 @@ const fallbackCategoryStyle = {
         <button
           type="button"
           data-more
-          hidden
+          hidden={ordered.length <= INITIAL_HOME_CARDS}
           class="inline-flex h-10 items-center rounded-full border border-line bg-surface-elevated px-6 text-sm font-semibold text-ink transition hover:border-ink/30 hover:bg-surface"
         >{t('apps.more')}</button>
       </div>

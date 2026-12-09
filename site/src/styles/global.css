@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 [data-more],
 [data-install-copy],
@@ -68,25 +69,33 @@
   }
 }
 
-/* Self-hosted Inter (variable, latin) — the type identity actually ships now
-   instead of silently falling back to system fonts. */
+/* Self-hosted Geist (Vercel Sans) & JetBrains Mono (variable, latin) —
+   crisp global editorial + developer typography with zero external font latency. */
 @font-face {
-  font-family: "Inter";
+  font-family: "Geist";
   font-style: normal;
   font-weight: 100 900;
   font-display: swap;
-  src: url("/fonts/inter-latin-variable.woff2") format("woff2");
+  src: url("/fonts/geist-latin-variable.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: swap;
+  src: url("/fonts/jetbrains-mono-latin-variable.woff2") format("woff2");
 }
 
 /* FlatPark theme tokens — paper-and-ink Editorial Bento palette with natural forest green. */
 @theme {
-  /* Inter is a latin-only subset, so CJK text falls through it entirely. The
+  /* Geist is a latin-only subset, so CJK text falls through it entirely. The
      tail below catches that with whatever the platform already ships — no CJK
      webfont, which would cost megabytes for one locale. */
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+  --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
     "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Source Han Sans SC",
     "Microsoft YaHei", sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   --color-brand: #1f7a4c;
   --color-brand-dark: #165e39;
@@ -117,11 +126,42 @@ html.dark {
 
 html {
   font-family: var(--font-sans);
+  font-optical-sizing: auto;
+  background-color: var(--color-canvas);
 }
 
-/* Height of the sticky header (56px / 3.5rem) so sticky catalog bars park flush below it. */
+a,
+button,
+summary,
+[role="button"],
+[role="tab"],
+[role="radio"] {
+  touch-action: manipulation;
+}
+
+code,
+pre,
+kbd,
+samp {
+  font-family: var(--font-mono);
+  font-feature-settings: "liga" 1, "calt" 1;
+}
+
+/* Android Edge-to-Edge & mobile notch/gesture-bar safe-area insets.
+   --topbar-h automatically grows with top cutout inset so sticky bars and
+   overlays stay flush below the header. */
 :root {
-  --topbar-h: 3.5rem;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --topbar-h: calc(3.5rem + var(--safe-top));
+}
+
+[data-site-header] {
+  padding-top: var(--safe-top);
+  padding-left: var(--safe-left);
+  padding-right: var(--safe-right);
 }
 
 /* Theme toggle: show the moon in light mode, the sun in dark mode. */
@@ -132,6 +172,9 @@ html.dark .theme-moon { display: none; }
 body {
   background: var(--color-canvas);
   color: var(--color-ink);
+  padding-bottom: var(--safe-bottom);
+  padding-left: var(--safe-left);
+  padding-right: var(--safe-right);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -175,6 +218,13 @@ body {
 .marquee-track.is-reverse,
 .marquee-track-y.is-reverse {
   animation-direction: reverse;
+}
+
+/* Pause background marquee layers during View Transitions so they don't compete
+   with the root snapshot transition on the GPU compositor. */
+html:active-view-transition .marquee-track,
+html:active-view-transition .marquee-track-y {
+  animation-play-state: paused;
 }
 
 /* Skip layout/paint/3D compositing for offscreen collection gallery cards. */
@@ -298,13 +348,40 @@ header[data-mobile-menu-open] .mobile-icon-close {
   display: block;
 }
 
-/* Mobile inline search overlay using the single shared SearchBox instance. */
+/* Mobile inline search overlay using the single shared SearchBox instance:
+   smooth fluid horizontal glide-in / glide-out instead of abrupt display swap. */
 @media (max-width: 767px) {
-  header[data-mobile-search-open] .mobile-bar-default {
-    display: none;
+  .mobile-bar-default {
+    transition:
+      opacity 180ms cubic-bezier(0.32, 0.72, 0, 1),
+      transform 240ms cubic-bezier(0.32, 0.72, 0, 1);
   }
-  header:not([data-mobile-search-open]) .mobile-search-wrap {
-    display: none;
+  header[data-mobile-search-open] .mobile-bar-default {
+    opacity: 0;
+    transform: translate3d(-10px, 0, 0) scale(0.98);
+    pointer-events: none;
+  }
+  .mobile-search-wrap {
+    position: absolute;
+    inset: 0 1.25rem;
+    opacity: 0;
+    visibility: hidden;
+    transform: translate3d(14px, 0, 0) scale(0.97);
+    pointer-events: none;
+    transition:
+      opacity 180ms cubic-bezier(0.32, 0.72, 0, 1),
+      transform 240ms cubic-bezier(0.32, 0.72, 0, 1),
+      visibility 0ms linear 220ms;
+  }
+  header[data-mobile-search-open] .mobile-search-wrap {
+    opacity: 1;
+    visibility: visible;
+    transform: translate3d(0, 0, 0) scale(1);
+    pointer-events: auto;
+    transition:
+      opacity 180ms cubic-bezier(0.32, 0.72, 0, 1),
+      transform 240ms cubic-bezier(0.32, 0.72, 0, 1),
+      visibility 0ms linear 0ms;
   }
 }
 
@@ -414,7 +491,7 @@ html.dark .brand-banner .brand-banner-muted,
 
 /* Segmented tabs (home catalog order). */
 .seg {
-  @apply h-8 cursor-pointer whitespace-nowrap rounded-lg px-3 text-[13px] font-medium text-muted transition hover:text-ink;
+  @apply h-7 cursor-pointer whitespace-nowrap rounded-lg px-2.5 text-[12.5px] font-medium text-muted transition hover:text-ink sm:h-8 sm:px-3 sm:text-[13px];
 }
 
 .seg.is-active {
@@ -435,6 +512,27 @@ html.dark .brand-banner .brand-banner-muted,
   @apply text-brand/80;
 }
 
+/* Mobile collapsible category picker on /apps/ (always open on lg+). */
+.apps-cat-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 240ms cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 160ms ease;
+}
+.apps-cat-collapse.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+@media (min-width: 1024px) {
+  .apps-cat-collapse {
+    grid-template-rows: 1fr;
+    opacity: 1;
+    transition: none;
+  }
+}
+
 /* Hero folds away on first scroll to reveal the catalog. */
 .hero-collapse {
   display: grid;
@@ -453,52 +551,102 @@ html.dark .brand-banner .brand-banner-muted,
   }
 }
 
-/* Rendered markdown for content pages. Hand-rolled (no typography plugin). */
-.prose { @apply max-w-none text-[15px] leading-relaxed text-ink/90; }
-.prose h1 { @apply text-3xl font-extrabold tracking-tight text-ink; }
-.prose h2 { @apply mt-8 text-xl font-bold text-ink; }
-.prose h3 { @apply mt-6 text-lg font-bold text-ink; }
+/* Vercel Docs-inspired rendered markdown prose & documentation primitives. */
+.prose { @apply max-w-none text-[15px] leading-[1.75] text-ink/84; }
+.prose h1 { @apply text-[1.9rem] font-bold leading-[1.16] tracking-[-0.03em] text-ink sm:text-[2.25rem]; }
+.prose h2 { @apply mt-12 border-t border-line/75 pt-8 text-[1.35rem] font-semibold leading-[1.3] tracking-[-0.02em] text-ink; }
+.prose h3 { @apply mt-8 text-[1.075rem] font-semibold leading-[1.38] tracking-[-0.015em] text-ink; }
+.prose h4 { @apply mt-6 text-[0.95rem] font-semibold text-ink; }
 .prose p { @apply mt-4; }
-.prose ul { @apply mt-4 list-disc pl-6; }
-.prose ol { @apply mt-4 list-decimal pl-6; }
-.prose li { @apply mt-1; }
-.prose a { @apply text-brand hover:underline; }
+.prose ul { @apply mt-4 list-disc space-y-1.5 pl-5 marker:text-muted/70; }
+.prose ol { @apply mt-4 list-decimal space-y-1.5 pl-5 marker:text-muted/80; }
+.prose li { @apply pl-0.5; }
+.prose a { @apply text-brand underline decoration-brand/35 underline-offset-[3px] transition-colors hover:decoration-brand; }
 .prose strong { @apply font-semibold text-ink; }
-.prose code { @apply rounded bg-surface px-1.5 py-0.5 font-mono text-sm; }
-.prose pre { @apply mt-4 overflow-x-auto rounded-xl border border-line bg-[#161817] p-4 text-sm text-[#eceeea]; }
-.prose pre code { @apply bg-transparent p-0; }
+.prose code { @apply rounded-md border border-line bg-surface px-1.5 py-[0.14em] font-mono text-[0.84em] text-ink; }
+.prose pre { @apply mt-5 overflow-x-auto rounded-xl border border-line bg-surface p-4 font-mono text-[13.5px] leading-[1.65] text-ink dark:bg-[#141715]; }
+.prose pre code { @apply border-0 bg-transparent p-0 text-[13.5px]; }
 .prose .code-block { @apply relative; }
-.prose .code-block pre { @apply pr-16; }
-.code-copy { @apply absolute top-2 right-2 rounded-md border border-white/15 bg-white/10 px-2 py-1 text-xs text-[#eceeea] opacity-70 transition hover:opacity-100 focus-visible:opacity-100; }
-.prose h4 { @apply mt-5 font-bold text-ink; }
-.prose blockquote { @apply mt-4 border-l-4 border-line pl-4 text-ink/75; }
-.prose hr { @apply my-8 border-line; }
-.prose table { @apply mt-4 block w-full overflow-x-auto border-collapse text-sm; }
-.prose th { @apply border-b-2 border-line px-3 py-2 text-left font-semibold text-ink; }
-.prose td { @apply border-b border-line px-3 py-2 align-top; }
-.prose :is(h2, h3, h4) { scroll-margin-top: calc(var(--topbar-h) + 1rem); }
+.prose .code-block pre { @apply pr-18; }
+.code-copy { @apply absolute top-2.5 right-2.5 cursor-pointer rounded-lg border border-line bg-canvas px-2.5 py-1 text-[11.5px] font-medium text-muted shadow-2xs transition-colors hover:border-ink/25 hover:text-ink focus-visible:outline-2 focus-visible:outline-brand; }
+.prose blockquote { @apply mt-5 rounded-xl border border-line border-l-2 border-l-brand bg-surface/65 px-4 py-3.5 text-[14.5px] leading-relaxed text-ink/82; }
+.prose blockquote > :first-child { @apply mt-0; }
+.prose hr { @apply my-10 border-line/75; }
+.prose table { @apply mt-5 block w-full overflow-x-auto rounded-xl border border-line border-collapse text-[13.5px]; }
+.prose thead { @apply bg-surface/75; }
+.prose th { @apply border-b border-line px-3.5 py-2.5 text-left text-xs font-semibold text-ink; }
+.prose td { @apply border-b border-line/70 px-3.5 py-2.5 align-top text-ink/82; }
+.prose tbody tr:last-child td { @apply border-b-0; }
+.prose :is(h2, h3, h4) { scroll-margin-top: calc(var(--topbar-h) + 1.5rem); }
 
-/* Docs library: sidebar links, section cards, and the folded `## For agents`. */
-.docs-group { @apply block rounded-md px-2 py-1 text-xs font-bold uppercase tracking-wide text-muted; }
+/* Vercel Docs sidebar navigation, right TOC rail, index cards, and folded details. */
+.docs-group { @apply block py-1 text-[13px] font-semibold tracking-[-0.01em] text-ink transition-colors; }
 a.docs-group:hover { @apply text-brand; }
-.docs-link { @apply block rounded-md px-2 py-1 text-ink/75 hover:bg-surface hover:text-ink; }
-.docs-subgroup { @apply font-medium text-ink; }
-.docs-sublist { @apply ml-2 border-l border-line pl-2; }
-.docs-nav a.docs-group.is-current,
-.docs-link.is-current { @apply bg-brand/10 font-semibold text-brand; }
-.prose ul.docs-cards { @apply mt-8 grid list-none gap-3 pl-0 sm:grid-cols-2; }
-.docs-cards li { @apply mt-0; }
-.docs-cards a { @apply block h-full rounded-xl border border-line bg-surface p-4 no-underline transition hover:border-brand/50; }
-.doc-details { @apply mt-10 rounded-xl border border-line bg-surface; }
-.doc-details > summary { @apply cursor-pointer px-4 py-3 text-xl font-bold text-ink; }
-.doc-details[open] > summary { @apply border-b border-line; }
-.doc-details > :not(summary) { @apply mx-4; }
-.doc-details > :last-child { @apply mb-4; }
+.docs-group.is-current { @apply text-brand; }
+.docs-rail { @apply ml-1 border-l border-line/80; }
+.docs-link { @apply -ml-px block border-l border-transparent py-1.5 pl-3.5 text-[13.5px] leading-snug text-muted transition-colors hover:border-ink/30 hover:text-ink; }
+.docs-subgroup { @apply mt-1 font-medium text-ink/85; }
+.docs-sublist { @apply ml-3.5 border-l border-line/75; }
+.docs-link.is-current { @apply border-l-2 border-brand font-medium text-brand; }
+.docs-toc-link { @apply -ml-px block border-l border-transparent py-1.5 text-[13px] leading-snug text-muted transition-colors hover:text-ink; }
+.docs-toc-link.is-active { @apply border-l-2 border-brand font-medium text-brand; }
+.prose ul.docs-cards { @apply mt-8 grid list-none gap-3.5 pl-0 sm:grid-cols-2; }
+.docs-cards li { @apply mt-0 pl-0; }
+.docs-cards a { @apply flex h-full flex-col justify-between rounded-xl border border-line bg-canvas p-5 no-underline transition-colors hover:border-ink/25; }
+.doc-details { @apply mt-10 overflow-hidden rounded-xl border border-line bg-canvas; }
+.doc-details > summary {
+  @apply relative flex cursor-pointer list-none items-center justify-between gap-3 border-b border-transparent px-5 py-3.5 text-[15px] font-semibold text-ink select-none transition-[background-color,border-color] duration-200 hover:bg-surface/60;
+}
+.doc-details > summary::-webkit-details-marker {
+  display: none;
+}
+.doc-details > summary::after {
+  content: '';
+  width: 16px;
+  height: 16px;
+  flex: none;
+  opacity: 0.65;
+  background-color: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+  transition: transform 240ms cubic-bezier(0.32, 0.72, 0, 1), opacity 160ms ease;
+}
+.doc-details > summary:hover::after {
+  opacity: 1;
+}
+.doc-details[open]:not(.is-closing) > summary {
+  border-bottom-color: var(--color-line);
+  @apply bg-surface/45;
+}
+.doc-details[open]:not(.is-closing) > summary::after {
+  transform: rotate(180deg);
+}
+.doc-details > :not(summary):not(.doc-details-clip) { @apply mx-5; }
+.doc-details > :last-child:not(.doc-details-clip) { @apply mb-5; }
+.doc-details-clip {
+  overflow: hidden;
+}
+.doc-details-body {
+  @apply px-5 pt-4 pb-5;
+}
+.doc-details-body > :first-child {
+  margin-top: 0;
+}
+.docs-mobile-nav > summary::-webkit-details-marker {
+  display: none;
+}
+.docs-mobile-nav[open]:not(.is-closing) > summary {
+  border-bottom-color: var(--color-line);
+  @apply bg-surface/45;
+}
+.docs-mobile-nav[open]:not(.is-closing) [data-details-chev] {
+  transform: rotate(180deg);
+}
 
 /* Global readiness-gated skeleton overlay (SSR first-byte boot + slow nav). */
 .nav-skeleton {
   position: fixed;
-  inset: 3.5rem 0 0 0;
+  inset: var(--topbar-h) 0 0 0;
   z-index: 25;
   overflow: hidden;
   background-color: var(--color-canvas);
@@ -570,6 +718,75 @@ html.dark .nav-skeleton::after {
   to { transform: translate3d(100%, 0, 0); }
 }
 
+/* Circular radial theme-toggle View Transition:
+   Always keep the live ::view-transition-new(root) completely unclipped below
+   (z-index: 1) and animate ONLY the static ::view-transition-old(root) bitmap
+   snapshot above (z-index: 9999) — prevents Chromium Linux GPU live-surface
+   blackouts when flipping dark mode and eliminates start/end frame flashes. */
+@property --vt-p {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+@keyframes fp-theme-expand {
+  from { --vt-p: 0; }
+  to { --vt-p: 1; }
+}
+
+@keyframes fp-theme-contract {
+  from { clip-path: circle(var(--vt-end, 150vmax) at var(--vt-x, 50%) var(--vt-y, 50%)); }
+  to { clip-path: circle(0px at var(--vt-x, 50%) var(--vt-y, 50%)); }
+}
+
+html[data-vt-dir="theme"] [data-site-header] {
+  view-transition-name: none !important;
+}
+
+html[data-vt-dir="theme"]::view-transition-group(root),
+html[data-vt-dir="theme"]::view-transition-new(root) {
+  animation: none !important;
+  mix-blend-mode: normal;
+}
+
+html[data-vt-dir="theme"]::view-transition-image-pair(root) {
+  isolation: auto;
+}
+
+html[data-vt-dir="theme"]::view-transition-new(root) {
+  z-index: 1;
+}
+
+html[data-vt-dir="theme"]::view-transition-old(root) {
+  z-index: 9999;
+  mix-blend-mode: normal;
+}
+
+html[data-vt-dir="theme"][data-vt-theme="to-dark"]::view-transition-old(root) {
+  -webkit-mask-image: radial-gradient(
+    circle at var(--vt-x, 50%) var(--vt-y, 50%),
+    transparent calc(var(--vt-p) * var(--vt-end, 150vmax)),
+    #000 calc(var(--vt-p) * var(--vt-end, 150vmax) + 0.5px)
+  );
+  mask-image: radial-gradient(
+    circle at var(--vt-x, 50%) var(--vt-y, 50%),
+    transparent calc(var(--vt-p) * var(--vt-end, 150vmax)),
+    #000 calc(var(--vt-p) * var(--vt-end, 150vmax) + 0.5px)
+  );
+  animation: fp-theme-expand 520ms cubic-bezier(0.65, 0, 0.35, 1) both !important;
+}
+
+html[data-vt-dir="theme"][data-vt-theme="to-light"]::view-transition-old(root) {
+  animation: fp-theme-contract 520ms cubic-bezier(0.65, 0, 0.35, 1) both !important;
+}
+
+/* Docs-to-docs navigation: instant swap with zero fade/slide view-transition. */
+html[data-vt-dir="docs-instant"]::view-transition-group(*),
+html[data-vt-dir="docs-instant"]::view-transition-old(*),
+html[data-vt-dir="docs-instant"]::view-transition-new(*) {
+  animation: none !important;
+}
+
 /* Pure non-directional crossfade when revealing a page after a skeleton. */
 html[data-vt-dir="skeleton"]::view-transition-old(root) {
   animation: nav-skel-vt-out 180ms cubic-bezier(0.4, 0, 0.2, 1) both;
@@ -589,11 +806,134 @@ html[data-vt-dir="skeleton"]::view-transition-new(root) {
   to { opacity: 1; }
 }
 
+/* Hide Chrome/Safari's default blue cancel X inside the header search input
+   so our custom monochrome clear button swaps cleanly with the `/` badge. */
+[data-search]::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+/* Pure vertical unfurl/roll-up dropdown (ported 1:1 from wenruo motion.css):
+   horizontal width stays locked, critically damped fluid curve, zero bounce. */
+.fp-popover {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    grid-template-rows 210ms cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 90ms ease-in 115ms;
+}
+
+.fp-popover.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  pointer-events: auto;
+  transition:
+    grid-template-rows 260ms cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 90ms ease-out;
+}
+
+.fp-popover-clip {
+  min-height: 0;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.fp-popover-body {
+  transform: translateY(-6px);
+  transition: transform 210ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.fp-popover.is-open .fp-popover-body {
+  transform: translateY(0);
+  transition: transform 260ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* Install button copy -> copied icon morph + vertical slot-roll text transition */
+.install-icon-copy,
+.install-icon-check {
+  grid-area: 1 / 1;
+  transition:
+    transform 240ms cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 180ms cubic-bezier(0.32, 0.72, 0, 1),
+    filter 180ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.install-icon-check {
+  opacity: 0;
+  transform: scale(0.55) rotate(-12deg);
+  filter: blur(1.5px);
+}
+
+.install-icon-check path {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  transition: stroke-dashoffset 280ms cubic-bezier(0.32, 0.72, 0, 1) 40ms;
+}
+
+[data-install-copy][data-copied="true"] .install-icon-copy {
+  opacity: 0;
+  transform: scale(0.55) rotate(12deg);
+  filter: blur(1.5px);
+}
+
+[data-install-copy][data-copied="true"] .install-icon-check {
+  opacity: 1;
+  transform: scale(1) rotate(0deg);
+  filter: blur(0);
+}
+
+[data-install-copy][data-copied="true"] .install-icon-check path {
+  stroke-dashoffset: 0;
+}
+
+.install-label-default,
+.install-label-copied {
+  grid-area: 1 / 1;
+  transition:
+    transform 240ms cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 180ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.install-label-copied {
+  opacity: 0;
+  transform: translateY(90%);
+}
+
+[data-install-copy][data-copied="true"] .install-label-default {
+  opacity: 0;
+  transform: translateY(-90%);
+}
+
+[data-install-copy][data-copied="true"] .install-label-copied {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (hover: none) and (pointer: coarse) {
+  a[data-app-card],
+  main a[href*="/apps/"]:not([data-back-link]) {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .nav-skeleton {
     animation: none;
   }
   .nav-skeleton::after {
     display: none;
+  }
+  .fp-popover,
+  .fp-popover.is-open,
+  .fp-popover-body,
+  .fp-popover.is-open .fp-popover-body,
+  .install-icon-copy,
+  .install-icon-check,
+  .install-icon-check path,
+  .install-label-default,
+  .install-label-copied {
+    transition: none;
   }
 }

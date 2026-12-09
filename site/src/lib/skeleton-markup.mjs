@@ -82,34 +82,47 @@ export function buildSkeletonMarkup(kind) {
       </div>`;
 
     case 'app-detail':
-      return `<div class="mx-auto max-w-5xl px-5 pt-6 pb-10">
-        <div class="nav-skel-block h-4 w-32 rounded-md"></div>
-        <div class="mt-5 flex flex-wrap items-center justify-between gap-5">
-          <div class="flex items-center gap-5">
-            <div class="nav-skel-block h-20 w-20 shrink-0 rounded-2xl"></div>
-            <div class="space-y-2.5">
-              <div class="nav-skel-block h-7 w-48 rounded-lg"></div>
-              <div class="nav-skel-block h-4 w-72 max-w-[65vw] rounded-md"></div>
-              <div class="nav-skel-block h-4 w-52 max-w-[50vw] rounded-md"></div>
+      return `<div class="mx-auto max-w-7xl px-5 pt-6 pb-10">
+        <div class="nav-skel-block h-4 w-28 rounded-md"></div>
+        <div class="mt-6 grid items-center gap-8 border-b border-line/70 pb-9 md:grid-cols-[minmax(0,1fr)_220px] lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-12">
+          <div class="min-w-0 space-y-4">
+            <div class="nav-skel-block h-12 w-72 max-w-[75vw] rounded-xl"></div>
+            <div class="nav-skel-block h-4 w-36 rounded-md"></div>
+            <div class="flex items-center gap-6 pt-2">
+              <div class="space-y-1.5"><div class="nav-skel-block h-4 w-16 rounded-md"></div><div class="nav-skel-block h-3 w-20 rounded-md"></div></div>
+              <div class="space-y-1.5"><div class="nav-skel-block h-4 w-16 rounded-md"></div><div class="nav-skel-block h-3 w-20 rounded-md"></div></div>
+              <div class="space-y-1.5"><div class="nav-skel-block h-4 w-16 rounded-md"></div><div class="nav-skel-block h-3 w-16 rounded-md"></div></div>
+            </div>
+            <div class="flex items-center gap-4 pt-2">
+              <div class="nav-skel-block h-11 w-44 rounded-xl"></div>
+              <div class="nav-skel-block h-5 w-28 rounded-md"></div>
             </div>
           </div>
-          <div class="nav-skel-block h-10 w-32 rounded-xl"></div>
+          <div class="hidden items-center justify-center md:flex">
+            <div class="nav-skel-block h-44 w-44 rounded-[24%] lg:h-52 lg:w-52"></div>
+          </div>
         </div>
-        <div class="mt-8 grid items-start gap-8 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
-          <div class="space-y-4">
-            <div class="nav-skel-block aspect-[16/9] w-full rounded-2xl"></div>
+        <div class="mt-9 grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-12">
+          <div class="space-y-6">
+            <div class="nav-skel-block aspect-[16/10] max-h-[26rem] w-full rounded-2xl"></div>
             <div class="space-y-2.5 pt-2">
+              <div class="nav-skel-block h-6 w-32 rounded-lg"></div>
               <div class="nav-skel-block h-4 w-full rounded-md"></div>
               <div class="nav-skel-block h-4 w-11/12 rounded-md"></div>
               <div class="nav-skel-block h-4 w-4/5 rounded-md"></div>
-              <div class="nav-skel-block h-4 w-2/3 rounded-md"></div>
             </div>
           </div>
-          <div class="nav-skel-card space-y-3 rounded-2xl p-5">
-            <div class="nav-skel-block-strong h-4 w-24 rounded-md"></div>
-            <div class="nav-skel-block-strong h-4 w-full rounded-md"></div>
-            <div class="nav-skel-block-strong h-4 w-5/6 rounded-md"></div>
-            <div class="nav-skel-block-strong h-4 w-3/4 rounded-md"></div>
+          <div class="space-y-6">
+            <div class="nav-skel-card space-y-3 rounded-2xl p-5">
+              <div class="nav-skel-block-strong h-4 w-24 rounded-md"></div>
+              <div class="nav-skel-block-strong h-4 w-full rounded-md"></div>
+              <div class="nav-skel-block-strong h-4 w-5/6 rounded-md"></div>
+              <div class="nav-skel-block-strong h-4 w-3/4 rounded-md"></div>
+            </div>
+            <div class="space-y-2">
+              <div class="nav-skel-block h-5 w-28 rounded-md"></div>
+              ${BOARD_ROW_SKEL.repeat(4)}
+            </div>
           </div>
         </div>
       </div>`;
@@ -168,29 +181,42 @@ export function buildSkeletonMarkup(kind) {
       </div>`;
 
     case 'docs':
-      return `<div class="mx-auto flex max-w-6xl gap-10 px-5 py-10">
-        <div class="hidden w-56 shrink-0 flex-col gap-2.5 lg:flex">
-          <div class="nav-skel-block-strong h-4 w-28 rounded-md"></div>
-          <div class="nav-skel-block h-6 w-full rounded-md"></div>
-          <div class="nav-skel-block h-6 w-5/6 rounded-md"></div>
-          <div class="nav-skel-block h-6 w-11/12 rounded-md"></div>
-          <div class="nav-skel-block-strong mt-4 h-4 w-24 rounded-md"></div>
-          <div class="nav-skel-block h-6 w-10/12 rounded-md"></div>
-          <div class="nav-skel-block h-6 w-3/4 rounded-md"></div>
-          <div class="nav-skel-block h-6 w-5/6 rounded-md"></div>
-        </div>
-        <div class="min-w-0 max-w-3xl flex-1 space-y-4">
-          <div class="nav-skel-block h-9 w-2/3 rounded-xl"></div>
-          <div class="space-y-2.5 pt-2">
-            <div class="nav-skel-block h-4 w-full rounded-md"></div>
-            <div class="nav-skel-block h-4 w-11/12 rounded-md"></div>
-            <div class="nav-skel-block h-4 w-4/5 rounded-md"></div>
+      return `<div class="border-t border-line/70">
+        <div class="mx-auto grid max-w-7xl grid-cols-1 px-5 lg:grid-cols-[248px_minmax(0,1fr)] xl:grid-cols-[248px_minmax(0,1fr)_224px]">
+          <div class="hidden flex-col gap-2.5 border-r border-line/70 py-8 pr-5 lg:flex">
+            <div class="nav-skel-block-strong h-7 w-32 rounded-lg"></div>
+            <div class="nav-skel-block-strong mt-4 h-4 w-24 rounded-md"></div>
+            <div class="nav-skel-block h-6 w-11/12 rounded-md"></div>
+            <div class="nav-skel-block h-6 w-5/6 rounded-md"></div>
+            <div class="nav-skel-block h-6 w-10/12 rounded-md"></div>
+            <div class="nav-skel-block-strong mt-4 h-4 w-28 rounded-md"></div>
+            <div class="nav-skel-block h-6 w-10/12 rounded-md"></div>
+            <div class="nav-skel-block h-6 w-3/4 rounded-md"></div>
+            <div class="nav-skel-block h-6 w-5/6 rounded-md"></div>
           </div>
-          <div class="nav-skel-block mt-6 h-6 w-1/3 rounded-lg"></div>
-          <div class="nav-skel-block h-28 w-full rounded-xl"></div>
-          <div class="space-y-2.5 pt-1">
-            <div class="nav-skel-block h-4 w-full rounded-md"></div>
+          <div class="min-w-0 py-8 lg:px-10 xl:px-12">
+            <div class="mx-auto max-w-[46rem] space-y-4">
+              <div class="nav-skel-block h-3.5 w-32 rounded-md"></div>
+              <div class="nav-skel-block h-10 w-2/3 rounded-xl"></div>
+              <div class="space-y-2.5 pt-2">
+                <div class="nav-skel-block h-4 w-full rounded-md"></div>
+                <div class="nav-skel-block h-4 w-11/12 rounded-md"></div>
+                <div class="nav-skel-block h-4 w-4/5 rounded-md"></div>
+              </div>
+              <div class="nav-skel-block mt-8 h-6 w-1/3 rounded-lg"></div>
+              <div class="nav-skel-block h-28 w-full rounded-xl"></div>
+              <div class="space-y-2.5 pt-1">
+                <div class="nav-skel-block h-4 w-full rounded-md"></div>
+                <div class="nav-skel-block h-4 w-5/6 rounded-md"></div>
+              </div>
+            </div>
+          </div>
+          <div class="hidden flex-col gap-2 py-8 pl-4 xl:flex">
+            <div class="nav-skel-block-strong h-4 w-24 rounded-md"></div>
+            <div class="nav-skel-block mt-2 h-4 w-4/5 rounded-md"></div>
+            <div class="nav-skel-block h-4 w-3/4 rounded-md"></div>
             <div class="nav-skel-block h-4 w-5/6 rounded-md"></div>
+            <div class="nav-skel-block h-4 w-2/3 rounded-md"></div>
           </div>
         </div>
       </div>`;
