@@ -1,0 +1,41 @@
+#!/bin/sh
+set -eu
+
+# Insync's PyInstaller bundle, unpacked by apply_extra from usr/lib/insync in
+# upstream's .deb. Its fixed variables (LC_TIME, GIO_MODULE_DIR and the rest)
+# are in the manifest's finish-args; what is here can't be.
+
+# The bundled Qt 5 ships both the Wayland and xcb platform plugins but starts
+# on xcb unless told otherwise, and the package grants X11 only as a fallback
+# (--socket=fallback-x11). Pick Wayland when there is a Wayland display: a
+# choice made at launch. A QT_QPA_PLATFORM set with flatpak override or
+# flatpak run --env still wins.
+if [ -z "${QT_QPA_PLATFORM:-}" ]; then
+    if [ -n "${WAYLAND_DISPLAY:-}" ]; then
+        QT_QPA_PLATFORM=wayland
+    else
+        QT_QPA_PLATFORM=xcb
+    fi
+    export QT_QPA_PLATFORM
+fi
+
+# Tray icon. Insync looks its icons up only under /usr/share/icons, which in
+# the sandbox is the runtime's; the preloaded library (insync-tray.c) leaves
+# Qt on its default search paths, and the icons from Insync's own .deb come
+# first there. The same library gives the tray item a bus name of its own.
+# Paths added to lists, so they stay in the wrapper. The PyInstaller
+# bootloader re-executes itself once, so LD_PRELOAD has to stay in the
+# environment for the second start.
+export XDG_DATA_DIRS="/app/extra/share:${XDG_DATA_DIRS:-/app/share:/usr/share}"
+export LD_PRELOAD="/app/lib/insync/libinsync-tray.so${LD_PRELOAD:+:$LD_PRELOAD}"
+
+if [ "${1:-}" = start ]; then
+    # Without --no-daemon, "insync start" forks into the background and its
+    # first process exits, which ends the sandbox and the daemon with it.
+    case " $* " in
+        *" --no-daemon "*) ;;
+        *) set -- "$@" --no-daemon ;;
+    esac
+fi
+
+exec /app/extra/insync/insync "$@"

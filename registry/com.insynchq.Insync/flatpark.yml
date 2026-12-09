@@ -1,0 +1,36 @@
+id: com.insynchq.Insync
+name: Insync
+summary: Sync Google Drive, OneDrive and Dropbox with your computer
+website: https://www.insynchq.com/
+source_url: https://www.insynchq.com/downloads/linux
+build:
+  manifest: com.insynchq.Insync.yml
+  branch: stable
+  mode: extra-data
+catalog:
+  category: Network
+  upstream_approved: false
+  tags:
+    - Google Drive
+    - OneDrive
+    - Dropbox
+    - Sync
+    - Cloud
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: true
+  dangerous_permissions:
+    - permission: --filesystem=home
+      reason: >-
+        Insync syncs each account to a base folder you choose anywhere in your
+        home directory, and keeps its settings in ~/.config/Insync, as a native
+        installation does.
+
+# What this package does around the vendor's build; shown on the site as the
+# packaging level.
+packaging:
+  - kind: injected-code
+    detail:
+      en: "A two-function library is preloaded into Insync for its tray icon. Insync limits icon lookups to /usr/share/icons, which in the sandbox is the runtime's, so that call is made a no-op and Insync's own icons are found; and Qt's process ID for the tray's bus name is fixed, because every Flatpak app is process 2 and another sandboxed tray app could hold the same name."
+      zh-Hans: "为了托盘图标，Insync 进程中预加载了一个只含两个函数的库。Insync 把图标查找限定在 /usr/share/icons，而沙盒中那里属于运行时，所以这次调用被设为无效，让 Insync 自带的图标能被找到；另外，托盘总线名称所用的 Qt 进程号被固定，因为每个 Flatpak 应用都是 2 号进程，其他沙盒托盘应用可能已占用同一名称。"

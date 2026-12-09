@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.insynchq.Insync</id>
+  <launchable type="desktop-id">com.insynchq.Insync.desktop</launchable>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>LicenseRef-proprietary=https://www.insynchq.com/terms</project_license>
+  <name>Insync</name>
+  <summary>Sync Google Drive, OneDrive and Dropbox with your computer</summary>
+  <developer id="com.insynchq">
+    <name>Insync</name>
+  </developer>
+  <url type="homepage">https://www.insynchq.com/</url>
+  <url type="bugtracker">https://github.com/flatpark/flatpark/issues</url>
+  <url type="help">https://github.com/flatpark/flatpark/issues</url>
+  <description>
+    <p>This is a community package of Insync, maintained independently and unaffiliated with Insync. It repackages the official Insync .deb for Linux and follows upstream releases automatically. Report problems with this package on FlatPark&apos;s tracker, not to Insync&apos;s support.</p>
+    <p>One thing is added to Insync, for its tray icon: a two-function library is preloaded into it. It lets Insync find its own tray icons, which it looks for only under /usr/share/icons (in the sandbox that is the runtime&apos;s), and it gives the tray item a bus name no other sandboxed app uses. Nothing else is changed.</p>
+    <p>Insync is a desktop client for Google Drive, OneDrive and Dropbox. It syncs several accounts at once to folders on your computer, with selective sync, ignore rules, two-way or one-way sync, conversion of Google Docs to and from office formats, shared drives, and syncing of any local folder to the cloud. Insync is paid software with a free trial; a licence is bought from Insync.</p>
+    <p>Permissions: this package grants network access and your whole home directory. Insync lets you put each account&apos;s base folder, and any folder you sync to the cloud, anywhere in your home directory, and it keeps its settings in ~/.config/Insync, the same place as a native installation: don&apos;t install this package and a native Insync at the same time. Folders outside your home directory are an override:</p>
+    <ul>
+      <li>Removable drives: <code>flatpak override --user --filesystem=/run/media --filesystem=/media com.insynchq.Insync</code></li>
+      <li>Another mount point, such as /mnt/data: <code>flatpak override --user --filesystem=/mnt/data com.insynchq.Insync</code></li>
+      <li>Undo all of these: <code>flatpak override --user --reset com.insynchq.Insync</code></li>
+    </ul>
+    <p>Insync sends anonymous usage data unless you untick that box on its first screen.</p>
+    <p>Insync&apos;s &quot;start at login&quot; switch doesn&apos;t work in the sandbox: the login entry it writes would run an insync command your system doesn&apos;t have, so the package keeps it out, and the switch turns itself off again after a restart. To start Insync at login, add Insync from the applications list in your desktop&apos;s autostart settings (in Plasma, System Settings → Autostart; in GNOME, Tweaks → Startup Applications).</p>
+    <p>A native installation raises the kernel&apos;s inotify watch limit, which the Flatpak can&apos;t do. With a very large sync folder, raise it on the host: <code>echo fs.inotify.max_user_watches=1048576 | sudo tee /etc/sysctl.d/90-inotify.conf &amp;&amp; sudo sysctl --system</code></p>
+    <p>Opening Insync from the applications menu while it is already running doesn&apos;t bring its window up; use the tray icon. The file-manager integration packages (Nautilus, Dolphin, Nemo, Caja, Thunar) and the insync command in a terminal don&apos;t reach Insync inside the sandbox either.</p>
+  </description>
+  <content_rating type="oars-1.1"/>
+  <categories>
+    <category>Network</category>
+    <category>FileTransfer</category>
+  </categories>
+  <keywords>
+    <keyword>Google Drive</keyword>
+    <keyword>OneDrive</keyword>
+    <keyword>Dropbox</keyword>
+    <keyword>sync</keyword>
+    <keyword>cloud</keyword>
+  </keywords>
+  <screenshots>
+    <!-- Insync publishes no screenshot of its Linux client; taken from a test run of 3.9.11.60043. -->
+    <screenshot type="default">
+      <image>https://raw.githubusercontent.com/flatpark/flatpark/main/registry/com.insynchq.Insync/screenshots/add-account.png</image>
+      <caption>Adding a Google Drive, OneDrive or Dropbox account</caption>
+    </screenshot>
+  </screenshots>
+  <provides>
+    <binary>insync</binary>
+  </provides>
+  <releases>
+    <release version="3.9.11.60043" date="2026-07-13"/>
+  </releases>
+</component>
