@@ -1,0 +1,38 @@
+id: io.github.tamikhui.Appseal
+name: Appseal
+summary: Manage AppImage sandbox permissions like Flatseal
+website: https://github.com/TamikHui/Appseal
+source_url: https://github.com/TamikHui/Appseal
+build:
+  manifest: io.github.tamikhui.Appseal.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64, aarch64]
+catalog:
+  category: Utility
+  upstream_approved: true
+  tags:
+    - AppImage
+    - Sandbox
+    - Permissions
+    - Bubblewrap
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --filesystem=home
+      reason: >-
+        Appseal finds your AppImage files in your real home folder and writes
+        their launcher scripts (~/.local/bin), menu entries
+        (~/.local/share/applications) and per-app settings there.
+    - permission: --talk-name=org.freedesktop.Flatpak
+      reason: >-
+        Appseal starts each AppImage on the host inside a bubblewrap sandbox
+        built from your settings, through flatpak-spawn --host. This lets
+        Appseal run host commands.
+packaging:
+  - kind: host-command
+    detail:
+      en: "Appseal runs bubblewrap and the AppImage launcher scripts it writes on the host through flatpak-spawn --host, to start each AppImage with the permissions you set."
+      zh-Hans: "Appseal 通过 flatpak-spawn --host 在主机上运行 bubblewrap 和它生成的 AppImage 启动脚本，以便按您设置的权限启动每个 AppImage。"
