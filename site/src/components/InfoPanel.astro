@@ -15,6 +15,7 @@ const {
   appIcon = '',
   appFallback = '',
   rows = [],
+  collections = [],
   permissions = [],
   packaging = null,
   parent = null,
@@ -80,27 +81,45 @@ const showSafety = mode === 'all' || mode === 'safety';
 ---
 
 {
-  showDetails && (
-    <div class="flex flex-col gap-5 rounded-2xl border border-line bg-canvas p-5">
+  showDetails && (rows.length > 0 || collections.length > 0) && (
+    <div class="flex flex-col gap-4 rounded-2xl border border-line bg-canvas p-5">
       {rows.length > 0 && (
         <div>
           <h2 class="text-[15px] font-bold tracking-tight text-ink">{t('panel.details')}</h2>
           <dl class="mt-3.5 flex flex-col gap-3 text-sm">
             {rows.map((row) => (
               <div class="flex items-baseline justify-between gap-4">
-                <dt class="shrink-0 text-muted">{row.label}</dt>
-                <dd class="min-w-0 truncate text-right font-medium text-ink" title={row.title}>
+                <dt class:list={['shrink-0 text-muted', row.capitalize && 'first-letter:uppercase']}>
+                  {row.label}
+                </dt>
+                <dd
+                  class:list={['min-w-0 truncate text-right font-medium text-ink', row.tabular && 'tabular-nums']}
+                  title={row.title}
+                >
                   {row.href ? (
                     <a class="text-brand hover:underline" href={row.href}>
                       {row.value}
                     </a>
                   ) : (
-                    row.value
+                    <span>{row.value}</span>
                   )}
                 </dd>
               </div>
             ))}
           </dl>
+        </div>
+      )}
+      {collections.length > 0 && (
+        <div class:list={['flex flex-col gap-2', rows.length > 0 && 'border-t border-line/70 pt-3.5']}>
+          {collections.map((c) => (
+            <a
+              href={localizePath(`/collections/${c.slug}/`, lang)}
+              class="group inline-flex items-center justify-between gap-2 text-xs font-medium text-brand hover:underline"
+            >
+              <span class="truncate">{t('collection.member', { name: c.name, count: c.apps.length })}</span>
+              <span aria-hidden="true" class="shrink-0 transition-transform duration-150 group-hover:translate-x-0.5">&rarr;</span>
+            </a>
+          ))}
         </div>
       )}
     </div>
