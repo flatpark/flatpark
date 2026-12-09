@@ -88,6 +88,13 @@ const detailRows = [
     // panel width; the row truncates, so keep the full string on hover.
     title: latest.version,
   },
+  app.stats?.installs30 > 0 && {
+    label: t('detail.installs30.label'),
+    value: app.stats.installs30.toLocaleString(lang),
+    title: t('detail.installs30.title'),
+    capitalize: true,
+    tabular: true,
+  },
   app.website && { label: t('detail.row.website'), value: t('detail.row.homepage'), href: app.website },
   app.urls?.help && { label: t('detail.row.support'), value: t('detail.row.help'), href: app.urls.help },
   app.sourceUrl && { label: t('detail.row.source'), value: app.name, href: app.sourceUrl },
@@ -657,6 +664,7 @@ const heroStats = [
         <InfoPanel
           mode="details"
           rows={detailRows}
+          collections={collections}
         />
 
         {extensions.length > 0 ? (
