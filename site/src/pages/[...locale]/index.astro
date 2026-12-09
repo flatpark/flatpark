@@ -61,9 +61,17 @@ const tabs = [
   // Not an order: swaps the grid for the collection rows (see Base.astro).
   ...(collections.length ? [{ mode: 'collections', label: t('apps.tab.collections') }] : []),
 ];
-// Hero stat: developer approvals are the one claim on this page we cannot issue
-// ourselves, so it is counted from the registry rather than written into copy.
-const approvedCount = apps.filter((a) => a.upstreamApproved).length;
+// Hero, first point: two numbers a reader can check, both counted at build time so
+// the copy never drifts. Installs are new installs over the last 30 days
+// (scripts/rollup-install-stats.mjs), floored to the thousand with a "+" so a
+// rebuild does not jitter the headline. There is no per-user identifier in the
+// stats, so the copy says installs, not users. Without stats the point is
+// the app count alone.
+const installs30 = apps.reduce((n, a) => n + (a.stats?.installs30 ?? 0), 0);
+const fmt = (n) => n.toLocaleString(lang === 'zh-Hans' ? 'zh-CN' : 'en-US');
+// Chinese sets no space between the title's two halves; English does.
+const sep = lang === 'zh-Hans' ? '' : ' ';
+const installsLabel = installs30 >= 1000 ? `${fmt(Math.floor(installs30 / 1000) * 1000)}+` : fmt(installs30);
 ---
 
 <Base
@@ -77,30 +85,19 @@ const approvedCount = apps.filter((a) => a.upstreamApproved).length;
       <div class="grid items-center gap-8 lg:grid-cols-2">
         <div>
           <span class="inline-flex items-center gap-2 rounded-full border border-brand/20 bg-brand/10 px-3 py-1.5 text-sm font-semibold text-brand">{t('home.hero.badge')}</span>
-          <h1 class="mt-4 text-4xl font-extrabold tracking-tight md:text-5xl">{t('home.hero.title.lead')} <span class="text-brand">{t('home.hero.title.middle')}</span> {t('home.hero.title.tail')}</h1>
-          <p class="mt-4 max-w-md text-lg text-muted">{t('home.hero.lede', { count: apps.length })}</p>
-          <!--
-            The pitch as claims you can check, not a paragraph. The developer
-            approval leads because it is the only line here someone other than
-            us is making: the rest is FlatPark vouching for FlatPark. Counted
-            live so it can never drift from the registry.
-          -->
-          <ul class="mt-4 max-w-md space-y-2 text-[15px] text-muted">
+          <h1 class="mt-4 text-4xl font-extrabold tracking-tight md:text-5xl">{t('home.hero.title.lead')}{sep}<span class="text-brand">{t('home.hero.title.accent')}</span></h1>
+          <ul class="mt-5 max-w-md space-y-2 text-lg text-muted">
             <li class="flex gap-2.5">
               <span class="mt-0.5 shrink-0 text-brand" aria-hidden="true">&#9679;</span>
-              <span class="font-semibold text-ink">{t('home.hero.point.approved', { count: approvedCount })}</span>
+              <span class="font-semibold text-ink">{t('home.hero.point.count', { count: fmt(apps.length) })}{hasStats && <>{t('home.hero.point.sep')}{t('home.hero.point.installs', { count: installsLabel })}</>}</span>
             </li>
             <li class="flex gap-2.5">
               <span class="mt-0.5 shrink-0 text-brand" aria-hidden="true">&#9679;</span>
-              <span>{t('home.hero.point.reviewed')}</span>
+              <span>{t('home.hero.point.developers')}</span>
             </li>
             <li class="flex gap-2.5">
               <span class="mt-0.5 shrink-0 text-brand" aria-hidden="true">&#9679;</span>
-              <span>{t('home.hero.point.official')}</span>
-            </li>
-            <li class="flex gap-2.5">
-              <span class="mt-0.5 shrink-0 text-brand" aria-hidden="true">&#9679;</span>
-              <span>{t('home.hero.point.signed')}</span>
+              <span>{t('home.hero.point.users')}</span>
             </li>
           </ul>
           <div class="mt-6 flex flex-wrap gap-3">
