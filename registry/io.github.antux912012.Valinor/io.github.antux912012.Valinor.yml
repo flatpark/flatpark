@@ -1,0 +1,36 @@
+id: io.github.antux912012.Valinor
+runtime: org.gnome.Platform
+runtime-version: "50"
+sdk: org.gnome.Sdk
+command: valinor
+finish-args:
+  - --share=network
+  - --share=ipc
+  - --socket=fallback-x11
+  - --socket=wayland
+  - --device=dri
+modules:
+  - name: valinor
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 valinor-wrapper /app/bin/valinor
+      - install -Dm644 io.github.antux912012.Valinor.desktop /app/share/applications/io.github.antux912012.Valinor.desktop
+      - install -Dm644 io.github.antux912012.Valinor.metainfo.xml /app/share/metainfo/io.github.antux912012.Valinor.metainfo.xml
+      - install -Dm644 io.github.antux912012.Valinor.png /app/share/icons/hicolor/512x512/apps/io.github.antux912012.Valinor.png
+    sources:
+      - type: extra-data
+        filename: valinor.tar.gz
+        url: https://github.com/Antux912012/Valinor/releases/download/v0.0.3/io.github.antux912012.Valinor-flatpak-x86_64.tar.gz
+        sha256: 0e4673825fa98799bf7ca4ac2dca8fbd48b2b6dcff7ee4e8aa3ea743499f81df
+        size: 697786
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: valinor-wrapper
+      - type: file
+        path: io.github.antux912012.Valinor.desktop
+      - type: file
+        path: io.github.antux912012.Valinor.metainfo.xml
+      - type: file
+        path: io.github.antux912012.Valinor.png
