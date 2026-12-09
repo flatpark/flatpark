@@ -809,12 +809,10 @@ const searchMeta = {
         const toggle = root.querySelector<HTMLButtonElement>('[data-install-toggle]');
         const chevron = root.querySelector<SVGElement>('[data-install-chevron]');
         const menu = root.querySelector<HTMLElement>('[data-install-menu]');
-        const hint = root.querySelector<HTMLElement>('[data-install-hint]');
         const label = root.querySelector<HTMLElement>('[data-install-label]');
         const original = label?.textContent || S.install;
 
         let labelTimer: ReturnType<typeof setTimeout> | undefined;
-        let hintTimer: ReturnType<typeof setTimeout> | undefined;
         let pillAnim: Animation | null = null;
         let pressed = false;
         let menuOpen = false;
@@ -858,16 +856,7 @@ const searchMeta = {
           menuOpen = open;
           toggle?.setAttribute('aria-expanded', String(open));
           if (chevron) chevron.style.transform = open ? 'rotate(180deg)' : '';
-          if (open) setPopover(hint, false);
           setPopover(menu, open);
-        };
-
-        const showHint = () => {
-          setMenu(false);
-          if (!hint) return;
-          setPopover(hint, true);
-          clearTimeout(hintTimer);
-          hintTimer = setTimeout(() => setPopover(hint, false), 6000);
         };
 
         if (pill) {
@@ -901,7 +890,7 @@ const searchMeta = {
               clearTimeout(labelTimer);
               labelTimer = setTimeout(() => { label.textContent = original; }, 1500);
             }
-            if (ok) showHint();
+            if (ok) setMenu(false);
           }, { signal });
         }
 
@@ -922,7 +911,6 @@ const searchMeta = {
 
         signal.addEventListener('abort', () => {
           clearTimeout(labelTimer);
-          clearTimeout(hintTimer);
           pillAnim?.cancel();
         }, { once: true });
       }
