@@ -1,0 +1,85 @@
+id: io.github.tduarte.Scribe
+# Scribe is a GTK 4 / libadwaita dictation app in Python, and the extra-data
+# here is the /app tree out of upstream's own flatpak build, published on each
+# release for this package: the Python launcher and modules, numpy, requests,
+# and pywhispercpp with whisper.cpp built for Vulkan. GTK, libadwaita,
+# GStreamer and PyGObject come from this runtime, as they do in upstream's
+# scribe.flatpak.
+#
+# Upstream builds that tree on org.gnome.Platform//51, the major the rest of
+# the catalog is on. The pairing matters more than for a C app: the tree's
+# compiled Python modules load only on the runtime's own Python (3.14 on 51),
+# so the python3.14 link below and the runtime move together, and apply_extra
+# holds an update whose tree was built for another Python.
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: scribe
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  # GPU: Vulkan compute for whisper.cpp, and GTK 4 rendering.
+  - --device=dri
+  # The microphone. Flatpak has no capture-only audio permission; this socket
+  # is how GStreamer's pulsesrc records, on PipeWire desktops through
+  # pipewire-pulse.
+  - --socket=pulseaudio
+  # FLATPARK_DROP: Recording works through the PulseAudio socket above: Scribe
+  # tries pipewiresrc first and falls back to pulsesrc and autoaudiosrc, and
+  # the direct PipeWire socket would also expose every camera and stream on
+  # the host (docs/packagers/permissions.md#the-pipewire-socket).
+  # - --filesystem=xdg-run/pipewire-0:ro
+  # Downloading speech models on first run and when a new one is picked. The
+  # models are kept in the app's own data directory.
+  - --share=network
+  # No --filesystem: the shortcut comes from the GlobalShortcuts portal,
+  # typing into other apps from the RemoteDesktop portal, and models and
+  # history live under ~/.var/app/io.github.tduarte.Scribe.
+modules:
+  - name: scribe
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 scribe-wrapper /app/bin/scribe
+      - install -Dm644 io.github.tduarte.Scribe.desktop /app/share/applications/io.github.tduarte.Scribe.desktop
+      - install -Dm644 io.github.tduarte.Scribe.metainfo.xml /app/share/metainfo/io.github.tduarte.Scribe.metainfo.xml
+      # DBusActivatable: the Background portal relaunches Scribe through it.
+      - install -Dm644 io.github.tduarte.Scribe.service /app/share/dbus-1/services/io.github.tduarte.Scribe.service
+      - install -Dm644 io.github.tduarte.Scribe.svg /app/share/icons/hicolor/scalable/apps/io.github.tduarte.Scribe.svg
+      - install -Dm644 io.github.tduarte.Scribe-symbolic.svg /app/share/icons/hicolor/symbolic/apps/io.github.tduarte.Scribe-symbolic.svg
+      # Scribe's launcher names its data, translations and Python packages by
+      # absolute /app path, as built by Meson. Those directories are links into
+      # the unpacked tree; /app/lib and /app/share stay real directories.
+      - ln -s ../extra/scribe/share/scribe /app/share/scribe
+      - ln -s ../extra/scribe/share/locale /app/share/locale
+      - ln -s ../extra/scribe/share/glib-2.0 /app/share/glib-2.0
+      - mkdir -p /app/lib
+      - ln -s ../extra/scribe/lib/python3.14 /app/lib/python3.14
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: scribe-app.tar.xz
+        only-arches:
+          - x86_64
+        url: https://github.com/tduarte/Scribe/releases/download/v0.2.1/scribe-flatpark-x86_64.tar.xz
+        sha256: 42c4e8264129cdc41f72d9042750b80c46c339545852e0fd181dc51708294ab6
+        size: 33063820
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: scribe-wrapper
+      - type: file
+        path: io.github.tduarte.Scribe.desktop
+      - type: file
+        path: io.github.tduarte.Scribe.metainfo.xml
+      - type: file
+        path: io.github.tduarte.Scribe.service
+      - type: file
+        path: io.github.tduarte.Scribe.svg
+      - type: file
+        path: io.github.tduarte.Scribe-symbolic.svg
