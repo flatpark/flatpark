@@ -1,0 +1,63 @@
+id: com.vscodium.codium.web
+runtime: org.gnome.Sdk
+runtime-version: '51'
+sdk: org.gnome.Sdk
+command: codium-web
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Web Host listens on loopback. Network access also serves Open VSX and Git.
+  - --share=network
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  - --filesystem=xdg-documents
+  - --socket=ssh-auth
+  - --env=PATH=/app/lib/flatpark-mise/bin:/var/data/mise/shims:/app/bin:/usr/bin
+add-extensions:
+  org.flatpark.Mise:
+    directory: lib/flatpark-mise
+    version: '1'
+modules:
+  - name: codium-web
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 codium-web /app/bin/codium-web
+      - install -Dm755 codium-web.js /app/bin/codium-web.js
+      - install -Dm755 sdk-extension-launcher.sh /app/bin/flatpark-sdk-extension-launcher
+      - mkdir -p /app/lib/flatpark-mise
+      - install -Dm644 com.vscodium.codium.web.desktop -t /app/share/applications
+      - install -Dm644 com.vscodium.codium.web.metainfo.xml -t /app/share/metainfo
+      - install -Dm644 com.vscodium.codium.web.svg -t /app/share/icons/hicolor/scalable/apps
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: reh-web.tar.gz
+        only-arches: [x86_64]
+        url: https://github.com/VSCodium/vscodium/releases/download/1.143.17232/vscodium-reh-web-linux-x64-1.143.17232.tar.gz
+        sha256: 0d1e00fa4e3564617aba798a88395d9a5fb507d771d711e0454bb1065a030f7c
+        size: 102751725
+      - type: extra-data
+        filename: reh-web.tar.gz
+        only-arches: [aarch64]
+        url: https://github.com/VSCodium/vscodium/releases/download/1.143.17232/vscodium-reh-web-linux-arm64-1.143.17232.tar.gz
+        sha256: 5ad0ccbda2010e99dbb8306fbabfcfd91c80a56ad579ad7903f6635b95d0615f
+        size: 100314479
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: codium-web
+      - type: file
+        path: codium-web.js
+      - type: file
+        path: ../_shared/sdk-extension-launcher.sh
+      - type: file
+        path: com.vscodium.codium.web.desktop
+      - type: file
+        path: com.vscodium.codium.web.metainfo.xml
+      - type: file
+        path: com.vscodium.codium.web.svg
