@@ -33,11 +33,18 @@ finish-args:
   # without this grant would be lost on every restart. Declared in flatpark.yml.
   # Removable drives are an override documented in the metainfo.
   - --filesystem=home
+  # Insync's "start at login" switch writes ~/.config/autostart/insync.desktop
+  # with Exec=insync, a command the host doesn't have; with home granted it
+  # would land in the real autostart folder and never run. Kept out
+  # (docs/packagers/solutions/desktop-integration.md); the metainfo says how to
+  # start the Flatpak at login from the desktop's own settings.
+  - --nofilesystem=xdg-config/autostart
   # Tray icon: Insync lives in the tray, and its menu opens the window. Qt 5
   # owns org.kde.StatusNotifierItem-<applicationPid>-<n> and registers it with
   # the watcher. Every Flatpak app is PID 2, so another sandboxed tray app may
   # already hold ...-2-1; the preloaded library makes applicationPid() return
-  # 4679, and this is the one name the tray needs.
+  # 4679 (in this Qt only the tray item's constructor uses it), and this is the
+  # one name the tray needs.
   - --talk-name=org.kde.StatusNotifierWatcher
   - --own-name=org.kde.StatusNotifierItem-4679-1
   # Sync notifications.
@@ -74,7 +81,6 @@ modules:
     build-commands:
       - install -Dm755 apply_extra.sh /app/bin/apply_extra
       - install -Dm755 insync-wrapper /app/bin/insync
-      - install -Dm755 insync-autostart /app/bin/insync-autostart
       # Kept empty: the wrapper points GIO_MODULE_DIR here so the bundle's own
       # GLib doesn't load the runtime's GIO modules.
       - install -d /app/lib/empty-gio-modules
@@ -95,8 +101,6 @@ modules:
         path: apply_extra.sh
       - type: file
         path: insync-wrapper
-      - type: file
-        path: insync-autostart
       - type: file
         path: com.insynchq.Insync.desktop
       - type: file

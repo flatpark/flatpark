@@ -32,16 +32,10 @@ export LD_PRELOAD="/app/lib/insync/libinsync-tray.so${LD_PRELOAD:+:$LD_PRELOAD}"
 if [ "${1:-}" = start ]; then
     # Without --no-daemon, "insync start" forks into the background and its
     # first process exits, which ends the sandbox and the daemon with it.
-    # Insync's own login entry starts it with --no-daemon too.
     case " $* " in
         *" --no-daemon "*) ;;
         *) set -- "$@" --no-daemon ;;
     esac
-    # Points Insync's own login entry at this Flatpak whenever its "start at
-    # login" switch writes it (insync-autostart). The helper's command line
-    # doesn't contain "insync start", which Insync's own running check looks
-    # for.
-    /app/bin/insync-autostart "$$" &
 fi
 
 exec /app/extra/insync/insync "$@"
