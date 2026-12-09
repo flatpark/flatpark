@@ -1,0 +1,79 @@
+---
+import { getLangFromUrl, useTranslations } from '../i18n';
+
+interface Props {
+  placeholder?: string;
+  class?: string;
+}
+
+const { placeholder, class: className = '' } = Astro.props;
+const lang = getLangFromUrl(Astro.url);
+const t = useTranslations(lang);
+const label = placeholder || t('nav.search');
+---
+
+<div class:list={['relative', className]} data-search-root>
+  <form role="search" class="relative flex items-center">
+    <svg
+      viewBox="0 0 24 24"
+      width="15"
+      height="15"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+      class="pointer-events-none absolute left-3.5 text-muted/80"
+    >
+      <circle cx="11" cy="11" r="7.5"></circle>
+      <path d="m20 20-3.5-3.5"></path>
+    </svg>
+    <input
+      class="h-9 w-full rounded-full border border-transparent bg-surface pl-9.5 pr-9 text-[13.5px] text-ink placeholder:text-muted/80 outline-none transition-[background-color,border-color,box-shadow] duration-150 hover:bg-surface-hover focus:border-line focus:bg-surface-elevated focus:shadow-xs"
+      type="search"
+      name="q"
+      placeholder={label}
+      aria-label={t('nav.search')}
+      autocomplete="off"
+      role="combobox"
+      aria-expanded="false"
+      aria-controls="search-results"
+      aria-autocomplete="list"
+      data-search
+    />
+    <kbd
+      aria-hidden="true"
+      data-search-kbd
+      class="pointer-events-none absolute right-2.5 hidden h-5 min-w-5 items-center justify-center rounded-md border border-line/80 bg-canvas/70 px-1.5 font-mono text-[10.5px] font-medium text-muted sm:inline-flex"
+    >/</kbd>
+    <button
+      type="button"
+      data-search-clear
+      hidden
+      aria-label="Clear search"
+      class="absolute right-1.5 inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-muted transition-colors duration-140 hover:bg-surface hover:text-ink"
+    >
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true">
+        <path d="M18 6 6 18M6 6l12 12"></path>
+      </svg>
+    </button>
+  </form>
+
+  <div
+    id="search-results"
+    role="listbox"
+    aria-label={t('nav.search')}
+    aria-hidden="true"
+    inert
+    data-search-panel
+    class="fp-popover absolute inset-x-0 top-full z-40 mt-2 rounded-2xl border border-line/90 bg-surface-elevated shadow-[0_0_0_0.5px_rgba(0,0,0,0.05),0_8px_24px_-4px_rgba(0,0,0,0.08),0_20px_48px_-12px_rgba(0,0,0,0.14)]"
+  >
+    <div class="fp-popover-clip">
+      <div
+        data-search-body
+        class="fp-popover-body max-h-[68vh] overflow-y-auto overscroll-contain p-2"
+      ></div>
+    </div>
+  </div>
+</div>

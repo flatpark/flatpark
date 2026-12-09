@@ -18,6 +18,7 @@ export default defineConfig({
   site: process.env.SITE_URL || 'https://flatpark.org',
   outDir: process.env.SITE_OUT_DIR || '../out/site',
   output: 'static',
+  prefetch: false,
   // English keeps the bare paths it has always had; other locales are prefixed.
   // No `fallback` here on purpose: an untranslated page renders its English
   // body under the localised URL (what Flathub does) rather than redirecting,

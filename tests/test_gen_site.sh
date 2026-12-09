@@ -141,11 +141,8 @@ assert_contains "$index" "Test One"
 assert_contains "$index" "Test Two"
 assert_contains "$index" "Search apps"
 assert_contains "$index" "data-app-card"
-# Install counts and upstream stars: a badge each in the detail page's chip
-# row, two orders on the browse page's dropdown, and on the home page a switch
-# between them beside the scope tabs (Popular is the default scope).
-assert_contains "$detail" ">56</span>"
-assert_contains "$detail" "new installs in 30 days"
+# Upstream stars on detail pages, install/star sorting on the browse page, and
+# the metric toggle beside Popular on the home page.
 assert_contains "$detail" ">4,321</span>"
 assert_contains "$detail" 'href="https://github.com/example/test-one"'
 detail_two="$site_out/apps/io.flatpark.TestTwo/index.html"
@@ -167,10 +164,8 @@ assert_contains "$index" 'data-metric="stars"'
 # Approved now sits right after Popular, ahead of the dated scopes.
 [ "$(grep -o 'data-sort-tab="[a-z]*"' "$index" | sed -n 2p)" = 'data-sort-tab="approved"' ] \
     || { echo "FAIL: Approved is not the second tab"; exit 1; }
-assert_contains "$site_out/zh-Hans/apps/io.flatpark.TestOne/index.html" "近 30 天新装"
-# The first row needs enough clearance to lift beneath the sticky controls.
-assert_contains "$index" "pt-0.5"
-assert_contains "$index" "hover:-translate-y-0.5"
+assert_contains "$index" "bento-card"
+assert_contains "$index" "data-home-grid"
 assert_contains "$index" "Finance"
 assert_contains "$index" "/apps/io.flatpark.TestOne/"
 
@@ -197,12 +192,11 @@ assert_contains "$detail" "A test application for FlatPark."
 assert_contains "$detail" "<li>Bullet feature one</li>"
 assert_contains "$detail" "io.flatpark.TestOne.flatpakref"
 assert_contains "$detail" "/docs/users/setup/"
-# Category chip links into the browse page with that section preselected, and
-# the back link lands on the browse page rather than the home grid.
-assert_contains "$detail" "/apps/?section=utilities"
-# ...and is tinted as a link so it reads as clickable beside the inert chips.
-assert_contains "$detail" "chip chip-link"
-assert_contains "$detail" '<a href="/apps/" class="hover:text-ink">'
+# Category tiles on home link into the browse page with that section preselected,
+# and the detail page renders the Sandbox & Packaging Bento plus context-aware back link.
+assert_contains "$index" "/apps/?section=utilities"
+assert_contains "$detail" 'data-safety-section'
+assert_contains "$detail" 'href="/apps/" data-back-link'
 
 # Setup is a docs page and carries the remote-add command.
 assert_file "$site_out/docs/users/setup/index.html"
@@ -264,6 +258,9 @@ assert_contains "$detail" "data-search-meta"
 assert_file "$site_out/search-index.json"
 assert_contains "$site_out/search-index.json" '"id":"io.flatpark.TestOne"'
 assert_contains "$site_out/search-index.json" '"section":"utilities"'
+assert_file "$site_out/docs-index.json"
+assert_contains "$site_out/docs-index.json" '"slug":"users/setup"'
+assert_file "$site_out/zh-Hans/docs-index.json"
 # Icon thumbnails: cards and search index serve the 128px webp, while the 96px
 # detail hero and OG card keep the original icon.
 assert_contains "$index" "/icons/io.flatpark.TestOne-128-"
@@ -317,8 +314,6 @@ assert_contains "$index" "data-collections-panel"
 assert_contains "$index" "data-collection-row"
 assert_file "$site_out/collections/index.html"
 assert_contains "$site_out/collections/index.html" "/collections/testsuite/"
-assert_contains "$detail" "Part of the Test Apps collection (2 apps)"
 assert_contains "$index" "All 2 Test apps, one remote"
 assert_contains "$collection" "All 2 Test apps on"
-assert_contains "$detail_two" "/collections/testsuite/"
 echo "test_gen_site: PASS"

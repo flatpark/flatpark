@@ -22,6 +22,8 @@
 
 const APP_LIMIT = 8; // rows before the panel starts saying "+N more"
 const CATEGORY_LIMIT = 3;
+const DOC_LIMIT = 4;
+const DOC_LIMIT_ONLY = 8;
 
 const escapeHtml = (s) =>
   String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -136,7 +138,7 @@ function scoreToken(app, tok) {
  * dropdown only ever offers sections that actually have something in them.
  * `sections` maps a section slug to its label in the reader's language.
  */
-export function buildIndex(apps, sections = {}) {
+export function buildIndex(apps, sections = {}, docs = []) {
   const label = (slug) => sections[slug] || slug;
   const list = apps.map((a) => ({
     ...a,
@@ -160,13 +162,103 @@ export function buildIndex(apps, sections = {}) {
     labelL: label(slug).toLowerCase(),
   }));
 
-  return { apps: list, categories };
+  const docList = (docs || []).map((d) => ({
+    ...d,
+    titleL: (d.title || '').toLowerCase(),
+    sectionL: (d.section || '').toLowerCase(),
+    slugL: (d.slug || '').toLowerCase(),
+    descL: (d.description || '').toLowerCase(),
+    headingsL: (d.headings || []).map((h) => h.toLowerCase()),
+    bodyL: (d.body || '').toLowerCase(),
+    titleWords: wordsOf((d.title || '').toLowerCase()),
+  }));
+
+  return { apps: list, categories, docs: docList };
 }
 
-/** Everything one query turns into: its tokens, matching categories, ranked apps. */
+function scoreDocToken(doc, tok) {
+  let best = 0;
+  const bump = (n) => {
+    if (n > best) best = n;
+  };
+
+  if (doc.titleL === tok) bump(900);
+  else if (doc.titleL.startsWith(tok)) bump(420);
+  else if (wordStart(doc.titleL, tok)) bump(320);
+  else if (doc.titleL.includes(tok)) bump(220);
+
+  if (doc.sectionL === tok) bump(200);
+  else if (doc.sectionL.includes(tok)) bump(130);
+
+  for (const h of doc.headingsL) {
+    if (h === tok) bump(280);
+    else if (wordStart(h, tok)) bump(210);
+    else if (h.includes(tok)) bump(150);
+  }
+
+  if (wordStart(doc.descL, tok)) bump(120);
+  else if (doc.descL.includes(tok)) bump(85);
+
+  if (wordStart(doc.slugL, tok)) bump(110);
+
+  if (wordStart(doc.bodyL, tok)) bump(75);
+  else if (tok.length >= 2 && doc.bodyL.includes(tok)) bump(45);
+
+  if (best) return best;
+
+  if (tok.length >= 3) {
+    const byTitle = fuzzyWords(doc.titleWords, tok);
+    if (byTitle >= 0) bump(35 + byTitle);
+  }
+  return best;
+}
+
+function docSnippet(doc, tokens) {
+  // Prefer a matching heading if the hit came from a section inside the doc.
+  for (let i = 0; i < doc.headingsL.length; i++) {
+    if (tokens.some((tok) => doc.headingsL[i].includes(tok))) {
+      return doc.headings[i];
+    }
+  }
+  if (doc.description && tokens.some((tok) => doc.descL.includes(tok))) {
+    return doc.description;
+  }
+  // Extract a short contextual slice from body around the first matched token.
+  for (const tok of tokens) {
+    const idx = doc.bodyL.indexOf(tok);
+    if (idx >= 0) {
+      const start = Math.max(0, idx - 36);
+      const end = Math.min(doc.body.length, idx + 96);
+      const prefix = start > 0 ? '…' : '';
+      const suffix = end < doc.body.length ? '…' : '';
+      return `${prefix}${doc.body.slice(start, end).trim()}${suffix}`;
+    }
+  }
+  return doc.description || '';
+}
+
+function matchDocs(docs, tokens) {
+  if (!docs?.length) return [];
+  const hits = [];
+  for (const doc of docs) {
+    let total = 0;
+    for (const tok of tokens) {
+      const score = scoreDocToken(doc, tok);
+      if (!score) {
+        total = 0;
+        break;
+      }
+      total += score;
+    }
+    if (total) hits.push({ doc, score: total, snippet: docSnippet(doc, tokens) });
+  }
+  return hits.sort((a, b) => b.score - a.score || a.doc.title.localeCompare(b.doc.title));
+}
+
+/** Everything one query turns into: its tokens, matching categories, ranked apps, and ranked docs. */
 export function runQuery(index, raw) {
   const tokens = raw.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  if (!tokens.length) return { tokens, categories: [], apps: [] };
+  if (!tokens.length) return { tokens, categories: [], apps: [], docs: [] };
 
   const hits = [];
   for (const app of index.apps) {
@@ -183,7 +275,12 @@ export function runQuery(index, raw) {
   }
   hits.sort((a, b) => b.score - a.score || a.app.name.localeCompare(b.app.name));
 
-  return { tokens, categories: matchCategories(index.categories, tokens), apps: hits };
+  return {
+    tokens,
+    categories: matchCategories(index.categories, tokens),
+    apps: hits,
+    docs: matchDocs(index.docs, tokens),
+  };
 }
 
 /** Categories a token names outright — the "type `ai`, get the AI section" path. */
@@ -227,7 +324,7 @@ function highlight(text, tokens) {
   let out = '';
   let at = 0;
   for (const [start, end] of merged) {
-    out += `${escapeHtml(text.slice(at, start))}<b class="text-brand">${escapeHtml(
+    out += `${escapeHtml(text.slice(at, start))}<b class="font-semibold text-brand">${escapeHtml(
       text.slice(start, end),
     )}</b>`;
     at = end;
@@ -235,11 +332,43 @@ function highlight(text, tokens) {
   return out + escapeHtml(text.slice(at));
 }
 
-export function initSearch(strings) {
+let cachedAppsPromise = null;
+const cachedDocsPromises = new Map();
+
+function fetchCatalogApps() {
+  if (!cachedAppsPromise) {
+    cachedAppsPromise = fetch('/search-index.json')
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .catch(() => {
+        cachedAppsPromise = null;
+        return null;
+      });
+  }
+  return cachedAppsPromise;
+}
+
+function fetchDocsIndex(base) {
+  const url = `${base}docs-index.json`;
+  if (!cachedDocsPromises.has(url)) {
+    const p = fetch(url)
+      .then((r) => (r.ok ? r.json() : []))
+      .catch(() => {
+        cachedDocsPromises.delete(url);
+        return [];
+      });
+    cachedDocsPromises.set(url, p);
+  }
+  return cachedDocsPromises.get(url);
+}
+
+export function initSearch(strings, { signal } = {}) {
   const root = document.querySelector('[data-search-root]');
   const input = document.querySelector('[data-search]');
   const panel = document.querySelector('[data-search-panel]');
-  if (!root || !input || !panel) return;
+  const body = panel?.querySelector('[data-search-body]') || panel;
+  const kbd = root?.querySelector('[data-search-kbd]');
+  const clearBtn = root?.querySelector('[data-search-clear]');
+  if (!root || !input || !panel || !body) return;
 
   // Locale-dependent bits the index itself cannot carry: the category labels in
   // the reader's language, and the path prefix their pages live under.
@@ -249,33 +378,51 @@ export function initSearch(strings) {
   } catch {}
   const appPath = (id) => `${meta.base}apps/${id}/`;
   const categoryPath = (slug) => `${meta.base}apps/?section=${encodeURIComponent(slug)}`;
+  const docPath = (slug) => (slug ? `${meta.base}docs/${slug}/` : `${meta.base}docs/`);
+  const onDocsPage = /(?:^|\/)docs(?:\/|$)/.test(location.pathname);
 
   let index = null;
   let loading = null;
   let rows = [];
   let active = -1;
+  let isOpen = false;
 
-  // One fetch per session; a failure clears the promise so the next keystroke
-  // retries rather than wedging the box permanently.
+  const syncClear = () => {
+    const hasValue = input.value.length > 0;
+    if (clearBtn) clearBtn.hidden = !hasValue;
+    if (kbd) kbd.classList.toggle('!hidden', hasValue);
+  };
+
+  // One fetch per session across SPA navigations; a failure clears the shared
+  // promise so the next keystroke retries rather than wedging the box.
   function load() {
     if (index) return Promise.resolve(index);
     if (!loading) {
-      loading = fetch('/search-index.json')
-        .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-        .then((apps) => {
-          index = buildIndex(apps, meta.sections);
-          return index;
-        })
-        .catch(() => {
+      loading = Promise.all([fetchCatalogApps(), fetchDocsIndex(meta.base)]).then(([apps, docs]) => {
+        if (!apps) {
           loading = null;
           return null;
-        });
+        }
+        index = buildIndex(apps, meta.sections, docs || []);
+        return index;
+      });
     }
     return loading;
   }
 
+  function openPanel() {
+    isOpen = true;
+    panel.classList.add('is-open');
+    panel.setAttribute('aria-hidden', 'false');
+    panel.inert = false;
+    input.setAttribute('aria-expanded', 'true');
+  }
+
   function close() {
-    panel.hidden = true;
+    isOpen = false;
+    panel.classList.remove('is-open');
+    panel.setAttribute('aria-hidden', 'true');
+    panel.inert = true;
     input.setAttribute('aria-expanded', 'false');
     input.removeAttribute('aria-activedescendant');
     rows = [];
@@ -287,29 +434,29 @@ export function initSearch(strings) {
     active = (i + rows.length) % rows.length;
     rows.forEach((row, n) => {
       const on = n === active;
-      row.classList.toggle('bg-canvas', on);
+      row.classList.toggle('bg-surface', on);
       row.setAttribute('aria-selected', String(on));
     });
     input.setAttribute('aria-activedescendant', rows[active].id);
     rows[active].scrollIntoView?.({ block: 'nearest' });
   }
 
-  function group(label) {
-    return `<p class="px-3 pt-2 pb-1 text-[11px] font-extrabold tracking-widest text-muted uppercase">${escapeHtml(
+  function group(label, spaced = false) {
+    return `<p class="px-2.5 ${spaced ? 'pt-3' : 'pt-1'} pb-1 text-[11.5px] font-medium text-muted">${escapeHtml(
       label,
     )}</p>`;
   }
 
   function render(query) {
-    const { tokens, categories: catHits, apps: appHits } = runQuery(index, query);
-    const shown = appHits.slice(0, APP_LIMIT);
+    const { tokens, categories: catHits, apps: appHits, docs: docHits } = runQuery(index, query);
+    const shownApps = appHits.slice(0, APP_LIMIT);
+    const shownDocs = docHits.slice(0, shownApps.length ? DOC_LIMIT : DOC_LIMIT_ONLY);
 
-    if (!catHits.length && !appHits.length) {
-      panel.innerHTML = `<p class="px-4 py-6 text-center text-sm text-muted">${escapeHtml(
+    if (!catHits.length && !shownApps.length && !shownDocs.length) {
+      body.innerHTML = `<p class="px-3 py-6 text-center text-[13px] text-muted">${escapeHtml(
         fill(strings.searchEmpty, { q: query }),
       )}</p>`;
-      panel.hidden = false;
-      input.setAttribute('aria-expanded', 'true');
+      openPanel();
       rows = [];
       active = -1;
       return;
@@ -317,60 +464,100 @@ export function initSearch(strings) {
 
     let n = 0;
     let html = '';
+    let hasSection = false;
 
-    if (catHits.length) {
-      html += group(strings.searchCategories);
+    const renderDocsSection = () => {
+      if (!shownDocs.length) return;
+      html += group(strings.searchDocs || 'Docs', hasSection);
+      hasSection = true;
+      html += '<div class="flex flex-col gap-0.5">';
+      for (const { doc, snippet } of shownDocs) {
+        html += `<a id="sr-${n++}" role="option" aria-selected="false" data-hit href="${escapeHtml(
+          docPath(doc.slug),
+        )}" class="flex items-center gap-3 rounded-xl px-2.5 py-2 transition-colors duration-140 hover:bg-surface">
+          <span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-surface text-muted" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
+            </svg>
+          </span>
+          <span class="min-w-0 flex-1">
+            <span class="block truncate text-[13.5px] font-medium leading-snug text-ink">${highlight(doc.title, tokens)}</span>
+            ${snippet ? `<span class="block truncate text-[12px] leading-snug text-muted">${highlight(snippet, tokens)}</span>` : ''}
+          </span>
+          ${doc.section ? `<span class="shrink-0 text-[11.5px] text-muted/85">${escapeHtml(doc.section)}</span>` : ''}
+        </a>`;
+      }
+      html += '</div>';
+    };
+
+    const renderCategoriesSection = () => {
+      if (!catHits.length) return;
+      html += group(strings.searchCategories, hasSection);
+      hasSection = true;
+      html += '<div class="flex flex-col gap-0.5">';
       for (const cat of catHits) {
         html += `<a id="sr-${n++}" role="option" aria-selected="false" data-hit href="${escapeHtml(
           categoryPath(cat.slug),
-        )}" class="flex items-center justify-between gap-3 px-3 py-2 text-sm hover:bg-canvas">
-          <span class="flex items-center gap-2 truncate">
-            <span class="chip chip-mode">${highlight(cat.label, tokens)}</span>
-          </span>
-          <span class="shrink-0 text-xs text-muted">${escapeHtml(
+        )}" class="flex items-center justify-between gap-3 rounded-xl px-2.5 py-2 text-[13.5px] transition-colors duration-140 hover:bg-surface">
+          <span class="truncate font-medium text-ink">${highlight(cat.label, tokens)}</span>
+          <span class="shrink-0 text-[11.5px] text-muted tabular-nums">${escapeHtml(
             fill(strings.searchCount, { n: cat.n }),
           )}</span>
         </a>`;
       }
-    }
+      html += '</div>';
+    };
 
-    if (shown.length) {
-      html += group(strings.searchApps);
-      for (const { app } of shown) {
+    const renderAppsSection = () => {
+      if (!shownApps.length) return;
+      html += group(strings.searchApps, hasSection);
+      hasSection = true;
+      html += '<div class="flex flex-col gap-0.5">';
+      for (const { app } of shownApps) {
         const icon = app.icon
           ? `<img src="${escapeHtml(app.icon)}" alt="" width="32" height="32"
-               class="h-8 w-8 shrink-0 rounded-lg border border-line bg-canvas object-contain p-0.5" />`
-          : `<span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-brand text-xs font-black text-white"
+               class="app-icon h-8 w-8 shrink-0 object-contain" />`
+          : `<span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-brand/12 text-xs font-bold text-brand"
                aria-hidden="true">${escapeHtml(app.name.slice(0, 1).toUpperCase())}</span>`;
         html += `<a id="sr-${n++}" role="option" aria-selected="false" data-hit href="${escapeHtml(
           appPath(app.id),
-        )}" class="flex items-center gap-3 px-3 py-2 hover:bg-canvas">
+        )}" class="flex items-center gap-3 rounded-xl px-2.5 py-2 transition-colors duration-140 hover:bg-surface">
           ${icon}
           <span class="min-w-0 flex-1">
-            <span class="block truncate text-sm font-bold">${highlight(app.name, tokens)}</span>
-            <span class="block truncate text-xs text-muted">${highlight(app.summary, tokens)}</span>
+            <span class="block truncate text-[13.5px] font-medium leading-snug text-ink">${highlight(app.name, tokens)}</span>
+            <span class="block truncate text-[12px] leading-snug text-muted">${highlight(app.summary, tokens)}</span>
           </span>
-          <span class="chip chip-mode shrink-0">${escapeHtml(app.label)}</span>
+          <span class="shrink-0 text-[11.5px] text-muted/85">${escapeHtml(app.label)}</span>
         </a>`;
       }
+      html += '</div>';
+      if (appHits.length > shownApps.length) {
+        html += `<p class="px-2.5 pt-2 pb-1 text-[11.5px] text-muted">${escapeHtml(
+          fill(strings.searchMore, { n: appHits.length - shownApps.length }),
+        )}</p>`;
+      }
+    };
+
+    if (onDocsPage) {
+      renderDocsSection();
+      renderCategoriesSection();
+      renderAppsSection();
+    } else {
+      renderCategoriesSection();
+      renderAppsSection();
+      renderDocsSection();
     }
 
-    if (appHits.length > shown.length) {
-      html += `<p class="px-3 py-2 text-xs text-muted">${escapeHtml(
-        fill(strings.searchMore, { n: appHits.length - shown.length }),
-      )}</p>`;
-    }
-
-    panel.innerHTML = html;
-    panel.hidden = false;
-    input.setAttribute('aria-expanded', 'true');
-    rows = Array.from(panel.querySelectorAll('[data-hit]'));
+    body.innerHTML = html;
+    openPanel();
+    rows = Array.from(body.querySelectorAll('[data-hit]'));
     rows.forEach((row, i) => row.addEventListener('mousemove', () => setActive(i)));
     // The top hit starts selected so Enter is always "open the obvious one".
     setActive(0);
   }
 
   function update() {
+    syncClear();
     const query = input.value.trim();
     if (!query) return close();
     if (!index) {
@@ -382,40 +569,59 @@ export function initSearch(strings) {
     render(query);
   }
 
-  input.addEventListener('input', update);
+  clearBtn?.addEventListener('click', () => {
+    input.value = '';
+    syncClear();
+    close();
+    input.focus();
+  }, { signal });
+
+  input.addEventListener('input', update, { signal });
   input.addEventListener('focus', () => {
     load();
+    syncClear();
     if (input.value.trim()) update();
-  });
+  }, { signal });
 
   input.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-      if (panel.hidden) {
+      if (!isOpen) {
         update();
         return;
       }
       e.preventDefault();
       setActive(active + (e.key === 'ArrowDown' ? 1 : -1));
     } else if (e.key === 'Enter') {
-      if (!panel.hidden && rows[active]) {
+      if (isOpen && rows[active]) {
         e.preventDefault();
-        window.location.href = rows[active].href;
+        rows[active].click();
       }
     } else if (e.key === 'Escape') {
-      if (panel.hidden) input.value = '';
-      else close();
+      if (!isOpen) {
+        input.value = '';
+        syncClear();
+      } else {
+        close();
+      }
     }
-  });
+  }, { signal });
+
+  syncClear();
+
+  // Collapse the dropdown immediately when a result link is tapped, before swap.
+  body.addEventListener('click', (e) => {
+    if (e.target instanceof Element && e.target.closest('a[data-hit]')) close();
+  }, { signal });
 
   // The panel is anchored to the box, so anything outside dismisses it. Clicks
   // *inside* land on a row, which navigates on its own.
   document.addEventListener('click', (e) => {
     if (!root.contains(e.target)) close();
-  });
+  }, { signal });
 
   // The form only exists so the box reads as a search landmark; there is
   // nowhere to submit to, since results are the dropdown.
-  input.closest('form')?.addEventListener('submit', (e) => e.preventDefault());
+  input.closest('form')?.addEventListener('submit', (e) => e.preventDefault(), { signal });
 
   // "/" focuses the box, the way every catalog people already use behaves.
   document.addEventListener('keydown', (e) => {
@@ -425,5 +631,5 @@ export function initSearch(strings) {
     e.preventDefault();
     input.focus();
     input.select();
-  });
+  }, { signal });
 }

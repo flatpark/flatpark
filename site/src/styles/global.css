@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 [data-more],
 [data-install-copy],
@@ -18,8 +19,8 @@
 }
 
 [data-fcarousel] [data-swipe],
-[data-fcarousel] [data-swipe] a {
-  cursor: pointer;
+[data-fcarousel] [data-swipe] > [data-fslide] > a {
+  cursor: grab;
 }
 
 [data-fcarousel] [data-swipe].is-dragging,
@@ -50,12 +51,6 @@
   transition: opacity 200ms ease;
 }
 
-/* Featured screenshots are h-64; exclude the app details from arrow alignment. */
-[data-fcarousel] [data-carousel-arrows] {
-  bottom: auto;
-  height: min(16rem, 100%);
-}
-
 :is([data-fcarousel], [data-carousel]):is(:has(:focus-visible), [data-carousel-arrows-visible]) [data-carousel-arrows] button {
   opacity: 1;
   pointer-events: auto;
@@ -74,63 +69,99 @@
   }
 }
 
-/* Self-hosted Inter (variable, latin) — the type identity actually ships now
-   instead of silently falling back to system fonts. */
+/* Self-hosted Geist (Vercel Sans) & JetBrains Mono (variable, latin) —
+   crisp global editorial + developer typography with zero external font latency. */
 @font-face {
-  font-family: "Inter";
+  font-family: "Geist";
   font-style: normal;
   font-weight: 100 900;
   font-display: swap;
-  src: url("/fonts/inter-latin-variable.woff2") format("woff2");
+  src: url("/fonts/geist-latin-variable.woff2") format("woff2");
 }
 
-/* FlatPark theme tokens — Flathub-style light palette with GNOME blue. */
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: swap;
+  src: url("/fonts/jetbrains-mono-latin-variable.woff2") format("woff2");
+}
+
+/* FlatPark theme tokens — paper-and-ink Editorial Bento palette with natural forest green. */
 @theme {
-  /* Inter is a latin-only subset, so CJK text falls through it entirely. The
+  /* Geist is a latin-only subset, so CJK text falls through it entirely. The
      tail below catches that with whatever the platform already ships — no CJK
      webfont, which would cost megabytes for one locale. */
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+  --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
     "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Source Han Sans SC",
     "Microsoft YaHei", sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  --color-brand: #3584e4;
-  --color-brand-dark: #1c71d8;
-  --color-ink: #1d1d1f;
-  --color-muted: #5e5c64;
-  --color-line: #e7e7ea;
-  --color-surface: #ffffff;
-  --color-canvas: #fafafb;
+  --color-brand: #1f7a4c;
+  --color-brand-dark: #165e39;
+  --color-ink: #141414;
+  --color-muted: #636360;
+  --color-line: #e7e7e2;
+  --color-canvas: #ffffff;
+  --color-surface: #f6f6f4;
+  --color-surface-hover: #efefeb;
+  --color-surface-elevated: #ffffff;
+  --color-surface-tint: #eef6f1;
 }
 
-/* Dark theme: just flip the tokens — every component uses semantic colors
-   (bg-canvas / text-ink / border-line / bg-surface …) so they follow along. */
+/* Dark theme: flip tokens cleanly so Bento surfaces keep crisp depth. */
 html.dark {
-  --color-brand: #5e9bef;
-  --color-brand-dark: #7cb0f5;
-  --color-ink: #e8e9ec;
-  --color-muted: #9aa0ab;
-  --color-line: #2c2f37;
-  --color-surface: #1f2228;
-  --color-canvas: #16181d;
+  --color-brand: #3fb97a;
+  --color-brand-dark: #56cc8e;
+  --color-ink: #f0f1ef;
+  --color-muted: #989e99;
+  --color-line: #272b28;
+  --color-canvas: #111312;
+  --color-surface: #191c1a;
+  --color-surface-hover: #212623;
+  --color-surface-elevated: #1f2321;
+  --color-surface-tint: #14231b;
   color-scheme: dark;
 }
 
 html {
   font-family: var(--font-sans);
+  font-optical-sizing: auto;
+  background-color: var(--color-canvas);
 }
 
-/* Height of the sticky header, so a second sticky bar can park right under it.
-   Below 480px the header wraps the search onto its own row (see Topbar) and
-   grows from 64px to 116px — a hard-coded top-16 would tuck the bar behind it. */
+a,
+button,
+summary,
+[role="button"],
+[role="tab"],
+[role="radio"] {
+  touch-action: manipulation;
+}
+
+code,
+pre,
+kbd,
+samp {
+  font-family: var(--font-mono);
+  font-feature-settings: "liga" 1, "calt" 1;
+}
+
+/* Android Edge-to-Edge & mobile notch/gesture-bar safe-area insets.
+   --topbar-h automatically grows with top cutout inset so sticky bars and
+   overlays stay flush below the header. */
 :root {
-  --topbar-h: 7.25rem;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --topbar-h: calc(3.5rem + var(--safe-top));
 }
 
-@media (min-width: 480px) {
-  :root {
-    --topbar-h: 4rem;
-  }
+[data-site-header] {
+  padding-top: var(--safe-top);
+  padding-left: var(--safe-left);
+  padding-right: var(--safe-right);
 }
 
 /* Theme toggle: show the moon in light mode, the sun in dark mode. */
@@ -141,65 +172,368 @@ html.dark .theme-moon { display: none; }
 body {
   background: var(--color-canvas);
   color: var(--color-ink);
+  padding-bottom: var(--safe-bottom);
+  padding-left: var(--safe-left);
+  padding-right: var(--safe-right);
   -webkit-font-smoothing: antialiased;
+}
+
+/* Hide native OS scrollbars across the store while preserving full wheel,
+   touch, trackpad, and keyboard scrolling. */
+* {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+*::-webkit-scrollbar {
+  display: none;
+}
+
+/* Seamless horizontal icon marquee for the Collections gallery hero banner. */
+@keyframes fp-marquee {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
+}
+
+@keyframes fp-marquee-y {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(0, -50%, 0); }
+}
+
+.marquee-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: fp-marquee var(--marquee-dur, 54s) linear infinite;
+}
+
+.marquee-track-y {
+  display: flex;
+  flex-direction: column;
+  height: max-content;
+  will-change: transform;
+  animation: fp-marquee-y var(--marquee-dur, 48s) linear infinite;
+}
+
+.marquee-track.is-reverse,
+.marquee-track-y.is-reverse {
+  animation-direction: reverse;
+}
+
+/* Pause background marquee layers during View Transitions so they don't compete
+   with the root snapshot transition on the GPU compositor. */
+html:active-view-transition .marquee-track,
+html:active-view-transition .marquee-track-y {
+  animation-play-state: paused;
+}
+
+/* Skip layout/paint/3D compositing for offscreen collection gallery cards. */
+.collection-gallery > * {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 320px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track,
+  .marquee-track-y {
+    animation: none;
+  }
+}
+
+/* Google Play-inspired tilted glowing showcase window for focused small collections. */
+.play-stage {
+  background:
+    radial-gradient(circle at 78% 50%, color-mix(in srgb, var(--fp-glow, #4be096) 16%, transparent) 0%, transparent 56%),
+    #0b0d0c;
+}
+
+.play-frame {
+  position: relative;
+  transform: perspective(1050px) rotateY(-9deg) rotateX(1.5deg) rotateZ(-1.6deg);
+  border: 2.5px solid color-mix(in srgb, var(--fp-glow, #4be096) 85%, white);
+  box-shadow:
+    0 0 32px color-mix(in srgb, var(--fp-glow, #4be096) 42%, transparent),
+    0 20px 42px rgba(0, 0, 0, 0.6);
+}
+
+/* Stylized screenshot treatment inside the tilted showcase window:
+   gently scaled & stretched crop to push outer window chrome out of frame,
+   paired with bright color grading, subtle brand tint, and crisp glass sheen. */
+.play-shot {
+  transform: scale(1.14, 1.08);
+  filter: contrast(1.05) saturate(1.12) brightness(1.02);
+}
+
+.play-shot-tint {
+  background:
+    radial-gradient(circle at 18% 16%, rgba(255, 255, 255, 0.18) 0%, transparent 48%),
+    linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--fp-glow, #4be096) 22%, transparent) 0%,
+      transparent 52%,
+      rgba(6, 10, 8, 0.36) 100%
+    );
+}
+
+.play-shot-sheen {
+  background: linear-gradient(
+    118deg,
+    rgba(255, 255, 255, 0.16) 0%,
+    rgba(255, 255, 255, 0.05) 26%,
+    transparent 46%
+  );
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.18),
+    inset 0 0 28px color-mix(in srgb, var(--fp-glow, #4be096) 20%, transparent);
+}
+
+/* Generative editorial poster backdrop for individual studio apps — zero noisy screenshots. */
+.studio-poster-art {
+  background-image:
+    radial-gradient(circle at 50% 46%, color-mix(in srgb, var(--fp-lo) 48%, transparent) 0%, transparent 62%),
+    radial-gradient(circle at 1px 1px, color-mix(in srgb, #141414 7%, transparent) 1px, transparent 0);
+  background-size: 100% 100%, 18px 18px;
+}
+
+html.dark .studio-poster-art,
+.is-dark-surface .studio-poster-art {
+  background-image:
+    radial-gradient(circle at 50% 46%, color-mix(in srgb, var(--fp-do) 45%, transparent) 0%, transparent 62%),
+    radial-gradient(circle at 1px 1px, rgba(255, 255, 255, 0.07) 1px, transparent 0);
+  background-size: 100% 100%, 18px 18px;
+}
+
+/* Uniform rounded-corner mask for raw app icons — rounds sharp square icons
+   without boxing them, while transparent-corner / shaped icons pass untouched. */
+.app-icon {
+  border-radius: 22%;
+  corner-shape: squircle;
+}
+
+/* Apple-style full-width mobile top sheet & animated 2-line hamburger -> X toggle. */
+.mobile-drawer {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  pointer-events: none;
+  transition: grid-template-rows 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
+}
+
+header[data-mobile-menu-open] .mobile-drawer {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.mobile-backdrop {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 220ms ease;
+}
+
+header[data-mobile-menu-open] .mobile-backdrop {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.mobile-icon-close {
+  display: none;
+}
+
+header[data-mobile-menu-open] .mobile-icon-open {
+  display: none;
+}
+
+header[data-mobile-menu-open] .mobile-icon-close {
+  display: block;
+}
+
+/* Mobile inline search overlay using the single shared SearchBox instance:
+   smooth fluid horizontal glide-in / glide-out instead of abrupt display swap. */
+@media (max-width: 767px) {
+  .mobile-bar-default {
+    transition:
+      opacity 180ms cubic-bezier(0.32, 0.72, 0, 1),
+      transform 240ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  header[data-mobile-search-open] .mobile-bar-default {
+    opacity: 0;
+    transform: translate3d(-10px, 0, 0) scale(0.98);
+    pointer-events: none;
+  }
+  .mobile-search-wrap {
+    position: absolute;
+    inset: 0 1.25rem;
+    opacity: 0;
+    visibility: hidden;
+    transform: translate3d(14px, 0, 0) scale(0.97);
+    pointer-events: none;
+    transition:
+      opacity 180ms cubic-bezier(0.32, 0.72, 0, 1),
+      transform 240ms cubic-bezier(0.32, 0.72, 0, 1),
+      visibility 0ms linear 220ms;
+  }
+  header[data-mobile-search-open] .mobile-search-wrap {
+    opacity: 1;
+    visibility: visible;
+    transform: translate3d(0, 0, 0) scale(1);
+    pointer-events: auto;
+    transition:
+      opacity 180ms cubic-bezier(0.32, 0.72, 0, 1),
+      transform 240ms cubic-bezier(0.32, 0.72, 0, 1),
+      visibility 0ms linear 0ms;
+  }
+}
+
+/* Bento card surface primitive: soft tonal fill alone defines hierarchy — no unnecessary borders. */
+.bento-card {
+  background: var(--color-surface);
+}
+
+.bento-card-interactive {
+  position: relative;
+  overflow: hidden;
+  transition: color 220ms ease;
+}
+
+.bento-card-interactive::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    120deg,
+    color-mix(in srgb, var(--color-brand) 10%, transparent) 0%,
+    color-mix(in srgb, var(--color-brand) 3%, transparent) 100%
+  );
+  opacity: 0;
+  transition: opacity 240ms ease;
+  pointer-events: none;
+}
+
+.bento-card-interactive:hover::before {
+  opacity: 1;
+}
+
+.bento-card-interactive > * {
+  position: relative;
+  z-index: 1;
+}
+
+.bento-card-tint {
+  background: var(--color-surface-tint);
+}
+
+[data-grid] > [data-app-card] {
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto 6rem;
+}
+
+/* Brand-colored editorial showcase cards (derived from each app's icon).
+   Borderless tonal gradients: soft pastel in light mode, deep velvet in dark mode. */
+.brand-banner {
+  background:
+    radial-gradient(circle at 82% 38%, color-mix(in srgb, var(--fp-lo) 42%, transparent) 0%, transparent 62%),
+    linear-gradient(135deg, var(--fp-l1) 0%, var(--fp-l2) 100%);
+  color: #141414;
+}
+
+.brand-banner .brand-banner-muted {
+  color: color-mix(in srgb, #141414 68%, transparent);
+}
+
+html.dark .brand-banner,
+.brand-banner.is-dark-surface {
+  background:
+    radial-gradient(circle at 82% 38%, color-mix(in srgb, var(--fp-do) 36%, transparent) 0%, transparent 62%),
+    linear-gradient(135deg, var(--fp-d1) 0%, var(--fp-d2) 100%);
+  color: #ffffff;
+}
+
+html.dark .brand-banner .brand-banner-muted,
+.brand-banner.is-dark-surface .brand-banner-muted {
+  color: rgba(255, 255, 255, 0.78);
 }
 
 /* Small repeated component classes built from utilities. */
 .chip {
-  @apply inline-flex min-h-6 items-center rounded-full bg-canvas px-2.5 text-xs font-semibold text-muted;
+  @apply inline-flex min-h-6 items-center rounded-full bg-canvas/80 px-2.5 text-xs font-medium text-muted;
 }
 
 .chip-mode {
-  @apply bg-brand/10 text-brand;
+  @apply bg-brand/10 font-semibold text-brand ring-0;
 }
 
 /* A chip that is a link. Tinted rather than neutral so it reads as clickable
    sitting next to the inert chips (license, version) it shares a row with. */
 .chip-link {
-  @apply gap-1 bg-brand/10 text-brand transition hover:bg-brand/20;
+  @apply gap-1 bg-brand/10 font-semibold text-brand ring-0 transition hover:bg-brand/15;
 }
 
 .cmd {
-  @apply block whitespace-pre-wrap break-words rounded-lg border border-line bg-[#1d1f24]
-    px-3 py-2.5 font-mono text-sm text-[#e9eaed];
+  @apply block whitespace-pre-wrap break-words rounded-xl border border-line bg-[#161817]
+    px-3.5 py-2.5 font-mono text-sm text-[#eceeea];
 }
 
 .btn-ghost {
-  @apply inline-flex h-9 items-center rounded-lg border border-line bg-surface px-3
-    text-sm font-semibold hover:border-brand;
+  @apply inline-flex h-9 items-center rounded-lg border border-line bg-surface-elevated px-3.5
+    text-sm font-medium text-ink transition hover:border-ink/25 hover:bg-surface;
 }
 
 .btn-primary {
-  @apply inline-flex h-9 items-center rounded-lg bg-brand px-3 text-sm font-semibold
-    text-white hover:bg-brand-dark;
+  @apply inline-flex h-9 items-center rounded-lg bg-brand px-3.5 text-sm font-semibold
+    text-white transition hover:bg-brand-dark;
 }
 
-/* Segmented tabs (home catalog order). h-8 + the track's p-0.5 and border
-   lines up with the h-9 buttons beside it. */
+.btn-ink {
+  @apply inline-flex h-9 items-center rounded-lg bg-ink px-3.5 text-sm font-semibold
+    text-canvas transition hover:opacity-85;
+}
+
+/* Segmented tabs (home catalog order). */
 .seg {
-  @apply h-8 cursor-pointer whitespace-nowrap rounded-md px-2.5 font-semibold text-muted hover:text-ink sm:px-3;
+  @apply h-7 cursor-pointer whitespace-nowrap rounded-lg px-2.5 text-[12.5px] font-medium text-muted transition hover:text-ink sm:h-8 sm:px-3 sm:text-[13px];
 }
 
 .seg.is-active {
-  @apply bg-brand/10 text-brand;
+  @apply bg-surface-elevated font-semibold text-ink shadow-2xs;
 }
 
 /* Browse-page category sidebar buttons. */
 .seg-side {
-  @apply flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm font-semibold text-ink/80 hover:bg-canvas;
+  @apply flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm font-medium text-ink/80 transition hover:bg-surface;
 }
 .seg-side b {
-  @apply text-xs font-bold text-muted;
+  @apply text-xs font-semibold text-muted;
 }
 .seg-side.is-active {
-  @apply bg-brand text-white;
+  @apply bg-brand/12 font-semibold text-brand;
 }
 .seg-side.is-active b {
-  @apply text-white/80;
+  @apply text-brand/80;
 }
 
-/* Hero folds away on first scroll to reveal the catalog. The 1fr -> 0fr grid
-   trick animates to the exact content height with no max-height guesswork. */
+/* Mobile collapsible category picker on /apps/ (always open on lg+). */
+.apps-cat-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 240ms cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 160ms ease;
+}
+.apps-cat-collapse.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+@media (min-width: 1024px) {
+  .apps-cat-collapse {
+    grid-template-rows: 1fr;
+    opacity: 1;
+    transition: none;
+  }
+}
+
+/* Hero folds away on first scroll to reveal the catalog. */
 .hero-collapse {
   display: grid;
   grid-template-rows: 1fr;
@@ -217,45 +551,389 @@ body {
   }
 }
 
-/* Rendered markdown for content pages. Hand-rolled (no typography plugin). */
-.prose { @apply max-w-none text-[15px] leading-relaxed text-ink/90; }
-/* h1 is the page's own `# Title` line (docs pages carry their title in the body) */
-.prose h1 { @apply text-3xl font-extrabold tracking-tight text-ink; }
-.prose h2 { @apply mt-8 text-xl font-bold text-ink; }
-.prose h3 { @apply mt-6 text-lg font-bold text-ink; }
+/* Vercel Docs-inspired rendered markdown prose & documentation primitives. */
+.prose { @apply max-w-none text-[15px] leading-[1.75] text-ink/84; }
+.prose h1 { @apply text-[1.9rem] font-bold leading-[1.16] tracking-[-0.03em] text-ink sm:text-[2.25rem]; }
+.prose h2 { @apply mt-12 border-t border-line/75 pt-8 text-[1.35rem] font-semibold leading-[1.3] tracking-[-0.02em] text-ink; }
+.prose h3 { @apply mt-8 text-[1.075rem] font-semibold leading-[1.38] tracking-[-0.015em] text-ink; }
+.prose h4 { @apply mt-6 text-[0.95rem] font-semibold text-ink; }
 .prose p { @apply mt-4; }
-.prose ul { @apply mt-4 list-disc pl-6; }
-.prose ol { @apply mt-4 list-decimal pl-6; }
-.prose li { @apply mt-1; }
-.prose a { @apply text-brand hover:underline; }
+.prose ul { @apply mt-4 list-disc space-y-1.5 pl-5 marker:text-muted/70; }
+.prose ol { @apply mt-4 list-decimal space-y-1.5 pl-5 marker:text-muted/80; }
+.prose li { @apply pl-0.5; }
+.prose a { @apply text-brand underline decoration-brand/35 underline-offset-[3px] transition-colors hover:decoration-brand; }
 .prose strong { @apply font-semibold text-ink; }
-.prose code { @apply rounded bg-canvas px-1.5 py-0.5 font-mono text-sm; }
-.prose pre { @apply mt-4 overflow-x-auto rounded-lg border border-line bg-[#1d1f24] p-4 text-sm text-[#e9eaed]; }
-.prose pre code { @apply bg-transparent p-0; }
+.prose code { @apply rounded-md border border-line bg-surface px-1.5 py-[0.14em] font-mono text-[0.84em] text-ink; }
+.prose pre { @apply mt-5 overflow-x-auto rounded-xl border border-line bg-surface p-4 font-mono text-[13.5px] leading-[1.65] text-ink dark:bg-[#141715]; }
+.prose pre code { @apply border-0 bg-transparent p-0 text-[13.5px]; }
 .prose .code-block { @apply relative; }
-.prose .code-block pre { @apply pr-16; }
-.code-copy { @apply absolute top-2 right-2 rounded-md border border-white/15 bg-white/10 px-2 py-1 text-xs text-[#e9eaed] opacity-70 transition hover:opacity-100 focus-visible:opacity-100; }
-.prose h4 { @apply mt-5 font-bold text-ink; }
-.prose blockquote { @apply mt-4 border-l-4 border-line pl-4 text-ink/75; }
-.prose hr { @apply my-8 border-line; }
-.prose table { @apply mt-4 block w-full overflow-x-auto border-collapse text-sm; }
-.prose th { @apply border-b-2 border-line px-3 py-2 text-left font-semibold text-ink; }
-.prose td { @apply border-b border-line px-3 py-2 align-top; }
-.prose :is(h2, h3, h4) { scroll-margin-top: calc(var(--topbar-h) + 1rem); }
+.prose .code-block pre { @apply pr-18; }
+.code-copy { @apply absolute top-2.5 right-2.5 cursor-pointer rounded-lg border border-line bg-canvas px-2.5 py-1 text-[11.5px] font-medium text-muted shadow-2xs transition-colors hover:border-ink/25 hover:text-ink focus-visible:outline-2 focus-visible:outline-brand; }
+.prose blockquote { @apply mt-5 rounded-xl border border-line border-l-2 border-l-brand bg-surface/65 px-4 py-3.5 text-[14.5px] leading-relaxed text-ink/82; }
+.prose blockquote > :first-child { @apply mt-0; }
+.prose hr { @apply my-10 border-line/75; }
+.prose table { @apply mt-5 block w-full overflow-x-auto rounded-xl border border-line border-collapse text-[13.5px]; }
+.prose thead { @apply bg-surface/75; }
+.prose th { @apply border-b border-line px-3.5 py-2.5 text-left text-xs font-semibold text-ink; }
+.prose td { @apply border-b border-line/70 px-3.5 py-2.5 align-top text-ink/82; }
+.prose tbody tr:last-child td { @apply border-b-0; }
+.prose :is(h2, h3, h4) { scroll-margin-top: calc(var(--topbar-h) + 1.5rem); }
 
-/* Docs library: sidebar links, section cards, and the folded `## For agents`. */
-.docs-group { @apply block rounded-md px-2 py-1 text-xs font-bold uppercase tracking-wide text-muted; }
+/* Vercel Docs sidebar navigation, right TOC rail, index cards, and folded details. */
+.docs-group { @apply block py-1 text-[13px] font-semibold tracking-[-0.01em] text-ink transition-colors; }
 a.docs-group:hover { @apply text-brand; }
-.docs-link { @apply block rounded-md px-2 py-1 text-ink/75 hover:bg-canvas hover:text-ink; }
-.docs-subgroup { @apply font-medium text-ink; }
-.docs-sublist { @apply ml-2 border-l border-line pl-2; }
-.docs-nav a.docs-group.is-current,
-.docs-link.is-current { @apply bg-brand/10 font-semibold text-brand; }
-.prose ul.docs-cards { @apply mt-8 grid list-none gap-3 pl-0 sm:grid-cols-2; }
-.docs-cards li { @apply mt-0; }
-.docs-cards a { @apply block h-full rounded-lg border border-line bg-surface p-4 no-underline hover:border-brand; }
-.doc-details { @apply mt-10 rounded-lg border border-line bg-surface; }
-.doc-details > summary { @apply cursor-pointer px-4 py-3 text-xl font-bold text-ink; }
-.doc-details[open] > summary { @apply border-b border-line; }
-.doc-details > :not(summary) { @apply mx-4; }
-.doc-details > :last-child { @apply mb-4; }
+.docs-group.is-current { @apply text-brand; }
+.docs-rail { @apply ml-1 border-l border-line/80; }
+.docs-link { @apply -ml-px block border-l border-transparent py-1.5 pl-3.5 text-[13.5px] leading-snug text-muted transition-colors hover:border-ink/30 hover:text-ink; }
+.docs-subgroup { @apply mt-1 font-medium text-ink/85; }
+.docs-sublist { @apply ml-3.5 border-l border-line/75; }
+.docs-link.is-current { @apply border-l-2 border-brand font-medium text-brand; }
+.docs-toc-link { @apply -ml-px block border-l border-transparent py-1.5 text-[13px] leading-snug text-muted transition-colors hover:text-ink; }
+.docs-toc-link.is-active { @apply border-l-2 border-brand font-medium text-brand; }
+.prose ul.docs-cards { @apply mt-8 grid list-none gap-3.5 pl-0 sm:grid-cols-2; }
+.docs-cards li { @apply mt-0 pl-0; }
+.docs-cards a { @apply flex h-full flex-col justify-between rounded-xl border border-line bg-canvas p-5 no-underline transition-colors hover:border-ink/25; }
+.doc-details { @apply mt-10 overflow-hidden rounded-xl border border-line bg-canvas; }
+.doc-details > summary {
+  @apply relative flex cursor-pointer list-none items-center justify-between gap-3 border-b border-transparent px-5 py-3.5 text-[15px] font-semibold text-ink select-none transition-[background-color,border-color] duration-200 hover:bg-surface/60;
+}
+.doc-details > summary::-webkit-details-marker {
+  display: none;
+}
+.doc-details > summary::after {
+  content: '';
+  width: 16px;
+  height: 16px;
+  flex: none;
+  opacity: 0.65;
+  background-color: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+  transition: transform 240ms cubic-bezier(0.32, 0.72, 0, 1), opacity 160ms ease;
+}
+.doc-details > summary:hover::after {
+  opacity: 1;
+}
+.doc-details[open]:not(.is-closing) > summary {
+  border-bottom-color: var(--color-line);
+  @apply bg-surface/45;
+}
+.doc-details[open]:not(.is-closing) > summary::after {
+  transform: rotate(180deg);
+}
+.doc-details > :not(summary):not(.doc-details-clip) { @apply mx-5; }
+.doc-details > :last-child:not(.doc-details-clip) { @apply mb-5; }
+.doc-details-clip {
+  overflow: hidden;
+}
+.doc-details-body {
+  @apply px-5 pt-4 pb-5;
+}
+.doc-details-body > :first-child {
+  margin-top: 0;
+}
+.docs-mobile-nav > summary::-webkit-details-marker {
+  display: none;
+}
+.docs-mobile-nav[open]:not(.is-closing) > summary {
+  border-bottom-color: var(--color-line);
+  @apply bg-surface/45;
+}
+.docs-mobile-nav[open]:not(.is-closing) [data-details-chev] {
+  transform: rotate(180deg);
+}
+
+/* Global readiness-gated skeleton overlay (SSR first-byte boot + slow nav). */
+.nav-skeleton {
+  position: fixed;
+  inset: var(--topbar-h) 0 0 0;
+  z-index: 25;
+  overflow: hidden;
+  background-color: var(--color-canvas);
+  animation: nav-skel-fade-in 120ms ease-out both;
+}
+
+/* Boot skeleton sits as the first child of <body>: hidden without JS, and
+   immediately opaque on frame 1 when `html.fp-boot` is set in <head>. */
+.nav-skeleton-boot {
+  display: none;
+}
+
+html.fp-boot .nav-skeleton-boot {
+  display: block;
+  animation: none;
+}
+
+.nav-skeleton.is-leaving {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease-out;
+}
+
+.nav-skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    105deg,
+    transparent 28%,
+    color-mix(in srgb, var(--color-canvas) 78%, transparent) 50%,
+    transparent 72%
+  );
+  transform: translate3d(-100%, 0, 0);
+  will-change: transform;
+  animation: nav-skel-shimmer 1.25s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+html.dark .nav-skeleton::after {
+  background: linear-gradient(
+    105deg,
+    transparent 28%,
+    color-mix(in srgb, var(--color-ink) 9%, transparent) 50%,
+    transparent 72%
+  );
+}
+
+.nav-skel-card {
+  background-color: var(--color-surface);
+  border: 1px solid color-mix(in srgb, var(--color-line) 70%, transparent);
+}
+
+.nav-skel-block {
+  background-color: var(--color-surface-hover);
+}
+
+.nav-skel-block-strong {
+  background-color: var(--color-line);
+}
+
+@keyframes nav-skel-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes nav-skel-shimmer {
+  from { transform: translate3d(-100%, 0, 0); }
+  to { transform: translate3d(100%, 0, 0); }
+}
+
+/* Circular radial theme-toggle View Transition:
+   Always keep the live ::view-transition-new(root) completely unclipped below
+   (z-index: 1) and animate ONLY the static ::view-transition-old(root) bitmap
+   snapshot above (z-index: 9999) — prevents Chromium Linux GPU live-surface
+   blackouts when flipping dark mode and eliminates start/end frame flashes. */
+@property --vt-p {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+@keyframes fp-theme-expand {
+  from { --vt-p: 0; }
+  to { --vt-p: 1; }
+}
+
+@keyframes fp-theme-contract {
+  from { clip-path: circle(var(--vt-end, 150vmax) at var(--vt-x, 50%) var(--vt-y, 50%)); }
+  to { clip-path: circle(0px at var(--vt-x, 50%) var(--vt-y, 50%)); }
+}
+
+html[data-vt-dir="theme"] [data-site-header] {
+  view-transition-name: none !important;
+}
+
+html[data-vt-dir="theme"]::view-transition-group(root),
+html[data-vt-dir="theme"]::view-transition-new(root) {
+  animation: none !important;
+  mix-blend-mode: normal;
+}
+
+html[data-vt-dir="theme"]::view-transition-image-pair(root) {
+  isolation: auto;
+}
+
+html[data-vt-dir="theme"]::view-transition-new(root) {
+  z-index: 1;
+}
+
+html[data-vt-dir="theme"]::view-transition-old(root) {
+  z-index: 9999;
+  mix-blend-mode: normal;
+}
+
+html[data-vt-dir="theme"][data-vt-theme="to-dark"]::view-transition-old(root) {
+  -webkit-mask-image: radial-gradient(
+    circle at var(--vt-x, 50%) var(--vt-y, 50%),
+    transparent calc(var(--vt-p) * var(--vt-end, 150vmax)),
+    #000 calc(var(--vt-p) * var(--vt-end, 150vmax) + 0.5px)
+  );
+  mask-image: radial-gradient(
+    circle at var(--vt-x, 50%) var(--vt-y, 50%),
+    transparent calc(var(--vt-p) * var(--vt-end, 150vmax)),
+    #000 calc(var(--vt-p) * var(--vt-end, 150vmax) + 0.5px)
+  );
+  animation: fp-theme-expand 520ms cubic-bezier(0.65, 0, 0.35, 1) both !important;
+}
+
+html[data-vt-dir="theme"][data-vt-theme="to-light"]::view-transition-old(root) {
+  animation: fp-theme-contract 520ms cubic-bezier(0.65, 0, 0.35, 1) both !important;
+}
+
+/* Docs-to-docs navigation: instant swap with zero fade/slide view-transition. */
+html[data-vt-dir="docs-instant"]::view-transition-group(*),
+html[data-vt-dir="docs-instant"]::view-transition-old(*),
+html[data-vt-dir="docs-instant"]::view-transition-new(*) {
+  animation: none !important;
+}
+
+/* Pure non-directional crossfade when revealing a page after a skeleton. */
+html[data-vt-dir="skeleton"]::view-transition-old(root) {
+  animation: nav-skel-vt-out 180ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+html[data-vt-dir="skeleton"]::view-transition-new(root) {
+  animation: nav-skel-vt-in 220ms cubic-bezier(0.4, 0, 0.2, 1) 40ms both;
+}
+
+@keyframes nav-skel-vt-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes nav-skel-vt-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Hide Chrome/Safari's default blue cancel X inside the header search input
+   so our custom monochrome clear button swaps cleanly with the `/` badge. */
+[data-search]::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+/* Pure vertical unfurl/roll-up dropdown (ported 1:1 from wenruo motion.css):
+   horizontal width stays locked, critically damped fluid curve, zero bounce. */
+.fp-popover {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    grid-template-rows 210ms cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 90ms ease-in 115ms;
+}
+
+.fp-popover.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  pointer-events: auto;
+  transition:
+    grid-template-rows 260ms cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 90ms ease-out;
+}
+
+.fp-popover-clip {
+  min-height: 0;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.fp-popover-body {
+  transform: translateY(-6px);
+  transition: transform 210ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.fp-popover.is-open .fp-popover-body {
+  transform: translateY(0);
+  transition: transform 260ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* Install button copy -> copied icon morph + vertical slot-roll text transition */
+.install-icon-copy,
+.install-icon-check {
+  grid-area: 1 / 1;
+  transition:
+    transform 240ms cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 180ms cubic-bezier(0.32, 0.72, 0, 1),
+    filter 180ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.install-icon-check {
+  opacity: 0;
+  transform: scale(0.55) rotate(-12deg);
+  filter: blur(1.5px);
+}
+
+.install-icon-check path {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  transition: stroke-dashoffset 280ms cubic-bezier(0.32, 0.72, 0, 1) 40ms;
+}
+
+[data-install-copy][data-copied="true"] .install-icon-copy {
+  opacity: 0;
+  transform: scale(0.55) rotate(12deg);
+  filter: blur(1.5px);
+}
+
+[data-install-copy][data-copied="true"] .install-icon-check {
+  opacity: 1;
+  transform: scale(1) rotate(0deg);
+  filter: blur(0);
+}
+
+[data-install-copy][data-copied="true"] .install-icon-check path {
+  stroke-dashoffset: 0;
+}
+
+.install-label-default,
+.install-label-copied {
+  grid-area: 1 / 1;
+  transition:
+    transform 240ms cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 180ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.install-label-copied {
+  opacity: 0;
+  transform: translateY(90%);
+}
+
+[data-install-copy][data-copied="true"] .install-label-default {
+  opacity: 0;
+  transform: translateY(-90%);
+}
+
+[data-install-copy][data-copied="true"] .install-label-copied {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (hover: none) and (pointer: coarse) {
+  a[data-app-card],
+  main a[href*="/apps/"]:not([data-back-link]) {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-skeleton {
+    animation: none;
+  }
+  .nav-skeleton::after {
+    display: none;
+  }
+  .fp-popover,
+  .fp-popover.is-open,
+  .fp-popover-body,
+  .fp-popover.is-open .fp-popover-body,
+  .install-icon-copy,
+  .install-icon-check,
+  .install-icon-check path,
+  .install-label-default,
+  .install-label-copied {
+    transition: none;
+  }
+}

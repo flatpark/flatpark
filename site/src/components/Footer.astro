@@ -5,12 +5,6 @@ import { docUrl, getDocsFor } from '../lib/docs';
 const lang = getLangFromUrl(Astro.url);
 const t = useTranslations(lang);
 
-// The footer points into the docs library: each column names the pages it
-// carries by their path under docs/, and takes the titles from the pages
-// themselves, so a translated page brings its own label. A path that isn't
-// published (yet) is skipped rather than linked dead.
-// `global` links are one file for every locale (the feeds), so they keep
-// their bare path instead of taking the locale prefix.
 const columns: { name: string; items: (string | { href: string; label: string; global?: boolean })[] }[] = [
   {
     name: 'Docs',
@@ -43,20 +37,40 @@ const groups = columns.map((c) => ({
 }));
 ---
 
-<footer class="border-t border-line">
-  <div class="mx-auto max-w-6xl px-5 py-10">
-    <div class="grid grid-cols-2 gap-8 sm:grid-cols-4">
+<footer class="mt-8 border-t border-line/80 bg-canvas">
+  <div class="mx-auto max-w-7xl px-5 py-12">
+    <div class="grid grid-cols-2 gap-8 sm:grid-cols-5">
+      <div class="col-span-2 sm:col-span-1">
+        <a href={localizePath('/', lang)} class="inline-flex items-center gap-2 text-ink">
+          <img src="/logo.svg" alt="" width="24" height="24" class="h-6 w-6 shrink-0" />
+          <span class="text-[15px] font-bold tracking-tight">FlatPark</span>
+        </a>
+        <p class="mt-3 max-w-[14rem] text-xs leading-relaxed text-muted">
+          {t('footer.legal')}
+        </p>
+      </div>
       {groups.map((g) => (
         <div>
-          <h3 class="text-xs font-bold uppercase tracking-wide text-muted">{t(`footer.group.${g.name}`)}</h3>
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-muted">{t(`footer.group.${g.name}`)}</h3>
           <ul class="mt-3 flex flex-col gap-2 text-sm">
-            {g.items.map((it) => (
-              <li><a class="text-ink/80 hover:text-brand" href={it.href}>{it.label}</a></li>
-            ))}
+            {g.items.map((it) => {
+              const external = /^https?:\/\//i.test(it.href);
+              return (
+                <li>
+                  <a
+                    class="text-ink/75 transition hover:text-brand"
+                    href={it.href}
+                    target={external ? '_blank' : undefined}
+                    rel={external ? 'noopener noreferrer' : undefined}
+                  >
+                    {it.label}
+                  </a>
+                </li>
+              );
+            })}
           </ul>
         </div>
       ))}
     </div>
-    <p class="mt-8 text-xs text-muted">{t('footer.legal')}</p>
   </div>
 </footer>

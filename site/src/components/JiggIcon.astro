@@ -1,0 +1,40 @@
+---
+import { toSvg } from 'jiggicons';
+import { JIGGICONS } from '../lib/jiggicons-map.mjs';
+
+interface Props {
+  name: keyof typeof JIGGICONS;
+  variant?: 'outline' | 'solid' | 'duotone' | 'glass' | 'tonal';
+  size?: number | string;
+  animate?: 'hover' | 'click' | 'mount' | 'none';
+  class?: string;
+  title?: string;
+}
+
+const {
+  name,
+  variant = 'duotone',
+  size = 24,
+  animate = 'none',
+  class: className = '',
+  title,
+} = Astro.props;
+
+const icon = JIGGICONS[name];
+const uid = Math.random().toString(36).slice(2, 8);
+const raw = icon
+  ? toSvg(icon, {
+      variant,
+      size,
+      title,
+      className: `shrink-0 ${className}`.trim(),
+      uid,
+    })
+  : '';
+const svg =
+  raw && animate !== 'none'
+    ? raw.replace('<svg ', `<svg data-jigg-animate="${animate}" `)
+    : raw;
+---
+
+{svg && <Fragment set:html={svg} />}

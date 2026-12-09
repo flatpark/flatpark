@@ -1,11 +1,11 @@
 ---
 import Base from '../../../layouts/Base.astro';
 import Topbar from '../../../components/Topbar.astro';
-import CollectionRow from '../../../components/CollectionRow.astro';
-import { loadApps, loadCatalog } from '../../../lib/data.mjs';
-import { loadCollections } from '../../../lib/collections.mjs';
+import { isExtension, loadApps, loadCatalog } from '../../../lib/data.mjs';
+import { loadCollections, localized } from '../../../lib/collections.mjs';
+import { brandBannerStyle, extractIconPalette } from '../../../lib/accent.mjs';
 import { localeOnlyPaths } from '../../../i18n/paths.mjs';
-import { getLangFromUrl, localizePath, useTranslations } from '../../../i18n';
+import { getLangFromUrl, localizePath, sectionLabel, useTranslations } from '../../../i18n';
 
 // Same page in every locale; the chrome around it is what differs.
 export const getStaticPaths = localeOnlyPaths;
@@ -13,19 +13,541 @@ export const getStaticPaths = localeOnlyPaths;
 const lang = getLangFromUrl(Astro.url);
 const t = useTranslations(lang);
 const { repo } = loadCatalog();
-const collections = loadCollections(loadApps());
+const allApps = loadApps();
+const collections = loadCollections(allApps);
+
+// Deduplicated app count across all collections for the gallery banner stats.
+const uniqueCollectionApps = new Set<string>();
+for (const col of collections) {
+  for (const app of col.apps) uniqueCollectionApps.add(app.id);
+}
+
+// Diverse pool of real app icons for the 3-row ambient marquee backdrop.
+const seenIcons = new Set<string>();
+const iconPool: string[] = [];
+const maxLen = Math.max(0, ...collections.map((c) => c.apps.length));
+for (let i = 0; i < maxLen && iconPool.length < 30; i++) {
+  for (const col of collections) {
+    const ic = col.apps[i]?.icon;
+    if (ic && !seenIcons.has(ic)) {
+      seenIcons.add(ic);
+      iconPool.push(col.apps[i]?.iconThumb || ic);
+      if (iconPool.length >= 30) break;
+    }
+  }
+}
+for (const app of allApps.filter((a) => !isExtension(a) && a.icon)) {
+  if (iconPool.length >= 36) break;
+  if (!seenIcons.has(app.icon)) {
+    seenIcons.add(app.icon);
+    iconPool.push(app.iconThumb || app.icon);
+  }
+}
+// Build wide seamless marquee rows (22 icons per half => ~1850px per half, wide
+// enough for desktop/2K screens while trimming GPU layer width & DOM count).
+// Negative animation-delay starts each row mid-stream with staggered offsets.
+const makeRow = (offset: number) => {
+  const base = iconPool.filter((_, idx) => idx % 3 === offset);
+  const source = base.length ? base : iconPool;
+  const half: string[] = [];
+  while (half.length < 22 && source.length > 0) {
+    half.push(...source);
+  }
+  const trimmed = half.slice(0, 22);
+  return [...trimmed, ...trimmed];
+};
+const marqueeRows = [
+  { items: makeRow(0), dur: '85s', delay: '-18s', reverse: false },
+  { items: makeRow(1), dur: '98s', delay: '-44s', reverse: true },
+  { items: makeRow(2), dur: '90s', delay: '-31s', reverse: false },
+];
+
+// Compact vertical icon columns for mobile (< md), anchored on the right side of the banner.
+const makeCol = (offset: number) => {
+  const base = iconPool.filter((_, idx) => idx % 3 === offset);
+  const source = base.length ? base : iconPool;
+  const half: string[] = [];
+  while (half.length < 8 && source.length > 0) half.push(...source);
+  const trimmed = half.slice(0, 8);
+  return [...trimmed, ...trimmed];
+};
+const marqueeCols = [
+  { items: makeCol(0), dur: '46s', delay: '-12s', reverse: false },
+  { items: makeCol(1), dur: '54s', delay: '-27s', reverse: true },
+  { items: makeCol(2), dur: '50s', delay: '-19s', reverse: false },
+];
+
+// Strict single-developer verification:
+// Only attribute a GitHub developer avatar when EVERY app in the collection
+// lives under the exact same GitHub owner AND shares a single consistent
+// developer name (never guessing on multi-vendor or mixed-contributor sets).
+const resolveSingleGithubDeveloper = (collection: { apps: any[]; name: string }) => {
+  if (!collection.apps.length) return null;
+  const owners = new Set<string>();
+  const developers = new Set<string>();
+  let canonicalOwner = '';
+  let canonicalName = '';
+  for (const app of collection.apps) {
+    const match = String(app.sourceUrl || '').match(/^https?:\/\/github\.com\/([^/]+)\/[^/]+/i);
+    if (!match) return null;
+    if (!canonicalOwner) canonicalOwner = match[1];
+    owners.add(match[1].toLowerCase());
+    if (app.developer) {
+      const dev = String(app.developer).trim();
+      if (!canonicalName) canonicalName = dev;
+      developers.add(dev.toLowerCase());
+    }
+  }
+  if (owners.size !== 1 || developers.size > 1) return null;
+  return {
+    owner: canonicalOwner,
+    name: canonicalName || collection.name,
+    avatarUrl: `https://github.com/${canonicalOwner}.png?size=160`,
+  };
+};
+
+// Three size-aware presentation tiers so every collection gets the layout that fits it best:
+// - studio (<=2 apps): 3-column Studio Feature Bento (developer card + individual app posters)
+// - stage  (3-4 apps): Google Play-style full-width glowing tilted showcase stage
+// - suite  (>=5 apps): borderless brand-colored icon-wall Bento cards
+const enriched = await Promise.all(
+  collections.map(async (collection) => {
+    const leadApp = collection.apps.find((a) => a.screenshots?.[0]?.url) || collection.apps[0];
+    const paletteIcon = leadApp?.icon || collection.apps.find((a) => a.icon)?.icon || '';
+    const palette = await extractIconPalette(paletteIcon, collection.slug);
+    const kind =
+      collection.apps.length <= 2
+        ? 'studio'
+        : collection.apps.length <= 4
+          ? 'stage'
+          : 'suite';
+
+    const appPosters =
+      kind === 'studio'
+        ? await Promise.all(
+            collection.apps.map(async (app) => {
+              const p = await extractIconPalette(app.icon, app.id);
+              return {
+                app,
+                style: brandBannerStyle(p),
+                forceDark: p.forceDark,
+              };
+            }),
+          )
+        : [];
+
+    return {
+      collection,
+      leadApp,
+      summary: localized(collection.summary, lang),
+      creator: kind === 'studio' ? resolveSingleGithubDeveloper(collection) : null,
+      style: brandBannerStyle(palette),
+      forceDark: palette.forceDark,
+      kind,
+      appPosters,
+    };
+  }),
+);
+
+const suiteCards = enriched.filter((c) => c.kind === 'suite');
+const featureCards = enriched.filter((c) => c.kind !== 'suite');
+const firstSuiteFullWidth = suiteCards.length > 1 && suiteCards.length % 2 === 1;
+
+// Interleave full-width stages/studios cleanly between full pairs of 2-column suites
+// so every row closes edge-to-edge with zero orphan gaps.
+const layoutItems: ((typeof enriched)[number] & { spanFull: boolean })[] = [];
+let sIdx = 0;
+let fIdx = 0;
+if (firstSuiteFullWidth && sIdx < suiteCards.length) {
+  layoutItems.push({ ...suiteCards[sIdx++], spanFull: true });
+}
+while (sIdx < suiteCards.length || fIdx < featureCards.length) {
+  for (let k = 0; k < 2 && sIdx < suiteCards.length; k++) {
+    layoutItems.push({ ...suiteCards[sIdx++], spanFull: false });
+  }
+  if (fIdx < featureCards.length) {
+    layoutItems.push({ ...featureCards[fIdx++], spanFull: true });
+  }
+}
+
+const padCount = (n: number) => String(n).padStart(2, '0');
 ---
 
 <Base title={t('collections.title', { repo: repo.title })} description={t('collections.meta', { repo: repo.title })}>
   <Topbar repo={repo} />
-  <main class="mx-auto max-w-6xl px-5 py-8">
-    <div class="text-sm text-muted">
-      <a href={localizePath('/', lang)} class="hover:text-ink">&larr; {t('apps.all')}</a>
-    </div>
-    <h1 class="mt-4 text-xl font-extrabold tracking-tight">{t('collections.heading')}</h1>
-    <p class="mt-1 text-sm text-muted">{t('collections.intro')}</p>
-    <div class="mt-6 grid gap-4">
-      {collections.map((collection) => <CollectionRow collection={collection} />)}
-    </div>
+
+  <main>
+    <!-- Full-bleed Gallery Hero Banner (~1/3 viewport height) with ambient scrolling app icon wall -->
+    <section class="relative flex min-h-[34vh] w-full items-end overflow-hidden bg-[#0e1511] py-10 [contain:layout_style_paint] sm:min-h-[36vh] sm:py-12">
+      <!-- Desktop (md+): 3 horizontal ambient scrolling icon rows -->
+      <div
+        class="pointer-events-none absolute inset-0 z-0 hidden flex-col justify-center gap-5 opacity-45 select-none md:flex"
+        aria-hidden="true"
+      >
+        {marqueeRows.map((row) => (
+          <div class="overflow-hidden">
+            <div
+              class:list={['marquee-track', row.reverse && 'is-reverse']}
+              style={`--marquee-dur:${row.dur};animation-delay:${row.delay}`}
+            >
+              {row.items.map((icon) => (
+                <div class="shrink-0 pr-5">
+                  <img
+                    src={icon}
+                    alt=""
+                    width="64"
+                    height="64"
+                    loading="eager"
+                    decoding="async"
+                    class="h-14 w-14 rounded-xl object-contain opacity-85 sm:h-16 sm:w-16"
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <!-- Mobile (< md): 3 vertical ambient scrolling icon columns anchored on the right -->
+      <div
+        class="pointer-events-none absolute inset-y-0 right-4 z-0 flex gap-3 opacity-50 select-none [mask-image:linear-gradient(to_bottom,transparent_0%,#000_18%,#000_72%,transparent_100%)] [-webkit-mask-image:linear-gradient(to_bottom,transparent_0%,#000_18%,#000_72%,transparent_100%)] md:hidden"
+        aria-hidden="true"
+      >
+        {marqueeCols.map((col) => (
+          <div class="h-full overflow-hidden">
+            <div
+              class:list={['marquee-track-y', col.reverse && 'is-reverse']}
+              style={`--marquee-dur:${col.dur};animation-delay:${col.delay}`}
+            >
+              {col.items.map((icon) => (
+                <div class="shrink-0 pb-3">
+                  <img
+                    src={icon}
+                    alt=""
+                    width="48"
+                    height="48"
+                    loading="eager"
+                    decoding="async"
+                    class="h-12 w-12 rounded-xl object-contain opacity-90"
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <!-- Atmospheric forest-ink vignette (explicit z-10 above GPU marquee layers) -->
+      <div
+        class="pointer-events-none absolute inset-0 z-10 bg-[radial-gradient(circle_at_78%_30%,rgba(63,185,122,0.18),transparent_58%)]"
+        aria-hidden="true"
+      ></div>
+      <div
+        class="pointer-events-none absolute inset-0 z-10 bg-gradient-to-r from-[#0c130f] via-[#0c130f]/82 to-[#0c130f]/30"
+        aria-hidden="true"
+      ></div>
+      <div
+        class="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-[#0c130f] via-[#0c130f]/55 to-transparent"
+        aria-hidden="true"
+      ></div>
+
+      <!-- Foreground Editorial Typography (Bottom-Left, aligned strictly to max-w-7xl px-5) + Gallery Stats -->
+      <div class="relative z-20 mx-auto flex w-full max-w-7xl flex-col justify-between gap-8 px-5 md:flex-row md:items-end">
+        <div class="max-w-2xl">
+          <h1 class="text-5xl font-extrabold tracking-tight text-white sm:text-6xl lg:text-[4.5rem] lg:leading-none">
+            {t('collections.heading')}
+          </h1>
+          <p class="mt-3.5 max-w-lg text-[16px] leading-relaxed text-white/72">
+            {t('collections.hero.lead')}
+          </p>
+        </div>
+
+        <div class="flex items-end gap-10">
+          <div>
+            <div class="text-xs font-medium text-white/50">{t('collections.stat.suites')}</div>
+            <div class="mt-1 font-mono text-3xl font-bold tracking-tight text-white tabular-nums">
+              {padCount(collections.length)}
+            </div>
+          </div>
+          <div>
+            <div class="text-xs font-medium text-white/50">{t('collections.stat.apps')}</div>
+            <div class="mt-1 font-mono text-3xl font-bold tracking-tight text-white tabular-nums">
+              {uniqueCollectionApps.size}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Curated Collections Gallery Grid -->
+    <section class="mx-auto max-w-7xl px-5 py-8 sm:py-10">
+      <div class="collection-gallery grid grid-cols-1 gap-4 md:grid-cols-2">
+        {layoutItems.map(({ collection, leadApp, summary, creator, style, forceDark, kind, appPosters, spanFull }) => {
+          // Tier 1: Studio Feature Bento (<=2 apps) — Notion-style Creator Card + Designed Brand App Posters
+          if (kind === 'studio') {
+            return (
+              <div class="grid grid-cols-1 gap-4 md:col-span-2 md:grid-cols-3">
+                <!-- Left 1/3: Clean paper-ink Developer / Studio Card with verified GitHub avatar -->
+                <a
+                  href={localizePath(`/collections/${collection.slug}/`, lang)}
+                  class="bento-card relative flex min-h-[19rem] flex-col justify-between overflow-hidden rounded-2xl p-6 sm:p-7"
+                >
+                  <div>
+                    <div class="text-xs font-semibold text-muted">
+                      {creator ? t('collections.creator.kicker') : t('collection.kicker')}
+                    </div>
+                    <h2 class="mt-2 text-2xl font-extrabold tracking-tight text-ink">
+                      {creator && creator.name.toLowerCase() !== collection.name.toLowerCase()
+                        ? (
+                          <>
+                            <span>{creator.name}</span>
+                            <span class="mx-1.5 font-normal text-muted/60">|</span>
+                            <span class="font-bold text-muted">{collection.name}</span>
+                          </>
+                        )
+                        : collection.name}
+                    </h2>
+                    {summary && (
+                      <p class="mt-2.5 line-clamp-3 text-[14px] leading-relaxed text-muted">
+                        {summary}
+                      </p>
+                    )}
+                  </div>
+
+                  {creator && (
+                    <div class="mt-6 flex items-end justify-between gap-4">
+                      <span class="font-mono text-xs text-muted/80">@{creator.owner}</span>
+                      <img
+                        src={creator.avatarUrl}
+                        alt={creator.name}
+                        width="72"
+                        height="72"
+                        loading="lazy"
+                        decoding="async"
+                        class="h-18 w-18 shrink-0 rounded-full object-cover shadow-md"
+                      />
+                    </div>
+                  )}
+                </a>
+
+                <!-- Middle & Right: Designed Brand-Backdrop App Posters (desktop only; mobile uses the creator card entry) -->
+                {appPosters.map(({ app, style: appStyle, forceDark: appDark }) => (
+                  <a
+                    href={localizePath(`/apps/${app.id}/`, lang)}
+                    class:list={[
+                      'brand-banner relative hidden min-h-[19rem] flex-col justify-between overflow-hidden rounded-2xl md:flex',
+                      appDark && 'is-dark-surface',
+                      appPosters.length === 1 && 'md:col-span-2',
+                    ]}
+                    style={appStyle}
+                  >
+                    <!-- Designed generative dot-grid + brand aura canvas with sculptural icon -->
+                    <div class="studio-poster-art relative grid flex-1 place-items-center px-6 pt-8 pb-4">
+                      {app.icon ? (
+                        <img
+                          src={app.icon}
+                          alt=""
+                          width="96"
+                          height="96"
+                          loading="lazy"
+                          decoding="async"
+                          class="app-icon h-22 w-22 object-contain sm:h-24 sm:w-24"
+                        />
+                      ) : (
+                        <span class="grid h-22 w-22 place-items-center rounded-3xl bg-black/10 text-2xl font-black">
+                          {app.name.slice(0, 2).toUpperCase()}
+                        </span>
+                      )}
+                    </div>
+
+                    <div class="px-6 pb-6 pt-2">
+                      <div class="flex items-center gap-1.5 text-[17px] leading-tight font-extrabold tracking-tight">
+                        <span class="truncate">{app.name}</span>
+                        {app.upstreamApproved && (
+                          <svg viewBox="2 0 20 22" width="13" height="13" fill="currentColor" class="-translate-y-[1.5px] shrink-0 text-brand" aria-hidden="true">
+                            <path d="M12 1l9 4v6c0 5-3.8 9.7-9 11-5.2-1.3-9-6-9-11V5l9-4z"></path>
+                          </svg>
+                        )}
+                      </div>
+                      {app.summary && (
+                        <p class="brand-banner-muted mt-1.5 line-clamp-2 text-[13.5px] leading-snug">
+                          {app.summary}
+                        </p>
+                      )}
+                    </div>
+                  </a>
+                ))}
+              </div>
+            );
+          }
+
+          // Tier 2: Google Play-style full-width glowing tilted showcase stage (3-4 apps)
+          if (kind === 'stage') {
+            const heroShot = leadApp?.screenshots?.[0]?.url;
+            return (
+              <div
+                class="play-stage relative overflow-hidden rounded-2xl p-7 text-white [contain:layout_style_paint] sm:p-9 lg:p-10 md:col-span-2"
+                style={style}
+              >
+                <div class="grid items-center gap-8 lg:grid-cols-12 lg:gap-10">
+                  <!-- Left: Bold editorial headline + summary + direct app strip -->
+                  <div class="flex flex-col justify-between lg:col-span-6">
+                    <div>
+                      <a href={localizePath(`/collections/${collection.slug}/`, lang)} class="inline-block">
+                        <h2 class="text-2xl font-extrabold tracking-tight text-white sm:text-3xl lg:text-[2.1rem] lg:leading-[1.15]">
+                          {collection.name}
+                        </h2>
+                      </a>
+                      {summary && (
+                        <p class="mt-3 line-clamp-2 max-w-xl text-[15px] leading-relaxed text-white/72">
+                          {summary}
+                        </p>
+                      )}
+                    </div>
+
+                    <!-- Individual apps inside this focused collection, directly clickable -->
+                    <div class="mt-7 flex flex-wrap items-center gap-x-6 gap-y-4">
+                      {collection.apps.map((app) => (
+                        <a
+                          href={localizePath(`/apps/${app.id}/`, lang)}
+                          class="flex min-w-0 items-center gap-3"
+                        >
+                          {app.icon ? (
+                            <img
+                              src={app.iconThumb || app.icon}
+                              alt=""
+                              width="44"
+                              height="44"
+                              loading="lazy"
+                              decoding="async"
+                              class="app-icon h-11 w-11 shrink-0 object-contain"
+                            />
+                          ) : (
+                            <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white/12 text-xs font-black text-white">
+                              {app.name.slice(0, 2).toUpperCase()}
+                            </span>
+                          )}
+                          <div class="min-w-0">
+                            <div class="truncate text-sm font-bold text-white">{app.name}</div>
+                            <div class="truncate text-xs text-white/58">
+                              {sectionLabel(lang, app.section) || app.category}
+                            </div>
+                          </div>
+                        </a>
+                      ))}
+                    </div>
+                  </div>
+
+                  <!-- Right: Google Play-style wide tilted glowing showcase window -->
+                  <div class="flex items-center justify-center py-2 lg:col-span-6">
+                    <a
+                      href={localizePath(`/collections/${collection.slug}/`, lang)}
+                      aria-label={collection.name}
+                      class="play-frame block aspect-[16/9] w-full max-w-[34rem] overflow-hidden rounded-xl bg-[#131715]"
+                    >
+                      {heroShot ? (
+                        <div class="relative h-full w-full overflow-hidden">
+                          <img
+                            src={heroShot}
+                            alt=""
+                            loading="lazy"
+                            decoding="async"
+                            class="play-shot h-full w-full object-cover object-center"
+                          />
+                          <div class="play-shot-tint pointer-events-none absolute inset-0" aria-hidden="true"></div>
+                          <div class="play-shot-sheen pointer-events-none absolute inset-0" aria-hidden="true"></div>
+                        </div>
+                      ) : (
+                        <div class="flex h-full w-full items-center justify-center gap-5 bg-[linear-gradient(135deg,var(--fp-d1),var(--fp-d2))] p-6">
+                          {collection.apps.slice(0, 3).map((app) => (
+                            app.icon && (
+                              <img
+                                src={app.iconThumb || app.icon}
+                                alt=""
+                                width="72"
+                                height="72"
+                                loading="lazy"
+                                decoding="async"
+                                class="app-icon h-16 w-16 object-contain sm:h-18 sm:w-18"
+                              />
+                            )
+                          ))}
+                        </div>
+                      )}
+                    </a>
+                  </div>
+                </div>
+              </div>
+            );
+          }
+
+          // Tier 3: Large Suite Cards (>=5 apps)
+          // Fixed 5-column icon grid (10 slots for full-width lead, 5 slots for standard cards).
+          // When more apps exist than slots, replace the final slot with a matching `+N` tile
+          // so the grid never wraps an orphan overflow badge onto an extra row.
+          const maxSlots = spanFull ? 10 : 5;
+          const iconApps = collection.apps.filter((a) => a.icon);
+          const hasOverflow = collection.apps.length > maxSlots;
+          const visibleCount = hasOverflow ? maxSlots - 1 : Math.min(iconApps.length, maxSlots);
+          const previewApps = iconApps.slice(0, visibleCount);
+          const extraCount = hasOverflow ? collection.apps.length - previewApps.length : 0;
+          return (
+            <a
+              href={localizePath(`/collections/${collection.slug}/`, lang)}
+              class:list={[
+                'brand-banner relative flex flex-col justify-between overflow-hidden rounded-2xl p-6 sm:p-7',
+                forceDark && 'is-dark-surface',
+                spanFull && 'md:col-span-2 md:flex-row md:items-center md:gap-10 md:p-8',
+              ]}
+              style={style}
+            >
+              <div class:list={['min-w-0', spanFull ? 'md:max-w-xl md:flex-1' : 'order-2 mt-6']}>
+                <div class="brand-banner-muted text-xs font-semibold">
+                  {t('collections.card.count', { count: collection.apps.length })}
+                </div>
+                <h2 class:list={['mt-1.5 font-extrabold tracking-tight', spanFull ? 'text-2xl sm:text-3xl' : 'text-xl sm:text-2xl']}>
+                  {collection.name}
+                </h2>
+                {summary && (
+                  <p class="brand-banner-muted mt-2 line-clamp-2 text-[14.5px] leading-relaxed">
+                    {summary}
+                  </p>
+                )}
+              </div>
+
+              <div
+                class:list={[
+                  'grid w-fit grid-cols-5 gap-3',
+                  spanFull ? 'mt-6 md:mt-0' : 'order-1',
+                ]}
+                aria-hidden="true"
+              >
+                {previewApps.map((app) => (
+                  <img
+                    src={app.iconThumb || app.icon}
+                    alt=""
+                    width="48"
+                    height="48"
+                    loading="lazy"
+                    decoding="async"
+                    class="app-icon h-12 w-12 shrink-0 object-contain"
+                  />
+                ))}
+                {extraCount > 0 && (
+                  <span
+                    class:list={[
+                      'app-icon grid h-12 w-12 shrink-0 place-items-center bg-black/[0.08] font-mono text-xs font-bold dark:bg-white/12',
+                      forceDark && 'bg-white/12',
+                    ]}
+                  >
+                    +{extraCount}
+                  </span>
+                )}
+              </div>
+            </a>
+          );
+        })}
+      </div>
+    </section>
   </main>
 </Base>

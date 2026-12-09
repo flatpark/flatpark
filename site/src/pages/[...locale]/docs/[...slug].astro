@@ -3,7 +3,7 @@ import { render } from 'astro:content';
 import Base from '../../../layouts/Base.astro';
 import Topbar from '../../../components/Topbar.astro';
 import { loadCatalog } from '../../../lib/data.mjs';
-import { buildNav, childrenOf, docUrl, getDocsFor } from '../../../lib/docs';
+import { buildNav, childrenOf, docUrl, flattenNav, getDocsFor } from '../../../lib/docs';
 import { pathsForLocales } from '../../../i18n/paths.mjs';
 import { getLangFromUrl, localizePath, useTranslations } from '../../../i18n';
 
@@ -11,14 +11,15 @@ export async function getStaticPaths() {
   return pathsForLocales(async (lang) => {
     const docs = await getDocsFor(lang);
     const nav = buildNav(docs);
+    const rootDoc = docs.find((d) => d.base === 'README') ?? null;
     return docs.map((doc) => ({
       params: { slug: doc.slug || undefined },
-      props: { doc, nav },
+      props: { doc, nav, rootDoc },
     }));
   });
 }
 
-const { doc, nav } = Astro.props;
+const { doc, nav, rootDoc } = Astro.props;
 const { repo } = loadCatalog();
 const lang = getLangFromUrl(Astro.url);
 const t = useTranslations(lang);
@@ -31,113 +32,449 @@ const children = childrenOf(doc, nav);
 const href = (base: string) => localizePath(docUrl(base), lang);
 const current = docUrl(doc.base);
 const editUrl = `https://github.com/flatpark/flatpark/edit/main/${doc.file}`;
+
+// Prev / Next pagination following sidebar reading order (Vercel Docs bottom nav).
+const ordered = [...(rootDoc ? [rootDoc] : []), ...flattenNav(nav)];
+const flatIdx = ordered.findIndex((d) => d.base === doc.base);
+const prevDoc = flatIdx > 0 ? ordered[flatIdx - 1] : null;
+const nextDoc = flatIdx >= 0 && flatIdx < ordered.length - 1 ? ordered[flatIdx + 1] : null;
+
+// Breadcrumb trail (Docs › Section › Group).
+const currentSection = nav.find((s) => s.section === doc.section);
+const currentGroup =
+  currentSection && doc.group
+    ? currentSection.items.find((it) => 'group' in it && it.group.dir === `${doc.section}/${doc.group}`)
+    : null;
+const crumbs: { label: string; href?: string }[] = [{ label: t('docs.title'), href: href('README') }];
+if (currentSection && !(doc.isIndex && doc.slug === currentSection.section)) {
+  crumbs.push({
+    label: currentSection.title,
+    href: currentSection.index ? href(currentSection.index.base) : undefined,
+  });
+}
+if (currentGroup && 'group' in currentGroup && !doc.isIndex) {
+  crumbs.push({
+    label: currentGroup.group.title,
+    href: currentGroup.group.index ? href(currentGroup.group.index.base) : undefined,
+  });
+}
 ---
 
-<Base title={`${doc.title} — ${repo.title}`} description={doc.description || undefined}>
+<Base title={`${doc.title} — ${repo.title}`} description={doc.description || undefined} footer="none">
   <link slot="head" rel="alternate" type="text/markdown" href={`/docs/${doc.entry.id}.md`} />
   <Topbar repo={repo} />
-  <div class="mx-auto flex max-w-6xl gap-10 px-5 py-10">
-    <!--
-      Below lg the sidebar folds into a <details> above the article: the docs
-      have to be navigable on a phone without a script.
-    -->
-    <aside class="docs-nav hidden w-56 shrink-0 lg:block">
-      <nav class="sticky top-[calc(var(--topbar-h)+1.5rem)] max-h-[calc(100vh-var(--topbar-h)-3rem)] overflow-y-auto pb-6 text-sm" aria-label={t('docs.nav')}>
-        <a href={href('README')} class:list={['docs-link font-semibold', current === '/docs/' && 'is-current']}>{t('docs.title')}</a>
-        {nav.map((s) => (
-          <div class="mt-5">
-            {s.index
-              ? <a href={href(s.index.base)} class:list={['docs-group', current === docUrl(s.index.base) && 'is-current']}>{s.title}</a>
-              : <span class="docs-group">{s.title}</span>}
-            <ul class="mt-1">
-              {s.items.map((item) => 'page' in item ? (
-                <li><a href={href(item.page.base)} class:list={['docs-link', current === docUrl(item.page.base) && 'is-current']}>{item.page.title}</a></li>
-              ) : (
-                <li>
-                  {item.group.index
-                    ? <a href={href(item.group.index.base)} class:list={['docs-link docs-subgroup', current === docUrl(item.group.index.base) && 'is-current']}>{item.group.title}</a>
-                    : <span class="docs-link docs-subgroup">{item.group.title}</span>}
-                  <ul class="docs-sublist">
-                    {item.group.pages.map((p) => (
-                      <li><a href={href(p.base)} class:list={['docs-link', current === docUrl(p.base) && 'is-current']}>{p.title}</a></li>
-                    ))}
-                  </ul>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
-      </nav>
-    </aside>
 
-    <main class="min-w-0 flex-1">
-      <details class="docs-nav mb-6 rounded-lg border border-line bg-surface lg:hidden">
-        <summary class="cursor-pointer px-4 py-3 text-sm font-semibold">{t('docs.menu')}</summary>
-        <nav class="border-t border-line px-4 pb-4 text-sm" aria-label={t('docs.nav')}>
-          <a href={href('README')} class="docs-link mt-2 font-semibold">{t('docs.title')}</a>
-          {nav.map((s) => (
-            <div class="mt-3">
-              {s.index ? <a href={href(s.index.base)} class="docs-group">{s.title}</a> : <span class="docs-group">{s.title}</span>}
-              <ul class="mt-1">
-                {s.items.map((item) => 'page' in item ? (
-                  <li><a href={href(item.page.base)} class:list={['docs-link', current === docUrl(item.page.base) && 'is-current']}>{item.page.title}</a></li>
+  <div class="border-t border-line/70">
+    <div class="mx-auto grid max-w-7xl grid-cols-1 px-5 lg:grid-cols-[248px_minmax(0,1fr)] xl:grid-cols-[248px_minmax(0,1fr)_224px]">
+      <!-- Left Navigation Sidebar (Vercel Docs sticky hairline rail) -->
+      <aside class="docs-nav hidden border-r border-line/70 pr-5 lg:block">
+        <nav
+          class="sticky top-[var(--topbar-h)] max-h-[calc(100vh-var(--topbar-h))] overflow-y-auto py-8 pr-1"
+          aria-label={t('docs.nav')}
+        >
+          <a
+            href={href('README')}
+            class:list={[
+              'mb-6 flex items-center gap-2 rounded-lg px-2 py-1.5 text-[13.5px] font-medium transition-colors',
+              current === '/docs/'
+                ? 'bg-brand/10 text-brand'
+                : 'text-muted hover:bg-surface hover:text-ink',
+            ]}
+          >
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0" aria-hidden="true">
+              <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
+            </svg>
+            <span>{t('docs.overview')}</span>
+          </a>
+
+          <div class="flex flex-col gap-6">
+            {nav.map((s) => (
+              <div>
+                {s.index ? (
+                  <a
+                    href={href(s.index.base)}
+                    class:list={['docs-group', current === docUrl(s.index.base) && 'is-current']}
+                  >
+                    {s.title}
+                  </a>
                 ) : (
+                  <span class="docs-group">{s.title}</span>
+                )}
+                <ul class="docs-rail mt-1.5">
+                  {s.items.map((item) =>
+                    'page' in item ? (
+                      <li>
+                        <a
+                          href={href(item.page.base)}
+                          class:list={['docs-link', current === docUrl(item.page.base) && 'is-current']}
+                        >
+                          {item.page.title}
+                        </a>
+                      </li>
+                    ) : (
+                      <li>
+                        {item.group.index ? (
+                          <a
+                            href={href(item.group.index.base)}
+                            class:list={[
+                              'docs-link docs-subgroup',
+                              current === docUrl(item.group.index.base) && 'is-current',
+                            ]}
+                          >
+                            {item.group.title}
+                          </a>
+                        ) : (
+                          <span class="docs-link docs-subgroup">{item.group.title}</span>
+                        )}
+                        <ul class="docs-sublist">
+                          {item.group.pages.map((p) => (
+                            <li>
+                              <a
+                                href={href(p.base)}
+                                class:list={['docs-link', current === docUrl(p.base) && 'is-current']}
+                              >
+                                {p.title}
+                              </a>
+                            </li>
+                          ))}
+                        </ul>
+                      </li>
+                    ),
+                  )}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </nav>
+      </aside>
+
+      <!-- Central Prose Column -->
+      <main class="min-w-0 py-8 pb-20 lg:px-10 xl:px-12">
+        <!-- Mobile collapsible navigation drawer (< lg) -->
+        <details data-docs-mobile-nav class="docs-nav docs-mobile-nav mb-6 overflow-hidden rounded-xl border border-line bg-canvas lg:hidden">
+          <summary class="flex cursor-pointer list-none items-center justify-between gap-2 border-b border-transparent px-4 py-3 text-sm font-medium text-ink select-none transition-[background-color,border-color] duration-200 hover:bg-surface/60">
+            <span class="inline-flex items-center gap-2">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" class="text-muted">
+                <line x1="4" y1="7" x2="20" y2="7" />
+                <line x1="4" y1="12" x2="20" y2="12" />
+                <line x1="4" y1="17" x2="14" y2="17" />
+              </svg>
+              <span>{t('docs.menu')}</span>
+            </span>
+            <svg data-details-chev viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="text-muted transition-transform duration-240 ease-[cubic-bezier(0.32,0.72,0,1)]">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </summary>
+          <nav class="max-h-[60vh] overflow-y-auto px-4 py-4" aria-label={t('docs.nav')}>
+            <a
+              href={href('README')}
+              class:list={[
+                'mb-4 block rounded-lg px-2 py-1.5 text-sm font-medium',
+                current === '/docs/' ? 'bg-brand/10 text-brand' : 'text-muted hover:text-ink',
+              ]}
+            >
+              {t('docs.overview')}
+            </a>
+            <div class="flex flex-col gap-5">
+              {nav.map((s) => (
+                <div>
+                  {s.index ? (
+                    <a
+                      href={href(s.index.base)}
+                      class:list={['docs-group', current === docUrl(s.index.base) && 'is-current']}
+                    >
+                      {s.title}
+                    </a>
+                  ) : (
+                    <span class="docs-group">{s.title}</span>
+                  )}
+                  <ul class="docs-rail mt-1">
+                    {s.items.map((item) =>
+                      'page' in item ? (
+                        <li>
+                          <a
+                            href={href(item.page.base)}
+                            class:list={['docs-link', current === docUrl(item.page.base) && 'is-current']}
+                          >
+                            {item.page.title}
+                          </a>
+                        </li>
+                      ) : (
+                        <li>
+                          {item.group.index ? (
+                            <a
+                              href={href(item.group.index.base)}
+                              class:list={[
+                                'docs-link docs-subgroup',
+                                current === docUrl(item.group.index.base) && 'is-current',
+                              ]}
+                            >
+                              {item.group.title}
+                            </a>
+                          ) : (
+                            <span class="docs-link docs-subgroup">{item.group.title}</span>
+                          )}
+                          <ul class="docs-sublist">
+                            {item.group.pages.map((p) => (
+                              <li>
+                                <a
+                                  href={href(p.base)}
+                                  class:list={['docs-link', current === docUrl(p.base) && 'is-current']}
+                                >
+                                  {p.title}
+                                </a>
+                              </li>
+                            ))}
+                          </ul>
+                        </li>
+                      ),
+                    )}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </nav>
+        </details>
+
+        <div class="mx-auto max-w-[46rem]">
+          <!-- Breadcrumb -->
+          {current !== '/docs/' && (
+            <nav aria-label="Breadcrumb" class="mb-4 flex flex-wrap items-center gap-1.5 text-[13px] text-muted">
+              {crumbs.map((c, idx) => (
+                <>
+                  {idx > 0 && <span class="text-line" aria-hidden="true">/</span>}
+                  {c.href ? (
+                    <a href={c.href} class="transition-colors hover:text-ink">{c.label}</a>
+                  ) : (
+                    <span>{c.label}</span>
+                  )}
+                </>
+              ))}
+            </nav>
+          )}
+
+          <article class="prose">
+            <Content />
+            {children.length > 0 && (
+              <ul class="docs-cards">
+                {children.map((p) => (
                   <li>
-                    {item.group.index
-                      ? <a href={href(item.group.index.base)} class:list={['docs-link docs-subgroup', current === docUrl(item.group.index.base) && 'is-current']}>{item.group.title}</a>
-                      : <span class="docs-link docs-subgroup">{item.group.title}</span>}
-                    <ul class="docs-sublist">
-                      {item.group.pages.map((p) => (
-                        <li><a href={href(p.base)} class:list={['docs-link', current === docUrl(p.base) && 'is-current']}>{p.title}</a></li>
-                      ))}
-                    </ul>
+                    <a href={href(p.base)} class="group">
+                      <div>
+                        <div class="flex items-center justify-between gap-2">
+                          <span class="text-[15px] font-semibold tracking-tight text-ink transition-colors group-hover:text-brand">
+                            {p.title}
+                          </span>
+                          <svg
+                            viewBox="0 0 24 24"
+                            width="15"
+                            height="15"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            class="shrink-0 text-muted/60 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-brand"
+                            aria-hidden="true"
+                          >
+                            <path d="M5 12h14" />
+                            <path d="m12 5 7 7-7 7" />
+                          </svg>
+                        </div>
+                        {p.description && (
+                          <span class="mt-1.5 line-clamp-2 block text-[13.5px] leading-relaxed text-muted">
+                            {p.description}
+                          </span>
+                        )}
+                      </div>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </article>
+
+          <!-- Prev / Next Pagination Cards (Vercel Docs style) -->
+          {(prevDoc || nextDoc) && (
+            <nav
+              aria-label="Pagination"
+              class="mt-14 grid grid-cols-1 gap-3 border-t border-line/75 pt-8 sm:grid-cols-2"
+            >
+              {prevDoc ? (
+                <a
+                  href={href(prevDoc.base)}
+                  class="group flex flex-col items-start rounded-xl border border-line bg-canvas px-4 py-3.5 transition-colors hover:border-ink/25"
+                >
+                  <span class="text-xs font-medium text-muted">{t('docs.prev')}</span>
+                  <span class="mt-1 inline-flex items-center gap-1.5 text-[14.5px] font-semibold tracking-tight text-ink transition-colors group-hover:text-brand">
+                    <span aria-hidden="true">&larr;</span>
+                    <span class="truncate">{prevDoc.title}</span>
+                  </span>
+                </a>
+              ) : (
+                <div class="hidden sm:block" />
+              )}
+
+              {nextDoc && (
+                <a
+                  href={href(nextDoc.base)}
+                  class="group flex flex-col items-end rounded-xl border border-line bg-canvas px-4 py-3.5 text-right transition-colors hover:border-ink/25"
+                >
+                  <span class="text-xs font-medium text-muted">{t('docs.next')}</span>
+                  <span class="mt-1 inline-flex items-center gap-1.5 text-[14.5px] font-semibold tracking-tight text-ink transition-colors group-hover:text-brand">
+                    <span class="truncate">{nextDoc.title}</span>
+                    <span aria-hidden="true">&rarr;</span>
+                  </span>
+                </a>
+              )}
+            </nav>
+          )}
+
+          <!-- Mobile / Tablet Edit link (shown on xl+ inside the right rail) -->
+          <div class="mt-8 flex items-center justify-between text-xs text-muted xl:hidden">
+            <a
+              class="inline-flex items-center gap-1.5 transition-colors hover:text-ink"
+              href={editUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <span>{t('docs.edit')}</span>
+              <span aria-hidden="true">&#8599;</span>
+            </a>
+          </div>
+        </div>
+      </main>
+
+      <!-- Right Rail: Sticky "On this page" TOC with active scroll-spy + quick utility links -->
+      <aside class="hidden pl-4 xl:block">
+        <nav
+          class="sticky top-[var(--topbar-h)] max-h-[calc(100vh-var(--topbar-h))] overflow-y-auto py-8"
+          aria-label={t('docs.toc')}
+          data-docs-toc
+        >
+          {toc.length > 0 && (
+            <div>
+              <p class="flex items-center gap-1.5 text-[12.5px] font-semibold text-ink">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="text-muted" aria-hidden="true">
+                  <line x1="3" y1="6" x2="21" y2="6" />
+                  <line x1="3" y1="12" x2="15" y2="12" />
+                  <line x1="3" y1="18" x2="18" y2="18" />
+                </svg>
+                <span>{t('docs.toc')}</span>
+              </p>
+              <ul class="mt-3 border-l border-line/80">
+                {toc.map((h) => (
+                  <li>
+                    <a
+                      class:list={['docs-toc-link', h.depth === 3 ? 'pl-6' : 'pl-3.5']}
+                      href={`#${h.slug}`}
+                      data-toc-link={h.slug}
+                    >
+                      {h.text}
+                    </a>
                   </li>
                 ))}
               </ul>
             </div>
-          ))}
-        </nav>
-      </details>
+          )}
 
-      <article class="prose max-w-3xl">
-        <Content />
-        {children.length > 0 && (
-          <ul class="docs-cards">
-            {children.map((p) => (
-              <li>
-                <a href={href(p.base)}>
-                  <span class="font-semibold text-ink">{p.title}</span>
-                  {p.description && <span class="mt-1 block text-sm text-muted">{p.description}</span>}
-                </a>
-              </li>
-            ))}
-          </ul>
-        )}
-      </article>
-      <p class="mt-12 max-w-3xl border-t border-line pt-4 text-sm text-muted">
-        <a class="hover:text-brand" href={editUrl} target="_blank" rel="noopener noreferrer">{t('docs.edit')}</a>
-      </p>
-    </main>
-
-    {toc.length > 1 && (
-      <aside class="hidden w-48 shrink-0 xl:block">
-        <nav class="sticky top-[calc(var(--topbar-h)+1.5rem)] max-h-[calc(100vh-var(--topbar-h)-3rem)] overflow-y-auto text-sm" aria-label={t('docs.toc')}>
-          <p class="text-xs font-bold uppercase tracking-wide text-muted">{t('docs.toc')}</p>
-          <ul class="mt-2">
-            {toc.map((h) => (
-              <li class:list={[h.depth === 3 && 'pl-3']}>
-                <a class="block py-1 text-ink/70 hover:text-brand" href={`#${h.slug}`}>{h.text}</a>
-              </li>
-            ))}
-          </ul>
+          <div class:list={['flex flex-col gap-2.5 text-xs text-muted', toc.length > 0 && 'mt-6 border-t border-line/70 pt-5']}>
+            <a
+              class="inline-flex items-center gap-1.5 transition-colors hover:text-ink"
+              href={editUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 20h9" />
+                <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+              </svg>
+              <span>{t('docs.edit')}</span>
+            </a>
+            <button
+              type="button"
+              data-docs-top
+              class="inline-flex cursor-pointer items-center gap-1.5 text-left transition-colors hover:text-ink"
+            >
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m18 15-6-6-6 6" />
+              </svg>
+              <span>{t('docs.top')}</span>
+            </button>
+          </div>
         </nav>
       </aside>
-    )}
+    </div>
   </div>
 
   <script>
-    // A heading inside a folded `## For agents` block is still in the outline and
-    // still linkable: open the block when the hash points into it.
+    let docsAC: AbortController | null = null;
+    const isDocsPath = (pathname: string) => /(?:^|\/)docs(?:\/|$)/.test(pathname || '');
+
+    // Bind docs-to-docs navigation once globally: disable cross-page view
+    // transitions between docs articles, keep sidebar scroll steady, and
+    // smoothly scroll up to the top only when switching mid-article.
+    const win = window as Window & { __fpDocsNavBound?: boolean };
+    if (!win.__fpDocsNavBound) {
+      win.__fpDocsNavBound = true;
+      let docsToDocs = false;
+      let prevScrollY = 0;
+      let prevSidebarScroll = 0;
+      let targetHasHash = false;
+
+      document.addEventListener('astro:before-preparation', (ev: any) => {
+        const fromPath = ev.from?.pathname || location.pathname;
+        const toPath = ev.to?.pathname || '';
+        docsToDocs = isDocsPath(fromPath) && isDocsPath(toPath);
+        if (!docsToDocs) return;
+        prevScrollY = window.scrollY;
+        targetHasHash = Boolean(ev.to?.hash);
+        const sideNav = document.querySelector<HTMLElement>('.docs-nav nav');
+        prevSidebarScroll = sideNav ? sideNav.scrollTop : 0;
+        document.documentElement.dataset.vtDir = 'docs-instant';
+      });
+
+      document.addEventListener('astro:before-swap', (ev: any) => {
+        if (!docsToDocs) return;
+        ev.newDocument.documentElement.dataset.vtDir = 'docs-instant';
+        ev.viewTransition?.skipTransition?.();
+      });
+
+      document.addEventListener('astro:after-swap', () => {
+        if (!docsToDocs) return;
+        const fromY = prevScrollY;
+        const sideY = prevSidebarScroll;
+        const hasHash = targetHasHash;
+        docsToDocs = false;
+
+        // Keep left sidebar scroll position intact across doc switches.
+        const sideNav = document.querySelector<HTMLElement>('.docs-nav nav');
+        if (sideNav && sideY > 0) sideNav.scrollTop = sideY;
+
+        // Only animate a smooth scroll-to-top when switching articles after scrolling down.
+        if (hasHash || fromY <= 24) return;
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+        const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+        if (maxScroll >= 60) {
+          const startY = Math.min(fromY, maxScroll, 320);
+          window.scrollTo({ top: startY, behavior: 'instant' as ScrollBehavior });
+          requestAnimationFrame(() => {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          });
+        } else {
+          const main = document.querySelector<HTMLElement>('main');
+          main?.animate(
+            [
+              { transform: 'translate3d(0, 28px, 0)' },
+              { transform: 'translate3d(0, 0, 0)' },
+            ],
+            { duration: 240, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' },
+          );
+        }
+      });
+    }
+
     function openTarget() {
       const id = decodeURIComponent(location.hash.slice(1));
       const el = id && document.getElementById(id);
@@ -147,7 +484,191 @@ const editUrl = `https://github.com/flatpark/flatpark/edit/main/${doc.file}`;
         el.scrollIntoView();
       }
     }
-    window.addEventListener('hashchange', openTarget);
-    openTarget();
+
+    function initDocsPage() {
+      docsAC?.abort();
+      docsAC = new AbortController();
+      const { signal } = docsAC;
+
+      openTarget();
+      window.addEventListener('hashchange', openTarget, { signal });
+
+      // Smooth fluid collapse/expand for folded `## For agents` AND mobile Docs
+      // navigation <details> blocks. Animates only an inner clip wrapper so
+      // <summary>'s height and the outer border never shift or double-stroke.
+      const FLUID_EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
+      for (const details of document.querySelectorAll<HTMLDetailsElement>(
+        'details[data-doc-details], details[data-docs-mobile-nav]',
+      )) {
+        const summary = details.querySelector<HTMLElement>(':scope > summary');
+        if (!summary) continue;
+        const isMobileNav = details.hasAttribute('data-docs-mobile-nav');
+
+        let clip = details.querySelector<HTMLElement>(':scope > .doc-details-clip');
+        let body = clip?.querySelector<HTMLElement>(':scope > .doc-details-body') ?? null;
+        if (!clip || !body) {
+          clip = document.createElement('div');
+          clip.className = 'doc-details-clip';
+          body = document.createElement('div');
+          body.className = isMobileNav ? 'doc-details-body !p-0' : 'doc-details-body';
+          const nodes: ChildNode[] = [];
+          for (let n = summary.nextSibling; n; n = n.nextSibling) nodes.push(n);
+          for (const n of nodes) body.appendChild(n);
+          clip.appendChild(body);
+          details.appendChild(clip);
+        }
+
+        let heightAnim: Animation | null = null;
+        let bodyAnim: Animation | null = null;
+        let state: 'idle' | 'opening' | 'closing' = 'idle';
+
+        const stopAnims = () => {
+          heightAnim?.cancel();
+          bodyAnim?.cancel();
+          heightAnim = null;
+          bodyAnim = null;
+          clip.style.height = '';
+          details.classList.remove('is-closing');
+          state = 'idle';
+        };
+
+        summary.addEventListener(
+          'click',
+          (e) => {
+            if (matchMedia('(prefers-reduced-motion: reduce)').matches || typeof clip.animate !== 'function') {
+              return;
+            }
+            e.preventDefault();
+
+            const willOpen = !details.open || state === 'closing';
+            const startH = details.open ? clip.getBoundingClientRect().height : 0;
+            heightAnim?.cancel();
+            bodyAnim?.cancel();
+
+            if (willOpen) {
+              state = 'opening';
+              details.classList.remove('is-closing');
+              details.open = true;
+              const endH = body.offsetHeight;
+              heightAnim = clip.animate(
+                [{ height: `${startH}px` }, { height: `${endH}px` }],
+                { duration: 280, easing: FLUID_EASE },
+              );
+              bodyAnim = body.animate(
+                [
+                  { opacity: 0, transform: 'translate3d(0, -6px, 0)' },
+                  { opacity: 1, transform: 'translate3d(0, 0, 0)' },
+                ],
+                { duration: 240, easing: FLUID_EASE },
+              );
+              heightAnim.onfinish = () => {
+                if (state === 'opening') stopAnims();
+              };
+            } else {
+              state = 'closing';
+              details.classList.add('is-closing');
+              heightAnim = clip.animate(
+                [{ height: `${startH}px` }, { height: '0px' }],
+                { duration: 230, easing: FLUID_EASE },
+              );
+              bodyAnim = body.animate(
+                [
+                  { opacity: 1, transform: 'translate3d(0, 0, 0)' },
+                  { opacity: 0, transform: 'translate3d(0, -4px, 0)' },
+                ],
+                { duration: 150, easing: 'ease-out', fill: 'forwards' },
+              );
+              heightAnim.onfinish = () => {
+                if (state === 'closing') {
+                  details.open = false;
+                  stopAnims();
+                }
+              };
+            }
+          },
+          { signal },
+        );
+
+        if (isMobileNav) {
+          body.addEventListener(
+            'click',
+            (e) => {
+              if (e.target instanceof Element && e.target.closest('a[href]') && details.open && state !== 'closing') {
+                summary.click();
+              }
+            },
+            { signal },
+          );
+        }
+
+        signal.addEventListener('abort', stopAnims, { once: true });
+      }
+
+      // Smooth scroll to top utility button
+      document.querySelector('[data-docs-top]')?.addEventListener(
+        'click',
+        () => {
+          const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+          window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+        },
+        { signal },
+      );
+
+      // Live scroll-spy for the right-hand "On this page" TOC rail
+      const tocLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-toc-link]'));
+      if (!tocLinks.length) return;
+
+      const entries = tocLinks
+        .map((link) => {
+          const id = link.dataset.tocLink || '';
+          const heading = id ? document.getElementById(id) : null;
+          return heading ? { link, heading } : null;
+        })
+        .filter((x): x is { link: HTMLAnchorElement; heading: HTMLElement } => Boolean(x));
+      if (!entries.length) return;
+
+      let activeId = '';
+      let rafId = 0;
+
+      const updateActive = () => {
+        rafId = 0;
+        const offset = 112;
+        let current = entries[0].heading.id;
+        for (const { heading } of entries) {
+          if (heading.getBoundingClientRect().top <= offset) {
+            current = heading.id;
+          } else {
+            break;
+          }
+        }
+        // Highlight the last section when scrolled right to the bottom of the page.
+        if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 24) {
+          current = entries[entries.length - 1].heading.id;
+        }
+        if (current === activeId) return;
+        activeId = current;
+        for (const { link, heading } of entries) {
+          link.classList.toggle('is-active', heading.id === activeId);
+        }
+      };
+
+      const onScroll = () => {
+        if (!rafId) rafId = requestAnimationFrame(updateActive);
+      };
+
+      window.addEventListener('scroll', onScroll, { passive: true, signal });
+      window.addEventListener('resize', onScroll, { passive: true, signal });
+      signal.addEventListener(
+        'abort',
+        () => {
+          if (rafId) cancelAnimationFrame(rafId);
+        },
+        { once: true },
+      );
+      updateActive();
+    }
+
+    document.addEventListener('astro:page-load', initDocsPage);
+    document.addEventListener('astro:before-swap', () => docsAC?.abort());
   </script>
 </Base>

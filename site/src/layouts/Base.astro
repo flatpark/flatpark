@@ -1,10 +1,12 @@
 ---
 import '../styles/global.css';
 import Footer from '../components/Footer.astro';
+import PageTransition from '../components/PageTransition.astro';
 import { jsonForScript } from '../lib/json-script.mjs';
+import { buildSkeletonMarkup, classifyRoute } from '../lib/skeleton-markup.mjs';
 import en from '../i18n/locales/en.json';
 import { defaultLang, getLangFromUrl, languages, localizePath, locales, sectionLabel, stripLang, useTranslations } from '../i18n';
-const { title, description, image, imageWidth, imageHeight, ogType = 'website' } = Astro.props;
+const { title, description, image, imageWidth, imageHeight, ogType = 'website', footer = 'full' } = Astro.props;
 const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : Astro.url.pathname;
 const ogImage = image ? (Astro.site ? new URL(image, Astro.site).href : image) : null;
 
@@ -12,6 +14,8 @@ const ogImage = image ? (Astro.site ? new URL(image, Astro.site).href : image) :
 // as a prop, so a locale never has to be threaded down through the tree.
 const lang = getLangFromUrl(Astro.url);
 const t = useTranslations(lang);
+const bootSkeletonKind = classifyRoute(Astro.url.pathname);
+const bootSkeletonMarkup = buildSkeletonMarkup(bootSkeletonKind);
 
 // hreflang alternates: the same page in each locale, plus x-default pointing at
 // the unprefixed English one. Built from this page's own path with the locale
@@ -37,9 +41,11 @@ const clientStrings = {
   install: t('action.install'),
   searchCategories: t('search.categories'),
   searchApps: t('search.apps'),
+  searchDocs: t('search.docs'),
   searchCount: t('search.count'),
   searchMore: t('search.more'),
   searchEmpty: t('search.empty'),
+  loading: t('nav.loading'),
 };
 
 // What the search index cannot carry, because it is one file for all locales:
@@ -60,25 +66,36 @@ const searchMeta = {
 <html lang={languages[lang].htmlLang}>
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#ffffff" />
     <script is:inline>
-      // Set theme before paint to avoid a flash. localStorage wins; else system.
+      // Set theme and enable the SSR boot skeleton before first paint.
+      // Follows OS prefers-color-scheme automatically unless manually overridden.
+      // Hard fallback clears fp-boot if module JS ever fails to load.
       (() => {
         try {
-          const t = localStorage.getItem('theme');
-          const dark = t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+          const osDark = matchMedia('(prefers-color-scheme: dark)').matches;
+          const saved = localStorage.getItem('theme');
+          const dark = saved === 'dark' ? true : saved === 'light' ? false : osDark;
           if (dark) document.documentElement.classList.add('dark');
+          const meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', dark ? '#111312' : '#ffffff');
         } catch {}
+        document.documentElement.classList.add('fp-boot');
+        window.__fpBootFallback = setTimeout(() => {
+          document.documentElement.classList.remove('fp-boot');
+        }, 4500);
       })();
     </script>
     <link rel="icon" type="image/svg+xml" href="/logo.svg" />
-    <meta name="theme-color" content="#3584e4" />
+    <PageTransition />
     <link rel="canonical" href={canonical} />
     <link rel="alternate" type="application/atom+xml" title={t('feed.new')} href="/feed.xml" />
     <link rel="alternate" type="application/atom+xml" title={t('feed.updates')} href="/updates.xml" />
     {alternates.map((a) => <link rel="alternate" hreflang={a.hreflang} href={a.href} />)}
     {xDefault && <link rel="alternate" hreflang="x-default" href={xDefault} />}
-    <link rel="preload" href="/fonts/inter-latin-variable.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/geist-latin-variable.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/jetbrains-mono-latin-variable.woff2" as="font" type="font/woff2" crossorigin />
     <title>{title}</title>
     {description && <meta name="description" content={description} />}
 
@@ -102,16 +119,51 @@ const searchMeta = {
     <slot name="head" />
   </head>
   <body class="min-h-screen">
+    <div
+      class="nav-skeleton nav-skeleton-boot"
+      data-nav-skeleton-boot
+      data-skeleton-kind={bootSkeletonKind}
+      role="status"
+      aria-busy="true"
+      aria-live="polite"
+    >
+      <span class="sr-only">{t('nav.loading')}</span>
+      <div aria-hidden="true" set:html={bootSkeletonMarkup}></div>
+    </div>
     <slot />
-    <Footer />
+    {footer !== 'none' && <Footer />}
 
     <script type="application/json" data-i18n set:html={jsonForScript(clientStrings)}></script>
     <script type="application/json" data-search-meta set:html={jsonForScript(searchMeta)}></script>
 
     <script>
       import { initSearch } from '../scripts/search.js';
+      import { initBrowseCatalog } from '../scripts/apps-browse.js';
+      import { initHomeCatalog } from '../scripts/home-catalog.js';
       import { initSwipe } from '../scripts/swipe.js';
+      import { initShowcase } from '../scripts/showcase.js';
+      import { initNavCache } from '../scripts/nav-cache.js';
+      import { initKeepAlive } from '../scripts/keep-alive.js';
+      import { initNavSkeleton } from '../scripts/nav-skeleton.js';
+      import { bindBackLinks, initBackTracker } from '../scripts/back-link.js';
+      import { initInstantPress } from '../scripts/instant-press.js';
       import { LANG_COOKIE } from '../i18n/negotiate.mjs';
+
+      let pageAC: AbortController | null = null;
+      const cleanups: (() => void)[] = [];
+
+      function teardownPage() {
+        pageAC?.abort();
+        pageAC = null;
+        while (cleanups.length) {
+          try { cleanups.pop()?.(); } catch {}
+        }
+      }
+
+      function initPage() {
+        teardownPage();
+        pageAC = new AbortController();
+        const { signal } = pageAC;
 
       // Strings the script swaps in at runtime, handed over from the server by
       // Base.astro (see clientStrings there). English is the fallback so a
@@ -135,7 +187,8 @@ const searchMeta = {
       // page. It is deliberately independent of the grid below — the catalog
       // stays put while you search, so a search never rearranges the page you
       // are reading.
-      initSearch(S);
+      initSearch(S, { signal });
+      bindBackLinks({ signal });
 
       // Language switcher: remember an explicit pick. The edge function on `/`
       // (functions/index.js) reads this cookie and stops guessing from
@@ -145,20 +198,244 @@ const searchMeta = {
         link.addEventListener('click', () => {
           const value = link.dataset.langPick;
           document.cookie = `${LANG_COOKIE}=${encodeURIComponent(value)}; path=/; max-age=31536000; samesite=lax; secure`;
-        });
+        }, { signal });
       }
 
-      // Dark/light toggle: flip the class, remember the choice.
-      document.querySelector('[data-theme-toggle]')?.addEventListener('click', () => {
-        const dark = document.documentElement.classList.toggle('dark');
-        try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch {}
-      });
+      // Dark/light toggle: circular radial View Transition expanding outward from
+      // the clicked button into dark mode and contracting back into it for light.
+      // Automatically follows OS prefers-color-scheme whenever not overridden;
+      // toggling back to match the OS theme resumes automatic following.
+      const syncThemeColor = (dark: boolean) => {
+        document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#111312' : '#ffffff');
+      };
 
-      const cards = Array.from(document.querySelectorAll('[data-app-card]'));
-      const grid = document.querySelector('[data-grid]');
-      const empty = document.querySelector('[data-empty]');
+      const winTheme = window as Window & { __fpThemeMediaBound?: boolean };
+      if (!winTheme.__fpThemeMediaBound) {
+        winTheme.__fpThemeMediaBound = true;
+        const mq = matchMedia('(prefers-color-scheme: dark)');
+        const onSystemTheme = (ev: MediaQueryListEvent) => {
+          try {
+            const saved = localStorage.getItem('theme');
+            const osMode = ev.matches ? 'dark' : 'light';
+            if (saved && saved !== osMode) return;
+            if (saved === osMode) localStorage.removeItem('theme');
+          } catch {}
+          document.documentElement.classList.toggle('dark', ev.matches);
+          syncThemeColor(ev.matches);
+        };
+        mq.addEventListener?.('change', onSystemTheme);
+      }
+
+      syncThemeColor(document.documentElement.classList.contains('dark'));
+
+      for (const toggle of document.querySelectorAll<HTMLElement>('[data-theme-toggle]')) {
+        toggle.addEventListener('click', (e) => {
+          const rootEl = document.documentElement;
+          const willBeDark = !rootEl.classList.contains('dark');
+          const applyTheme = () => {
+            rootEl.classList.toggle('dark', willBeDark);
+            syncThemeColor(willBeDark);
+            try {
+              const osDark = matchMedia('(prefers-color-scheme: dark)').matches;
+              if (willBeDark === osDark) localStorage.removeItem('theme');
+              else localStorage.setItem('theme', willBeDark ? 'dark' : 'light');
+            } catch {}
+          };
+
+          const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+          const startVT = (document as Document & {
+            startViewTransition?: (cb: () => void) => { ready: Promise<void>; finished: Promise<void> };
+          }).startViewTransition;
+
+          if (reduced || typeof startVT !== 'function') {
+            applyTheme();
+            return;
+          }
+
+          const rect = toggle.getBoundingClientRect();
+          const x = rect.width > 0 ? rect.left + rect.width / 2 : (e.clientX || window.innerWidth / 2);
+          const y = rect.height > 0 ? rect.top + rect.height / 2 : (e.clientY || 0);
+          const endRadius = Math.hypot(
+            Math.max(x, window.innerWidth - x),
+            Math.max(y, window.innerHeight - y),
+          );
+
+          rootEl.style.setProperty('--vt-x', `${x.toFixed(1)}px`);
+          rootEl.style.setProperty('--vt-y', `${y.toFixed(1)}px`);
+          rootEl.style.setProperty('--vt-end', `${Math.ceil(endRadius)}px`);
+          rootEl.dataset.vtDir = 'theme';
+          rootEl.dataset.vtTheme = willBeDark ? 'to-dark' : 'to-light';
+          // Flush header view-transition-name: none before Chromium snapshots old(root).
+          void rootEl.offsetHeight;
+
+          const vt = startVT.call(document, () => {
+            applyTheme();
+            void rootEl.offsetHeight;
+          });
+
+          vt.finished.finally(() => {
+            if (rootEl.dataset.vtDir === 'theme') {
+              delete rootEl.dataset.vtDir;
+              delete rootEl.dataset.vtTheme;
+              rootEl.style.removeProperty('--vt-x');
+              rootEl.style.removeProperty('--vt-y');
+              rootEl.style.removeProperty('--vt-end');
+            }
+          });
+        }, { signal });
+      }
+
+      // Desktop language dropdown (.fp-popover pure vertical unfurl / roll-up).
+      for (const menuRoot of document.querySelectorAll<HTMLElement>('[data-lang-menu]')) {
+        const toggle = menuRoot.querySelector<HTMLButtonElement>('[data-lang-toggle]');
+        const panel = menuRoot.querySelector<HTMLElement>('[data-lang-panel]');
+        if (!toggle || !panel) continue;
+
+        let open = false;
+        const setLangMenu = (next: boolean) => {
+          if (open === next) return;
+          open = next;
+          panel.classList.toggle('is-open', open);
+          panel.setAttribute('aria-hidden', String(!open));
+          panel.inert = !open;
+          toggle.setAttribute('aria-expanded', String(open));
+        };
+
+        toggle.addEventListener('click', (e) => {
+          e.stopPropagation();
+          setLangMenu(!open);
+        }, { signal });
+        panel.addEventListener('click', (e) => {
+          const link = e.target instanceof Element ? e.target.closest<HTMLAnchorElement>('a[href]') : null;
+          if (!link) return;
+          if (location.search && !link.search) {
+            link.href = `${link.pathname}${location.search}${link.hash}`;
+          }
+          setLangMenu(false);
+        }, { signal });
+        document.addEventListener('click', (e) => {
+          if (open && e.target instanceof Node && !menuRoot.contains(e.target)) setLangMenu(false);
+        }, { signal });
+        document.addEventListener('keydown', (e) => {
+          if (open && e.key === 'Escape') setLangMenu(false);
+        }, { signal });
+      }
+
+      // Apple-style mobile top sheet & inline search toggle.
+      const siteHeader = document.querySelector<HTMLElement>('[data-site-header]');
+      if (siteHeader) {
+        const menuToggle = siteHeader.querySelector<HTMLButtonElement>('[data-mobile-menu-toggle]');
+        const mobileDrawer = siteHeader.querySelector<HTMLElement>('.mobile-drawer');
+        const backdrop = siteHeader.querySelector<HTMLElement>('[data-mobile-backdrop]');
+        const searchOpen = siteHeader.querySelector<HTMLButtonElement>('[data-mobile-search-open]');
+        const searchClose = siteHeader.querySelector<HTMLButtonElement>('[data-mobile-search-close]');
+        const searchInput = siteHeader.querySelector<HTMLInputElement>('[data-search]');
+
+        // Sliding language segmented pill inside the mobile drawer: smoothly glides
+        // the active white thumb across locale swaps without collapsing the sheet.
+        const langSeg = siteHeader.querySelector<HTMLElement>('[data-mobile-lang-seg]');
+        const langThumb = langSeg?.querySelector<HTMLElement>('[data-lang-thumb]');
+        const positionLangThumb = (target: HTMLElement | null, animate: boolean) => {
+          if (!langThumb || !target) return;
+          const x = target.offsetLeft;
+          const w = target.offsetWidth;
+          if (w <= 0) return;
+          const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+          langThumb.style.transition =
+            animate && !reduced
+              ? 'transform 260ms cubic-bezier(0.32, 0.72, 0, 1), width 260ms cubic-bezier(0.32, 0.72, 0, 1)'
+              : 'none';
+          langThumb.style.width = `${w}px`;
+          langThumb.style.transform = `translate3d(${x}px, 0, 0)`;
+        };
+
+        const syncMobileLangThumb = () => {
+          if (!langSeg || !langThumb) return;
+          const currentLink = langSeg.querySelector<HTMLElement>('a[aria-current="true"]');
+          if (!currentLink) return;
+          const w = window as Window & { __fpLangThumbFrom?: { x: number; w: number } };
+          if (w.__fpLangThumbFrom) {
+            const from = w.__fpLangThumbFrom;
+            delete w.__fpLangThumbFrom;
+            langThumb.style.transition = 'none';
+            langThumb.style.width = `${from.w}px`;
+            langThumb.style.transform = `translate3d(${from.x}px, 0, 0)`;
+            void langThumb.offsetWidth;
+            positionLangThumb(currentLink, true);
+          } else {
+            positionLangThumb(currentLink, false);
+          }
+        };
+
+        const setMenu = (open: boolean) => {
+          if (open) {
+            delete siteHeader.dataset.mobileSearchOpen;
+            siteHeader.dataset.mobileMenuOpen = '';
+            requestAnimationFrame(syncMobileLangThumb);
+          } else {
+            delete siteHeader.dataset.mobileMenuOpen;
+          }
+          menuToggle?.setAttribute('aria-expanded', String(open));
+        };
+        const setSearch = (open: boolean) => {
+          if (open) {
+            setMenu(false);
+            siteHeader.dataset.mobileSearchOpen = '';
+            searchInput?.focus();
+          } else {
+            delete siteHeader.dataset.mobileSearchOpen;
+          }
+        };
+
+        if ('mobileMenuOpen' in siteHeader.dataset) {
+          requestAnimationFrame(syncMobileLangThumb);
+        }
+
+        menuToggle?.addEventListener('click', () => setMenu(!('mobileMenuOpen' in siteHeader.dataset)), { signal });
+        backdrop?.addEventListener('click', () => setMenu(false), { signal });
+        // Collapse the mobile sheet immediately on nav link tap, EXCEPT when
+        // switching languages so the user stays inside the sheet seamlessly.
+        mobileDrawer?.addEventListener('click', (e) => {
+          const link = e.target instanceof Element ? e.target.closest<HTMLAnchorElement>('a[href]') : null;
+          if (!link) return;
+          if (link.hasAttribute('data-lang-pick')) {
+            const w = window as Window & {
+              __fpKeepMobileMenu?: boolean;
+              __fpLangScrollY?: number;
+              __fpLangThumbFrom?: { x: number; w: number };
+            };
+            const prevActive = langSeg?.querySelector<HTMLElement>('a[aria-current="true"]');
+            if (prevActive && prevActive !== link && prevActive.offsetWidth > 0) {
+              w.__fpLangThumbFrom = { x: prevActive.offsetLeft, w: prevActive.offsetWidth };
+              positionLangThumb(link, true);
+            }
+            w.__fpKeepMobileMenu = true;
+            w.__fpLangScrollY = window.scrollY;
+            if (location.search && !link.search) {
+              link.href = `${link.pathname}${location.search}${link.hash}`;
+            }
+            return;
+          }
+          setMenu(false);
+        }, { signal });
+        searchOpen?.addEventListener('click', () => setSearch(true), { signal });
+        searchClose?.addEventListener('click', () => setSearch(false), { signal });
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            setMenu(false);
+            setSearch(false);
+          }
+        }, { signal });
+      }
+
+      const browseHandled = initBrowseCatalog({ signal });
+      const homeHandled = !browseHandled && initHomeCatalog({ signal });
+      const catalogHandled = browseHandled || homeHandled;
+      const cards = catalogHandled ? [] : Array.from(document.querySelectorAll('[data-app-card]'));
+      const grid = catalogHandled ? null : document.querySelector('[data-grid]');
+      const empty = catalogHandled ? null : document.querySelector('[data-empty]');
       let activeSection = '';
-      const browsePage = !!document.querySelector('[data-section-filter]');
+      const browsePage = !catalogHandled && !!document.querySelector('[data-section-filter]');
       // Home page tabs are scopes, not orders: Approved keeps the blue-shield
       // cards, New and Updated keep the cards whose date falls inside the tab's
       // window. The window is measured against the reader's clock rather than
@@ -178,35 +455,28 @@ const searchMeta = {
       // every column count, and it is measured off the live grid rather than
       // guessed from the viewport width. Each press buys another five rows
       // rather than the whole catalog, so the page grows a screenful at a time.
-      const moreBtn = document.querySelector('[data-more]');
+      const moreBtn = catalogHandled ? null : document.querySelector('[data-more]');
       const FOLD_ROWS = 5;
       let foldRows = FOLD_ROWS;
       let foldCols = 0;
 
       function columns() {
-        const tracks = grid ? getComputedStyle(grid).gridTemplateColumns : 'none';
+        if (!grid) return 1;
+        const style = getComputedStyle(grid);
+        const n = Number.parseInt(style.getPropertyValue('--cols'), 10);
+        if (n > 0) return n;
+        const tracks = style.gridTemplateColumns;
         return tracks === 'none' ? 1 : tracks.split(' ').filter(Boolean).length;
       }
 
       // `shown` is in DOM order, so the cards left standing are the first rows
       // of whatever sort is active.
-      function fold(shown) {
-        if (!moreBtn || !grid) return;
-        // The Collections tab hides the grid, and its fold button with it.
-        if (grid.hidden) {
-          moreBtn.hidden = true;
-          return;
-        }
-        foldCols = columns();
-        const limit = foldCols * foldRows;
-        shown.forEach((card, i) => {
-          if (i >= limit) card.hidden = true;
-        });
-        moreBtn.hidden = shown.length <= limit;
-      }
-
+      // The Collections tab hides the grid, and its fold button with it.
       function apply() {
-        const shown = [];
+        const folding = !!moreBtn && !!grid && !grid.hidden;
+        if (folding) foldCols = columns();
+        const limit = folding ? foldCols * foldRows : Infinity;
+        let matched = 0;
         for (const card of cards) {
           // On the browse page, no section picked means every app, which
           // leaves the extensions out: they are listed under their own entry.
@@ -217,28 +487,29 @@ const searchMeta = {
               : !(browsePage && card.dataset.section === 'extensions')) &&
             (!approvedOnly || card.dataset.approved === '1') &&
             inWindow(card);
-          card.hidden = !show;
-          if (show) shown.push(card);
+          const visible = show && matched < limit;
+          if (show) matched++;
+          if (card.hidden === visible) card.hidden = !visible;
         }
         // The Collections tab hides the grid, and its empty note with it.
-        if (empty) empty.hidden = shown.length !== 0 || !!grid?.hidden;
-        fold(shown);
+        if (empty) empty.hidden = matched !== 0 || !!grid?.hidden;
+        if (moreBtn && grid) moreBtn.hidden = grid.hidden || matched <= limit;
       }
 
       moreBtn?.addEventListener('click', () => {
         foldRows += FOLD_ROWS;
         apply();
-      });
+      }, { signal });
 
       // A resize that changes the column count moves the fold line with it.
       if (moreBtn) {
         window.addEventListener('resize', () => {
           if (columns() !== foldCols) apply();
-        });
+        }, { signal });
       }
 
       // Category sidebar (browse page): filter cards by curated section.
-      const sectionButtons = Array.from(document.querySelectorAll('[data-section-filter]'));
+      const sectionButtons = browseHandled ? [] : Array.from(document.querySelectorAll('[data-section-filter]'));
       function selectSection(btn) {
         activeSection = btn.dataset.sectionFilter || '';
         for (const b of sectionButtons) b.classList.toggle('is-active', b === btn);
@@ -248,11 +519,15 @@ const searchMeta = {
       // ?section=<slug> preselects one, which is what the category rows in the
       // header search and an app page's category chip link to — they have to
       // land on this page with a filter already applied.
+      let didInitialApply = false;
       const urlSection = () => new URLSearchParams(location.search).get('section') || '';
       function selectFromUrl() {
         const wanted = urlSection();
         const btn = sectionButtons.find((b) => (b.dataset.sectionFilter || '') === wanted);
-        if (btn) selectSection(btn);
+        if (btn) {
+          selectSection(btn);
+          didInitialApply = true;
+        }
       }
 
       if (sectionButtons.length) {
@@ -268,10 +543,10 @@ const searchMeta = {
             if (slug) url.searchParams.set('section', slug);
             else url.searchParams.delete('section');
             if (url.href !== location.href) history.pushState({ section: slug }, '', url);
-          });
+          }, { signal });
         }
-        window.addEventListener('popstate', selectFromUrl);
-        if (urlSection()) selectFromUrl();
+        window.addEventListener('popstate', selectFromUrl, { signal });
+        selectFromUrl();
       }
 
       // Sort: reorder the grid in place. ISO dates sort as text. The browse
@@ -295,18 +570,20 @@ const searchMeta = {
           const f = (b.dataset.approved === '1' ? 1 : 0) - (a.dataset.approved === '1' ? 1 : 0);
           return f || (a.dataset.name || '').localeCompare(b.dataset.name || '');
         });
-        for (const c of sorted) grid?.appendChild(c);
-        // Keep the array in DOM order: the fold takes the first N cards from it,
-        // and a stale order would fold away the wrong ones after a re-sort.
-        cards.splice(0, cards.length, ...sorted);
+        if (sorted.some((c, i) => c !== cards[i])) {
+          for (const c of sorted) grid?.appendChild(c);
+          // Keep the array in DOM order: the fold takes the first N cards from it,
+          // and a stale order would fold away the wrong ones after a re-sort.
+          cards.splice(0, cards.length, ...sorted);
+        }
         apply();
       }
 
-      const sortSel = document.querySelector('[data-sort]');
-      sortSel?.addEventListener('change', () => sortCards(sortSel.value));
+      const sortSel = browseHandled ? null : document.querySelector('[data-sort]');
+      sortSel?.addEventListener('change', () => sortCards(sortSel.value), { signal });
 
-      const sortTabs = Array.from(document.querySelectorAll('[data-sort-tab]'));
-      const collectionsPanel = document.querySelector<HTMLElement>('[data-collections-panel]');
+      const sortTabs = homeHandled ? [] : Array.from(document.querySelectorAll('[data-sort-tab]'));
+      const collectionsPanel = homeHandled ? null : document.querySelector<HTMLElement>('[data-collections-panel]');
 
       // Collections tab fold: every row is in the page, all but the first
       // `step` start hidden, and each press reveals another `step`. The button
@@ -320,7 +597,7 @@ const searchMeta = {
         const next = collectionRows.filter((row) => row.hidden).slice(0, collectionStep);
         for (const row of next) row.hidden = false;
         moreCollectionsBtn.hidden = collectionRows.every((row) => !row.hidden);
-      });
+      }, { signal });
       // Home page: the tab picks which cards (scope), the switch beside it picks
       // the order (metric), and the order holds across Popular and Approved.
       // New and Updated are about recency, so they always list newest first by
@@ -328,7 +605,7 @@ const searchMeta = {
       // stars, the freshest listings and releases would sink out of sight.
       // Without either count (a local build with no stats and no token) there
       // is no switch and every scope lists newest first.
-      const metricBtns = Array.from(document.querySelectorAll<HTMLElement>('[data-metric]'));
+      const metricBtns = homeHandled ? [] : Array.from(document.querySelectorAll<HTMLElement>('[data-metric]'));
       const metrics = metricBtns.map((b) => b.dataset.metric || '');
       let metric = metrics[0] || 'added';
       const METRIC_KEY = 'catalogMetric';
@@ -372,7 +649,7 @@ const searchMeta = {
         sortCards(windowField || metric);
       }
 
-      for (const tab of sortTabs) tab.addEventListener('click', () => selectTab(tab));
+      for (const tab of sortTabs) tab.addEventListener('click', () => selectTab(tab), { signal });
       for (const btn of metricBtns) {
         btn.addEventListener('click', () => {
           metric = btn.dataset.metric || metric;
@@ -384,53 +661,24 @@ const searchMeta = {
           showMetric();
           foldRows = FOLD_ROWS;
           sortCards(metric);
-        });
+        }, { signal });
       }
       if (sortTabs.length) {
         showMetric();
         selectTab(sortTabs.find((t) => t.classList.contains('is-active')) || sortTabs[0]);
+        didInitialApply = true;
       }
 
-      // Featured carousel: stop rotation on interaction or reduced motion.
+      // Featured showcase: a continuous draggable track; see scripts/showcase.js.
       for (const car of document.querySelectorAll<HTMLElement>('[data-fcarousel]')) {
-        const slides = Array.from(car.querySelectorAll<HTMLElement>('[data-fslide]'));
-        const viewport = car.querySelector<HTMLElement>('[data-carousel-viewport]');
-        const dots = Array.from(car.querySelectorAll('[data-fdot]'));
-        const counter = car.querySelector('[data-fcount]');
-        if (slides.length > 1 && viewport) {
-          let cur = 0;
-          const show = (i) => {
-            swipe.reset();
-            cur = (i + slides.length) % slides.length;
-            slides.forEach((s, n) => s.classList.toggle('hidden', n !== cur));
-            dots.forEach((d, n) => {
-              d.setAttribute('aria-pressed', String(n === cur));
-              const indicator = d.firstElementChild;
-              indicator?.classList.toggle('w-4', n === cur);
-              indicator?.classList.toggle('bg-brand', n === cur);
-              indicator?.classList.toggle('w-1.5', n !== cur);
-              indicator?.classList.toggle('bg-line', n !== cur);
-            });
-            if (counter) counter.textContent = `${cur + 1} / ${slides.length}`;
-          };
-          const swipe = initSwipe(viewport, () => slides, show);
-          for (const button of car.querySelectorAll<HTMLElement>('[data-carousel-step]')) {
-            button.addEventListener('click', () => swipe.move(Number(button.dataset.carouselStep)));
-          }
-          dots.forEach((d, n) => d.addEventListener('click', () => swipe.goTo(n)));
-          if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-            const timer = setInterval(() => {
-              if (!car.matches(':hover')) swipe.move(1);
-            }, 5000);
-            car.addEventListener('pointerdown', () => clearInterval(timer), { once: true });
-            car.addEventListener('focusin', () => clearInterval(timer), { once: true });
-          }
-        }
+        const inst = initShowcase(car);
+        if (inst?.destroy) cleanups.push(inst.destroy);
       }
 
       // Docs code blocks get a copy button: wrap each <pre> so the button sits
       // in its corner without scrolling away with long lines.
       for (const pre of document.querySelectorAll<HTMLElement>('.prose pre')) {
+        if (pre.parentElement?.classList.contains('code-block')) continue;
         const wrap = document.createElement('div');
         wrap.className = 'code-block';
         pre.replaceWith(wrap);
@@ -456,10 +704,10 @@ const searchMeta = {
           setTimeout(() => {
             button.textContent = label;
           }, 1200);
-        });
+        }, { signal });
       }
 
-      apply();
+      if (!catalogHandled && !didInitialApply) apply();
 
       // Screenshot carousel: one slide at a time, dots below to switch. Drop any
       // slide whose hotlinked image fails so the page never shows a broken icon.
@@ -502,11 +750,11 @@ const searchMeta = {
           });
           resetSwipe = swipe.reset;
           for (const button of carousel.querySelectorAll<HTMLElement>('[data-carousel-step]')) {
-            button.addEventListener('click', () => swipe.move(Number(button.dataset.carouselStep)));
+            button.addEventListener('click', () => swipe.move(Number(button.dataset.carouselStep)), { signal });
           }
-          dots.forEach((d) => d.addEventListener('click', () => swipe.goTo(dots.indexOf(d))));
+          dots.forEach((d) => d.addEventListener('click', () => swipe.goTo(dots.indexOf(d)), { signal }));
         }
-        slides.forEach((s) => s.querySelector('img')?.addEventListener('error', () => drop(s)));
+        slides.forEach((s) => s.querySelector('img')?.addEventListener('error', () => drop(s), { signal }));
         render();
       }
 
@@ -521,18 +769,18 @@ const searchMeta = {
         window.addEventListener(
           'wheel',
           (e) => (e.deltaY > 0 ? collapse() : e.deltaY < 0 ? expand() : null),
-          { passive: true },
+          { passive: true, signal },
         );
         window.addEventListener('keydown', (e) => {
           if (['ArrowDown', 'PageDown', ' '].includes(e.key)) collapse();
           else if (['ArrowUp', 'PageUp', 'Home'].includes(e.key)) expand();
-        });
+        }, { signal });
         let touchX = null;
         let touchY = null;
         window.addEventListener('touchstart', (e) => {
           touchX = e.touches[0].clientX;
           touchY = e.touches[0].clientY;
-        }, { passive: true });
+        }, { passive: true, signal });
         window.addEventListener(
           'touchmove',
           (e) => {
@@ -546,69 +794,235 @@ const searchMeta = {
             if (dy > 24) collapse();
             else if (dy < -24) expand();
           },
-          { passive: true },
+          { passive: true, signal },
         );
       }
 
-      // Detail-page install split button: the main button (and the menu item)
-      // copy the install command; the caret toggles a menu with the download.
-      // The button only copies, so reveal a hint telling people the next step —
-      // paste it into a terminal — which is otherwise easy to miss.
-      for (const btn of document.querySelectorAll('[data-install-copy]')) {
-        const root = btn.closest('[data-install]');
-        const hint = root?.querySelector('[data-install-hint]');
-        const menu = root?.querySelector('[data-install-menu]');
-        const label = btn.querySelector('[data-install-label]');
+      // Detail-page install pill: single crisp critically-damped tactile press &
+      // release (no double-bounce), plus wenruo-style pure vertical unfurl/roll-up
+      // dropdown (.fp-popover).
+      const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const FLUID_EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
+
+      for (const root of document.querySelectorAll<HTMLElement>('[data-install]')) {
+        const pill = root.querySelector<HTMLElement>('[data-install-pill]');
+        const toggle = root.querySelector<HTMLButtonElement>('[data-install-toggle]');
+        const chevron = root.querySelector<SVGElement>('[data-install-chevron]');
+        const menu = root.querySelector<HTMLElement>('[data-install-menu]');
+        const hint = root.querySelector<HTMLElement>('[data-install-hint]');
+        const label = root.querySelector<HTMLElement>('[data-install-label]');
         const original = label?.textContent || S.install;
-        let labelTimer, hintTimer;
-        btn.addEventListener('click', async () => {
-          let ok = true;
-          try {
-            await navigator.clipboard.writeText(btn.dataset.installCopy || '');
-          } catch {
-            ok = false;
+
+        let labelTimer: ReturnType<typeof setTimeout> | undefined;
+        let hintTimer: ReturnType<typeof setTimeout> | undefined;
+        let pillAnim: Animation | null = null;
+        let pressed = false;
+        let menuOpen = false;
+
+        const setPillPress = (down: boolean) => {
+          if (!pill || reducedMotion() || typeof pill.animate !== 'function') return;
+          if (down) {
+            pressed = true;
+            pillAnim?.cancel();
+            pillAnim = pill.animate(
+              [{ transform: 'scale(1)' }, { transform: 'scale(0.97)' }],
+              { duration: 85, easing: 'cubic-bezier(0.2, 0, 0, 1)', fill: 'forwards' },
+            );
+          } else if (pressed) {
+            pressed = false;
+            const current = getComputedStyle(pill).transform;
+            pillAnim?.cancel();
+            pillAnim = pill.animate(
+              [
+                { transform: current && current !== 'none' ? current : 'scale(0.97)' },
+                { transform: 'scale(1)' },
+              ],
+              { duration: 220, easing: FLUID_EASE },
+            );
           }
-          if (label) {
-            label.textContent = ok ? S.copiedInstall : S.copyFailed;
-            clearTimeout(labelTimer);
-            labelTimer = setTimeout(() => { label.textContent = original; }, 1500);
+        };
+
+        const setPopover = (el: HTMLElement | null, open: boolean) => {
+          if (!el) return;
+          if (el.classList.contains('fp-popover')) {
+            el.classList.toggle('is-open', open);
+            el.setAttribute('aria-hidden', String(!open));
+            el.inert = !open;
+          } else {
+            el.hidden = !open;
           }
-          if (ok && hint) {
-            if (menu) menu.hidden = true; // hint and menu share an anchor
-            root?.querySelector('[data-install-toggle]')?.setAttribute('aria-expanded', 'false');
-            hint.hidden = false;
-            clearTimeout(hintTimer);
-            hintTimer = setTimeout(() => { hint.hidden = true; }, 6000);
-          }
-        });
+        };
+
+        const setMenu = (open: boolean) => {
+          if (!menu || open === menuOpen) return;
+          menuOpen = open;
+          toggle?.setAttribute('aria-expanded', String(open));
+          if (chevron) chevron.style.transform = open ? 'rotate(180deg)' : '';
+          if (open) setPopover(hint, false);
+          setPopover(menu, open);
+        };
+
+        const showHint = () => {
+          setMenu(false);
+          if (!hint) return;
+          setPopover(hint, true);
+          clearTimeout(hintTimer);
+          hintTimer = setTimeout(() => setPopover(hint, false), 6000);
+        };
+
+        if (pill) {
+          pill.addEventListener('pointerdown', (e) => {
+            if (e.button === 0) setPillPress(true);
+          }, { signal });
+          pill.addEventListener('pointerup', () => setPillPress(false), { signal });
+          pill.addEventListener('pointerleave', () => setPillPress(false), { signal });
+          pill.addEventListener('pointercancel', () => setPillPress(false), { signal });
+        }
+
+        for (const btn of root.querySelectorAll<HTMLElement>('[data-install-copy]')) {
+          const copiedSlot = btn.querySelector<HTMLElement>('[data-install-copied]');
+          btn.addEventListener('click', async () => {
+            try { navigator.vibrate?.(14); } catch {}
+            let ok = true;
+            try {
+              await navigator.clipboard.writeText(btn.dataset.installCopy || '');
+            } catch {
+              ok = false;
+            }
+            if (copiedSlot) {
+              copiedSlot.textContent = ok ? S.copiedInstall : S.copyFailed;
+              btn.dataset.copied = 'true';
+              clearTimeout(labelTimer);
+              labelTimer = setTimeout(() => {
+                delete btn.dataset.copied;
+              }, 1600);
+            } else if (label) {
+              label.textContent = ok ? S.copiedInstall : S.copyFailed;
+              clearTimeout(labelTimer);
+              labelTimer = setTimeout(() => { label.textContent = original; }, 1500);
+            }
+            if (ok) showHint();
+          }, { signal });
+        }
+
+        if (menu && toggle) {
+          toggle.addEventListener('click', (e) => {
+            e.stopPropagation();
+            setMenu(!menuOpen);
+          }, { signal });
+          document.addEventListener('click', (e) => {
+            if (menuOpen && e.target instanceof Node && !root.contains(e.target)) {
+              setMenu(false);
+            }
+          }, { signal });
+          document.addEventListener('keydown', (e) => {
+            if (menuOpen && e.key === 'Escape') setMenu(false);
+          }, { signal });
+        }
+
+        signal.addEventListener('abort', () => {
+          clearTimeout(labelTimer);
+          clearTimeout(hintTimer);
+          pillAnim?.cancel();
+        }, { once: true });
       }
-      // Only the detail page's split button has a menu; the collection page's
-      // plain install button reuses the copy + hint above.
-      const installRoot = document.querySelector('[data-install]');
-      const menu = installRoot?.querySelector('[data-install-menu]');
-      if (installRoot && menu) {
-        const toggle = installRoot.querySelector('[data-install-toggle]');
-        const hint = installRoot.querySelector('[data-install-hint]');
-        toggle?.addEventListener('click', (e) => {
-          e.stopPropagation();
-          if (hint) hint.hidden = true;
-          const willOpen = menu.hidden;
-          menu.hidden = !willOpen;
-          toggle.setAttribute('aria-expanded', String(willOpen));
-        });
-        document.addEventListener('click', (e) => {
-          if (!installRoot.contains(e.target)) {
-            menu.hidden = true;
-            toggle?.setAttribute('aria-expanded', 'false');
+
+      // Mobile-only tactile press & critically-damped release on app cards
+      // (matches the Install pill feel; disabled on desktop mouse pointers).
+      {
+        const isTouchLike = (e: PointerEvent) =>
+          e.pointerType === 'touch' || matchMedia('(hover: none) and (pointer: coarse)').matches;
+        const CARD_SEL = 'a[data-app-card], main a[href*="/apps/"]:not([data-back-link])';
+        let activeCard: HTMLElement | null = null;
+        let cardAnim: Animation | null = null;
+        let downX = 0;
+        let downY = 0;
+
+        const releaseCard = () => {
+          if (!activeCard) return;
+          const card = activeCard;
+          activeCard = null;
+          if (reducedMotion() || typeof card.animate !== 'function') {
+            cardAnim?.cancel();
+            cardAnim = null;
+            return;
           }
-        });
-        document.addEventListener('keydown', (e) => {
-          if (e.key === 'Escape') {
-            menu.hidden = true;
-            toggle?.setAttribute('aria-expanded', 'false');
-          }
-        });
+          const current = getComputedStyle(card).transform;
+          cardAnim?.cancel();
+          cardAnim = card.animate(
+            [
+              { transform: current && current !== 'none' ? current : 'scale(0.97)' },
+              { transform: 'scale(1)' },
+            ],
+            { duration: 220, easing: FLUID_EASE },
+          );
+        };
+
+        document.addEventListener(
+          'pointerdown',
+          (e) => {
+            if (!isTouchLike(e) || reducedMotion()) return;
+            const target = e.target instanceof Element ? e.target.closest<HTMLElement>(CARD_SEL) : null;
+            if (!target || typeof target.animate !== 'function') return;
+            releaseCard();
+            activeCard = target;
+            downX = e.clientX;
+            downY = e.clientY;
+            cardAnim?.cancel();
+            cardAnim = target.animate(
+              [{ transform: 'scale(1)' }, { transform: 'scale(0.97)' }],
+              { duration: 85, easing: 'cubic-bezier(0.2, 0, 0, 1)', fill: 'forwards' },
+            );
+          },
+          { passive: true, signal },
+        );
+
+        document.addEventListener(
+          'pointermove',
+          (e) => {
+            if (!activeCard) return;
+            if (Math.hypot(e.clientX - downX, e.clientY - downY) > 10) releaseCard();
+          },
+          { passive: true, signal },
+        );
+
+        document.addEventListener('pointerup', releaseCard, { passive: true, signal });
+        document.addEventListener('pointercancel', releaseCard, { passive: true, signal });
+        signal.addEventListener('abort', () => {
+          cardAnim?.cancel();
+          activeCard = null;
+        }, { once: true });
       }
+      }
+
+      // Preserve an open mobile top sheet (and background scroll position) when
+      // switching languages inside it so the drawer stays steady instead of collapsing.
+      document.addEventListener('astro:before-swap', (ev: any) => {
+        const w = window as Window & { __fpKeepMobileMenu?: boolean };
+        if (!w.__fpKeepMobileMenu) return;
+        const incomingHeader = ev.newDocument?.querySelector?.('[data-site-header]');
+        if (incomingHeader) {
+          incomingHeader.dataset.mobileMenuOpen = '';
+          incomingHeader.querySelector('[data-mobile-menu-toggle]')?.setAttribute('aria-expanded', 'true');
+        }
+      });
+
+      document.addEventListener('astro:after-swap', () => {
+        const w = window as Window & { __fpKeepMobileMenu?: boolean; __fpLangScrollY?: number };
+        if (!w.__fpKeepMobileMenu) return;
+        w.__fpKeepMobileMenu = false;
+        const y = w.__fpLangScrollY ?? 0;
+        delete w.__fpLangScrollY;
+        if (y > 0) window.scrollTo({ top: y, behavior: 'instant' as ScrollBehavior });
+      });
+
+      document.addEventListener('astro:page-load', initPage);
+      document.addEventListener('astro:before-swap', teardownPage);
+      initBackTracker();
+      initInstantPress();
+      initNavCache();
+      initKeepAlive();
+      initNavSkeleton();
     </script>
   </body>
 </html>
