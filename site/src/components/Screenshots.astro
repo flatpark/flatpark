@@ -109,7 +109,7 @@ const multi = screenshots.length > 1;
         tabindex="-1"
         role="dialog"
         aria-modal="true"
-        class="fixed inset-0 z-50 flex flex-col items-center justify-center p-4 outline-none sm:p-8"
+        class="fixed inset-0 z-50 flex touch-none flex-col items-center justify-center p-4 outline-none select-none sm:p-8"
       >
         <div
           data-lb-backdrop
@@ -119,12 +119,19 @@ const multi = screenshots.length > 1;
 
         <div
           data-lb-chrome
-          class="pointer-events-none fixed inset-x-0 top-0 z-20 flex items-center px-5 pb-4 pt-[calc(1rem+var(--safe-top))]"
+          class="pointer-events-none fixed inset-x-0 top-0 z-20 flex items-center gap-2 px-5 pb-4 pt-[calc(1rem+var(--safe-top))]"
         >
           <span
             data-lb-counter
             class="rounded-full bg-white/12 px-3 py-1 font-mono text-xs font-semibold text-white/90"
           ></span>
+          <button
+            type="button"
+            data-lb-zoom
+            hidden
+            aria-label="Reset zoom"
+            class="pointer-events-auto cursor-pointer rounded-full bg-white/12 px-2.5 py-1 font-mono text-xs font-semibold text-white/90 outline-none transition-colors hover:bg-white/22 focus-visible:ring-2 focus-visible:ring-white/60"
+          >1.0&times;</button>
           <button
             type="button"
             data-lb-close
@@ -141,7 +148,7 @@ const multi = screenshots.length > 1;
           type="button"
           data-lb-prev
           aria-label={t('carousel.previous')}
-          class="fixed left-3 top-1/2 z-20 inline-flex h-12 w-12 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-white/12 text-white outline-none transition-colors hover:bg-white/24 focus-visible:ring-2 focus-visible:ring-white/60 sm:left-6"
+          class="fixed left-3 top-1/2 z-20 inline-flex h-12 w-12 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-white/12 text-white outline-none transition-[background-color,opacity] duration-150 hover:bg-white/24 focus-visible:ring-2 focus-visible:ring-white/60 sm:left-6"
         >
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="m15 18-6-6 6-6" />
@@ -152,7 +159,7 @@ const multi = screenshots.length > 1;
           type="button"
           data-lb-next
           aria-label={t('carousel.next')}
-          class="fixed right-3 top-1/2 z-20 inline-flex h-12 w-12 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-white/12 text-white outline-none transition-colors hover:bg-white/24 focus-visible:ring-2 focus-visible:ring-white/60 sm:right-6"
+          class="fixed right-3 top-1/2 z-20 inline-flex h-12 w-12 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-white/12 text-white outline-none transition-[background-color,opacity] duration-150 hover:bg-white/24 focus-visible:ring-2 focus-visible:ring-white/60 sm:right-6"
         >
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="m9 18 6-6-6-6" />
@@ -164,12 +171,13 @@ const multi = screenshots.length > 1;
             data-lb-img
             src=""
             alt=""
-            class="max-h-[78vh] max-w-[90vw] origin-center rounded-xl object-contain will-change-transform"
+            draggable="false"
+            class="max-h-[78vh] max-w-[90vw] origin-center cursor-zoom-in rounded-xl object-contain will-change-transform"
           />
           <figcaption
             data-lb-caption
             hidden
-            class="max-w-2xl text-center text-sm leading-relaxed text-white/88"
+            class="max-w-2xl text-center text-sm leading-relaxed text-white/88 transition-opacity duration-150"
           ></figcaption>
         </figure>
       </div>
@@ -213,6 +221,7 @@ const multi = screenshots.length > 1;
       const lbImg = lb?.querySelector<HTMLImageElement>('[data-lb-img]');
       const lbCaption = lb?.querySelector<HTMLElement>('[data-lb-caption]');
       const lbCounter = lb?.querySelector<HTMLElement>('[data-lb-counter]');
+      const lbZoomBtn = lb?.querySelector<HTMLButtonElement>('[data-lb-zoom]');
       const lbPrev = lb?.querySelector<HTMLButtonElement>('[data-lb-prev]');
       const lbNext = lb?.querySelector<HTMLButtonElement>('[data-lb-next]');
       const lbClose = lb?.querySelector<HTMLButtonElement>('[data-lb-close]');
@@ -252,12 +261,52 @@ const multi = screenshots.length > 1;
       let closing = false;
       let activeAnims: Animation[] = [];
       let switchAnims: Animation[] = [];
+      let zoomAnim: Animation | null = null;
       let hiddenThumb: HTMLElement | null = null;
       let releaseScroll: (() => void) | null = null;
+      let savedViewportMeta: string | null = null;
+      const lockViewportZoom = () => {
+        document.documentElement.classList.add('fp-lb-open');
+        const meta = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
+        if (meta && savedViewportMeta === null) {
+          savedViewportMeta = meta.getAttribute('content') || '';
+          meta.setAttribute(
+            'content',
+            'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover',
+          );
+        }
+      };
+      const unlockViewportZoom = () => {
+        document.documentElement.classList.remove('fp-lb-open');
+        if (savedViewportMeta !== null) {
+          const meta = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
+          if (meta) meta.setAttribute('content', savedViewportMeta);
+          savedViewportMeta = null;
+        }
+      };
       const unlockScroll = () => {
+        unlockViewportZoom();
         releaseScroll?.();
         releaseScroll = null;
       };
+
+      // Lightbox zoom & pan state (mouse wheel, trackpad pinch/pan/swipe, touch pinch/pan/swipe)
+      const MIN_ZOOM = 1;
+      const MAX_ZOOM = 5;
+      const DBL_ZOOM = 2.25;
+      const ZOOM_EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
+      let lbScale = 1;
+      let lbTx = 0;
+      let lbTy = 0;
+      let lbDragging = false;
+      let lbSuppressUntil = 0;
+      let lastWheelSlideTs = 0;
+      let safariStartScale = 1;
+      let lbMouseDragId: number | null = null;
+      let lbPanAnchor: { x: number; y: number; tx: number; ty: number; moved: boolean } | null = null;
+      let lbSwipeAnchor: { x0: number; y0: number; axis: '' | 'x' | 'y'; moved: boolean } | null = null;
+      let lbPinchState: { dist: number; midX: number; midY: number } | null = null;
+      let lastTap: { ts: number; x: number; y: number } | null = null;
 
       for (const s of liveSlides()) s.classList.remove('invisible');
 
@@ -588,6 +637,11 @@ const multi = screenshots.length > 1;
         if (hiddenThumb) hiddenThumb.style.visibility = 'hidden';
       };
 
+      const cancelZoomAnim = () => {
+        zoomAnim?.cancel();
+        zoomAnim = null;
+      };
+
       const cancelSwitchAnims = () => {
         for (const a of switchAnims) a.cancel();
         switchAnims = [];
@@ -597,13 +651,166 @@ const multi = screenshots.length > 1;
         for (const a of activeAnims) a.cancel();
         activeAnims = [];
         cancelSwitchAnims();
+        cancelZoomAnim();
+      };
+
+      const lbTransformString = (tx = lbTx, ty = lbTy, scale = lbScale) =>
+        `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
+
+      const getBaseMetrics = () => {
+        if (!lbImg) return null;
+        const r = lbImg.getBoundingClientRect();
+        if (r.width < 12 || r.height < 12) return null;
+        const safeScale = lbScale > 0.05 ? lbScale : 1;
+        return {
+          bw: r.width / safeScale,
+          bh: r.height / safeScale,
+          cx: r.left + r.width / 2 - lbTx,
+          cy: r.top + r.height / 2 - lbTy,
+        };
+      };
+
+      const maxZoomForImg = () => {
+        const base = getBaseMetrics();
+        if (!base || !lbImg?.naturalWidth) return MAX_ZOOM;
+        return clamp(Math.max(MAX_ZOOM, (lbImg.naturalWidth / base.bw) * 2), MAX_ZOOM, 8);
+      };
+
+      const clampPan = (tx: number, ty: number, scale: number, base = getBaseMetrics()) => {
+        if (!base || scale <= 1.001) return { tx: 0, ty: 0 };
+        const maxTx = Math.max(0, (base.bw * scale - window.innerWidth) / 2);
+        const maxTy = Math.max(0, (base.bh * scale - window.innerHeight) / 2);
+        return {
+          tx: clamp(tx, -maxTx, maxTx),
+          ty: clamp(ty, -maxTy, maxTy),
+        };
+      };
+
+      const syncZoomChrome = () => {
+        if (!lbImg) return;
+        const zoomed = lbScale > 1.02;
+        lbImg.classList.toggle('cursor-zoom-in', !zoomed);
+        lbImg.classList.toggle('cursor-grab', zoomed && !lbDragging);
+        lbImg.classList.toggle('cursor-grabbing', zoomed && lbDragging);
+        const dragCursor = zoomed && lbDragging ? 'grabbing' : '';
+        lbImg.style.cursor = dragCursor;
+        if (lb) lb.style.cursor = dragCursor;
+        if (lbZoomBtn) {
+          lbZoomBtn.hidden = !zoomed;
+          if (zoomed) lbZoomBtn.textContent = `${lbScale.toFixed(1)}×`;
+        }
+        for (const el of [lbPrev, lbNext, lbCaption]) {
+          if (!el) continue;
+          el.classList.toggle('opacity-0', zoomed);
+          el.classList.toggle('pointer-events-none', zoomed);
+        }
+      };
+
+      const applyLbTransform = (tx: number, ty: number, scale: number) => {
+        lbTx = tx;
+        lbTy = ty;
+        lbScale = scale;
+        if (!lbImg) return;
+        if (Math.abs(scale - 1) < 1e-4 && Math.abs(tx) < 0.05 && Math.abs(ty) < 0.05) {
+          lbTx = 0;
+          lbTy = 0;
+          lbScale = 1;
+          lbImg.style.transform = '';
+        } else {
+          lbImg.style.transform = lbTransformString(lbTx, lbTy, lbScale);
+        }
+        syncZoomChrome();
+      };
+
+      const resetLbZoom = (animate = false) => {
+        cancelZoomAnim();
+        if (!lbImg) return;
+        if (!animate || reduced() || (lbScale === 1 && lbTx === 0 && lbTy === 0)) {
+          lbDragging = false;
+          applyLbTransform(0, 0, 1);
+          return;
+        }
+        const from = lbTransformString();
+        lbDragging = false;
+        applyLbTransform(0, 0, 1);
+        zoomAnim = lbImg.animate(
+          [{ transform: from }, { transform: 'translate3d(0, 0, 0) scale(1)' }],
+          { duration: 220, easing: ZOOM_EASE },
+        );
+        zoomAnim.onfinish = () => {
+          zoomAnim = null;
+        };
+      };
+
+      const setZoomAt = (
+        nextScaleRaw: number,
+        px: number,
+        py: number,
+        { animate = false, allowUnderscale = false } = {},
+      ) => {
+        if (!lbImg) return;
+        const base = getBaseMetrics();
+        if (!base) return;
+        cancelZoomAnim();
+        const hi = maxZoomForImg();
+        const lo = allowUnderscale ? 0.78 : MIN_ZOOM;
+        let nextScale = clamp(nextScaleRaw, lo, hi);
+        if (!allowUnderscale && nextScale < 1.03) nextScale = 1;
+        const ratio = nextScale / lbScale;
+        const ox = px - base.cx;
+        const oy = py - base.cy;
+        const rawTx = ox - (ox - lbTx) * ratio;
+        const rawTy = oy - (oy - lbTy) * ratio;
+        const clamped = allowUnderscale && nextScale < 1
+          ? { tx: rawTx * 0.45, ty: rawTy * 0.45 }
+          : clampPan(rawTx, rawTy, nextScale, base);
+        if (!animate || reduced()) {
+          applyLbTransform(clamped.tx, clamped.ty, nextScale);
+          return;
+        }
+        const from = lbTransformString();
+        applyLbTransform(clamped.tx, clamped.ty, nextScale);
+        const to = lbTransformString();
+        zoomAnim = lbImg.animate(
+          [{ transform: from }, { transform: to }],
+          { duration: 240, easing: ZOOM_EASE },
+        );
+        zoomAnim.onfinish = () => {
+          zoomAnim = null;
+        };
+      };
+
+      const settleLbBounds = () => {
+        if (!lbImg) return;
+        if (lbScale < 1.03) {
+          resetLbZoom(true);
+          return;
+        }
+        const clamped = clampPan(lbTx, lbTy, lbScale);
+        if (Math.abs(clamped.tx - lbTx) < 0.5 && Math.abs(clamped.ty - lbTy) < 0.5) return;
+        cancelZoomAnim();
+        const from = lbTransformString();
+        applyLbTransform(clamped.tx, clamped.ty, lbScale);
+        if (!reduced()) {
+          zoomAnim = lbImg.animate(
+            [{ transform: from }, { transform: lbTransformString() }],
+            { duration: 220, easing: ZOOM_EASE },
+          );
+          zoomAnim.onfinish = () => {
+            zoomAnim = null;
+          };
+        }
       };
 
       const computeFlip = (sourceImg: HTMLImageElement | null, targetImg: HTMLImageElement) => {
         if (!sourceImg) return null;
         const from = sourceImg.getBoundingClientRect();
-        const to = targetImg.getBoundingClientRect();
-        if (from.width < 12 || from.height < 12 || to.width < 12 || to.height < 12) return null;
+        const base = getBaseMetrics();
+        const toW = base ? base.bw : targetImg.getBoundingClientRect().width;
+        const toH = base ? base.bh : targetImg.getBoundingClientRect().height;
+        const toCx = base ? base.cx : targetImg.getBoundingClientRect().left + toW / 2;
+        const toCy = base ? base.cy : targetImg.getBoundingClientRect().top + toH / 2;
+        if (from.width < 12 || from.height < 12 || toW < 12 || toH < 12) return null;
         if (
           from.right <= 0 ||
           from.left >= window.innerWidth ||
@@ -612,10 +819,10 @@ const multi = screenshots.length > 1;
         ) {
           return null;
         }
-        const dx = from.left + from.width / 2 - (to.left + to.width / 2);
-        const dy = from.top + from.height / 2 - (to.top + to.height / 2);
-        const sx = from.width / to.width;
-        const sy = from.height / to.height;
+        const dx = from.left + from.width / 2 - toCx;
+        const dy = from.top + from.height / 2 - toCy;
+        const sx = from.width / toW;
+        const sy = from.height / toH;
         const scale = Math.max(0.08, Math.min(1, Math.min(sx, sy)));
         return { dx, dy, scale };
       };
@@ -654,6 +861,11 @@ const multi = screenshots.length > 1;
         const slides = liveSlides();
         if (slides.length <= 1) return;
         cancelSwitchAnims();
+        lbMouseDragId = null;
+        lbPanAnchor = null;
+        lbSwipeAnchor = null;
+        lbPinchState = null;
+        resetLbZoom(false);
         cur = mod(cur + dir, slides.length);
         // Keep the stage behind the lightbox synced so closing zooms back into this slide.
         snapSlide(cur);
@@ -694,6 +906,12 @@ const multi = screenshots.length > 1;
 
         cancelAnims();
         closing = false;
+        lbMouseDragId = null;
+        lbPanAnchor = null;
+        lbSwipeAnchor = null;
+        lbPinchState = null;
+        resetLbZoom(false);
+        lockViewportZoom();
         if (!releaseScroll) releaseScroll = acquireScrollLock();
         snapSlide(idx);
         const active = renderLightbox();
@@ -741,8 +959,14 @@ const multi = screenshots.length > 1;
       const closeLightbox = () => {
         if (!lb || !lbImg || lb.hidden || closing) return;
         cancelAnims();
+        lbMouseDragId = null;
+        lbPanAnchor = null;
+        lbSwipeAnchor = null;
+        lbPinchState = null;
+        lbDragging = false;
 
         if (reduced() || typeof lbImg.animate !== 'function') {
+          resetLbZoom(false);
           lb.hidden = true;
           setHiddenThumb(null);
           unlockScroll();
@@ -750,16 +974,20 @@ const multi = screenshots.length > 1;
         }
 
         closing = true;
+        const wasZoomed = lbScale > 1.02;
         const slides = liveSlides();
         const activeSourceImg = slides[cur]?.querySelector<HTMLImageElement>('img') ?? null;
         const flip = computeFlip(activeSourceImg, lbImg);
+        const fromTransform = lbTransformString();
         const toTransform = flip
           ? `translate3d(${flip.dx.toFixed(1)}px, ${flip.dy.toFixed(1)}px, 0) scale(${flip.scale.toFixed(4)})`
           : 'translate3d(0, 10px, 0) scale(0.92)';
 
+        lbImg.style.transform = '';
+
         const imgAnim = lbImg.animate(
           [
-            { transform: 'translate3d(0, 0, 0) scale(1)', opacity: 1 },
+            { transform: fromTransform, opacity: 1 },
             { transform: toTransform, opacity: flip ? 0.96 : 0 },
           ],
           { duration: CLOSE_MS, easing: CLOSE_EASE, fill: 'forwards' },
@@ -767,15 +995,20 @@ const multi = screenshots.length > 1;
         activeAnims.push(imgAnim);
 
         if (lbBackdrop) {
+          const startBackdropOpacity = lbBackdrop.style.opacity ? Number(lbBackdrop.style.opacity) : 1;
+          lbBackdrop.style.opacity = '';
           activeAnims.push(
             lbBackdrop.animate(
-              [{ opacity: 1 }, { opacity: 0 }],
+              [{ opacity: startBackdropOpacity }, { opacity: 0 }],
               { duration: CLOSE_MS, easing: CLOSE_EASE, fill: 'forwards' },
             ),
           );
         }
 
-        for (const el of uiChromeEls()) {
+        const chromeToFade = wasZoomed
+          ? [lbChrome].filter((el): el is HTMLElement => Boolean(el && !el.hidden))
+          : uiChromeEls();
+        for (const el of chromeToFade) {
           activeAnims.push(
             el.animate(
               [{ opacity: 1 }, { opacity: 0 }],
@@ -786,6 +1019,7 @@ const multi = screenshots.length > 1;
 
         imgAnim.onfinish = () => {
           closing = false;
+          resetLbZoom(false);
           lb.hidden = true;
           setHiddenThumb(null);
           unlockScroll();
@@ -794,6 +1028,14 @@ const multi = screenshots.length > 1;
       };
 
       lbClose?.addEventListener('click', closeLightbox, { signal });
+      lbZoomBtn?.addEventListener(
+        'click',
+        (e) => {
+          e.stopPropagation();
+          resetLbZoom(true);
+        },
+        { signal },
+      );
       lbPrev?.addEventListener(
         'click',
         (e) => {
@@ -810,16 +1052,363 @@ const multi = screenshots.length > 1;
         },
         { signal },
       );
-      lbBackdrop?.addEventListener('click', closeLightbox, { signal });
+      lbBackdrop?.addEventListener(
+        'click',
+        () => {
+          if (performance.now() < lbSuppressUntil) return;
+          closeLightbox();
+        },
+        { signal },
+      );
       lb?.addEventListener(
         'click',
         (e) => {
-          if (e.target === lb) closeLightbox();
+          if (performance.now() < lbSuppressUntil) return;
+          if (e.target === lb || (e.target instanceof HTMLElement && e.target.tagName === 'FIGURE')) {
+            closeLightbox();
+          }
         },
         { signal },
       );
 
+      // Desktop double-click on lightbox image: toggle 1x <-> 2.25x at cursor
+      lbImg?.addEventListener(
+        'dblclick',
+        (e) => {
+          if (!lb || lb.hidden || closing) return;
+          e.preventDefault();
+          e.stopPropagation();
+          if (lbScale > 1.05) resetLbZoom(true);
+          else setZoomAt(DBL_ZOOM, e.clientX, e.clientY, { animate: true });
+        },
+        { signal },
+      );
+
+      // Mouse wheel zoom + Trackpad pinch (ctrlKey) / 2-finger pan / 1x horizontal swipe.
+      // Captured on `document` with `{ passive: false, capture: true }` so native
+      // browser/compositor page zoom (Ctrl+wheel, Wayland/macOS trackpad pinch)
+      // never scales the surrounding lightbox UI or viewport.
       document.addEventListener(
+        'wheel',
+        (e) => {
+          if (!lb || lb.hidden || closing || !lbImg) return;
+          e.preventDefault();
+          e.stopPropagation();
+          const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? window.innerHeight : 1;
+          const dx = e.deltaX * unit;
+          const dy = e.deltaY * unit;
+
+          // Trackpad pinch-to-zoom or Ctrl+wheel
+          if (e.ctrlKey) {
+            const factor = Math.exp(-dy * 0.01);
+            setZoomAt(lbScale * factor, e.clientX, e.clientY);
+            return;
+          }
+
+          // At 1x, clear horizontal trackpad swipe switches slides
+          if (lbScale <= 1.02 && Math.abs(dx) > Math.abs(dy) * 1.4 && Math.abs(dx) > 14) {
+            if (e.timeStamp - lastWheelSlideTs > 360) {
+              lastWheelSlideTs = e.timeStamp;
+              stepLightbox(dx > 0 ? 1 : -1);
+            }
+            return;
+          }
+
+          // When zoomed in, 2-finger horizontal/diagonal trackpad drag pans smoothly
+          if (lbScale > 1.02 && Math.abs(dx) > 0.5) {
+            cancelZoomAnim();
+            const clamped = clampPan(lbTx - dx, lbTy - dy, lbScale);
+            applyLbTransform(clamped.tx, clamped.ty, lbScale);
+            return;
+          }
+
+          // Vertical mouse wheel zooms cleanly around cursor
+          if (Math.abs(dy) > 0) {
+            const clampedDy = clamp(dy, -160, 160);
+            const factor = Math.exp(-clampedDy * 0.0028);
+            setZoomAt(lbScale * factor, e.clientX, e.clientY);
+          }
+        },
+        { passive: false, capture: true, signal },
+      );
+
+      // Safari trackpad/iOS pinch gesture events (prevents native page zoom)
+      document.addEventListener(
+        'gesturestart',
+        (e: any) => {
+          if (!lb || lb.hidden || closing) return;
+          e.preventDefault();
+          safariStartScale = lbScale;
+        },
+        { passive: false, capture: true, signal },
+      );
+      document.addEventListener(
+        'gesturechange',
+        (e: any) => {
+          if (!lb || lb.hidden || closing) return;
+          e.preventDefault();
+          const cx = typeof e.clientX === 'number' ? e.clientX : window.innerWidth / 2;
+          const cy = typeof e.clientY === 'number' ? e.clientY : window.innerHeight / 2;
+          setZoomAt(safariStartScale * (e.scale || 1), cx, cy, { allowUnderscale: true });
+        },
+        { passive: false, capture: true, signal },
+      );
+      document.addEventListener(
+        'gestureend',
+        (e: any) => {
+          if (!lb || lb.hidden || closing) return;
+          e.preventDefault();
+          settleLbBounds();
+        },
+        { passive: false, capture: true, signal },
+      );
+
+      const isLbControl = (el: EventTarget | null) =>
+        el instanceof Element && Boolean(el.closest('button, a'));
+
+      // Desktop mouse drag-to-pan when zoomed in.
+      // Track move/up on `window` instead of capturing on `lb`, so clicking or
+      // double-clicking `lbImg` never retargets `click` onto `lb` (which would
+      // close the lightbox) and the `grabbing` cursor stays active while dragging.
+      lbImg?.addEventListener(
+        'pointerdown',
+        (e) => {
+          if (!lb || lb.hidden || closing) return;
+          if (e.pointerType !== 'mouse' || e.button !== 0) return;
+          if (lbScale <= 1.02) return;
+          e.preventDefault();
+          cancelZoomAnim();
+          lbMouseDragId = e.pointerId;
+          lbDragging = true;
+          lbPanAnchor = { x: e.clientX, y: e.clientY, tx: lbTx, ty: lbTy, moved: false };
+          syncZoomChrome();
+        },
+        { signal },
+      );
+
+      window.addEventListener(
+        'pointermove',
+        (e) => {
+          if (e.pointerId !== lbMouseDragId || !lbPanAnchor || !lbImg) return;
+          const dx = e.clientX - lbPanAnchor.x;
+          const dy = e.clientY - lbPanAnchor.y;
+          if (!lbPanAnchor.moved && Math.hypot(dx, dy) > 4) {
+            lbPanAnchor.moved = true;
+            lbSuppressUntil = performance.now() + 300;
+          }
+          const clamped = clampPan(lbPanAnchor.tx + dx, lbPanAnchor.ty + dy, lbScale);
+          applyLbTransform(clamped.tx, clamped.ty, lbScale);
+        },
+        { signal },
+      );
+
+      const finishMouseDrag = (e: PointerEvent) => {
+        if (e.pointerId !== lbMouseDragId) return;
+        lbMouseDragId = null;
+        if (lbPanAnchor?.moved) lbSuppressUntil = performance.now() + 260;
+        lbPanAnchor = null;
+        lbDragging = false;
+        syncZoomChrome();
+      };
+      window.addEventListener('pointerup', finishMouseDrag, { signal });
+      window.addEventListener('pointercancel', finishMouseDrag, { signal });
+
+      // Direct Touch Events for touchscreens (mobile/tablet/touch laptops):
+      // avoids browser pointercancel on multi-touch pinch and blocks native
+      // visual-viewport zoom on Android Chrome & iOS Safari.
+      const touchPairMetrics = (touches: TouchList) => {
+        const a = touches[0];
+        const b = touches[1];
+        return {
+          dist: Math.hypot(b.clientX - a.clientX, b.clientY - a.clientY),
+          midX: (a.clientX + b.clientX) / 2,
+          midY: (a.clientY + b.clientY) / 2,
+        };
+      };
+
+      lb?.addEventListener(
+        'touchstart',
+        (e) => {
+          if (lb.hidden || closing || !lbImg) return;
+          if (e.touches.length === 1 && isLbControl(e.target)) return;
+
+          if (e.touches.length >= 2) {
+            e.preventDefault();
+            cancelZoomAnim();
+            lbPanAnchor = null;
+            lbSwipeAnchor = null;
+            lbDragging = true;
+            lbSuppressUntil = performance.now() + 350;
+            lbPinchState = touchPairMetrics(e.touches);
+            return;
+          }
+
+          const t0 = e.touches[0];
+          lbPinchState = null;
+          if (lbScale > 1.02) {
+            cancelZoomAnim();
+            lbDragging = true;
+            lbPanAnchor = { x: t0.clientX, y: t0.clientY, tx: lbTx, ty: lbTy, moved: false };
+            lbSwipeAnchor = null;
+          } else {
+            lbPanAnchor = null;
+            lbSwipeAnchor = { x0: t0.clientX, y0: t0.clientY, axis: '', moved: false };
+          }
+        },
+        { passive: false, signal },
+      );
+
+      lb?.addEventListener(
+        'touchmove',
+        (e) => {
+          if (lb.hidden || closing || !lbImg) return;
+          if (e.touches.length >= 2) {
+            e.preventDefault();
+            if (!lbPinchState) {
+              lbPinchState = touchPairMetrics(e.touches);
+              return;
+            }
+            const next = touchPairMetrics(e.touches);
+            if (lbPinchState.dist < 6) {
+              lbPinchState = next;
+              return;
+            }
+            const ratio = next.dist / lbPinchState.dist;
+            const panDx = next.midX - lbPinchState.midX;
+            const panDy = next.midY - lbPinchState.midY;
+            const base = getBaseMetrics();
+            if (base) {
+              const nextScale = clamp(lbScale * ratio, 0.78, maxZoomForImg());
+              const effectiveRatio = nextScale / lbScale;
+              const ox = next.midX - base.cx;
+              const oy = next.midY - base.cy;
+              const nextTx = ox - (ox - (lbTx + panDx)) * effectiveRatio;
+              const nextTy = oy - (oy - (lbTy + panDy)) * effectiveRatio;
+              applyLbTransform(nextTx, nextTy, nextScale);
+            }
+            lbPinchState = next;
+            return;
+          }
+
+          const t0 = e.touches[0];
+          if (!t0) return;
+
+          if (lbPanAnchor) {
+            e.preventDefault();
+            const dx = t0.clientX - lbPanAnchor.x;
+            const dy = t0.clientY - lbPanAnchor.y;
+            if (!lbPanAnchor.moved && Math.hypot(dx, dy) > 4) {
+              lbPanAnchor.moved = true;
+              lbSuppressUntil = performance.now() + 350;
+            }
+            const rawTx = lbPanAnchor.tx + dx;
+            const rawTy = lbPanAnchor.ty + dy;
+            const clamped = clampPan(rawTx, rawTy, lbScale);
+            const tx = clamped.tx + (rawTx - clamped.tx) * 0.28;
+            const ty = clamped.ty + (rawTy - clamped.ty) * 0.28;
+            applyLbTransform(tx, ty, lbScale);
+            return;
+          }
+
+          if (lbSwipeAnchor) {
+            e.preventDefault();
+            const dx = t0.clientX - lbSwipeAnchor.x0;
+            const dy = t0.clientY - lbSwipeAnchor.y0;
+            if (!lbSwipeAnchor.axis && Math.max(Math.abs(dx), Math.abs(dy)) > 10) {
+              lbSwipeAnchor.axis = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
+              lbSwipeAnchor.moved = true;
+              lbSuppressUntil = performance.now() + 350;
+            }
+            if (lbSwipeAnchor.axis === 'x' && liveSlides().length > 1) {
+              applyLbTransform(dx * 0.85, 0, 1);
+            } else if (lbSwipeAnchor.axis === 'y') {
+              const pull = Math.max(-60, dy);
+              const shrink = 1 - Math.min(0.14, Math.abs(pull) / 1400);
+              applyLbTransform(0, pull, shrink);
+              if (lbBackdrop) {
+                lbBackdrop.style.opacity = String(clamp(1 - Math.abs(pull) / 420, 0.35, 1));
+              }
+            }
+          }
+        },
+        { passive: false, signal },
+      );
+
+      const finishTouch = (e: TouchEvent, cancelled = false) => {
+        if (!lb || lb.hidden) return;
+        if (lbPinchState) {
+          lbSuppressUntil = performance.now() + 300;
+          if (e.touches.length < 2) {
+            lbPinchState = null;
+            if (e.touches.length === 1 && lbScale > 1.02) {
+              const rem = e.touches[0];
+              lbPanAnchor = { x: rem.clientX, y: rem.clientY, tx: lbTx, ty: lbTy, moved: true };
+            } else {
+              lbDragging = false;
+              settleLbBounds();
+            }
+          }
+          return;
+        }
+
+        const changed = e.changedTouches[0];
+        if (lbPanAnchor) {
+          const moved = lbPanAnchor.moved;
+          if (moved) lbSuppressUntil = performance.now() + 300;
+          lbPanAnchor = null;
+          lbDragging = false;
+          syncZoomChrome();
+          settleLbBounds();
+          if (!cancelled && !moved && changed) {
+            const now = e.timeStamp;
+            if (lastTap && now - lastTap.ts < 300 && Math.hypot(changed.clientX - lastTap.x, changed.clientY - lastTap.y) < 36) {
+              lastTap = null;
+              lbSuppressUntil = performance.now() + 300;
+              resetLbZoom(true);
+            } else {
+              lastTap = { ts: now, x: changed.clientX, y: changed.clientY };
+            }
+          }
+          return;
+        }
+
+        if (lbSwipeAnchor) {
+          const { x0, y0, axis, moved } = lbSwipeAnchor;
+          if (moved) lbSuppressUntil = performance.now() + 300;
+          lbSwipeAnchor = null;
+          const dx = changed ? changed.clientX - x0 : 0;
+          const dy = changed ? changed.clientY - y0 : 0;
+          if (lbBackdrop) lbBackdrop.style.opacity = '';
+
+          if (!cancelled && axis === 'x' && liveSlides().length > 1 && Math.abs(dx) > 54) {
+            stepLightbox(dx < 0 ? 1 : -1);
+            return;
+          }
+          if (!cancelled && axis === 'y' && dy > 90) {
+            closeLightbox();
+            return;
+          }
+          if (moved) {
+            resetLbZoom(true);
+            return;
+          }
+          if (!cancelled && changed && e.target === lbImg) {
+            const now = e.timeStamp;
+            if (lastTap && now - lastTap.ts < 300 && Math.hypot(changed.clientX - lastTap.x, changed.clientY - lastTap.y) < 36) {
+              lastTap = null;
+              lbSuppressUntil = performance.now() + 300;
+              setZoomAt(DBL_ZOOM, changed.clientX, changed.clientY, { animate: true });
+            } else {
+              lastTap = { ts: now, x: changed.clientX, y: changed.clientY };
+            }
+          }
+        }
+      };
+
+      lb?.addEventListener('touchend', (e) => finishTouch(e, false), { passive: false, signal });
+      lb?.addEventListener('touchcancel', (e) => finishTouch(e, true), { passive: false, signal });
+
+      window.addEventListener(
         'keydown',
         (e) => {
           if (!lb || lb.hidden) return;
@@ -832,9 +1421,18 @@ const multi = screenshots.length > 1;
           } else if (e.key === 'ArrowRight') {
             e.preventDefault();
             stepLightbox(1);
+          } else if (e.key === '+' || e.key === '=') {
+            e.preventDefault();
+            setZoomAt(lbScale * 1.35, window.innerWidth / 2, window.innerHeight / 2, { animate: true });
+          } else if (e.key === '-' || e.key === '_') {
+            e.preventDefault();
+            setZoomAt(lbScale / 1.35, window.innerWidth / 2, window.innerHeight / 2, { animate: true });
+          } else if (e.key === '0') {
+            e.preventDefault();
+            resetLbZoom(true);
           }
         },
-        { signal },
+        { capture: true, signal },
       );
 
       for (const slide of liveSlides()) {
