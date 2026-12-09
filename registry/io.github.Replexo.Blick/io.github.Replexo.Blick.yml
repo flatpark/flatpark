@@ -1,0 +1,92 @@
+id: io.github.Replexo.Blick
+# The freedesktop base: Blick's AppImage is a sharun bundle that carries its
+# own glibc, GTK 4, libadwaita, GStreamer with ffmpeg, the glycin image
+# loaders, Tesseract with its language data, libshumate and libgweather, so
+# nothing of the GNOME runtime is used. The display, GPU device nodes, fonts
+# and audio come from the runtime and the sandbox. The app id is upstream's
+# own, from their metainfo and their Flatpak manifest.
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+command: blick
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  # GTK renders through GL, and video decodes through VA-API where it can.
+  - --device=dri
+  # Sound for the video player.
+  - --socket=pulseaudio
+  # Map tiles from OpenStreetMap, poster and episode lookups for films and
+  # shows (Preferences -> Privacy turns those off), and the daily check for a
+  # new release.
+  - --share=network
+  # The MPRIS name the video player registers, so desktop media controls work.
+  - --own-name=org.mpris.MediaPlayer2.blick
+  # FLATPARK_DROP: Upstream grants the whole host filesystem. Blick's library
+  # and its edits live in the home folder; the home grant below covers them
+  # without the rest of the system.
+  # - --filesystem=host
+  # FLATPARK_ADD: Blick's library is every non-hidden folder in the home
+  # folder, and Replace Original first moves the original to the trash, which
+  # GIO only offers in the sandbox when the home folder itself is granted.
+  - --filesystem=home
+  # FLATPARK_DROP: Upstream grants GVfs for importing from phones and cameras.
+  # The AppImage carries no GVfs client module for GIO to load, so these grants
+  # would not reach the import feature.
+  # - --talk-name=org.gtk.vfs.*
+  # - --filesystem=xdg-run/gvfs
+  # - --filesystem=xdg-run/gvfsd
+modules:
+  - name: blick
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 blick-wrapper /app/bin/blick
+      # glycin starts each image loader by the bare name in the bundle's
+      # loader configs (Exec=glycin-heif), through `flatpak-spawn --sandbox`,
+      # in a fresh sandbox whose PATH is /app/bin:/usr/bin. These links make
+      # those names resolve to the bundle's own loaders in /app/extra/blick/bin;
+      # they dangle until apply_extra has unpacked the AppImage.
+      - for l in glycin-heif glycin-image-rs glycin-jxl glycin-svg; do ln -s /app/extra/blick/bin/$l /app/bin/$l; done
+      - install -Dm644 io.github.Replexo.Blick.desktop /app/share/applications/io.github.Replexo.Blick.desktop
+      - install -Dm644 io.github.Replexo.Blick.service /app/share/dbus-1/services/io.github.Replexo.Blick.service
+      - install -Dm644 io.github.Replexo.Blick.metainfo.xml /app/share/metainfo/io.github.Replexo.Blick.metainfo.xml
+      - install -Dm644 io.github.Replexo.Blick.svg /app/share/icons/hicolor/scalable/apps/io.github.Replexo.Blick.svg
+      - install -Dm644 io.github.Replexo.Blick-symbolic.svg /app/share/icons/hicolor/symbolic/apps/io.github.Replexo.Blick-symbolic.svg
+    sources:
+      # Kept outside the managed block, which update-pins rebuilds from the
+      # resolver's output.
+      - type: extra-data
+        filename: appimage-tools.tar.xz
+        only-arches:
+          - x86_64
+        url: https://github.com/flatpark/prebuilt/releases/download/appimage-tools-v3/appimage-tools-appimage-tools-v3-fd-26.08-x86_64.tar.xz
+        sha256: 2ad7847e871c2f7f24506ecf202ea971ab684aaa457e2f6a594f6bfac96f1297
+        size: 57508
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: blick.AppImage
+        only-arches:
+          - x86_64
+        url: https://github.com/Replexo/Blick/releases/download/v1.4/Blick-1.4-x86_64.AppImage
+        sha256: ee3782f7f821192e11720df9c79692fd619e1d87fbf07b30a51bd981f0f24eb7
+        size: 209144312
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: blick-wrapper
+      - type: file
+        path: io.github.Replexo.Blick.desktop
+      - type: file
+        path: io.github.Replexo.Blick.service
+      - type: file
+        path: io.github.Replexo.Blick.metainfo.xml
+      - type: file
+        path: io.github.Replexo.Blick.svg
+      - type: file
+        path: io.github.Replexo.Blick-symbolic.svg
