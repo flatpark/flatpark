@@ -142,4 +142,4 @@ Developers who said no to a listing are recorded in
 | Patina | `video.patina.Patina` | Approved by construction — submitted and maintained by its own developer ([flatpark#1892](https://github.com/flatpark/flatpark/pull/1892)) | 2026-12-07 |
 | rPGP | `app.rpgp.rPGP` | Approved by construction — submitted and maintained by its own developer ([flatpark#1891](https://github.com/flatpark/flatpark/pull/1891)) | 2026-12-07 |
 | Azzurro | `blue.azzurro.Azzurro` | Approved by construction — submitted and maintained by its own developer ([flatpark#1890](https://github.com/flatpark/flatpark/pull/1890)) | 2026-12-07 |
-| Scribe | `io.github.tduarte.Scribe` | Approved by construction — submitted and maintained by its own developer ([flatpark#PR_NUMBER](https://github.com/flatpark/flatpark/pull/PR_NUMBER)) | 2026-12-08 |
+| Scribe | `io.github.tduarte.Scribe` | Approved by construction — submitted and maintained by its own developer ([flatpark#1939](https://github.com/flatpark/flatpark/pull/1939)) | 2026-12-08 |
