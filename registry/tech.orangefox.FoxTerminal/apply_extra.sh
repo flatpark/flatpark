@@ -20,7 +20,17 @@ cd "$extra_root"
 # --no-same-owner: on a system-wide install Flatpak runs apply_extra as root
 # with every capability dropped, so restoring an archive's recorded uid/gid
 # fails and aborts the unpack even though every member extracted fine.
-tar --no-same-owner -xzf foxterminal.tar.gz
-rm -f foxterminal.tar.gz
+tar --no-same-owner --no-same-permissions -xzf foxterminal.tar.gz
 
-[ -x bin/foxterminal ] || { echo "bin/foxterminal not found in the tarball" >&2; exit 1; }
+# These paths are part of the upstream install layout used by the wrapper
+# and the packaged app. Reject a repin if any required component is missing.
+for executable in bin/foxterminal libexec/foxterminal-agent; do
+    [ -x "$executable" ] || { echo "Missing executable in FoxTerminal archive: $executable" >&2; exit 1; }
+done
+for resource in lib/libvte-2.91-gtk4.so.0 \
+    share/foxterminal/foxterminal.gresource \
+    share/glib-2.0/schemas/gschemas.compiled; do
+    [ -f "$resource" ] || { echo "Missing runtime file in FoxTerminal archive: $resource" >&2; exit 1; }
+done
+
+rm -f foxterminal.tar.gz

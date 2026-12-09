@@ -9,21 +9,20 @@ separate-locales: false
 build-options:
   no-debuginfo: true
 finish-args:
-  # GTK4/libadwaita terminal emulator; dri for the GL renderer, network for
-  # SSH sessions, remote Spaces and the AI harnesses.
-  - --share=ipc
-  - --share=network
+  # Local display and accelerated rendering. X11 fallback needs IPC for shared
+  # memory rendering.
   - --socket=wayland
   - --socket=fallback-x11
+  - --share=ipc
   - --device=dri
+  # Remote Spaces, device sharing and FoxPaste connect from the app itself.
+  - --share=network
+  # Desktop activation and FoxTerminal's own D-Bus interfaces.
   - --own-name=tech.orangefox.FoxTerminal
-  # Core function, both declared in flatpark.yml under dangerous_permissions.
-  # A terminal that cannot see the user's files or reach their container and
-  # SSH tooling is not the application: --filesystem=host is what a shell
-  # opened on a project directory needs, and --talk-name=org.freedesktop.Flatpak
-  # is how a tab attaches to a Podman/Toolbox/Distrobox container or runs the
-  # host's login shell (upstream's own Flatpak grants exactly these two).
+  # The sidebar reads host project metadata, and the app can install the
+  # bundled terminfo entry and MCP helper for host tools.
   - --filesystem=host
+  # The bundled host agent starts local shells, SSH and container tools.
   - --talk-name=org.freedesktop.Flatpak
 modules:
   - name: foxterminal
@@ -51,8 +50,7 @@ modules:
       # BEGIN MANAGED EXTRA-DATA
       - type: extra-data
         filename: foxterminal.tar.gz
-        only-arches:
-          - x86_64
+        only-arches: [x86_64]
         url: https://gitlab.com/api/v4/projects/84122037/packages/generic/foxterminal/1.4.0/foxterminal-1.4.0-x86_64.tar.gz
         sha256: d53a14e0fb2d914098ceb3deb0c1b76c020e6caaaef1ec9827d25f0607ef94a1
         size: 12636034

@@ -15,11 +15,22 @@
       to the current workspace, and desktop notifications for long-running
       commands.
     </p>
+    <p>
+      This community package repackages the official FoxTerminal Linux build
+      unmodified. Updates arrive through Flatpak.
+    </p>
+    <p>
+      FoxTerminal opens your login shell and runs your SSH and container tools
+      on the host. It reads host project and Git metadata for the sidebar.
+      On first use it can install the bundled terminal description under
+      <code>~/.terminfo</code> and the bundled MCP helper under
+      <code>~/.local/bin</code> so host tools can find them.
+    </p>
   </description>
   <developer id="tech.orangefox">
     <name>yacha</name>
   </developer>
-  <url type="homepage">https://orangefox.tech/</url>
+  <url type="homepage">https://terminal.orangefox.tech/</url>
   <url type="bugtracker">https://github.com/flatpark/flatpark/issues</url>
   <url type="vcs-browser">https://gitlab.com/OrangeFox/misc/FoxTerminal</url>
   <categories>
@@ -29,17 +40,12 @@
   <provides>
     <binary>foxterminal</binary>
   </provides>
-  <!-- Images are committed under data/screenshots/ and served from the default
-       branch: a tag-pinned raw URL would be dead until that tag is pushed, and
-       a screenshot showing an older UI than the release is worse than one that
-       tracks the app. -->
   <screenshots>
     <screenshot type="default">
       <image>https://gitlab.com/OrangeFox/misc/FoxTerminal/-/raw/main/data/screenshots/main.png</image>
       <caption>A coding session beside project groups and live agent status in the sidebar</caption>
     </screenshot>
   </screenshots>
-  <translation type="gettext">foxterminal</translation>
   <launchable type="desktop-id">tech.orangefox.FoxTerminal.desktop</launchable>
   <content_rating type="oars-1.1"/>
   <branding>
@@ -56,6 +62,7 @@
   </supports>
   <releases>
     <release version="1.4.0" date="2026-12-09">
+      <url type="details">https://gitlab.com/OrangeFox/misc/FoxTerminal/-/releases/v1.4.0</url>
       <description translate="no">
         <ul>
           <li>Showed release notes in the sidebar updater and asked for confirmation before installing unsigned updates.</li>
@@ -65,132 +72,6 @@
           <li>Moved native agent conversations into the standalone FoxCode app and improved its message composer and transcript.</li>
           <li>Hid FoxPaste controls when FoxPaste is disabled.</li>
         </ul>
-      </description>
-    </release>
-    <release version="1.3.0" date="2026-12-03">
-      <description translate="no">
-        <ul>
-          <li>Added signed updates for AppImages and standalone GitLab Flatpak bundles from the sidebar.</li>
-          <li>Made every tab shortcut configurable with up to two bindings per action.</li>
-          <li>Added clickable listening ports to sidebar tab rows and a model selector to the command suggestion bubble.</li>
-          <li>Added host fingerprint verification before joining a remote session.</li>
-          <li>Fixed restored terminal history to preserve command output and avoid duplicate prompts.</li>
-          <li>Improved VTE word selection, OpenCode 2 integration, and MacPorts builds.</li>
-        </ul>
-      </description>
-    </release>
-    <release version="1.2.0" date="2026-11-12">
-      <description translate="no">
-        <ul>
-          <li>Added native AI agents and task-based preferences with left sidebar navigation and settings search.</li>
-          <li>Reworked the project inbox and improved tab lifecycle and inbox navigation.</li>
-          <li>Improved terminal responsiveness during heavy output, history reads, image decoding, and multi-agent workloads.</li>
-          <li>Restored terminal focus after clipboard paste and stopped remote discovery when the connection dialog closes.</li>
-          <li>Added native macOS menus, clipboard support, Option-key handling, and local MacPorts packaging.</li>
-          <li>Fixed macOS window reopening from the Dock, sidebar resizing and hover behavior, process status lookup, and application shutdown.</li>
-          <li>Updated Rust dependencies, the AI agent protocol client, and the GNOME runtime to version 51.</li>
-          <li>Added permanent Flatpak and AppImage downloads to releases alongside the release tarball and debug files.</li>
-        </ul>
-      </description>
-    </release>
-    <release version="1.1.0" date="2026-10-12">
-      <description translate="no">
-        <ul>
-          <li>Added OpenCode 2 and Vibe integration, per-Space default harnesses, and OMP profile choices with model and reasoning details.</li>
-          <li>Kept harness plugins up to date automatically and fixed repeated installation prompts and profile-specific plugin tracking.</li>
-          <li>Added file and image drops into local terminals, Kitty OSC 72 native drag and drop, and Orca-compatible terminal launches for OMP.</li>
-          <li>Showed background activity across Spaces, added Space details to rail tooltips, and opened new tabs by double-clicking the blank sidebar.</li>
-          <li>Improved Git status accuracy and manual refresh, and restored worktree launch and deletion actions in Flatpak.</li>
-          <li>Fixed tab navigation order, added Alt+Page shortcuts, required Ctrl for terminal link cursors, and corrected scrolled image seams.</li>
-          <li>Updated dependencies and the VTE renderer, and fixed Flatpak Rust extension selection and helper build IDs for crash diagnostics.</li>
-        </ul>
-      </description>
-    </release>
-    <release version="1.0.2" date="2026-08-30">
-      <description translate="no">
-        <ul>
-          <li>Preserved worktree, project, and path group order when collapsing or minimizing sidebar groups.</li>
-          <li>Fixed terminal hyperlink activation on click.</li>
-          <li>Fixed Git status changes respecting project gitignore rules.</li>
-          <li>Improved tab overview transitions and added tab status indicators when stepping back.</li>
-          <li>Enhanced AI coding agent integrations for Oh My Pi and Claude Code status parsing.</li>
-        </ul>
-      </description>
-    </release>
-    <release version="1.0.1" date="2026-08-13">
-      <description translate="no">
-        <ul>
-          <li>Fixed a crash when switching to a Space or tab that had been left in the background while an inline image was on screen.</li>
-          <li>Made inline images sent as files or shared memory work from programs running on the host, and repainted the rows a placement covers so animated output no longer waits for an unrelated redraw.</li>
-        </ul>
-      </description>
-    </release>
-    <release version="1.0.0" date="2026-08-10">
-      <description translate="no">
-        <ul>
-          <li>Introduced a Space-spanning tab overview for finding and moving tabs across every Space, with smooth open and close transitions.</li>
-          <li>Fixed terminal programs failing outright with "unknown terminal type" by shipping the xterm-kitty entry the app advertises.</li>
-          <li>Drew kitty's Unicode placeholder images, and gave Podman tabs an environment of their own.</li>
-          <li>Made device sharing safer and more reliable, with authenticated session sharing, version checks, and resilient reconnection.</li>
-          <li>Improved AI coding-agent integration with clearer live status in the sidebar and Space rail, plus better session cleanup.</li>
-          <li>Preserved more terminal work by preventing large-paste truncation and improving scrollback, session recovery, and shutdown handling.</li>
-          <li>Refined Spaces, tab groups, and drag-and-drop so background tabs and closed windows behave predictably.</li>
-          <li>Modernized the interface with Blueprint widget templates and improved development packaging.</li>
-        </ul>
-      </description>
-    </release>
-    <release version="0.5.0" date="2026-07-31">
-      <description translate="no">
-        <ul>
-          <li>Grouped the sidebar by project, with Git worktrees created, switched, and removed from the tab itself.</li>
-          <li>Added touch editing: hold to select a word and drag the handles to adjust it, with smooth pixel-wise scrolling.</li>
-          <li>Gave a forked AI conversation a pane of its own, and ran AI agents through your login shell so they find what you have installed.</li>
-          <li>Told full-screen and image tools the terminal's exact pixel geometry, locally and over a share.</li>
-          <li>Fixed restored AI agent tabs coming back without color, and reporting their status under the wrong terminal.</li>
-          <li>Filled the icon gaps left by desktops without a matching symbolic icon, and gave development builds a distinct icon.</li>
-          <li>Published downloadable AppImage and Flatpak builds for every release.</li>
-        </ul>
-      </description>
-    </release>
-    <release version="0.4.0" date="2026-07-22">
-      <description translate="no">
-        <ul>
-          <li>Redesigned the sidebar with richer grouped tabs, group actions, inline renaming, Git status, and improved drag-and-drop.</li>
-          <li>Added flexible Spaces controls for moving individual tabs and whole groups, with layout changes saved automatically.</li>
-          <li>Added automatic device sharing with keyring-stored credentials and terminal-size synchronization.</li>
-          <li>Added native macOS window styling, keyboard shortcuts, and glass app icons, plus Windows 11 Fluent icon variants.</li>
-          <li>Made new tabs and AI agents open in the home directory, and improved focus behavior when closing tabs.</li>
-          <li>Improved session recovery and status integration for Codex, Claude Code, Copilot, Junie, and OpenCode.</li>
-          <li>Fixed many sidebar, session, agent-status, remote-sharing, and container integration issues.</li>
-        </ul>
-      </description>
-    </release>
-    <release version="0.3.0" date="2026-07-17">
-      <description translate="no">
-        <ul>
-          <li>Group sidebar tabs by working directory, with collapsible groups and per-group actions.</li>
-          <li>Show each agent's model and status in its tab, with quick-launch buttons.</li>
-          <li>Streamlined AI assistance around inline assist and MCP terminal control.</li>
-          <li>Added a preference to disable Spaces and surfaced MCP configuration.</li>
-          <li>Added inline close-confirmation for tabs that are still running a process.</li>
-          <li>Closed two pre-authentication network attack surfaces in device sharing.</li>
-          <li>Fixed many spaces, remote sharing, container, and preferences bugs.</li>
-        </ul>
-      </description>
-    </release>
-    <release version="0.2.0" date="2026-07-12">
-      <description translate="no">
-        <ul>
-          <li>Added OSC 52 clipboard support and touchscreen gestures.</li>
-          <li>Added suspend inhibition while terminal processes or agents are busy.</li>
-          <li>Improved spaces, remote sessions, restored agent tabs, preferences, and architecture.</li>
-          <li>Improved AArch64 build support and continuous integration.</li>
-        </ul>
-      </description>
-    </release>
-    <release version="0.1.0" date="2026-07-02">
-      <description translate="no">
-        <p>Initial development release.</p>
       </description>
     </release>
   </releases>

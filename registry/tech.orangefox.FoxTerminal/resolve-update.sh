@@ -15,6 +15,7 @@ curl -fsSL "https://gitlab.com/api/v4/projects/$project/releases/permalink/lates
             {
                 version: $version,
                 releaseDate: .released_at[0:10],
+                releaseUrl: ._links.self,
                 sources: [{filename: "foxterminal.tar.gz", url: $urls[0]}]
             }
           end
