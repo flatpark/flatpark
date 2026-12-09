@@ -1,7 +1,8 @@
 ---
+import type { HTMLAttributes } from 'astro/types';
 import { ICONS } from '../lib/icons.mjs';
 
-interface Props {
+interface Props extends Omit<HTMLAttributes<'svg'>, 'name'> {
   name: keyof typeof ICONS;
   size?: number | string;
   solid?: boolean;
@@ -17,6 +18,7 @@ const {
   strokeWidth = 1.85,
   class: className = '',
   title,
+  ...rest
 } = Astro.props;
 
 const body = ICONS[name] ?? '';
@@ -35,7 +37,9 @@ const body = ICONS[name] ?? '';
     stroke-linejoin="round"
     class:list={['shrink-0', className]}
     aria-hidden={title ? undefined : 'true'}
+    aria-label={title}
     role={title ? 'img' : undefined}
+    {...rest}
   >
     {title && <title>{title}</title>}
     <Fragment set:html={body} />

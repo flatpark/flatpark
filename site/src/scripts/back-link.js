@@ -110,7 +110,12 @@ export function bindBackLinks({ signal } = {}) {
   for (const link of links) {
     link.setAttribute('href', origin.href);
     if (origin.label) {
-      link.textContent = `\u2190 ${origin.label}`;
+      const labelEl = link.querySelector('[data-back-label]');
+      if (labelEl) {
+        labelEl.textContent = origin.label;
+      } else {
+        link.textContent = origin.label;
+      }
     }
     if (origin.canHistoryBack) {
       link.addEventListener(

@@ -2,6 +2,7 @@
 // One collection as a single strip: member icons, name and pitch, the way in.
 // Used by the homepage Collections tab and the /collections/ index.
 import CollectionIcons from './CollectionIcons.astro';
+import Icon from './Icon.astro';
 import { getLangFromUrl, localizePath, useTranslations } from '../i18n';
 const { collection, hidden = false } = Astro.props;
 const lang = getLangFromUrl(Astro.url);
@@ -25,5 +26,8 @@ const t = useTranslations(lang);
     <p class="text-lg font-extrabold tracking-tight text-ink">{collection.name}</p>
     <p class="mt-0.5 text-sm text-muted">{t('collection.banner', { name: collection.suite, count: collection.apps.length })}</p>
   </div>
-  <span class="shrink-0 text-sm font-semibold text-brand">{t('collection.view')} &rarr;</span>
+  <span class="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-brand">
+    <span>{t('collection.view')}</span>
+    <Icon name="arrow-right" size={14} strokeWidth={2} />
+  </span>
 </a>
