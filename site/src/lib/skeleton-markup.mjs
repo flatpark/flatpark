@@ -129,7 +129,7 @@ export function buildSkeletonMarkup(kind) {
 
     case 'collections':
       return `<div>
-        <div class="nav-skel-block flex h-[230px] items-end sm:h-[270px]">
+        <div class="flex h-[230px] items-end border-b border-line/70 bg-surface sm:h-[270px]">
           <div class="mx-auto flex w-full max-w-7xl items-end justify-between px-5 pb-8">
             <div class="space-y-3">
               <div class="nav-skel-block-strong h-10 w-52 rounded-xl"></div>

@@ -727,34 +727,15 @@ html.fp-boot .nav-skeleton-boot {
   transition: opacity 180ms ease-out;
 }
 
-.nav-skeleton::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(
-    105deg,
-    transparent 28%,
-    color-mix(in srgb, var(--color-canvas) 78%, transparent) 50%,
-    transparent 72%
-  );
-  transform: translate3d(-100%, 0, 0);
-  will-change: transform;
-  animation: nav-skel-shimmer 1.25s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-}
-
-html.dark .nav-skeleton::after {
-  background: linear-gradient(
-    105deg,
-    transparent 28%,
-    color-mix(in srgb, var(--color-ink) 9%, transparent) 50%,
-    transparent 72%
-  );
-}
-
 .nav-skel-card {
   background-color: var(--color-surface);
   border: 1px solid color-mix(in srgb, var(--color-line) 70%, transparent);
+}
+
+.nav-skel-block,
+.nav-skel-block-strong {
+  position: relative;
+  overflow: hidden;
 }
 
 .nav-skel-block {
@@ -763,6 +744,33 @@ html.dark .nav-skeleton::after {
 
 .nav-skel-block-strong {
   background-color: var(--color-line);
+}
+
+.nav-skel-block::after,
+.nav-skel-block-strong::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    100deg,
+    transparent 15%,
+    rgba(255, 255, 255, 0.65) 50%,
+    transparent 85%
+  );
+  transform: translate3d(-100%, 0, 0);
+  will-change: transform;
+  animation: nav-skel-shimmer 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+html.dark .nav-skel-block::after,
+html.dark .nav-skel-block-strong::after {
+  background: linear-gradient(
+    100deg,
+    transparent 15%,
+    rgba(255, 255, 255, 0.08) 50%,
+    transparent 85%
+  );
 }
 
 @keyframes nav-skel-fade-in {
@@ -979,7 +987,8 @@ html[data-vt-dir="skeleton"]::view-transition-new(root) {
   .nav-skeleton {
     animation: none;
   }
-  .nav-skeleton::after {
+  .nav-skel-block::after,
+  .nav-skel-block-strong::after {
     display: none;
   }
   .fp-popover,
