@@ -18,20 +18,32 @@ build-options:
 finish-args:
   # Based on upstream's own Flatpak manifest
   # (packaging/flatpak/io.github.killown.flux.yml), which the developer allowed
-  # FlatPark to ship as is (killown/flux#34), with the filesystem narrowed:
-  # home plus the usual mount points for removable and secondary drives, as
-  # the Strata package does, instead of --filesystem=host. Browsing elsewhere
-  # needs a user override; the metainfo gives the command.
+  # FlatPark to ship as is (killown/flux#34), with the filesystem narrowed.
   - --share=ipc
   - --socket=wayland
   - --socket=fallback-x11
   - --share=network
+  # FLATPARK_DROP: The whole host filesystem, a way out of the sandbox
+  # (/etc, /opt, the real /usr). Home, the usual mount points for removable
+  # and secondary drives and the host OS read-only are granted instead, as the
+  # Strata package does. Browsing elsewhere needs a user override; the
+  # metainfo gives the command.
+  # - --filesystem=host
+  # FLATPARK_ADD: Home, part of the narrow replacement for upstream's host
+  # grant.
   - --filesystem=home
+  # FLATPARK_ADD: Removable drives mounted by the desktop, in place of
+  # upstream's host grant.
   - --filesystem=/media
+  # FLATPARK_ADD: Removable drives mounted by UDisks2, in place of upstream's
+  # host grant.
   - --filesystem=/run/media
+  # FLATPARK_ADD: Secondary drives mounted by hand, in place of upstream's
+  # host grant.
   - --filesystem=/mnt
-  # Read-only /usr, /bin and /lib of the host at /run/host, for the host tools
-  # the wrapper puts on PATH. /etc, /opt and the rest of the host stay out.
+  # FLATPARK_ADD: Read-only /usr, /bin and /lib of the host at /run/host, for
+  # the host tools the wrapper puts on PATH, which upstream reaches through
+  # its host grant. /etc, /opt and the rest of the host stay out.
   - --filesystem=host-os:ro
   # Removable drives, LUKS containers and MTP devices.
   - --device=all
