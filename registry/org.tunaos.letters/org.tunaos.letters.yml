@@ -33,6 +33,13 @@ modules:
       - glib-compile-schemas /app/share/glib-2.0/schemas/
       - install -Dm644 org.tunaos.letters.metainfo.xml /app/share/metainfo/org.tunaos.letters.metainfo.xml
       - install -Dm644 org.tunaos.letters.svg /app/share/icons/hicolor/scalable/apps/org.tunaos.letters.svg
+      # SearchProvider2 + D-Bus activation, as upstream ships them; without
+      # these in /app/share the shell never sees the provider (#1981).
+      - install -Dm644 org.tunaos.letters.search-provider.ini /app/share/gnome-shell/search-providers/org.tunaos.letters.search-provider.ini
+      - install -Dm644 org.tunaos.letters.service /app/share/dbus-1/services/org.tunaos.letters.service
+      # Headless converter from the tarball, exposed for the host-side
+      # thumbnailer (flatpak run --command=suite-convert).
+      - install -Dm755 suite-convert-wrapper /app/bin/suite-convert
     sources:
       # BEGIN MANAGED EXTRA-DATA
       - type: extra-data
@@ -55,3 +62,9 @@ modules:
         path: org.tunaos.letters.metainfo.xml
       - type: file
         path: org.tunaos.letters.svg
+      - type: file
+        path: org.tunaos.letters.search-provider.ini
+      - type: file
+        path: org.tunaos.letters.service
+      - type: file
+        path: suite-convert-wrapper

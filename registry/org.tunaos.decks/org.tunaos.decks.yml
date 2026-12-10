@@ -32,6 +32,10 @@ modules:
       - glib-compile-schemas /app/share/glib-2.0/schemas/
       - install -Dm644 org.tunaos.decks.metainfo.xml /app/share/metainfo/org.tunaos.decks.metainfo.xml
       - install -Dm644 org.tunaos.decks.svg /app/share/icons/hicolor/scalable/apps/org.tunaos.decks.svg
+      # SearchProvider2 + D-Bus activation, as upstream ships them; without
+      # these in /app/share the shell never sees the provider (#1981).
+      - install -Dm644 org.tunaos.decks.search-provider.ini /app/share/gnome-shell/search-providers/org.tunaos.decks.search-provider.ini
+      - install -Dm644 org.tunaos.decks.service /app/share/dbus-1/services/org.tunaos.decks.service
     sources:
       # BEGIN MANAGED EXTRA-DATA
       - type: extra-data
@@ -54,3 +58,7 @@ modules:
         path: org.tunaos.decks.metainfo.xml
       - type: file
         path: org.tunaos.decks.svg
+      - type: file
+        path: org.tunaos.decks.search-provider.ini
+      - type: file
+        path: org.tunaos.decks.service
