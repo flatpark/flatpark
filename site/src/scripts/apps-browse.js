@@ -4,6 +4,8 @@
 // IntersectionObserver as the reader scrolls, keeping initial DOM size tiny
 // while preserving natural document scrolling, sticky sidebar, and Keep-Alive.
 
+import { ICON_SHIELD } from '../lib/icons.mjs';
+
 const INITIAL_RENDER = 24;
 const BATCH_SIZE = 48;
 const LOOKAHEAD_PX = 1800;
@@ -23,7 +25,7 @@ export function renderCardHtml(app, baseHref, approvedLabel) {
     ? `<img class="app-icon h-14 w-14 shrink-0 object-contain" src="${escapeHtml(app.i)}" alt="" width="56" height="56" loading="lazy" decoding="async" />`
     : `<div class="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-brand/12 text-base font-black text-brand" aria-hidden="true">${escapeHtml(fallbackInitials(app.n))}</div>`;
   const shieldHtml = app.a
-    ? `<svg viewBox="2 0 20 22" width="13" height="13" fill="currentColor" class="-translate-y-[1.5px] shrink-0 text-brand" role="img" aria-label="${escapeHtml(approvedLabel)}"><title>${escapeHtml(approvedLabel)}</title><path d="M12 1l9 4v6c0 5-3.8 9.7-9 11-5.2-1.3-9-6-9-11V5l9-4z"></path></svg>`
+    ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="13" height="13" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="-translate-y-[1.5px] shrink-0 text-brand" role="img" aria-label="${escapeHtml(approvedLabel)}"><title>${escapeHtml(approvedLabel)}</title>${ICON_SHIELD}</svg>`
     : '';
   const summaryHtml = app.s
     ? `<p class="mt-1 line-clamp-2 text-[13.5px] leading-snug text-muted">${escapeHtml(app.s)}</p>`

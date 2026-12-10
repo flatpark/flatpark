@@ -246,8 +246,9 @@ const heroStats = [
   <main class="mx-auto max-w-7xl px-5 pt-6 pb-16">
     <!-- Quiet context-aware breadcrumb back to origin page -->
     <div class="text-sm text-muted">
-      <a href={localizePath('/apps/', lang)} data-back-link class="inline-flex items-center gap-1 transition hover:text-ink">
-        &larr; {t('apps.all')}
+      <a href={localizePath('/apps/', lang)} data-back-link class="inline-flex items-center gap-1.5 transition hover:text-ink">
+        <Icon name="arrow-left" size={14} strokeWidth={2} />
+        <span data-back-label>{t('apps.all')}</span>
       </a>
     </div>
 
@@ -294,9 +295,7 @@ const heroStats = [
                   class="inline-flex items-center gap-1 rounded-full bg-brand/10 px-2.5 py-0.5 text-xs font-semibold text-brand"
                   title={t('detail.approved.title')}
                 >
-                  <svg viewBox="2 0 20 22" width="11" height="11" fill="currentColor" class="shrink-0" aria-hidden="true">
-                    <path d="M12 1l9 4v6c0 5-3.8 9.7-9 11-5.2-1.3-9-6-9-11V5l9-4z"></path>
-                  </svg>
+                  <Icon name="shield" size={11} solid />
                   {t('detail.approved.badge')}
                 </span>
               )}
@@ -357,12 +356,8 @@ const heroStats = [
                 data-install-copy={app.installCmd}
               >
                 <span class="grid h-4 w-4 shrink-0 place-items-center" aria-hidden="true">
-                  <svg viewBox="0 0 16 16" fill="currentColor" class="install-icon-copy h-4 w-4">
-                    <path d="M5.75 1A1.75 1.75 0 0 0 4 2.75v.5h-.25A1.75 1.75 0 0 0 2 5v8.25c0 .966.784 1.75 1.75 1.75h6.5A1.75 1.75 0 0 0 12 13.25v-.5h.25A1.75 1.75 0 0 0 14 11V5a.75.75 0 0 0-.22-.53l-3.25-3.25A.75.75 0 0 0 10 1H5.75ZM10 2.56 12.44 5H10V2.56ZM3.5 5c0-.138.112-.25.25-.25H4V11c0 .966.784 1.75 1.75 1.75H10.5v.5a.25.25 0 0 1-.25.25h-6.5a.25.25 0 0 1-.25-.25V5Z"></path>
-                  </svg>
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" class="install-icon-check h-4 w-4">
-                    <path d="M4.5 12.75l5 5 10-11"></path>
-                  </svg>
+                  <Icon name="copy" size={16} strokeWidth={2} class="install-icon-copy" />
+                  <Icon name="check" size={16} strokeWidth={2.5} class="install-icon-check" />
                 </span>
                 <span class="inline-grid overflow-hidden text-center leading-tight">
                   <span class="install-label-default" data-install-label>{t('action.install')}</span>
@@ -377,9 +372,13 @@ const heroStats = [
                 aria-expanded="false"
                 aria-label={t('detail.install.more')}
               >
-                <svg data-install-chevron viewBox="0 0 16 16" fill="currentColor" class="h-4 w-4 transition-transform duration-240 ease-[cubic-bezier(0.32,0.72,0,1)]" aria-hidden="true">
-                  <path d="M4.22 6.22a.75.75 0 0 1 1.06 0L8 8.94l2.72-2.72a.75.75 0 1 1 1.06 1.06l-3.25 3.25a.75.75 0 0 1-1.06 0L4.22 7.28a.75.75 0 0 1 0-1.06Z"></path>
-                </svg>
+                <Icon
+                  name="chevron-down"
+                  size={16}
+                  strokeWidth={2.2}
+                  data-install-chevron
+                  class="transition-transform duration-240 ease-[cubic-bezier(0.32,0.72,0,1)]"
+                />
               </button>
             </div>
             <div
@@ -413,10 +412,7 @@ const heroStats = [
               rel="noopener"
               class="inline-flex items-center gap-2 text-sm font-semibold text-brand transition hover:opacity-75"
             >
-              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <polyline points="16 18 22 12 16 6"></polyline>
-                <polyline points="8 6 2 12 8 18"></polyline>
-              </svg>
+              <Icon name="code" size={17} strokeWidth={2} />
               <span>{t('detail.row.source')}</span>
             </a>
           )}
@@ -436,10 +432,7 @@ const heroStats = [
             href={localizePath('/docs/users/setup/', lang)}
             class="inline-flex items-center gap-1.5 underline decoration-line underline-offset-2 transition hover:text-brand hover:decoration-brand"
           >
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <polyline points="4 17 10 11 4 5"></polyline>
-              <line x1="12" y1="19" x2="20" y2="19"></line>
-            </svg>
+            <Icon name="terminal" size={14} strokeWidth={2} />
             <span>{t('detail.setup_link', { repo: repo.title })}</span>
           </a>
         </div>
@@ -450,14 +443,20 @@ const heroStats = [
             {app.parent && (
               <a
                 href={localizePath(`/apps/${app.parent.id}/`, lang)}
-                class="font-semibold text-brand hover:underline"
-              >{t('detail.extension', { name: app.parent.name })} &rarr;</a>
+                class="inline-flex items-center gap-1 font-semibold text-brand hover:underline"
+              >
+                <span>{t('detail.extension', { name: app.parent.name })}</span>
+                <Icon name="arrow-right" size={13} strokeWidth={2} />
+              </a>
             )}
             {(app.uses ?? []).map((u) => (
               <a
                 href={localizePath(`/apps/${u.id}/`, lang)}
-                class="font-semibold text-brand hover:underline"
-              >{t('detail.uses', { name: u.name })} &rarr;</a>
+                class="inline-flex items-center gap-1 font-semibold text-brand hover:underline"
+              >
+                <span>{t('detail.uses', { name: u.name })}</span>
+                <Icon name="arrow-right" size={13} strokeWidth={2} />
+              </a>
             ))}
           </div>
         )}
@@ -502,10 +501,7 @@ const heroStats = [
                   {t('detail.about')}
                 </h2>
                 <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface text-ink/75 transition-colors group-hover/about:bg-surface-hover group-hover/about:text-ink">
-                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M5 12h14"></path>
-                    <path d="m12 5 7 7-7 7"></path>
-                  </svg>
+                  <Icon name="arrow-right" size={18} strokeWidth={2} />
                 </span>
               </div>
 
@@ -591,9 +587,7 @@ const heroStats = [
                     aria-label="Close"
                     class="ml-auto inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted/80 outline-none transition-colors hover:bg-surface hover:text-ink focus-visible:ring-2 focus-visible:ring-brand"
                   >
-                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-                      <path d="M18 6 6 18M6 6l12 12" />
-                    </svg>
+                    <Icon name="x" size={17} strokeWidth={2} />
                   </button>
                 </div>
 
@@ -678,7 +672,7 @@ const heroStats = [
                   class="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-brand hover:underline"
                 >
                   <span>{t('detail.similar.more')} ({extensions.length})</span>
-                  <span aria-hidden="true">&rarr;</span>
+                  <Icon name="arrow-right" size={13} strokeWidth={2} />
                 </button>
               )}
             </div>
@@ -720,9 +714,7 @@ const heroStats = [
                           {item.upstreamStars?.count > 0 ? (
                             <span class="inline-flex items-center gap-0.5">
                               <span>{formatCompact(item.upstreamStars.count)}</span>
-                              <svg viewBox="0 0 16 16" width="10" height="10" fill="currentColor" aria-hidden="true">
-                                <path d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.75.75 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Z"></path>
-                              </svg>
+                              <Icon name="star" size={11} solid />
                             </span>
                           ) : (
                             <span>v{item.releases[0].version}</span>
@@ -781,9 +773,7 @@ const heroStats = [
                       aria-label="Close"
                       class="ml-auto inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted/80 outline-none transition-colors hover:bg-surface hover:text-ink focus-visible:ring-2 focus-visible:ring-brand"
                     >
-                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-                        <path d="M18 6 6 18M6 6l12 12" />
-                      </svg>
+                      <Icon name="x" size={17} strokeWidth={2} />
                     </button>
                   </div>
 
@@ -838,7 +828,7 @@ const heroStats = [
                   class="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline"
                 >
                   <span>{t('detail.similar.more')}</span>
-                  <span aria-hidden="true">&rarr;</span>
+                  <Icon name="arrow-right" size={13} strokeWidth={2} />
                 </a>
               )}
             </div>
@@ -876,9 +866,7 @@ const heroStats = [
                         {item.upstreamStars?.count > 0 ? (
                           <span class="inline-flex items-center gap-0.5">
                             <span>{formatCompact(item.upstreamStars.count)}</span>
-                            <svg viewBox="0 0 16 16" width="10" height="10" fill="currentColor" aria-hidden="true">
-                              <path d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.75.75 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Z"></path>
-                            </svg>
+                            <Icon name="star" size={11} solid />
                           </span>
                         ) : item.stats?.installs30 > 0 ? (
                           <span>{formatCompact(item.stats.installs30)}</span>

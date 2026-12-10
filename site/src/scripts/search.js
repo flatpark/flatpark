@@ -1,3 +1,5 @@
+import { ICON_BOOK_TEXT } from '../lib/icons.mjs';
+
 // Header type-ahead: results drop out of the search box itself, on every page.
 //
 // The catalog is small (tens of apps), so the whole index ships as one JSON
@@ -476,9 +478,7 @@ export function initSearch(strings, { signal } = {}) {
           docPath(doc.slug),
         )}" class="flex items-center gap-3 rounded-xl px-2.5 py-2 transition-colors duration-140 hover:bg-surface">
           <span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-surface text-muted" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
-            </svg>
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON_BOOK_TEXT}</svg>
           </span>
           <span class="min-w-0 flex-1">
             <span class="block truncate text-[13.5px] font-medium leading-snug text-ink">${highlight(doc.title, tokens)}</span>
