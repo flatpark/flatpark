@@ -1,0 +1,53 @@
+id: com.alexcampos.oficinacam
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: oficina-cam
+separate-locales: false
+build-options:
+  no-debuginfo: true
+# The official .deb links WebKitGTK 4.1, GTK 3 and libsoup 3. The GNOME 51
+# runtime provides them. The 3D view is WebGL in that web view, so it needs
+# the GPU. Linux builds are x86_64 only. The same release also ships an
+# AppImage that bundles its own WebKit; this package uses the .deb.
+# The in-app updater downloads and installs that upstream package. There is
+# no switch to turn the check off, so network is not granted for it.
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # WebKit's DMABUF renderer can leave the window blank on some drivers.
+  - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
+modules:
+  - name: oficina-cam
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 oficina-cam /app/bin/oficina-cam
+      - install -Dm644 com.alexcampos.oficinacam.desktop /app/share/applications/com.alexcampos.oficinacam.desktop
+      - install -Dm644 com.alexcampos.oficinacam.metainfo.xml /app/share/metainfo/com.alexcampos.oficinacam.metainfo.xml
+      - install -Dm644 com.alexcampos.oficinacam.svg /app/share/icons/hicolor/scalable/apps/com.alexcampos.oficinacam.svg
+      - install -Dm644 com.alexcampos.oficinacam.png /app/share/icons/hicolor/256x256/apps/com.alexcampos.oficinacam.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: oficina-cam.deb
+        only-arches:
+          - x86_64
+        url: https://github.com/gitalexcampos/oficina-cam/releases/download/v0.87.0/Oficina-CAM_0.87.0_linux-x64.deb
+        sha256: 1e4645333c6cec4d8f231a9aa9a8754b812ba9f9bf350c944d642664fd11c04e
+        size: 5498134
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: oficina-cam
+      - type: file
+        path: com.alexcampos.oficinacam.desktop
+      - type: file
+        path: com.alexcampos.oficinacam.metainfo.xml
+      - type: file
+        path: com.alexcampos.oficinacam.svg
+      - type: file
+        path: com.alexcampos.oficinacam.png
