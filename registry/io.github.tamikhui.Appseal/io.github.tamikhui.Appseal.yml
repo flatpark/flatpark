@@ -1,0 +1,61 @@
+id: io.github.tamikhui.Appseal
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: appseal
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # The window: Wayland, or X11 where there is no Wayland (X11 needs shared
+  # memory for drawing), and the GPU for GTK 4 rendering.
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # Appseal's job is to manage AppImages in the user's real home folder: it
+  # finds them there and writes launcher scripts, menu entries and per-app
+  # settings next to them (~/.local/bin, ~/.local/share/applications,
+  # ~/.config/appseal). Declared in flatpark.yml.
+  - --filesystem=home
+  # Appseal starts each AppImage on the host inside a bubblewrap sandbox built
+  # from the user's settings, through flatpak-spawn --host. Declared in
+  # flatpark.yml (policy and packaging).
+  - --talk-name=org.freedesktop.Flatpak
+modules:
+  - name: appseal
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 appseal-wrapper /app/bin/appseal
+      - install -Dm644 io.github.tamikhui.Appseal.desktop /app/share/applications/io.github.tamikhui.Appseal.desktop
+      - install -Dm644 io.github.tamikhui.Appseal.Run.desktop /app/share/applications/io.github.tamikhui.Appseal.Run.desktop
+      - install -Dm644 io.github.tamikhui.Appseal.metainfo.xml /app/share/metainfo/io.github.tamikhui.Appseal.metainfo.xml
+      - install -Dm644 io.github.tamikhui.Appseal.png /app/share/icons/hicolor/512x512/apps/io.github.tamikhui.Appseal.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: appseal.tar.gz
+        only-arches: [x86_64]
+        url: https://github.com/TamikHui/Appseal/releases/download/v1.0.1/appseal-1.0.1-x86_64.tar.gz
+        sha256: 8651e8e3b073098b0a75340c0e470d8dd9f6a58b7f62f5d092ce92a3802135fb
+        size: 298241
+      - type: extra-data
+        filename: appseal.tar.gz
+        only-arches: [aarch64]
+        url: https://github.com/TamikHui/Appseal/releases/download/v1.0.1/appseal-1.0.1-aarch64.tar.gz
+        sha256: 8651e8e3b073098b0a75340c0e470d8dd9f6a58b7f62f5d092ce92a3802135fb
+        size: 298241
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: appseal-wrapper
+      - type: file
+        path: io.github.tamikhui.Appseal.desktop
+      - type: file
+        path: io.github.tamikhui.Appseal.Run.desktop
+      - type: file
+        path: io.github.tamikhui.Appseal.metainfo.xml
+      - type: file
+        path: io.github.tamikhui.Appseal.png
