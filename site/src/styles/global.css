@@ -87,7 +87,7 @@
   src: url("/fonts/jetbrains-mono-latin-variable.woff2") format("woff2");
 }
 
-/* FlatPark theme tokens — paper-and-ink Editorial Bento palette with natural forest green. */
+/* FlatPark theme tokens — pure neutral gray scale (zero tint) + FlatPark logo blue accent. */
 @theme {
   /* Geist is a latin-only subset, so CJK text falls through it entirely. The
      tail below catches that with whatever the platform already ships — no CJK
@@ -97,30 +97,30 @@
     "Microsoft YaHei", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  --color-brand: #1f7a4c;
-  --color-brand-dark: #165e39;
-  --color-ink: #141414;
-  --color-muted: #636360;
-  --color-line: #e7e7e2;
+  --color-brand: #1c71d8;
+  --color-brand-dark: #155ab0;
+  --color-ink: #0a0a0a;
+  --color-muted: #525252;
+  --color-line: #e5e5e5;
   --color-canvas: #ffffff;
-  --color-surface: #f6f6f4;
-  --color-surface-hover: #efefeb;
+  --color-surface: #f5f5f5;
+  --color-surface-hover: #ebebeb;
   --color-surface-elevated: #ffffff;
-  --color-surface-tint: #eef6f1;
+  --color-surface-tint: #eef5ff;
 }
 
-/* Dark theme: flip tokens cleanly so Bento surfaces keep crisp depth. */
+/* Dark theme: pure neutral obsidian with crisp layered surfaces. */
 html.dark {
-  --color-brand: #3fb97a;
-  --color-brand-dark: #56cc8e;
-  --color-ink: #f0f1ef;
-  --color-muted: #989e99;
-  --color-line: #272b28;
-  --color-canvas: #111312;
-  --color-surface: #191c1a;
-  --color-surface-hover: #212623;
-  --color-surface-elevated: #1f2321;
-  --color-surface-tint: #14231b;
+  --color-brand: #4c96f3;
+  --color-brand-dark: #6ba9f7;
+  --color-ink: #f5f5f5;
+  --color-muted: #a3a3a3;
+  --color-line: #262626;
+  --color-canvas: #0a0a0a;
+  --color-surface: #141414;
+  --color-surface-hover: #1f1f1f;
+  --color-surface-elevated: #171717;
+  --color-surface-tint: #102038;
   color-scheme: dark;
 }
 
@@ -137,6 +137,16 @@ summary,
 [role="tab"],
 [role="radio"] {
   touch-action: manipulation;
+}
+
+/* Lock root & lightbox touch-action while the fullscreen screenshot lightbox is
+   open so browser native visual-viewport pinch-zoom never scales the UI chrome. */
+html.fp-lb-open,
+html.fp-lb-open body,
+[data-shot-lightbox],
+[data-shot-lightbox] * {
+  touch-action: none !important;
+  overscroll-behavior: none;
 }
 
 code,
@@ -178,14 +188,71 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Hide native OS scrollbars across the store while preserving full wheel,
-   touch, trackpad, and keyboard scrolling. */
-* {
+/* Refined, minimal scrollbars that preserve desktop position cues & dragging
+   without bulky native chrome; adapts automatically to light & dark tokens.
+   Guard standard scrollbar-* behind @supports so Chromium 121+ keeps the
+   custom pill styling instead of falling back to native thin chrome. */
+@supports not selector(::-webkit-scrollbar) {
+  html,
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--color-ink) 22%, transparent) transparent;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: color-mix(in srgb, var(--color-ink) 18%, transparent);
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: color-mix(in srgb, var(--color-ink) 34%, transparent);
+}
+
+::-webkit-scrollbar-thumb:active {
+  background-color: color-mix(in srgb, var(--color-ink) 48%, transparent);
+}
+
+::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+html.dark ::-webkit-scrollbar-thumb {
+  background-color: color-mix(in srgb, var(--color-ink) 22%, transparent);
+}
+
+html.dark ::-webkit-scrollbar-thumb:hover {
+  background-color: color-mix(in srgb, var(--color-ink) 38%, transparent);
+}
+
+html.dark ::-webkit-scrollbar-thumb:active {
+  background-color: color-mix(in srgb, var(--color-ink) 52%, transparent);
+}
+
+/* Hide scrollbars only on compact horizontal shelves and tab strips. */
+.no-scrollbar {
   scrollbar-width: none;
   -ms-overflow-style: none;
 }
 
-*::-webkit-scrollbar {
+.no-scrollbar::-webkit-scrollbar {
   display: none;
 }
 
@@ -243,16 +310,16 @@ html:active-view-transition .marquee-track-y {
 /* Google Play-inspired tilted glowing showcase window for focused small collections. */
 .play-stage {
   background:
-    radial-gradient(circle at 78% 50%, color-mix(in srgb, var(--fp-glow, #4be096) 16%, transparent) 0%, transparent 56%),
-    #0b0d0c;
+    radial-gradient(circle at 78% 50%, color-mix(in srgb, var(--fp-glow, #4a90e8) 16%, transparent) 0%, transparent 56%),
+    #0a0a0a;
 }
 
 .play-frame {
   position: relative;
   transform: perspective(1050px) rotateY(-9deg) rotateX(1.5deg) rotateZ(-1.6deg);
-  border: 2.5px solid color-mix(in srgb, var(--fp-glow, #4be096) 85%, white);
+  border: 2.5px solid color-mix(in srgb, var(--fp-glow, #4a90e8) 85%, white);
   box-shadow:
-    0 0 32px color-mix(in srgb, var(--fp-glow, #4be096) 42%, transparent),
+    0 0 32px color-mix(in srgb, var(--fp-glow, #4a90e8) 42%, transparent),
     0 20px 42px rgba(0, 0, 0, 0.6);
 }
 
@@ -269,9 +336,9 @@ html:active-view-transition .marquee-track-y {
     radial-gradient(circle at 18% 16%, rgba(255, 255, 255, 0.18) 0%, transparent 48%),
     linear-gradient(
       135deg,
-      color-mix(in srgb, var(--fp-glow, #4be096) 22%, transparent) 0%,
+      color-mix(in srgb, var(--fp-glow, #4a90e8) 22%, transparent) 0%,
       transparent 52%,
-      rgba(6, 10, 8, 0.36) 100%
+      rgba(6, 9, 14, 0.36) 100%
     );
 }
 
@@ -284,14 +351,14 @@ html:active-view-transition .marquee-track-y {
   );
   box-shadow:
     inset 0 0 0 1px rgba(255, 255, 255, 0.18),
-    inset 0 0 28px color-mix(in srgb, var(--fp-glow, #4be096) 20%, transparent);
+    inset 0 0 28px color-mix(in srgb, var(--fp-glow, #4a90e8) 20%, transparent);
 }
 
 /* Generative editorial poster backdrop for individual studio apps — zero noisy screenshots. */
 .studio-poster-art {
   background-image:
     radial-gradient(circle at 50% 46%, color-mix(in srgb, var(--fp-lo) 48%, transparent) 0%, transparent 62%),
-    radial-gradient(circle at 1px 1px, color-mix(in srgb, #141414 7%, transparent) 1px, transparent 0);
+    radial-gradient(circle at 1px 1px, color-mix(in srgb, #0a0a0a 7%, transparent) 1px, transparent 0);
   background-size: 100% 100%, 18px 18px;
 }
 
@@ -434,11 +501,11 @@ header[data-mobile-menu-open] .mobile-icon-close {
   background:
     radial-gradient(circle at 82% 38%, color-mix(in srgb, var(--fp-lo) 42%, transparent) 0%, transparent 62%),
     linear-gradient(135deg, var(--fp-l1) 0%, var(--fp-l2) 100%);
-  color: #141414;
+  color: #0a0a0a;
 }
 
 .brand-banner .brand-banner-muted {
-  color: color-mix(in srgb, #141414 68%, transparent);
+  color: color-mix(in srgb, #0a0a0a 68%, transparent);
 }
 
 html.dark .brand-banner,
@@ -470,8 +537,8 @@ html.dark .brand-banner .brand-banner-muted,
 }
 
 .cmd {
-  @apply block whitespace-pre-wrap break-words rounded-xl border border-line bg-[#161817]
-    px-3.5 py-2.5 font-mono text-sm text-[#eceeea];
+  @apply block whitespace-pre-wrap break-words rounded-xl border border-line bg-[#141414]
+    px-3.5 py-2.5 font-mono text-sm text-[#f0f0f0];
 }
 
 .btn-ghost {
@@ -564,7 +631,7 @@ html.dark .brand-banner .brand-banner-muted,
 .prose a { @apply text-brand underline decoration-brand/35 underline-offset-[3px] transition-colors hover:decoration-brand; }
 .prose strong { @apply font-semibold text-ink; }
 .prose code { @apply rounded-md border border-line bg-surface px-1.5 py-[0.14em] font-mono text-[0.84em] text-ink; }
-.prose pre { @apply mt-5 overflow-x-auto rounded-xl border border-line bg-surface p-4 font-mono text-[13.5px] leading-[1.65] text-ink dark:bg-[#141715]; }
+.prose pre { @apply mt-5 overflow-x-auto rounded-xl border border-line bg-surface p-4 font-mono text-[13.5px] leading-[1.65] text-ink dark:bg-[#141414]; }
 .prose pre code { @apply border-0 bg-transparent p-0 text-[13.5px]; }
 .prose .code-block { @apply relative; }
 .prose .code-block pre { @apply pr-18; }
@@ -670,34 +737,15 @@ html.fp-boot .nav-skeleton-boot {
   transition: opacity 180ms ease-out;
 }
 
-.nav-skeleton::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(
-    105deg,
-    transparent 28%,
-    color-mix(in srgb, var(--color-canvas) 78%, transparent) 50%,
-    transparent 72%
-  );
-  transform: translate3d(-100%, 0, 0);
-  will-change: transform;
-  animation: nav-skel-shimmer 1.25s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-}
-
-html.dark .nav-skeleton::after {
-  background: linear-gradient(
-    105deg,
-    transparent 28%,
-    color-mix(in srgb, var(--color-ink) 9%, transparent) 50%,
-    transparent 72%
-  );
-}
-
 .nav-skel-card {
   background-color: var(--color-surface);
   border: 1px solid color-mix(in srgb, var(--color-line) 70%, transparent);
+}
+
+.nav-skel-block,
+.nav-skel-block-strong {
+  position: relative;
+  overflow: hidden;
 }
 
 .nav-skel-block {
@@ -706,6 +754,33 @@ html.dark .nav-skeleton::after {
 
 .nav-skel-block-strong {
   background-color: var(--color-line);
+}
+
+.nav-skel-block::after,
+.nav-skel-block-strong::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    100deg,
+    transparent 15%,
+    rgba(255, 255, 255, 0.65) 50%,
+    transparent 85%
+  );
+  transform: translate3d(-100%, 0, 0);
+  will-change: transform;
+  animation: nav-skel-shimmer 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+html.dark .nav-skel-block::after,
+html.dark .nav-skel-block-strong::after {
+  background: linear-gradient(
+    100deg,
+    transparent 15%,
+    rgba(255, 255, 255, 0.08) 50%,
+    transparent 85%
+  );
 }
 
 @keyframes nav-skel-fade-in {
@@ -868,23 +943,29 @@ html[data-vt-dir="skeleton"]::view-transition-new(root) {
 
 .install-icon-check path {
   stroke-dasharray: 24;
-  stroke-dashoffset: 24;
+  stroke-dashoffset: -24;
   transition: stroke-dashoffset 280ms cubic-bezier(0.32, 0.72, 0, 1) 40ms;
 }
 
-[data-install-copy][data-copied="true"] .install-icon-copy {
+[data-install-copy][data-copied="true"] .install-icon-copy,
+.install-menu-item[data-copied="true"] .install-icon-copy,
+.install-menu-item[data-downloaded="true"] .install-icon-copy {
   opacity: 0;
   transform: scale(0.55) rotate(12deg);
   filter: blur(1.5px);
 }
 
-[data-install-copy][data-copied="true"] .install-icon-check {
+[data-install-copy][data-copied="true"] .install-icon-check,
+.install-menu-item[data-copied="true"] .install-icon-check,
+.install-menu-item[data-downloaded="true"] .install-icon-check {
   opacity: 1;
   transform: scale(1) rotate(0deg);
   filter: blur(0);
 }
 
-[data-install-copy][data-copied="true"] .install-icon-check path {
+[data-install-copy][data-copied="true"] .install-icon-check path,
+.install-menu-item[data-copied="true"] .install-icon-check path,
+.install-menu-item[data-downloaded="true"] .install-icon-check path {
   stroke-dashoffset: 0;
 }
 
@@ -901,14 +982,28 @@ html[data-vt-dir="skeleton"]::view-transition-new(root) {
   transform: translateY(90%);
 }
 
-[data-install-copy][data-copied="true"] .install-label-default {
+[data-install-copy][data-copied="true"] .install-label-default,
+.install-menu-item[data-copied="true"] .install-label-default,
+.install-menu-item[data-downloaded="true"] .install-label-default {
   opacity: 0;
   transform: translateY(-90%);
 }
 
-[data-install-copy][data-copied="true"] .install-label-copied {
+[data-install-copy][data-copied="true"] .install-label-copied,
+.install-menu-item[data-copied="true"] .install-label-copied,
+.install-menu-item[data-downloaded="true"] .install-label-copied {
   opacity: 1;
   transform: translateY(0);
+}
+
+.install-menu-item[data-copied="true"] .install-menu-badge {
+  background-color: color-mix(in srgb, var(--color-brand) 14%, transparent);
+  color: var(--color-brand);
+}
+
+.install-menu-item[data-copied="true"] .install-menu-tail {
+  opacity: 0;
+  transform: scale(0.8);
 }
 
 @media (hover: none) and (pointer: coarse) {
@@ -922,7 +1017,8 @@ html[data-vt-dir="skeleton"]::view-transition-new(root) {
   .nav-skeleton {
     animation: none;
   }
-  .nav-skeleton::after {
+  .nav-skel-block::after,
+  .nav-skel-block-strong::after {
     display: none;
   }
   .fp-popover,

@@ -141,8 +141,10 @@ assert_contains "$index" "Test One"
 assert_contains "$index" "Test Two"
 assert_contains "$index" "Search apps"
 assert_contains "$index" "data-app-card"
-# Upstream stars on detail pages, install/star sorting on the browse page, and
-# the metric toggle beside Popular on the home page.
+# Install counts and upstream stars on detail pages, install/star sorting on the
+# browse page, and the metric toggle beside Popular on the home page.
+assert_contains "$detail" ">56</span>"
+assert_contains "$detail" "new installs in 30 days"
 assert_contains "$detail" ">4,321</span>"
 assert_contains "$detail" 'href="https://github.com/example/test-one"'
 detail_two="$site_out/apps/io.flatpark.TestTwo/index.html"
@@ -164,6 +166,7 @@ assert_contains "$index" 'data-metric="stars"'
 # Approved now sits right after Popular, ahead of the dated scopes.
 [ "$(grep -o 'data-sort-tab="[a-z]*"' "$index" | sed -n 2p)" = 'data-sort-tab="approved"' ] \
     || { echo "FAIL: Approved is not the second tab"; exit 1; }
+assert_contains "$site_out/zh-Hans/apps/io.flatpark.TestOne/index.html" "近 30 天新装"
 assert_contains "$index" "bento-card"
 assert_contains "$index" "data-home-grid"
 assert_contains "$index" "Finance"
@@ -314,6 +317,8 @@ assert_contains "$index" "data-collections-panel"
 assert_contains "$index" "data-collection-row"
 assert_file "$site_out/collections/index.html"
 assert_contains "$site_out/collections/index.html" "/collections/testsuite/"
+assert_contains "$detail" "Part of the Test Apps collection (2 apps)"
 assert_contains "$index" "All 2 Test apps, one remote"
 assert_contains "$collection" "All 2 Test apps on"
+assert_contains "$detail_two" "/collections/testsuite/"
 echo "test_gen_site: PASS"

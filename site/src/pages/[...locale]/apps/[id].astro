@@ -3,7 +3,7 @@ import Base from '../../../layouts/Base.astro';
 import Topbar from '../../../components/Topbar.astro';
 import Screenshots from '../../../components/Screenshots.astro';
 import InfoPanel from '../../../components/InfoPanel.astro';
-import JiggIcon from '../../../components/JiggIcon.astro';
+import Icon from '../../../components/Icon.astro';
 import AppCard from '../../../components/AppCard.astro';
 import ProseBlocks from '../../../components/ProseBlocks.astro';
 import { isExtension, loadApps, loadCatalog } from '../../../lib/data.mjs';
@@ -87,6 +87,13 @@ const detailRows = [
     // Nightly-style versions (VLC 4 dev: `4.0.0-dev-39705-g…-qt…`) run past the
     // panel width; the row truncates, so keep the full string on hover.
     title: latest.version,
+  },
+  app.stats?.installs30 > 0 && {
+    label: t('detail.installs30.label'),
+    value: app.stats.installs30.toLocaleString(lang),
+    title: t('detail.installs30.title'),
+    capitalize: true,
+    tabular: true,
   },
   app.website && { label: t('detail.row.website'), value: t('detail.row.homepage'), href: app.website },
   app.urls?.help && { label: t('detail.row.support'), value: t('detail.row.help'), href: app.urls.help },
@@ -192,6 +199,24 @@ if (descBlocks.length > 0 && descBlocks[0].type === 'p' && descBlocks[0].runs?.l
 }
 const hasMoreAbout = aboutRestBlocks.length > 0;
 
+// Surface deterministic hints for actionable options inside the collapsed
+// About sheet: manifest-declared shared extensions (`app.uses`, e.g. mise/fish)
+// plus exact Flatpak command/env tokens inside `<code>` runs (never free prose).
+const aboutRestCodes = aboutRestBlocks
+  .flatMap((b) => (b.type === 'list' ? b.items.flat() : b.runs ?? []))
+  .filter((r) => 'code' in r)
+  .map((r) => r.code.trim());
+const aboutHints = Array.from(
+  new Set(
+    [
+      aboutRestCodes.some((c) => /^flatpak\s+override\b/.test(c)) && t('detail.about.hint.overrides'),
+      ...(app.uses ?? []).map((u) => u.name),
+      aboutRestCodes.some((c) => /\bFLATPAK_ENABLE_SDK_EXT\b/.test(c)) && t('detail.about.hint.sdk_ext'),
+      aboutRestCodes.some((c) => /^flatpak\s+run\b/.test(c)) && t('detail.about.hint.cli'),
+    ].filter(Boolean),
+  ),
+);
+
 const formatCompact = (n) =>
   n >= 10000
     ? new Intl.NumberFormat(lang, { notation: 'compact', maximumFractionDigits: 1 }).format(n)
@@ -239,8 +264,9 @@ const heroStats = [
   <main class="mx-auto max-w-7xl px-5 pt-6 pb-16">
     <!-- Quiet context-aware breadcrumb back to origin page -->
     <div class="text-sm text-muted">
-      <a href={localizePath('/apps/', lang)} data-back-link class="inline-flex items-center gap-1 transition hover:text-ink">
-        &larr; {t('apps.all')}
+      <a href={localizePath('/apps/', lang)} data-back-link class="inline-flex items-center gap-1.5 transition hover:text-ink">
+        <Icon name="arrow-left" size={14} strokeWidth={2} />
+        <span data-back-label>{t('apps.all')}</span>
       </a>
     </div>
 
@@ -287,9 +313,7 @@ const heroStats = [
                   class="inline-flex items-center gap-1 rounded-full bg-brand/10 px-2.5 py-0.5 text-xs font-semibold text-brand"
                   title={t('detail.approved.title')}
                 >
-                  <svg viewBox="2 0 20 22" width="11" height="11" fill="currentColor" class="shrink-0" aria-hidden="true">
-                    <path d="M12 1l9 4v6c0 5-3.8 9.7-9 11-5.2-1.3-9-6-9-11V5l9-4z"></path>
-                  </svg>
+                  <Icon name="shield" size={11} solid />
                   {t('detail.approved.badge')}
                 </span>
               )}
@@ -316,7 +340,7 @@ const heroStats = [
                     <div class="flex items-center gap-1 text-[15px] font-bold tracking-tight text-ink tabular-nums group-hover:text-brand">
                       <span class={stat.truncate ? 'max-w-[11rem] truncate' : ''}>{stat.value}</span>
                       {stat.star && (
-                        <JiggIcon name="star" variant="solid" size={14} class="text-ink/80 group-hover:text-brand" />
+                        <Icon name="star" solid size={14} class="text-ink/80 group-hover:text-brand" />
                       )}
                     </div>
                     <div class="mt-0.5 text-xs text-muted">{stat.label}</div>
@@ -326,7 +350,7 @@ const heroStats = [
                     <div class="flex items-center gap-1 text-[15px] font-bold tracking-tight text-ink tabular-nums">
                       <span class={stat.truncate ? 'max-w-[11rem] truncate' : ''}>{stat.value}</span>
                       {stat.star && (
-                        <JiggIcon name="star" variant="solid" size={14} class="text-ink/80" />
+                        <Icon name="star" solid size={14} class="text-ink/80" />
                       )}
                     </div>
                     <div class="mt-0.5 text-xs text-muted">{stat.label}</div>
@@ -350,12 +374,8 @@ const heroStats = [
                 data-install-copy={app.installCmd}
               >
                 <span class="grid h-4 w-4 shrink-0 place-items-center" aria-hidden="true">
-                  <svg viewBox="0 0 16 16" fill="currentColor" class="install-icon-copy h-4 w-4">
-                    <path d="M5.75 1A1.75 1.75 0 0 0 4 2.75v.5h-.25A1.75 1.75 0 0 0 2 5v8.25c0 .966.784 1.75 1.75 1.75h6.5A1.75 1.75 0 0 0 12 13.25v-.5h.25A1.75 1.75 0 0 0 14 11V5a.75.75 0 0 0-.22-.53l-3.25-3.25A.75.75 0 0 0 10 1H5.75ZM10 2.56 12.44 5H10V2.56ZM3.5 5c0-.138.112-.25.25-.25H4V11c0 .966.784 1.75 1.75 1.75H10.5v.5a.25.25 0 0 1-.25.25h-6.5a.25.25 0 0 1-.25-.25V5Z"></path>
-                  </svg>
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" class="install-icon-check h-4 w-4">
-                    <path d="M4.5 12.75l5 5 10-11"></path>
-                  </svg>
+                  <Icon name="copy" size={16} strokeWidth={2} class="install-icon-copy" />
+                  <Icon name="check" size={16} strokeWidth={2.5} class="install-icon-check" />
                 </span>
                 <span class="inline-grid overflow-hidden text-center leading-tight">
                   <span class="install-label-default" data-install-label>{t('action.install')}</span>
@@ -370,13 +390,17 @@ const heroStats = [
                 aria-expanded="false"
                 aria-label={t('detail.install.more')}
               >
-                <svg data-install-chevron viewBox="0 0 16 16" fill="currentColor" class="h-4 w-4 transition-transform duration-240 ease-[cubic-bezier(0.32,0.72,0,1)]" aria-hidden="true">
-                  <path d="M4.22 6.22a.75.75 0 0 1 1.06 0L8 8.94l2.72-2.72a.75.75 0 1 1 1.06 1.06l-3.25 3.25a.75.75 0 0 1-1.06 0L4.22 7.28a.75.75 0 0 1 0-1.06Z"></path>
-                </svg>
+                <Icon
+                  name="chevron-down"
+                  size={16}
+                  strokeWidth={2.2}
+                  data-install-chevron
+                  class="transition-transform duration-240 ease-[cubic-bezier(0.32,0.72,0,1)]"
+                />
               </button>
             </div>
             <div
-              class="fp-popover absolute top-[calc(100%+0.5rem)] left-0 z-30 w-76 rounded-2xl border border-line bg-surface-elevated text-left shadow-xl"
+              class="fp-popover absolute top-[calc(100%+0.5rem)] left-0 z-30 w-[min(19.5rem,calc(100vw-2rem))] rounded-2xl border border-line/90 bg-surface-elevated/96 text-left shadow-[0_14px_34px_-12px_rgba(15,23,42,0.18)] backdrop-blur-md dark:shadow-[0_18px_40px_-14px_rgba(0,0,0,0.65)]"
               data-install-menu
               aria-hidden="true"
               inert
@@ -386,15 +410,95 @@ const heroStats = [
                   <a
                     href={app.refUrl}
                     download
-                    class="flex items-start gap-3 rounded-xl px-3 py-2.5 transition-colors duration-140 hover:bg-surface"
+                    data-install-ref
+                    class="install-menu-item group/item flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left transition-colors duration-140 hover:bg-ink/[0.045] focus-visible:bg-ink/[0.06] focus-visible:outline-none dark:hover:bg-white/[0.06]"
                   >
-                    <JiggIcon name="download" variant="outline" size={16} class="mt-0.5 text-brand" />
+                    <span
+                      class="install-menu-badge grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-brand/10 text-brand transition-colors duration-180"
+                      aria-hidden="true"
+                    >
+                      <Icon name="download" size={15} strokeWidth={2} class="install-icon-copy" />
+                      <Icon name="check" size={15} strokeWidth={2.5} class="install-icon-check" />
+                    </span>
                     <span class="min-w-0 flex-1">
-                      <span class="block text-sm font-semibold text-ink">{t('detail.install.ref.title')}</span>
-                      <span class="block text-xs text-muted">{t('detail.install.ref.body')}</span>
-                      {requiredNames && <span class="block text-xs text-muted">{t('detail.install.ref.requires', { names: requiredNames })}</span>}
+                      <span class="inline-grid overflow-hidden text-[13.5px] font-semibold leading-snug text-ink">
+                        <span class="install-label-default">{t('detail.install.ref.title')}</span>
+                        <span class="install-label-copied text-brand" aria-hidden="true">{t('detail.install.ref.starting')}</span>
+                      </span>
+                      <span class="block truncate text-xs leading-snug text-muted">{t('detail.install.ref.body')}</span>
+                      {requiredNames && (
+                        <span class="mt-0.5 block text-[11px] leading-snug text-muted/85">
+                          {t('detail.install.ref.requires', { names: requiredNames })}
+                        </span>
+                      )}
                     </span>
                   </a>
+
+                  <div class="mx-2 my-1 h-px bg-line/70" role="separator"></div>
+
+                  {!isExtension(app) && (
+                    <button
+                      type="button"
+                      data-install-menu-copy={`flatpak run ${app.id}`}
+                      class="install-menu-item group/item flex w-full cursor-pointer items-center gap-3 rounded-xl px-2.5 py-2 text-left transition-colors duration-140 hover:bg-ink/[0.045] focus-visible:bg-ink/[0.06] focus-visible:outline-none dark:hover:bg-white/[0.06]"
+                    >
+                      <span
+                        class="install-menu-badge grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-ink/[0.05] text-ink/75 transition-colors duration-180 dark:bg-white/[0.07]"
+                        aria-hidden="true"
+                      >
+                        <Icon name="terminal" size={15} strokeWidth={2} class="install-icon-copy" />
+                        <Icon name="check" size={15} strokeWidth={2.5} class="install-icon-check" />
+                      </span>
+                      <span class="min-w-0 flex-1">
+                        <span class="inline-grid overflow-hidden text-[13.5px] font-semibold leading-snug text-ink">
+                          <span class="install-label-default">{t('detail.install.run.title')}</span>
+                          <span class="install-label-copied text-brand" data-install-menu-status aria-hidden="true">
+                            {t('detail.install.copied')}
+                          </span>
+                        </span>
+                        <span class="block truncate font-mono text-[11.5px] leading-snug text-muted">
+                          {`flatpak run ${app.id}`}
+                        </span>
+                      </span>
+                      <Icon
+                        name="copy"
+                        size={13}
+                        strokeWidth={2}
+                        class="install-menu-tail shrink-0 text-muted/45 transition-all duration-160 group-hover/item:text-muted"
+                      />
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    data-install-menu-copy={app.id}
+                    class="install-menu-item group/item flex w-full cursor-pointer items-center gap-3 rounded-xl px-2.5 py-2 text-left transition-colors duration-140 hover:bg-ink/[0.045] focus-visible:bg-ink/[0.06] focus-visible:outline-none dark:hover:bg-white/[0.06]"
+                  >
+                    <span
+                      class="install-menu-badge grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-ink/[0.05] text-ink/75 transition-colors duration-180 dark:bg-white/[0.07]"
+                      aria-hidden="true"
+                    >
+                      <Icon name="code" size={15} strokeWidth={2} class="install-icon-copy" />
+                      <Icon name="check" size={15} strokeWidth={2.5} class="install-icon-check" />
+                    </span>
+                    <span class="min-w-0 flex-1">
+                      <span class="inline-grid overflow-hidden text-[13.5px] font-semibold leading-snug text-ink">
+                        <span class="install-label-default">{t('detail.install.id.title')}</span>
+                        <span class="install-label-copied text-brand" data-install-menu-status aria-hidden="true">
+                          {t('detail.install.copied')}
+                        </span>
+                      </span>
+                      <span class="block truncate font-mono text-[11.5px] leading-snug text-muted">
+                        {app.id}
+                      </span>
+                    </span>
+                    <Icon
+                      name="copy"
+                      size={13}
+                      strokeWidth={2}
+                      class="install-menu-tail shrink-0 text-muted/45 transition-all duration-160 group-hover/item:text-muted"
+                    />
+                  </button>
                 </div>
               </div>
             </div>
@@ -406,10 +510,7 @@ const heroStats = [
               rel="noopener"
               class="inline-flex items-center gap-2 text-sm font-semibold text-brand transition hover:opacity-75"
             >
-              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <polyline points="16 18 22 12 16 6"></polyline>
-                <polyline points="8 6 2 12 8 18"></polyline>
-              </svg>
+              <Icon name="code" size={17} strokeWidth={2} />
               <span>{t('detail.row.source')}</span>
             </a>
           )}
@@ -418,8 +519,8 @@ const heroStats = [
         <!-- Quiet Compatibility / Setup Context Line (Google Play device-availability style) -->
         <div class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-muted">
           {(runtimeLabel || app.arches?.length > 0) && (
-            <span class="inline-flex items-center gap-1.5" data-jiggicon-trigger>
-              <JiggIcon name="laptop" variant="outline" size={15} />
+            <span class="inline-flex items-center gap-1.5">
+              <Icon name="laptop" size={15} />
               <span>
                 {[runtimeLabel, app.arches?.join(', ')].filter(Boolean).join(' · ')}
               </span>
@@ -429,10 +530,7 @@ const heroStats = [
             href={localizePath('/docs/users/setup/', lang)}
             class="inline-flex items-center gap-1.5 underline decoration-line underline-offset-2 transition hover:text-brand hover:decoration-brand"
           >
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <polyline points="4 17 10 11 4 5"></polyline>
-              <line x1="12" y1="19" x2="20" y2="19"></line>
-            </svg>
+            <Icon name="terminal" size={14} strokeWidth={2} />
             <span>{t('detail.setup_link', { repo: repo.title })}</span>
           </a>
         </div>
@@ -443,14 +541,20 @@ const heroStats = [
             {app.parent && (
               <a
                 href={localizePath(`/apps/${app.parent.id}/`, lang)}
-                class="font-semibold text-brand hover:underline"
-              >{t('detail.extension', { name: app.parent.name })} &rarr;</a>
+                class="inline-flex items-center gap-1 font-semibold text-brand hover:underline"
+              >
+                <span>{t('detail.extension', { name: app.parent.name })}</span>
+                <Icon name="arrow-right" size={13} strokeWidth={2} />
+              </a>
             )}
             {(app.uses ?? []).map((u) => (
               <a
                 href={localizePath(`/apps/${u.id}/`, lang)}
-                class="font-semibold text-brand hover:underline"
-              >{t('detail.uses', { name: u.name })} &rarr;</a>
+                class="inline-flex items-center gap-1 font-semibold text-brand hover:underline"
+              >
+                <span>{t('detail.uses', { name: u.name })}</span>
+                <Icon name="arrow-right" size={13} strokeWidth={2} />
+              </a>
             ))}
           </div>
         )}
@@ -495,10 +599,7 @@ const heroStats = [
                   {t('detail.about')}
                 </h2>
                 <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface text-ink/75 transition-colors group-hover/about:bg-surface-hover group-hover/about:text-ink">
-                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M5 12h14"></path>
-                    <path d="m12 5 7 7-7 7"></path>
-                  </svg>
+                  <Icon name="arrow-right" size={18} strokeWidth={2} />
                 </span>
               </div>
 
@@ -514,6 +615,16 @@ const heroStats = [
                     ),
                   )}
                 </p>
+              )}
+
+              {aboutHints.length > 0 && (
+                <div class="mt-4 flex flex-wrap items-center gap-2">
+                  {aboutHints.map((hint) => (
+                    <span class="inline-flex items-center rounded-lg border border-line/80 bg-surface/70 px-2.5 py-1 text-xs font-medium text-ink/75">
+                      {hint}
+                    </span>
+                  ))}
+                </div>
               )}
             </button>
           ) : (
@@ -550,15 +661,15 @@ const heroStats = [
             >
               <div
                 data-about-backdrop
-                class="fixed inset-0 bg-black/55 backdrop-blur-sm"
+                class="fixed inset-0 bg-black/30 backdrop-blur-[4px] dark:bg-black/60"
                 aria-hidden="true"
               ></div>
 
               <div
                 data-about-sheet
-                class="relative z-10 flex max-h-[84vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-line bg-surface-elevated shadow-2xl"
+                class="relative z-10 flex max-h-[84vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-line/80 bg-surface-elevated shadow-[0_24px_60px_-15px_rgba(0,0,0,0.2)] dark:shadow-2xl"
               >
-                <div class="flex items-center gap-3.5 border-b border-line px-6 py-4">
+                <div class="flex items-center gap-3.5 px-6 pt-5 pb-3 sm:px-7">
                   {app.icon ? (
                     <img
                       src={app.iconThumb || app.icon}
@@ -582,15 +693,13 @@ const heroStats = [
                     type="button"
                     data-about-close
                     aria-label="Close"
-                    class="ml-auto inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted outline-none transition-colors hover:bg-surface hover:text-ink focus-visible:ring-2 focus-visible:ring-brand"
+                    class="ml-auto inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted/80 outline-none transition-colors hover:bg-surface hover:text-ink focus-visible:ring-2 focus-visible:ring-brand"
                   >
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-                      <path d="M18 6 6 18M6 6l12 12" />
-                    </svg>
+                    <Icon name="x" size={17} strokeWidth={2} />
                   </button>
                 </div>
 
-                <div class="overflow-y-auto overscroll-contain px-6 py-6 sm:px-7">
+                <div class="overflow-y-auto overscroll-contain px-6 pt-2 pb-6 sm:px-7">
                   {aboutLeadRuns.length > 0 && (
                     <p class="text-[1.2rem] leading-[1.48] font-normal tracking-[-0.01em] text-ink sm:text-[1.35rem]">
                       {aboutLeadRuns.map((run) =>
@@ -614,17 +723,14 @@ const heroStats = [
           )}
         </div>
 
-        <!-- Sandbox & Packaging (Google Play left-aligned 3-column Bento + Jiggicons) -->
+        <!-- Sandbox & Packaging (Apple App Store-inspired centered 2-column cards) -->
         <InfoPanel
           mode="safety"
           appName={app.name}
           appIcon={app.icon ? (app.iconThumb || app.icon) : ''}
           appFallback={fallback}
           latest={latest}
-          runtimeLabel={runtimeLabel}
-          arches={app.arches ?? []}
-          license={app.license}
-          proprietary={!!app.proprietary}
+          sourceUrl={app.sourceUrl}
           upstreamApproved={!!app.upstreamApproved}
           permissions={app.permissions}
           packaging={app.packaging}
@@ -657,6 +763,7 @@ const heroStats = [
         <InfoPanel
           mode="details"
           rows={detailRows}
+          collections={collections}
         />
 
         {extensions.length > 0 ? (
@@ -670,7 +777,7 @@ const heroStats = [
                   class="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-brand hover:underline"
                 >
                   <span>{t('detail.similar.more')} ({extensions.length})</span>
-                  <span aria-hidden="true">&rarr;</span>
+                  <Icon name="arrow-right" size={13} strokeWidth={2} />
                 </button>
               )}
             </div>
@@ -712,9 +819,7 @@ const heroStats = [
                           {item.upstreamStars?.count > 0 ? (
                             <span class="inline-flex items-center gap-0.5">
                               <span>{formatCompact(item.upstreamStars.count)}</span>
-                              <svg viewBox="0 0 16 16" width="10" height="10" fill="currentColor" aria-hidden="true">
-                                <path d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.75.75 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Z"></path>
-                              </svg>
+                              <Icon name="star" size={11} solid />
                             </span>
                           ) : (
                             <span>v{item.releases[0].version}</span>
@@ -739,15 +844,15 @@ const heroStats = [
               >
                 <div
                   data-extensions-backdrop
-                  class="fixed inset-0 bg-black/55 backdrop-blur-sm"
+                  class="fixed inset-0 bg-black/30 backdrop-blur-[4px] dark:bg-black/60"
                   aria-hidden="true"
                 ></div>
 
                 <div
                   data-extensions-sheet
-                  class="relative z-10 flex max-h-[84vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-line bg-surface-elevated shadow-2xl"
+                  class="relative z-10 flex max-h-[84vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-line/80 bg-surface-elevated shadow-[0_24px_60px_-15px_rgba(0,0,0,0.2)] dark:shadow-2xl"
                 >
-                  <div class="flex items-center gap-3.5 border-b border-line px-6 py-4">
+                  <div class="flex items-center gap-3.5 px-6 pt-5 pb-3 sm:px-7">
                     {app.icon ? (
                       <img
                         src={app.iconThumb || app.icon}
@@ -771,15 +876,13 @@ const heroStats = [
                       type="button"
                       data-extensions-close
                       aria-label="Close"
-                      class="ml-auto inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted outline-none transition-colors hover:bg-surface hover:text-ink focus-visible:ring-2 focus-visible:ring-brand"
+                      class="ml-auto inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted/80 outline-none transition-colors hover:bg-surface hover:text-ink focus-visible:ring-2 focus-visible:ring-brand"
                     >
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-                        <path d="M18 6 6 18M6 6l12 12" />
-                      </svg>
+                      <Icon name="x" size={17} strokeWidth={2} />
                     </button>
                   </div>
 
-                  <div class="overflow-y-auto overscroll-contain px-4 py-4 sm:px-5">
+                  <div class="overflow-y-auto overscroll-contain px-4 pt-1 pb-5 sm:px-5">
                     <div class="grid grid-cols-1 gap-1 sm:grid-cols-2">
                       {extensions.map((item) => {
                         const init = (item.name.match(/[A-Za-z0-9]/g) ?? []).slice(0, 2).join('').toUpperCase();
@@ -830,7 +933,7 @@ const heroStats = [
                   class="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline"
                 >
                   <span>{t('detail.similar.more')}</span>
-                  <span aria-hidden="true">&rarr;</span>
+                  <Icon name="arrow-right" size={13} strokeWidth={2} />
                 </a>
               )}
             </div>
@@ -868,9 +971,7 @@ const heroStats = [
                         {item.upstreamStars?.count > 0 ? (
                           <span class="inline-flex items-center gap-0.5">
                             <span>{formatCompact(item.upstreamStars.count)}</span>
-                            <svg viewBox="0 0 16 16" width="10" height="10" fill="currentColor" aria-hidden="true">
-                              <path d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.75.75 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Z"></path>
-                            </svg>
+                            <Icon name="star" size={11} solid />
                           </span>
                         ) : item.stats?.installs30 > 0 ? (
                           <span>{formatCompact(item.stats.installs30)}</span>

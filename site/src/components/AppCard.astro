@@ -1,4 +1,5 @@
 ---
+import Icon from './Icon.astro';
 import { getLangFromUrl, localizePath, useTranslations } from '../i18n';
 const { app } = Astro.props;
 const lang = getLangFromUrl(Astro.url);
@@ -41,10 +42,7 @@ const fallback = (app.name.match(/[A-Za-z0-9]/g) ?? []).slice(0, 2).join('').toU
     <h3 class="flex items-center gap-1.5 text-[15px] leading-tight font-bold tracking-tight text-ink">
       <span class="truncate">{app.name}</span>
       {app.upstreamApproved && (
-        <svg viewBox="2 0 20 22" width="13" height="13" fill="currentColor" class="-translate-y-[1.5px] shrink-0 text-brand" role="img" aria-label={t('appcard.approved')}>
-          <title>{t('appcard.approved')}</title>
-          <path d="M12 1l9 4v6c0 5-3.8 9.7-9 11-5.2-1.3-9-6-9-11V5l9-4z"></path>
-        </svg>
+        <Icon name="shield" size={13} solid title={t('appcard.approved')} class="-translate-y-[1.5px] text-brand" />
       )}
     </h3>
     {app.summary && (

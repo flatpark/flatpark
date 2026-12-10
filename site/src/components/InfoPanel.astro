@@ -2,12 +2,11 @@
 // Modular App Detail panels:
 // - mode="safety"  : Google Play-inspired left-aligned 3-column Bento
 //                    (Permissions + Packaging + stacked What's New / Runtime)
-//                    in lightweight paper-bordered cards with Jiggicons motion
+//                    in lightweight paper-bordered cards with Lucide icons
 //                    and secondary detail modals.
 // - mode="details" : Right-rail compact bordered metadata card.
-import JiggIcon from './JiggIcon.astro';
-import ProseBlocks from './ProseBlocks.astro';
-import { getLangFromUrl, localizePath, packagingDot, packagingText, permissionText, useTranslations } from '../i18n';
+import Icon from './Icon.astro';
+import { getLangFromUrl, localizePath, packagingText, permissionText, useTranslations } from '../i18n';
 
 const {
   mode = 'all',
@@ -15,15 +14,13 @@ const {
   appIcon = '',
   appFallback = '',
   rows = [],
+  collections = [],
   permissions = [],
   packaging = null,
   parent = null,
   shared = false,
   latest = null,
-  runtimeLabel = '',
-  arches = [],
-  license = null,
-  proprietary = false,
+  sourceUrl = '',
   upstreamApproved = false,
 } = Astro.props;
 const lang = getLangFromUrl(Astro.url);
@@ -40,37 +37,137 @@ const sensitive = warnings + cautions;
 const packLevel = packaging?.level ?? 'unmodified';
 const packItems = (packaging?.items ?? []).map((i) => ({ ...i, ...packagingText(lang, i) }));
 
-const previewPerms = sorted.slice(0, 4);
-const extraPermCount = Math.max(0, sorted.length - previewPerms.length);
-const trustChecks = [
-  t('panel.packaging.trust.untouched'),
-  t('panel.packaging.trust.signed'),
-  t('panel.packaging.trust.manifest'),
-  ...(upstreamApproved ? [t('detail.approved.badge')] : []),
-];
-const previewPack = packItems.slice(0, 4);
-const extraPackCount = Math.max(0, packItems.length - previewPack.length);
+// Group permissions into clean Apple-App-Store-style categories for the outer
+// card's 2x2 icon grid, preserving the highest risk level in each group.
+function permissionGroupOf(key = '') {
+  if (/secrets|ssh_auth|gpg_agent/.test(key)) return { id: 'secrets', icon: 'key', label: t('perm.group.secrets') };
+  if (key.startsWith('filesystem.pipewire') || /pulseaudio|pipewire/.test(key)) {
+    return { id: 'audio', icon: 'headphones', label: t('perm.group.audio') };
+  }
+  if (key.startsWith('filesystem.') || key === 'persist') return { id: 'files', icon: 'folder', label: t('perm.group.files') };
+  if (key === 'share.network') return { id: 'network', icon: 'globe', label: t('perm.group.network') };
+  if (/wayland|x11/.test(key)) return { id: 'display', icon: 'laptop', label: t('perm.group.display') };
+  if (key === 'device.dri') return { id: 'gpu', icon: 'zap', label: t('perm.group.gpu') };
+  return { id: 'system', icon: 'puzzle', label: t('perm.group.system') };
+}
 
-const hasNotes = (latest?.notes?.length ?? 0) > 0;
-const showWhatsNew = hasNotes || !!latest?.url;
+const permGroupMap = new Map();
+for (const p of sorted) {
+  const g = permissionGroupOf(p.key);
+  if (!permGroupMap.has(g.id)) {
+    permGroupMap.set(g.id, { ...g, level: p.level });
+  }
+}
+const permGridItems = Array.from(permGroupMap.values()).slice(0, 4);
 
-// Calm subtle accent dot for severity inside the secondary modal only.
-const levelDot = {
-  safe: 'bg-emerald-500',
-  info: 'bg-muted/60',
-  caution: 'bg-amber-500',
-  warning: 'bg-red-500',
+const PACK_KIND_META = {
+  'host-command': { icon: 'terminal', label: t('pack.short.host-command'), tone: 'warning' },
+  'sandbox-off': { icon: 'shield', label: t('pack.short.sandbox-off'), tone: 'warning' },
+  'injected-code': { icon: 'code', label: t('pack.short.injected-code'), tone: 'caution' },
+  'file-change': { icon: 'pen-line', label: t('pack.short.file-change'), tone: 'caution' },
+  'runtime-install': { icon: 'sliders', label: t('pack.short.runtime-install'), tone: 'caution' },
+  'support-files': { icon: 'layers', label: t('pack.short.support-files'), tone: 'adapted' },
+  'seeded-config': { icon: 'sliders', label: t('pack.short.seeded-config'), tone: 'adapted' },
 };
 
-function jiggIconOf(key = '') {
+const packGridItems = (() => {
+  const seen = new Set();
+  const list = [];
+  for (const item of packItems) {
+    if (seen.has(item.kind)) continue;
+    seen.add(item.kind);
+    const meta = PACK_KIND_META[item.kind];
+    if (meta) list.push(meta);
+  }
+  if (list.length === 0) {
+    list.push({ icon: 'box', label: t('pack.short.untouched'), tone: 'safe' });
+  }
+  if (upstreamApproved) {
+    list.push({ icon: 'bookmark-check', label: t('pack.short.approved'), tone: 'safe' });
+  }
+  return list.slice(0, 4);
+})();
+
+// Inside the modal, keep flagged or reason-bearing permissions as full-width
+// rows and group routine info/safe permissions into a compact 2-column grid.
+const flaggedPerms = sorted.filter(
+  (p) => p.level === 'warning' || p.level === 'caution' || Boolean(p.reason),
+);
+const standardPerms = sorted.filter(
+  (p) => p.level !== 'warning' && p.level !== 'caution' && !p.reason,
+);
+
+const hasNotes = (latest?.notes?.length ?? 0) > 0;
+const whatsNewHref =
+  latest?.url ||
+  (/^https:\/\/github\.com\/[^/]+\/[^/#?]+\/?$/.test(sourceUrl || '')
+    ? `${sourceUrl.replace(/\/$/, '')}/releases`
+    : sourceUrl || '');
+const showWhatsNew = (hasNotes || !!latest?.url) && !!whatsNewHref;
+const whatsNewMeta = [latest?.version ? `v${latest.version}` : '', latest?.date || '']
+  .filter(Boolean)
+  .join(' · ');
+const whatsNewPreview = hasNotes
+  ? latest.notes
+      .flatMap((block) =>
+        block.type === 'list'
+          ? block.items.map((item) => item.map((r) => ('code' in r ? r.code : r.text)).join(''))
+          : [block.runs.map((r) => ('code' in r ? r.code : r.text)).join('')],
+      )
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .slice(0, 3)
+  : [];
+
+// Keep card frames calm and neutral (`border-line`) and limit semantic color
+// strictly to the top centered icon badge + status word so cards stay legible
+// and never feel alarming (like Apple's App Privacy cards).
+const permIconTone =
+  !shared && warnings > 0
+    ? 'text-red-600 dark:text-red-400'
+    : !shared && cautions > 0
+      ? 'text-amber-700 dark:text-amber-400'
+      : !shared && sorted.length > 0
+        ? 'text-emerald-600 dark:text-emerald-400'
+        : 'text-ink';
+const permStatusText =
+  warnings > 0
+    ? 'font-semibold text-red-600 dark:text-red-400'
+    : cautions > 0
+      ? 'font-semibold text-amber-700 dark:text-amber-400'
+      : 'font-semibold text-emerald-600 dark:text-emerald-400';
+const packIconTone =
+  packLevel === 'reduced'
+    ? 'text-red-600 dark:text-red-400'
+    : packLevel === 'modified'
+      ? 'text-amber-700 dark:text-amber-400'
+      : packLevel === 'adapted'
+        ? 'text-brand'
+        : 'text-emerald-600 dark:text-emerald-400';
+const packStatusText =
+  packLevel === 'reduced'
+    ? 'font-semibold text-red-600 dark:text-red-400'
+    : packLevel === 'modified'
+      ? 'font-semibold text-amber-700 dark:text-amber-400'
+      : packLevel === 'adapted'
+        ? 'font-semibold text-brand'
+        : 'font-semibold text-emerald-600 dark:text-emerald-400';
+const packItemAccent =
+  packLevel === 'reduced'
+    ? 'font-medium text-red-600 dark:text-red-400'
+    : packLevel === 'modified'
+      ? 'font-medium text-amber-700 dark:text-amber-400'
+      : '';
+
+function permissionIconOf(key = '') {
   if (/secrets|ssh_auth|gpg_agent/.test(key)) return 'key';
   if (key.startsWith('filesystem.pipewire') || /pulseaudio|pipewire/.test(key)) return 'headphones';
   if (key.startsWith('filesystem.') || key === 'persist') return 'folder';
   if (key === 'share.network') return 'globe';
   if (/wayland|x11/.test(key)) return 'laptop';
-  if (key === 'device.dri') return 'flash';
+  if (key === 'device.dri') return 'zap';
   if (key.startsWith('device.') || key === 'socket.cups' || /talk_name|own_name|session_bus|system_bus|ipc/.test(key)) {
-    return 'puzzle-piece';
+    return 'puzzle';
   }
   return 'lock';
 }
@@ -80,27 +177,45 @@ const showSafety = mode === 'all' || mode === 'safety';
 ---
 
 {
-  showDetails && (
-    <div class="flex flex-col gap-5 rounded-2xl border border-line bg-canvas p-5">
+  showDetails && (rows.length > 0 || collections.length > 0) && (
+    <div class="flex flex-col gap-4 rounded-2xl border border-line bg-canvas p-5">
       {rows.length > 0 && (
         <div>
           <h2 class="text-[15px] font-bold tracking-tight text-ink">{t('panel.details')}</h2>
           <dl class="mt-3.5 flex flex-col gap-3 text-sm">
             {rows.map((row) => (
               <div class="flex items-baseline justify-between gap-4">
-                <dt class="shrink-0 text-muted">{row.label}</dt>
-                <dd class="min-w-0 truncate text-right font-medium text-ink" title={row.title}>
+                <dt class:list={['shrink-0 text-muted', row.capitalize && 'first-letter:uppercase']}>
+                  {row.label}
+                </dt>
+                <dd
+                  class:list={['min-w-0 truncate text-right font-medium text-ink', row.tabular && 'tabular-nums']}
+                  title={row.title}
+                >
                   {row.href ? (
                     <a class="text-brand hover:underline" href={row.href}>
                       {row.value}
                     </a>
                   ) : (
-                    row.value
+                    <span>{row.value}</span>
                   )}
                 </dd>
               </div>
             ))}
           </dl>
+        </div>
+      )}
+      {collections.length > 0 && (
+        <div class:list={['flex flex-col gap-2', rows.length > 0 && 'border-t border-line/70 pt-3.5']}>
+          {collections.map((c) => (
+            <a
+              href={localizePath(`/collections/${c.slug}/`, lang)}
+              class="group inline-flex items-center justify-between gap-2 text-xs font-medium text-brand hover:underline"
+            >
+              <span class="truncate">{t('collection.member', { name: c.name, count: c.apps.length })}</span>
+              <Icon name="arrow-right" size={13} strokeWidth={2} class="transition-transform duration-150 group-hover:translate-x-0.5" />
+            </a>
+          ))}
         </div>
       )}
     </div>
@@ -112,45 +227,43 @@ const showSafety = mode === 'all' || mode === 'safety';
     <div data-safety-section>
       <h2 class="text-xl font-semibold tracking-tight text-ink">{t('detail.safety')}</h2>
 
-      {/* Google Play-inspired left-aligned 3-column Bento:
-          smooth free-scrolling horizontal shelf on mobile (< lg), 3-col grid on desktop (lg+) */}
-      <div class="-mx-5 mt-4 flex gap-3 overflow-x-auto px-5 pb-1 lg:mx-0 lg:grid lg:grid-cols-3 lg:gap-3.5 lg:overflow-visible lg:px-0 lg:pb-0">
-        {/* Column 1 (Tall Card): Sandbox Permissions */}
+      {/* Apple App Store-inspired centered 2-column privacy & packaging cards:
+          horizontal swipe shelf on narrow mobile (< sm), spacious 50/50 grid on sm+. */}
+      <div class="no-scrollbar -mx-5 mt-4 flex gap-3 overflow-x-auto px-5 pb-1 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-3.5 sm:overflow-visible sm:px-0 sm:pb-0">
+        {/* Card 1: Sandbox Permissions */}
         <button
           type="button"
           data-safety-open
-          class="group/card flex min-h-[14rem] w-[74vw] max-w-[16.5rem] shrink-0 cursor-pointer flex-col justify-between rounded-2xl border border-line bg-canvas p-5 text-left transition-colors hover:border-ink/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand lg:w-auto lg:max-w-none"
+          class="flex w-[82vw] max-w-[19rem] shrink-0 cursor-pointer flex-col items-center rounded-2xl border border-line bg-canvas px-6 py-6 text-center transition-[border-color,box-shadow] duration-150 hover:border-ink/25 hover:ring-1 hover:ring-inset hover:ring-ink/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:w-auto sm:max-w-none"
         >
-          <div>
-            <div class="flex items-center justify-between gap-2">
-              <JiggIcon name="lock" variant="duotone" size={24} class="text-ink" />
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-muted/70 transition-colors group-hover/card:text-ink" aria-hidden="true">
-                <path d="m9 18 6-6-6-6" />
-              </svg>
-            </div>
-            <h3 class="mt-3 text-[15px] font-semibold leading-snug tracking-tight text-ink">
-              {t('panel.permissions')}
-            </h3>
-            {!shared && sorted.length > 0 && (
-              <p class="mt-0.5 text-xs text-muted">
-                {sensitive > 0 ? t('panel.review', { n: sensitive }) : t('panel.minimal')}
-              </p>
-            )}
-          </div>
+          <Icon name="lock" size={28} strokeWidth={1.85} class={permIconTone} />
+          <h3 class="mt-3.5 text-[15px] font-semibold leading-snug tracking-tight text-ink">
+            {t('panel.permissions')}
+          </h3>
+          {!shared && sorted.length > 0 && (
+            <p class:list={['mt-1 text-xs', permStatusText]}>
+              {sensitive > 0 ? t('panel.review', { n: sensitive }) : t('panel.minimal')}
+            </p>
+          )}
 
-          {!shared && previewPerms.length > 0 ? (
-            <ul class="mt-5 flex flex-col gap-1 text-[13px] leading-snug text-muted">
-              {previewPerms.map((p) => (
-                <li class="truncate">{p.label}</li>
-              ))}
-              {extraPermCount > 0 && (
-                <li class="mt-0.5 text-xs font-medium text-ink/75">
-                  {t('detail.safety.more_perms', { n: extraPermCount })}
+          {!shared && permGridItems.length > 0 ? (
+            <ul
+              class:list={[
+                'mx-auto mt-5 max-w-full text-left text-[13px] leading-snug text-ink/85',
+                permGridItems.length === 1
+                  ? 'inline-flex justify-center'
+                  : 'grid w-fit grid-cols-[minmax(0,auto)_minmax(0,auto)] gap-x-6 gap-y-2.5',
+              ]}
+            >
+              {permGridItems.map((g) => (
+                <li class="flex min-w-0 items-center gap-2">
+                  <Icon name={g.icon} size={15} strokeWidth={2} class="shrink-0 text-muted" />
+                  <span class="truncate">{g.label}</span>
                 </li>
-              )}
+              ))}
             </ul>
           ) : (
-            <p class="mt-5 text-[13px] leading-snug text-muted">
+            <p class="mt-5 max-w-[16rem] text-[13px] leading-relaxed text-ink/75">
               {shared
                 ? t('panel.shared')
                 : parent
@@ -160,143 +273,36 @@ const showSafety = mode === 'all' || mode === 'safety';
           )}
         </button>
 
-        {/* Column 2 (Tall Card): Packaging Transparency */}
+        {/* Card 2: Packaging Transparency */}
         <button
           type="button"
           data-safety-open
-          class="group/card flex min-h-[14rem] w-[74vw] max-w-[16.5rem] shrink-0 cursor-pointer flex-col justify-between rounded-2xl border border-line bg-canvas p-5 text-left transition-colors hover:border-ink/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand lg:w-auto lg:max-w-none"
+          class="flex w-[82vw] max-w-[19rem] shrink-0 cursor-pointer flex-col items-center rounded-2xl border border-line bg-canvas px-6 py-6 text-center transition-[border-color,box-shadow] duration-150 hover:border-ink/25 hover:ring-1 hover:ring-inset hover:ring-ink/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:w-auto sm:max-w-none"
         >
-          <div>
-            <div class="flex items-center justify-between gap-2">
-              <JiggIcon name="cube" variant="duotone" size={24} class="text-ink" />
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-muted/70 transition-colors group-hover/card:text-ink" aria-hidden="true">
-                <path d="m9 18 6-6-6-6" />
-              </svg>
-            </div>
-            <h3 class="mt-3 text-[15px] font-semibold leading-snug tracking-tight text-ink">
-              {t('panel.packaging')}
-            </h3>
-            <p class="mt-0.5 text-xs text-muted">
-              {t(`pack.level.${packLevel}`)}
-            </p>
-          </div>
+          <Icon name="box" size={28} strokeWidth={1.85} class={packIconTone} />
+          <h3 class="mt-3.5 text-[15px] font-semibold leading-snug tracking-tight text-ink">
+            {t('panel.packaging')}
+          </h3>
+          <p class:list={['mt-1 text-xs', packStatusText]}>
+            {t(`pack.level.${packLevel}`)}
+          </p>
 
-          {previewPack.length === 0 ? (
-            <ul class="mt-5 flex flex-col gap-1 text-[13px] leading-snug text-muted">
-              {trustChecks.map((label) => (
-                <li class="truncate">{label}</li>
-              ))}
-            </ul>
-          ) : (
-            <ul class="mt-5 flex flex-col gap-1 text-[13px] leading-snug text-muted">
-              {previewPack.map((item) => (
-                <li class="truncate">{item.label}</li>
-              ))}
-              {extraPackCount > 0 && (
-                <li class="mt-0.5 text-xs font-medium text-ink/75">
-                  {t('detail.safety.more_perms', { n: extraPackCount })}
-                </li>
-              )}
-            </ul>
-          )}
-        </button>
-
-        {/* Column 3 (Two Stacked Half-Cards): What's New + Runtime / License */}
-        <div class="grid w-[66vw] max-w-[14.5rem] shrink-0 grid-cols-1 gap-3 lg:w-auto lg:max-w-none lg:gap-3.5">
-          {showWhatsNew ? (
-            hasNotes ? (
-              <button
-                type="button"
-                data-whatsnew-open
-                class="group/card flex cursor-pointer flex-col justify-between rounded-2xl border border-line bg-canvas p-4.5 text-left transition-colors hover:border-ink/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-              >
-                <div class="flex items-center justify-between gap-2">
-                  <JiggIcon name="rocket" variant="duotone" size={22} class="text-ink" />
-                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-muted/70 transition-colors group-hover/card:text-ink" aria-hidden="true">
-                    <path d="m9 18 6-6-6-6" />
-                  </svg>
-                </div>
-                <div class="mt-3 min-w-0">
-                  <div class="truncate text-[14px] font-semibold leading-snug tracking-tight text-ink">
-                    {t('detail.whats_new')}
-                  </div>
-                  <div class="mt-0.5 truncate text-xs text-muted tabular-nums">
-                    {[latest?.version ? `v${latest.version}` : '', latest?.date || ''].filter(Boolean).join(' · ')}
-                  </div>
-                </div>
-              </button>
-            ) : (
-              <a
-                href={latest.url}
-                target="_blank"
-                rel="noreferrer"
-                class="group/card flex flex-col justify-between rounded-2xl border border-line bg-canvas p-4.5 text-left transition-colors hover:border-ink/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-              >
-                <div class="flex items-center justify-between gap-2">
-                  <JiggIcon name="rocket" variant="duotone" size={22} class="text-ink" />
-                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-muted/70 transition-colors group-hover/card:text-ink" aria-hidden="true">
-                    <path d="m9 18 6-6-6-6" />
-                  </svg>
-                </div>
-                <div class="mt-3 min-w-0">
-                  <div class="truncate text-[14px] font-semibold leading-snug tracking-tight text-ink">
-                    {t('detail.whats_new')}
-                  </div>
-                  <div class="mt-0.5 truncate text-xs text-muted tabular-nums">
-                    {[latest?.version ? `v${latest.version}` : '', latest?.date || ''].filter(Boolean).join(' · ')}
-                  </div>
-                </div>
-              </a>
-            )
-          ) : (
-            <button
-              type="button"
-              data-safety-open
-              class="group/card flex cursor-pointer flex-col justify-between rounded-2xl border border-line bg-canvas p-4.5 text-left transition-colors hover:border-ink/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-            >
-              <div class="flex items-center justify-between gap-2">
-                <JiggIcon name="saved" variant="duotone" size={22} class="text-ink" />
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-muted/70 transition-colors group-hover/card:text-ink" aria-hidden="true">
-                  <path d="m9 18 6-6-6-6" />
-                </svg>
-              </div>
-              <div class="mt-3 min-w-0">
-                <div class="truncate text-[14px] font-semibold leading-snug tracking-tight text-ink">
-                  {latest?.version ? `v${latest.version}` : t('panel.packaging')}
-                </div>
-                <div class="mt-0.5 truncate text-xs text-muted tabular-nums">
-                  {latest?.date || t(`pack.level.${packLevel}`)}
-                </div>
-              </div>
-            </button>
-          )}
-
-          {/* Bottom Half-Card: Runtime & Arches (or License fallback) */}
-          <button
-            type="button"
-            data-safety-open
-            class="group/card flex cursor-pointer flex-col justify-between rounded-2xl border border-line bg-canvas p-4.5 text-left transition-colors hover:border-ink/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+          <ul
+            class:list={[
+              'mx-auto mt-5 max-w-full text-left text-[13px] leading-snug text-ink/85',
+              packGridItems.length === 1
+                ? 'inline-flex justify-center'
+                : 'grid w-fit grid-cols-[minmax(0,auto)_minmax(0,auto)] gap-x-6 gap-y-2.5',
+            ]}
           >
-            <div class="flex items-center justify-between gap-2">
-              <JiggIcon name={runtimeLabel ? 'laptop' : 'book'} variant="duotone" size={22} class="text-ink" />
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-muted/70 transition-colors group-hover/card:text-ink" aria-hidden="true">
-                <path d="m9 18 6-6-6-6" />
-              </svg>
-            </div>
-            <div class="mt-3 min-w-0">
-              <div class="truncate text-[14px] font-semibold leading-snug tracking-tight text-ink">
-                {runtimeLabel || license?.label || t('panel.details')}
-              </div>
-              <div class="mt-0.5 truncate text-xs text-muted">
-                {arches.length > 0
-                  ? arches.join(' · ')
-                  : proprietary
-                    ? t('detail.proprietary')
-                    : license?.label || t('panel.packaging')}
-              </div>
-            </div>
-          </button>
-        </div>
+            {packGridItems.map((item) => (
+              <li class="flex min-w-0 items-center gap-2">
+                <Icon name={item.icon} size={15} strokeWidth={2} class="shrink-0 text-muted" />
+                <span class="truncate">{item.label}</span>
+              </li>
+            ))}
+          </ul>
+        </button>
       </div>
 
       <p class="mt-3 text-xs leading-relaxed text-muted">
@@ -308,6 +314,44 @@ const showSafety = mode === 'all' || mode === 'safety';
           {t('panel.packaging.more')}
         </a>
       </p>
+
+      {/* Standalone What's new section (always links out to upstream release page, no modal) */}
+      {showWhatsNew && (
+        <div class="mt-10">
+          <a
+            href={whatsNewHref}
+            target="_blank"
+            rel="noreferrer"
+            class="group/wn block w-full text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand"
+          >
+            <div class="flex items-center justify-between gap-4">
+              <div class="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5">
+                <h2 class="text-xl font-semibold tracking-tight text-ink">
+                  {t('detail.whats_new')}
+                </h2>
+                {whatsNewMeta && (
+                  <span class="text-xs text-muted tabular-nums">{whatsNewMeta}</span>
+                )}
+              </div>
+              <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface text-ink/75 transition-colors group-hover/wn:bg-surface-hover group-hover/wn:text-ink">
+                <Icon name="arrow-up-right" size={18} strokeWidth={2} />
+              </span>
+            </div>
+
+            {whatsNewPreview.length > 0 ? (
+              <div class="mt-3.5 flex flex-col gap-1.5 text-[14.5px] leading-relaxed text-ink/80">
+                {whatsNewPreview.map((line) => (
+                  <p class="line-clamp-2">{line}</p>
+                ))}
+              </div>
+            ) : (
+              <p class="mt-2.5 text-sm text-muted">
+                {t('detail.release_notes.full')}
+              </p>
+            )}
+          </a>
+        </div>
+      )}
 
       {/* Secondary Modal 1: Full Sandbox Permissions & Packaging Breakdown */}
       <div
@@ -321,24 +365,24 @@ const showSafety = mode === 'all' || mode === 'safety';
       >
         <div
           data-safety-backdrop
-          class="fixed inset-0 bg-black/55 backdrop-blur-sm"
+          class="fixed inset-0 bg-black/30 backdrop-blur-[4px] dark:bg-black/60"
           aria-hidden="true"
         ></div>
 
         <div
           data-safety-sheet
-          class="relative z-10 flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-line bg-surface-elevated shadow-2xl"
+          class="relative z-10 flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-line/80 bg-surface-elevated shadow-[0_24px_60px_-15px_rgba(0,0,0,0.2)] dark:shadow-2xl"
         >
-          <div class="flex items-center gap-3.5 border-b border-line px-6 py-4">
+          <div class="flex items-center gap-3 px-5 pt-4 pb-3">
             {appIcon ? (
-              <img src={appIcon} alt="" width="36" height="36" class="app-icon h-9 w-9 shrink-0 object-contain" />
+              <img src={appIcon} alt="" width="34" height="34" class="app-icon h-8.5 w-8.5 shrink-0 object-contain" />
             ) : (
-              <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand/12 text-xs font-black text-brand" aria-hidden="true">
+              <span class="grid h-8.5 w-8.5 shrink-0 place-items-center rounded-xl bg-brand/12 text-xs font-black text-brand" aria-hidden="true">
                 {appFallback}
               </span>
             )}
             <div class="min-w-0">
-              <h3 id="safety-modal-title" class="truncate text-base font-bold tracking-tight text-ink">
+              <h3 id="safety-modal-title" class="truncate text-[15px] font-bold tracking-tight text-ink">
                 {appName}
               </h3>
               <div class="text-xs text-muted">{t('detail.safety')}</div>
@@ -347,78 +391,148 @@ const showSafety = mode === 'all' || mode === 'safety';
               type="button"
               data-safety-close
               aria-label="Close"
-              class="ml-auto inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted outline-none transition-colors hover:bg-surface hover:text-ink focus-visible:ring-2 focus-visible:ring-brand"
+              class="ml-auto inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted/80 outline-none transition-colors hover:bg-surface hover:text-ink focus-visible:ring-2 focus-visible:ring-brand"
             >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-                <path d="M18 6 6 18M6 6l12 12" />
-              </svg>
+              <Icon name="x" size={17} strokeWidth={2} />
             </button>
           </div>
 
-          <div class="overflow-y-auto overscroll-contain px-6 py-6 sm:px-7">
+          <div class="overflow-y-auto overscroll-contain px-5 pt-1 pb-5">
             {/* Permissions */}
             <div>
-              <div class="flex items-center justify-between gap-3">
-                <h4 class="text-base font-bold tracking-tight text-ink">{t('panel.permissions')}</h4>
-                {permissions.length > 0 && (
-                  <span class="chip">{sensitive > 0 ? t('panel.review', { n: sensitive }) : t('panel.minimal')}</span>
+              <h4 class="text-sm font-bold tracking-tight text-ink">
+                {t('panel.permissions')}
+                {!shared && permissions.length > 0 && (
+                  <>
+                    <span class="font-normal text-muted">: </span>
+                    <span class:list={['font-semibold', permStatusText]}>
+                      {sensitive > 0 ? t('panel.review', { n: sensitive }) : t('panel.minimal')}
+                    </span>
+                  </>
                 )}
-              </div>
+              </h4>
               {parent && <p class="mt-2 text-sm text-muted">{t('panel.parent', { name: parent.name })}</p>}
               {shared && <p class="mt-2 text-sm text-muted">{t('panel.shared')}</p>}
 
               {!shared && (
                 sorted.length === 0 ? (
-                  <p class="mt-3 text-sm text-muted">{t('panel.none')}</p>
+                  <p class="mt-2.5 text-sm text-muted">{t('panel.none')}</p>
                 ) : (
-                  <ul class="mt-4 divide-y divide-line overflow-hidden rounded-2xl bg-surface">
-                    {sorted.map((p) => (
-                      <li class="flex items-start gap-3.5 px-4 py-3.5" data-jiggicon-trigger>
-                        <span class="mt-0.5 shrink-0 text-ink/80" aria-hidden="true">
-                          <JiggIcon name={jiggIconOf(p.key)} variant="outline" size={18} />
-                        </span>
-                        <div class="min-w-0 flex-1">
-                          <div class="flex items-center gap-2">
-                            <span class="text-[14px] font-semibold text-ink">{p.label}</span>
-                            <span class={`h-1.5 w-1.5 shrink-0 rounded-full ${levelDot[p.level] || levelDot.info}`} aria-hidden="true"></span>
-                          </div>
-                          {p.detail && <p class="mt-0.5 text-xs leading-relaxed text-muted">{p.detail}</p>}
-                          {p.reason && (
-                            <p class="mt-2 rounded-lg bg-canvas px-3 py-2 text-xs leading-relaxed text-ink/85">
-                              <span class="font-semibold text-ink">{t('panel.reason')}: </span>
-                              {p.reason}
-                            </p>
-                          )}
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
+                  <div class="mt-2.5 flex flex-col gap-2">
+                    {flaggedPerms.length > 0 && (
+                      <ul class="flex flex-col gap-1.5">
+                        {flaggedPerms.map((p) => (
+                          <li class="flex items-start gap-3 rounded-xl bg-surface/75 px-3.5 py-2.5">
+                            <span
+                              class:list={[
+                                'mt-0.5 shrink-0',
+                                p.level === 'warning'
+                                  ? 'text-red-600 dark:text-red-400'
+                                  : p.level === 'caution'
+                                    ? 'text-amber-700 dark:text-amber-400'
+                                    : 'text-ink/80',
+                              ]}
+                              aria-hidden="true"
+                            >
+                              <Icon name={permissionIconOf(p.key)} size={16} />
+                            </span>
+                            <div class="min-w-0 flex-1">
+                              <div
+                                class:list={[
+                                  'text-[13.5px] font-semibold leading-snug',
+                                  p.level === 'warning'
+                                    ? 'text-red-600 dark:text-red-400'
+                                    : p.level === 'caution'
+                                      ? 'text-amber-700 dark:text-amber-400'
+                                      : 'text-ink',
+                                ]}
+                              >
+                                {p.label}
+                              </div>
+                              {p.detail && <p class="mt-0.5 text-xs leading-relaxed text-muted">{p.detail}</p>}
+                              {p.reason && (
+                                <p class="mt-1.5 rounded-lg bg-canvas px-2.5 py-1.5 text-xs leading-relaxed text-ink/85">
+                                  <span class="font-semibold text-ink">{t('panel.reason')}: </span>
+                                  {p.reason}
+                                </p>
+                              )}
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+
+                    {standardPerms.length > 0 && (
+                      <ul class="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                        {standardPerms.map((p) => (
+                          <li
+                            class="flex items-start gap-2.5 rounded-xl bg-surface/60 px-3 py-2"
+                            title={p.detail || undefined}
+                          >
+                            <span class="mt-0.5 shrink-0 text-ink/70" aria-hidden="true">
+                              <Icon name={permissionIconOf(p.key)} size={15} />
+                            </span>
+                            <div class="min-w-0 flex-1">
+                              <div class="truncate text-[13px] font-medium leading-snug text-ink/90">
+                                {p.label}
+                              </div>
+                              {p.detail && (
+                                <p class="mt-0.5 line-clamp-2 text-[11.5px] leading-snug text-muted">
+                                  {p.detail}
+                                </p>
+                              )}
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
                 )
               )}
             </div>
 
             {/* Packaging */}
-            <div class="mt-7 border-t border-line pt-6">
-              <div class="flex items-center justify-between gap-3">
-                <h4 class="text-base font-bold tracking-tight text-ink">{t('panel.packaging')}</h4>
-                <span class="chip inline-flex items-center gap-1.5">
-                  <span class={`h-2 w-2 rounded-full ${packagingDot[packLevel]}`}></span>
-                  {t(`pack.level.${packLevel}`)}
-                </span>
-              </div>
-              <p class="mt-2 text-xs leading-relaxed text-muted">{t(`pack.level.${packLevel}.title`)}</p>
+            <div class="mt-6">
+              <h4 class="text-sm font-bold tracking-tight text-ink">
+                {t('panel.packaging')}<span class="font-normal text-muted">: </span>
+                <span class:list={['font-semibold', packStatusText]}>{t(`pack.level.${packLevel}`)}</span>
+              </h4>
+              <p class="mt-1 text-xs leading-relaxed text-muted">{t(`pack.level.${packLevel}.title`)}</p>
 
               {packItems.length === 0 ? (
-                <p class="mt-3 text-sm text-muted">{t('panel.packaging.none')}</p>
+                <p class="mt-2.5 text-sm text-muted">{t('panel.packaging.none')}</p>
               ) : (
-                <ul class="mt-4 divide-y divide-line overflow-hidden rounded-2xl bg-surface">
+                <ul class="mt-2.5 flex flex-col gap-1.5">
                   {packItems.map((p) => (
-                    <li class="flex items-start gap-3.5 px-4 py-3.5" data-jiggicon-trigger>
-                      <span class="mt-0.5 shrink-0 text-ink/80" aria-hidden="true">
-                        <JiggIcon name="toggle-left" variant="outline" size={18} />
+                    <li class="flex items-start gap-3 rounded-xl bg-surface/75 px-3.5 py-2.5">
+                      <span
+                        class:list={[
+                          'mt-0.5 shrink-0',
+                          packLevel === 'reduced'
+                            ? 'text-red-600 dark:text-red-400'
+                            : packLevel === 'modified'
+                              ? 'text-amber-700 dark:text-amber-400'
+                              : packLevel === 'adapted'
+                                ? 'text-brand'
+                                : 'text-emerald-600 dark:text-emerald-400',
+                        ]}
+                        aria-hidden="true"
+                      >
+                        <Icon name="sliders" size={16} />
                       </span>
                       <div class="min-w-0 flex-1">
-                        <div class="text-[14px] font-semibold text-ink">{p.label}</div>
+                        <div
+                          class:list={[
+                            'text-[13.5px] font-semibold leading-snug',
+                            packLevel === 'reduced'
+                              ? 'text-red-600 dark:text-red-400'
+                              : packLevel === 'modified'
+                                ? 'text-amber-700 dark:text-amber-400'
+                                : 'text-ink',
+                          ]}
+                        >
+                          {p.label}
+                        </div>
                         {p.detail && <p class="mt-0.5 text-xs leading-relaxed text-muted">{p.detail}</p>}
                       </div>
                     </li>
@@ -427,84 +541,16 @@ const showSafety = mode === 'all' || mode === 'safety';
               )}
 
               <a
-                class="mt-5 inline-flex items-center gap-1 text-sm font-semibold text-brand hover:underline"
+                class="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-brand hover:underline"
                 href={localizePath('/docs/project/trust/#packaging', lang)}
               >
-                {t('panel.packaging.more')} &rarr;
+                <span>{t('panel.packaging.more')}</span>
+                <Icon name="arrow-right" size={14} strokeWidth={2} />
               </a>
             </div>
           </div>
         </div>
       </div>
-
-      {/* Secondary Modal 2: Full What's New Release Notes */}
-      {hasNotes && (
-        <div
-          data-whatsnew-modal
-          hidden
-          tabindex="-1"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="whatsnew-modal-title"
-          class="fixed inset-0 z-50 flex items-center justify-center p-4 outline-none sm:p-6"
-        >
-          <div
-            data-whatsnew-backdrop
-            class="fixed inset-0 bg-black/55 backdrop-blur-sm"
-            aria-hidden="true"
-          ></div>
-
-          <div
-            data-whatsnew-sheet
-            class="relative z-10 flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-line bg-surface-elevated shadow-2xl"
-          >
-            <div class="flex items-center gap-3.5 border-b border-line px-6 py-4">
-              {appIcon ? (
-                <img src={appIcon} alt="" width="36" height="36" class="app-icon h-9 w-9 shrink-0 object-contain" />
-              ) : (
-                <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand/12 text-xs font-black text-brand" aria-hidden="true">
-                  {appFallback}
-                </span>
-              )}
-              <div class="min-w-0">
-                <h3 id="whatsnew-modal-title" class="truncate text-base font-bold tracking-tight text-ink">
-                  {t('detail.whats_new')}
-                </h3>
-                <div class="text-xs text-muted tabular-nums">
-                  {[latest?.version ? `v${latest.version}` : '', latest?.date || ''].filter(Boolean).join(' · ')}
-                </div>
-              </div>
-              <button
-                type="button"
-                data-whatsnew-close
-                aria-label="Close"
-                class="ml-auto inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted outline-none transition-colors hover:bg-surface hover:text-ink focus-visible:ring-2 focus-visible:ring-brand"
-              >
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-                  <path d="M18 6 6 18M6 6l12 12" />
-                </svg>
-              </button>
-            </div>
-
-            <div class="overflow-y-auto overscroll-contain px-6 py-6 sm:px-7">
-              <div class="flex flex-col gap-3.5 text-[15px] leading-[1.7] text-ink/86">
-                <ProseBlocks blocks={latest.notes} />
-              </div>
-
-              {latest?.url && (
-                <a
-                  class="mt-6 inline-flex items-center gap-1 text-sm font-semibold text-brand hover:underline"
-                  href={latest.url}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  {t('detail.release_notes.full')} &rarr;
-                </a>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   )
 }
@@ -516,7 +562,7 @@ const showSafety = mode === 'all' || mode === 'safety';
 
   function bindSheetModal(
     section: HTMLElement,
-    prefix: 'safety' | 'whatsnew',
+    prefix: 'safety',
     signal: AbortSignal,
   ) {
     const triggers = section.querySelectorAll<HTMLButtonElement>(`[data-${prefix}-open]`);
@@ -629,7 +675,6 @@ const showSafety = mode === 'all' || mode === 'safety';
 
     for (const section of document.querySelectorAll<HTMLElement>('[data-safety-section]')) {
       bindSheetModal(section, 'safety', signal);
-      bindSheetModal(section, 'whatsnew', signal);
     }
   }
 

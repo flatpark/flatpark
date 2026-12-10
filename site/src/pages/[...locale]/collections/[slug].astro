@@ -3,6 +3,7 @@ import Base from '../../../layouts/Base.astro';
 import Topbar from '../../../components/Topbar.astro';
 import AppCard from '../../../components/AppCard.astro';
 import CollectionIcons from '../../../components/CollectionIcons.astro';
+import Icon from '../../../components/Icon.astro';
 import { loadApps, loadCatalog } from '../../../lib/data.mjs';
 import { installAllCmd, loadCollections, localized } from '../../../lib/collections.mjs';
 import { pathsForLocales } from '../../../i18n/paths.mjs';
@@ -33,7 +34,10 @@ const showGroupTitles = collection.groups.length > 1;
   <Topbar repo={repo} />
   <main>
     <div class="mx-auto max-w-6xl px-5 pt-6 text-sm text-muted">
-      <a href={localizePath('/collections/', lang)} data-back-link class="hover:text-ink">&larr; {t('collections.all')}</a>
+      <a href={localizePath('/collections/', lang)} data-back-link class="inline-flex items-center gap-1.5 transition hover:text-ink">
+        <Icon name="arrow-left" size={14} strokeWidth={2} />
+        <span data-back-label>{t('collections.all')}</span>
+      </a>
     </div>
 
     <!-- header -->
@@ -45,7 +49,10 @@ const showGroupTitles = collection.groups.length > 1;
         {summary && <p class="mt-3 max-w-3xl text-muted">{summary}</p>}
         {collection.howto && (
           <p class="mt-2 text-sm">
-            <a href={localizePath(collection.howto.url, lang)} class="font-semibold text-brand hover:underline">{localized(collection.howto.label, lang)} &rarr;</a>
+            <a href={localizePath(collection.howto.url, lang)} class="inline-flex items-center gap-1 font-semibold text-brand hover:underline">
+              <span>{localized(collection.howto.label, lang)}</span>
+              <Icon name="arrow-right" size={14} strokeWidth={2} />
+            </a>
           </p>
         )}
         <div class="mt-5">
@@ -53,28 +60,34 @@ const showGroupTitles = collection.groups.length > 1;
         </div>
 
         <div class="mt-6">
-          <!-- Copies the long one-liner instead of printing it, like the detail page's Install. -->
+          <!-- Copies the long one-liner instead of printing it, matching the app detail Install pill. -->
           <div class="relative inline-flex" data-install>
-            <button
-              type="button"
-              class="inline-flex h-12 items-center gap-2 rounded-xl bg-brand px-6 text-base font-semibold text-white shadow-sm transition hover:bg-brand-dark"
-              data-install-copy={installCmd}
-              title={installCmd}
+            <div
+              data-install-pill
+              class="inline-flex h-11 overflow-hidden rounded-xl bg-brand text-white shadow-xs will-change-transform select-none"
             >
-              <svg viewBox="0 0 16 16" fill="currentColor" class="h-4 w-4" aria-hidden="true">
-                <path d="M5.75 1A1.75 1.75 0 0 0 4 2.75v.5h-.25A1.75 1.75 0 0 0 2 5v8.25c0 .966.784 1.75 1.75 1.75h6.5A1.75 1.75 0 0 0 12 13.25v-.5h.25A1.75 1.75 0 0 0 14 11V5a.75.75 0 0 0-.22-.53l-3.25-3.25A.75.75 0 0 0 10 1H5.75ZM10 2.56 12.44 5H10V2.56ZM3.5 5c0-.138.112-.25.25-.25H4V11c0 .966.784 1.75 1.75 1.75H10.5v.5a.25.25 0 0 1-.25.25h-6.5a.25.25 0 0 1-.25-.25V5Z"></path>
-              </svg>
-              <span data-install-label>{t('collection.install_all', { count })}</span>
-            </button>
-            <p
-              data-install-hint
-              hidden
-              class="absolute top-[calc(100%+0.5rem)] left-0 z-30 w-64 rounded-xl border border-line bg-surface px-3 py-2 text-left text-xs text-muted shadow-lg"
-            >{t('detail.install.hint')}</p>
+              <button
+                type="button"
+                class="inline-flex h-11 cursor-pointer items-center justify-center gap-2 px-6 text-[15px] font-semibold text-white outline-none focus-visible:bg-white/12"
+                data-install-copy={installCmd}
+              >
+                <span class="grid h-4 w-4 shrink-0 place-items-center" aria-hidden="true">
+                  <Icon name="copy" size={16} strokeWidth={2} class="install-icon-copy" />
+                  <Icon name="check" size={16} strokeWidth={2.5} class="install-icon-check" />
+                </span>
+                <span class="inline-grid overflow-hidden text-center leading-tight">
+                  <span class="install-label-default" data-install-label>{t('collection.install_all', { count })}</span>
+                  <span class="install-label-copied" data-install-copied aria-hidden="true">{t('action.copied_install')}</span>
+                </span>
+              </button>
+            </div>
           </div>
           <p class="mt-3 text-xs text-muted">
             {t('collection.setup_hint', { repo: repo.title })}{' '}
-            <a href={localizePath('/docs/users/setup/', lang)} class="text-brand hover:underline">{t('collection.setup_link')} &rarr;</a>
+            <a href={localizePath('/docs/users/setup/', lang)} class="inline-flex items-center gap-1 text-brand hover:underline">
+              <span>{t('collection.setup_link')}</span>
+              <Icon name="arrow-right" size={13} strokeWidth={2} />
+            </a>
           </p>
         </div>
 
@@ -85,7 +98,10 @@ const showGroupTitles = collection.groups.length > 1;
           {collection.upstream && (
             <>
               {' '}
-              <a href={collection.upstream} class="text-brand hover:underline" rel="noopener">{t('collection.upstream', { name: collection.name })} &rarr;</a>
+              <a href={collection.upstream} class="inline-flex items-center gap-1 text-brand hover:underline" rel="noopener">
+                <span>{t('collection.upstream', { name: collection.name })}</span>
+                <Icon name="arrow-right" size={13} strokeWidth={2} />
+              </a>
             </>
           )}
         </p>

@@ -1,19 +1,26 @@
-// Global 0ms instant-press engine (inspired by wenruo's instantPress):
-// - Desktop mouse left-button triggers eligible buttons, tabs, summaries, and
-//   in-site links immediately on `pointerdown` (0ms), removing the ~90ms wait
-//   for `pointerup` + `click`.
-// - Suppresses the browser's follow-up native `click` in capture phase so
-//   nothing ever double-fires or accidentally closes a newly opened modal/menu.
+// Instant-press helper scoped strictly to tabs and toggles:
+// - Desktop mouse left-button triggers eligible tabs, filter pills, disclosure
+//   summaries, and dropdown/theme toggles immediately on `pointerdown`.
+// - Links (`<a>`) and standard action buttons keep native `click` so standard
+//   mouse habits (press-and-drag-away to cancel, dragging links to the tab bar
+//   or bookmarks) stay 100% intact.
 // - Touch pointers & keyboard Enter/Space keep native `click` so mobile
-//   scrolling, swiping, and accessibility stay 100% untouched.
+//   scrolling, swiping, and accessibility stay untouched.
 
-const ELIGIBLE_SEL =
-  'button:not(:disabled), a[href], summary, [role="button"], [role="tab"], [role="radio"], [role="option"]';
+const ELIGIBLE_SEL = [
+  'button:not(:disabled)[role="tab"]',
+  'button:not(:disabled)[role="radio"]',
+  'button:not(:disabled)[aria-expanded]',
+  'button:not(:disabled)[aria-pressed]',
+  'button:not(:disabled)[data-theme-toggle]',
+  'button:not(:disabled)[data-section-filter]',
+  'summary',
+].join(', ');
 
-// Skip drag/swipe surfaces, form inputs, and download/new-tab links so drag
-// gestures, text selection, and browser download/popup policies stay native.
+// Skip drag/swipe surfaces and form inputs so drag gestures and text selection
+// stay native.
 const SKIP_ANCESTOR_SEL =
-  '[data-fcarousel], [data-shot-viewport], [data-swipe], input, textarea, select, label';
+  'a[href], [data-fcarousel], [data-shot-viewport], [data-swipe], input, textarea, select, label';
 
 export function initInstantPress() {
   if (window.__fpInstantPressBound) return;
@@ -39,14 +46,8 @@ export function initInstantPress() {
 
       const target = e.target.closest(ELIGIBLE_SEL);
       if (!target) return;
+      if (target instanceof HTMLAnchorElement) return;
       if (target.closest(SKIP_ANCESTOR_SEL)) return;
-
-      // Keep downloads, external new-tab links, and opt-out controls on native click.
-      if (target instanceof HTMLAnchorElement) {
-        if (target.hasAttribute('download') || target.target === '_blank') return;
-        const rawHref = target.getAttribute('href') || '';
-        if (/^(?:mailto:|tel:|javascript:)/i.test(rawHref)) return;
-      }
       if (target.hasAttribute('data-no-instant')) return;
 
       clearTimeout(clearTimer);

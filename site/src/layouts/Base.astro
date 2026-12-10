@@ -79,7 +79,7 @@ const searchMeta = {
           const dark = saved === 'dark' ? true : saved === 'light' ? false : osDark;
           if (dark) document.documentElement.classList.add('dark');
           const meta = document.querySelector('meta[name="theme-color"]');
-          if (meta) meta.setAttribute('content', dark ? '#111312' : '#ffffff');
+          if (meta) meta.setAttribute('content', dark ? '#0a0a0a' : '#ffffff');
         } catch {}
         document.documentElement.classList.add('fp-boot');
         window.__fpBootFallback = setTimeout(() => {
@@ -206,7 +206,7 @@ const searchMeta = {
       // Automatically follows OS prefers-color-scheme whenever not overridden;
       // toggling back to match the OS theme resumes automatic following.
       const syncThemeColor = (dark: boolean) => {
-        document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#111312' : '#ffffff');
+        document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0a0a0a' : '#ffffff');
       };
 
       const winTheme = window as Window & { __fpThemeMediaBound?: boolean };
@@ -809,12 +809,10 @@ const searchMeta = {
         const toggle = root.querySelector<HTMLButtonElement>('[data-install-toggle]');
         const chevron = root.querySelector<SVGElement>('[data-install-chevron]');
         const menu = root.querySelector<HTMLElement>('[data-install-menu]');
-        const hint = root.querySelector<HTMLElement>('[data-install-hint]');
         const label = root.querySelector<HTMLElement>('[data-install-label]');
         const original = label?.textContent || S.install;
 
         let labelTimer: ReturnType<typeof setTimeout> | undefined;
-        let hintTimer: ReturnType<typeof setTimeout> | undefined;
         let pillAnim: Animation | null = null;
         let pressed = false;
         let menuOpen = false;
@@ -858,16 +856,7 @@ const searchMeta = {
           menuOpen = open;
           toggle?.setAttribute('aria-expanded', String(open));
           if (chevron) chevron.style.transform = open ? 'rotate(180deg)' : '';
-          if (open) setPopover(hint, false);
           setPopover(menu, open);
-        };
-
-        const showHint = () => {
-          setMenu(false);
-          if (!hint) return;
-          setPopover(hint, true);
-          clearTimeout(hintTimer);
-          hintTimer = setTimeout(() => setPopover(hint, false), 6000);
         };
 
         if (pill) {
@@ -882,7 +871,7 @@ const searchMeta = {
         for (const btn of root.querySelectorAll<HTMLElement>('[data-install-copy]')) {
           const copiedSlot = btn.querySelector<HTMLElement>('[data-install-copied]');
           btn.addEventListener('click', async () => {
-            try { navigator.vibrate?.(14); } catch {}
+            try { navigator.vibrate?.(5); } catch {}
             let ok = true;
             try {
               await navigator.clipboard.writeText(btn.dataset.installCopy || '');
@@ -901,7 +890,48 @@ const searchMeta = {
               clearTimeout(labelTimer);
               labelTimer = setTimeout(() => { label.textContent = original; }, 1500);
             }
-            if (ok) showHint();
+          }, { signal });
+        }
+
+        const menuTimers = new Map<HTMLElement, ReturnType<typeof setTimeout>>();
+        const scheduleItemReset = (el: HTMLElement, fn: () => void, ms: number) => {
+          const prev = menuTimers.get(el);
+          if (prev) clearTimeout(prev);
+          const id = setTimeout(() => {
+            menuTimers.delete(el);
+            fn();
+          }, ms);
+          menuTimers.set(el, id);
+        };
+
+        for (const btn of root.querySelectorAll<HTMLElement>('[data-install-menu-copy]')) {
+          const statusSlot = btn.querySelector<HTMLElement>('[data-install-menu-status]');
+          const defaultStatus = statusSlot?.textContent ?? '';
+          btn.addEventListener('click', async () => {
+            try { navigator.vibrate?.(5); } catch {}
+            let ok = true;
+            try {
+              await navigator.clipboard.writeText(btn.dataset.installMenuCopy || '');
+            } catch {
+              ok = false;
+            }
+            if (statusSlot) statusSlot.textContent = ok ? defaultStatus : S.copyFailed;
+            btn.dataset.copied = 'true';
+            scheduleItemReset(btn, () => {
+              delete btn.dataset.copied;
+              if (statusSlot) statusSlot.textContent = defaultStatus;
+            }, 1500);
+          }, { signal });
+        }
+
+        const refLink = root.querySelector<HTMLAnchorElement>('[data-install-ref]');
+        if (refLink) {
+          refLink.addEventListener('click', () => {
+            try { navigator.vibrate?.(5); } catch {}
+            refLink.dataset.downloaded = 'true';
+            scheduleItemReset(refLink, () => {
+              delete refLink.dataset.downloaded;
+            }, 1500);
           }, { signal });
         }
 
@@ -910,7 +940,17 @@ const searchMeta = {
             e.stopPropagation();
             setMenu(!menuOpen);
           }, { signal });
-          document.addEventListener('click', (e) => {
+          document.addEventListener('pointerdown', (e) => {
+            if (menuOpen && e.target instanceof Node && !root.contains(e.target)) {
+              setMenu(false);
+            }
+          }, { capture: true, passive: true, signal });
+          document.addEventListener('scroll', (e) => {
+            if (menuOpen && (!(e.target instanceof Node) || !menu.contains(e.target))) {
+              setMenu(false);
+            }
+          }, { capture: true, passive: true, signal });
+          document.addEventListener('focusin', (e) => {
             if (menuOpen && e.target instanceof Node && !root.contains(e.target)) {
               setMenu(false);
             }
@@ -922,26 +962,46 @@ const searchMeta = {
 
         signal.addEventListener('abort', () => {
           clearTimeout(labelTimer);
-          clearTimeout(hintTimer);
+          for (const id of menuTimers.values()) clearTimeout(id);
+          menuTimers.clear();
           pillAnim?.cancel();
         }, { once: true });
       }
 
       // Mobile-only tactile press & critically-damped release on app cards
       // (matches the Install pill feel; disabled on desktop mouse pointers).
+      // Mirrors native scroll-view touch disambiguation (delaysContentTouches /
+      // TAP_TIMEOUT): waits briefly before depressing so normal scrolling,
+      // horizontal swipes, and momentum-scroll stop taps never trigger a bounce.
       {
         const isTouchLike = (e: PointerEvent) =>
           e.pointerType === 'touch' || matchMedia('(hover: none) and (pointer: coarse)').matches;
         const CARD_SEL = 'a[data-app-card], main a[href*="/apps/"]:not([data-back-link])';
-        let activeCard: HTMLElement | null = null;
+        const PRESS_DELAY_MS = 150;
+        const MOVE_SLOP_PX = 6;
+        const SCROLL_COOLDOWN_MS = 150;
+
+        let activePointerId: number | null = null;
+        let pendingCard: HTMLElement | null = null;
+        let pressedCard: HTMLElement | null = null;
+        let pressTimer = 0;
         let cardAnim: Animation | null = null;
         let downX = 0;
         let downY = 0;
+        let lastScrollAt = 0;
+
+        const clearPending = () => {
+          clearTimeout(pressTimer);
+          pressTimer = 0;
+          pendingCard = null;
+        };
 
         const releaseCard = () => {
-          if (!activeCard) return;
-          const card = activeCard;
-          activeCard = null;
+          clearPending();
+          activePointerId = null;
+          if (!pressedCard) return;
+          const card = pressedCard;
+          pressedCard = null;
           if (reducedMotion() || typeof card.animate !== 'function') {
             cardAnim?.cancel();
             cardAnim = null;
@@ -958,21 +1018,51 @@ const searchMeta = {
           );
         };
 
+        const depressCard = (card: HTMLElement) => {
+          pressedCard = card;
+          cardAnim?.cancel();
+          cardAnim = card.animate(
+            [{ transform: 'scale(1)' }, { transform: 'scale(0.97)' }],
+            { duration: 85, easing: 'cubic-bezier(0.2, 0, 0, 1)', fill: 'forwards' },
+          );
+        };
+
+        document.addEventListener(
+          'scroll',
+          () => {
+            lastScrollAt = performance.now();
+            if (pendingCard || pressedCard) releaseCard();
+          },
+          { capture: true, passive: true, signal },
+        );
+
         document.addEventListener(
           'pointerdown',
           (e) => {
             if (!isTouchLike(e) || reducedMotion()) return;
+            // Multi-touch cancels any in-flight card press immediately.
+            if (activePointerId !== null && e.pointerId !== activePointerId) {
+              releaseCard();
+              return;
+            }
+            // Ignore taps that land to brake an active momentum scroll.
+            if (performance.now() - lastScrollAt < SCROLL_COOLDOWN_MS) return;
+
             const target = e.target instanceof Element ? e.target.closest<HTMLElement>(CARD_SEL) : null;
             if (!target || typeof target.animate !== 'function') return;
+
             releaseCard();
-            activeCard = target;
+            activePointerId = e.pointerId;
+            pendingCard = target;
             downX = e.clientX;
             downY = e.clientY;
-            cardAnim?.cancel();
-            cardAnim = target.animate(
-              [{ transform: 'scale(1)' }, { transform: 'scale(0.97)' }],
-              { duration: 85, easing: 'cubic-bezier(0.2, 0, 0, 1)', fill: 'forwards' },
-            );
+            pressTimer = window.setTimeout(() => {
+              pressTimer = 0;
+              if (!pendingCard) return;
+              const card = pendingCard;
+              pendingCard = null;
+              depressCard(card);
+            }, PRESS_DELAY_MS);
           },
           { passive: true, signal },
         );
@@ -980,17 +1070,54 @@ const searchMeta = {
         document.addEventListener(
           'pointermove',
           (e) => {
-            if (!activeCard) return;
-            if (Math.hypot(e.clientX - downX, e.clientY - downY) > 10) releaseCard();
+            if (activePointerId === null || e.pointerId !== activePointerId) return;
+            if (Math.hypot(e.clientX - downX, e.clientY - downY) > MOVE_SLOP_PX) {
+              releaseCard();
+            }
           },
           { passive: true, signal },
         );
 
-        document.addEventListener('pointerup', releaseCard, { passive: true, signal });
-        document.addEventListener('pointercancel', releaseCard, { passive: true, signal });
+        document.addEventListener(
+          'pointerup',
+          (e) => {
+            if (activePointerId === null || e.pointerId !== activePointerId) return;
+            const moved = Math.hypot(e.clientX - downX, e.clientY - downY) > MOVE_SLOP_PX;
+            if (pendingCard && !moved && performance.now() - lastScrollAt >= SCROLL_COOLDOWN_MS) {
+              // Crisp quick-tap feedback only once the gesture commits as a clean tap.
+              const card = pendingCard;
+              clearPending();
+              activePointerId = null;
+              cardAnim?.cancel();
+              cardAnim = card.animate(
+                [
+                  { transform: 'scale(1)' },
+                  { transform: 'scale(0.975)', offset: 0.35 },
+                  { transform: 'scale(1)' },
+                ],
+                { duration: 180, easing: FLUID_EASE },
+              );
+              return;
+            }
+            releaseCard();
+          },
+          { passive: true, signal },
+        );
+
+        document.addEventListener(
+          'pointercancel',
+          (e) => {
+            if (activePointerId === null || e.pointerId !== activePointerId) return;
+            releaseCard();
+          },
+          { passive: true, signal },
+        );
+
         signal.addEventListener('abort', () => {
+          clearPending();
           cardAnim?.cancel();
-          activeCard = null;
+          pressedCard = null;
+          activePointerId = null;
         }, { once: true });
       }
       }
