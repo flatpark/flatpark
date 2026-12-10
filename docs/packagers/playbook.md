@@ -56,8 +56,9 @@ scan, comment `/claim <App>` or `/claim <#>`
 ## 2. Check it can be packaged
 
 [Can it be packaged?](can-it-be-packaged.md): the official download, what
-works in the sandbox, Flathub overlap, the app id. Record what you found; the
-PR and any upstream message use it.
+works in the sandbox, Flathub overlap, the app id and the
+[maintenance-cost gate](can-it-be-packaged.md#maintenance-cost-gate). Record
+what you found; the PR and any upstream message use it.
 
 ## 3. Package
 

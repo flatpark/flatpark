@@ -134,9 +134,12 @@ done | sort -u > candidates.txt
 
 For each repository from either list, list its recent releases
 (`gh api 'repos/<repo>/releases?per_page=5'`), take the newest that isn't a
-draft or prerelease, and look for an x86_64 `.deb`, `.tar.gz`, `.zip`, AppImage
-or `.flatpak` published in the last few months. Drop everything on the skip
-list.
+draft or prerelease, and look for a usable x86_64 release from the last few
+months. Check the vendor's download page and any linked release feed. Use the
+[format references](formats/README.md#packaging-formats-and-reference-implementations)
+to recognise payloads such as standalone executables and `.nupkg` files
+containing Linux builds. Keep `.flatpak` bundles as leads and drop everything
+on the skip list.
 
 ### Flathub checks
 
@@ -190,8 +193,8 @@ decides whether it stays.
 - **Upstream's own Flatpak:** read the README. A `.flatpakref` or a
   `flatpak remote-add` line means upstream runs its own repository. That
   doesn't rule the app out: as long as it isn't on Flathub, it can be listed,
-  provided the release also has a file FlatPark can pin as extra-data (a
-  tarball, `.deb` or AppImage; the OSTree repository itself can't be pinned).
+  provided the release also has a file FlatPark can pin as extra-data (the
+  OSTree repository itself can't be pinned).
   Ask upstream first and list it with their agreement. One FlatPark remote
   instead of a remote per app means fewer remotes for users to add. A `.flatpak`
   bundle attached to releases with no repository behind it is the best opening

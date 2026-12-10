@@ -22,6 +22,72 @@ often the better choice.
 | AppImage | `appimage-tools` from prebuilt | freedesktop: it brings its own toolkit | [AppImages](appimage.md) |
 | `.rpm` | `bsdtar` | Same as `.deb` | [Debian packages](deb.md#rpm) |
 
+## Packaging formats and reference implementations
+
+### Standalone ELF binaries
+
+- **MSGA** sets the executable bit at install time and runs the x86_64 binary
+  from `/app/extra` on the freedesktop runtime.
+  [Manifest](../../../registry/com.nisdos.msga/com.nisdos.msga.yml) · [Install script](../../../registry/com.nisdos.msga/apply_extra.sh) · [Launcher](../../../registry/com.nisdos.msga/msga-wrapper)
+- **Magpie** selects the Wails executable for x86_64 or aarch64 and uses the
+  GNOME runtime for GTK and WebKitGTK.
+  [Manifest](../../../registry/ai.usemagpie.Magpie/ai.usemagpie.Magpie.yml) · [Install script](../../../registry/ai.usemagpie.Magpie/apply_extra.sh) · [Launcher](../../../registry/ai.usemagpie.Magpie/magpie-wrapper)
+
+### Velopack `.nupkg` packages
+
+- **Root** uses the full Velopack package from its Linux release feed. The
+  install script extracts `lib/app/Root.AppImage` with `bsdtar`, then follows
+  the [AppImage extraction](appimage.md) pattern.
+  [Manifest](../../../registry/com.rootapp.Root/com.rootapp.Root.yml) · [Install script](../../../registry/com.rootapp.Root/apply_extra.sh) · [Launcher](../../../registry/com.rootapp.Root/root-wrapper)
+
+### Python wheels (`.whl`) as dependencies
+
+- **Immurok Settings** pairs the upstream `.deb` with a pinned `dbus-fast` wheel.
+  The install script checks the runtime's Python version and unpacks the
+  matching wheel into a directory the launcher adds to `PYTHONPATH`.
+  [Manifest](../../../registry/com.immurok.Settings/com.immurok.Settings.yml) · [Install script](../../../registry/com.immurok.Settings/apply_extra.sh) · [Launcher](../../../registry/com.immurok.Settings/immurok-wrapper)
+- **llama.cpp ROCm 10** uses the upstream tarball. AMD's wheels supply native
+  libraries and GPU kernels. The install script preserves their relative layout,
+  and the launcher adds the library directories to `LD_LIBRARY_PATH`.
+  [Manifest](../../../registry/io.github.ggml_org.LlamaCpp.ROCM10/io.github.ggml_org.LlamaCpp.ROCM10.yml) · [Install script](../../../registry/io.github.ggml_org.LlamaCpp.ROCM10/apply_extra.sh) · [Launcher](../../../registry/io.github.ggml_org.LlamaCpp.ROCM10/llama-wrapper)
+
+### Java applications
+
+#### Standalone JARs
+
+For a standalone executable JAR that needs an external runtime, prefer
+[Eclipse Temurin from official GitHub releases](https://github.com/adoptium/temurin21-binaries/releases)
+as separate extra-data. Use a JRE when sufficient and test it with the app.
+
+In `resolve-update.sh`, use the latest stable release from
+`adoptium/temurin<major>-binaries` for the required Java major. Select exactly
+one uploaded Linux tarball per supported architecture that matches the tested
+variant (JRE or JDK, libc and JVM). Temurin `x64` maps to Flatpak `x86_64`, and
+`aarch64` uses the same name in both. Keep the app's own `version` and put its
+payload first in `sources`. Append each versioned Temurin URL with its Flatpak
+`arch` and a stable local `filename` shared across architectures as
+[managed extra-data](../basics.md#bundled-downloads). GitHub's asset SHA-256
+digest and size let the pin updater refresh Temurin even when the app version
+stays the same. See the
+[yt-dlp resolver's Deno pins](../../../registry/io.github.yt_dlp.yt_dlp/resolve-update.sh)
+for the GitHub lookup and per-architecture sources.
+
+#### JARs extracted from archives or installers
+
+- **PJeOffice Pro** runs the JAR with the Java 8 runtime bundled in the Linux ZIP.
+  [Manifest](../../../registry/br.jus.cnj.PJeOfficePro/br.jus.cnj.PJeOfficePro.yml) · [Install script](../../../registry/br.jus.cnj.PJeOfficePro/apply_extra.sh) · [Launcher](../../../registry/br.jus.cnj.PJeOfficePro/pjeoffice-pro-wrapper)
+- **PJe-Calc Cidadão** extracts the Java app from a mirrored Windows installer
+  and runs it with a separate Linux Zulu 8 JRE pinned as extra-data.
+  Follow the [download provenance checks](../can-it-be-packaged.md#checking)
+  when choosing a source for a new package.
+  [Manifest](../../../registry/br.jus.trt8.PJeCalc/br.jus.trt8.PJeCalc.yml) · [Install script](../../../registry/br.jus.trt8.PJeCalc/apply_extra.sh) · [Launcher](../../../registry/br.jus.trt8.PJeCalc/pjecalc.sh)
+
+### Prebuilt web apps (HTML, JavaScript and WebAssembly)
+
+- **PDF.js** unpacks Mozilla's generic distribution ZIP. A GJS launcher uses
+  GTK 4 and WebKitGTK from the GNOME runtime to open the local `web/viewer.html`.
+  [Manifest](../../../registry/org.mozilla.PDFjs/org.mozilla.PDFjs.yml) · [Install script](../../../registry/org.mozilla.PDFjs/apply_extra.sh) · [Launcher](../../../registry/org.mozilla.PDFjs/pdfjs)
+
 ## The Qt exception
 
 A Qt app's tarball or `.deb` is linked against a system Qt, so it needs
