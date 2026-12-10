@@ -27,6 +27,7 @@ Developers who said no to a listing are recorded in
 
 | App | ID | Approval | Date |
 |-----|----|----------|------|
+| Bipe | `io.github.ricardo_pompeu.Bipe` | [ricardo-pompeu/bipe#6](https://github.com/ricardo-pompeu/bipe/pull/6) | 2026-12 |
 | GeoLibre | `app.geolibre.GeoLibre` | [opengeos/GeoLibre#696](https://github.com/opengeos/GeoLibre/issues/696) | 2026-06 |
 | Tabularis | `dev.tabularis.Tabularis` | [TabularisDB/tabularis#326](https://github.com/TabularisDB/tabularis/issues/326); upstream also merged FlatPark install docs ([tabularis#341](https://github.com/TabularisDB/tabularis/pull/341), [website#7](https://github.com/TabularisDB/website/pull/7)) | 2026-06 |
 | DiscordChatExporter | `me.tyrrrz.DiscordChatExporter` | [Tyrrrz/DiscordChatExporter#1562 (comment)](https://github.com/Tyrrrz/DiscordChatExporter/discussions/1562#discussioncomment-17532679) | 2026-06 |
