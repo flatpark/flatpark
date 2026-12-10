@@ -143,5 +143,6 @@ Developers who said no to a listing are recorded in
 | rPGP | `app.rpgp.rPGP` | Approved by construction — submitted and maintained by its own developer ([flatpark#1891](https://github.com/flatpark/flatpark/pull/1891)) | 2026-12-07 |
 | Azzurro | `blue.azzurro.Azzurro` | Approved by construction — submitted and maintained by its own developer ([flatpark#1890](https://github.com/flatpark/flatpark/pull/1890)) | 2026-12-07 |
 | Scribe | `io.github.tduarte.Scribe` | Approved by construction — submitted and maintained by its own developer ([flatpark#1939](https://github.com/flatpark/flatpark/pull/1939)) | 2026-12-08 |
+| njMule | `io.github.njmule.njMule` | Approved by construction — submitted and maintained by its own developer ([flatpark#1978](https://github.com/flatpark/flatpark/pull/1978)) | 2026-12-10 |
 | FoxTerminal | `tech.orangefox.FoxTerminal` | Submitted and approved by its developer in [flatpark#1968](https://github.com/flatpark/flatpark/pull/1968) | 2026-12-10 |
 | Appseal | `io.github.tamikhui.Appseal` | Approved by construction — submitted and maintained by its own developer ([flatpark#1965](https://github.com/flatpark/flatpark/pull/1965)) | 2026-12-10 |

@@ -1,0 +1,74 @@
+id: io.github.njmule.njMule
+# njMule is a Rust eD2K/Kad engine paired with a Tauri 2 (WebKitGTK 4.1 / GTK 3)
+# desktop window. The extra-data tarball is upstream's official portable Linux
+# build containing both `njmule-gui` and `njmule`, linking only against
+# libraries shipped in org.gnome.Platform//51 (webkit2gtk-4.1, gtk-3,
+# libsoup-3.0, dbus). No libayatana-appindicator is needed: the Linux system
+# tray icon talks StatusNotifierItem and dbusmenu directly over D-Bus.
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: njmule-gui
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Core function: eD2K servers, Kad DHT and peer transfers, plus optional
+  # UPnP/NAT-PMP/PCP port mapping and password-protected web interface.
+  - --share=network
+  # Tauri / WebKitGTK desktop window: Wayland with XWayland fallback, IPC for
+  # shared memory and DRI for hardware-accelerated WebKit rendering.
+  - --share=ipc
+  - --socket=fallback-x11
+  - --socket=wayland
+  - --device=dri
+  # Default incoming downloads folder. Extra shared folders or an existing
+  # eMule profile to import can be granted per user via `flatpak override`.
+  - --filesystem=xdg-download
+  # System tray icon (notification area) via StatusNotifierItem over D-Bus.
+  # njMule detects whether a tray host is registered and falls back gracefully
+  # when none is present.
+  - --talk-name=org.kde.StatusNotifierWatcher
+  # Tell njMule's built-in update check that this copy is managed by Flatpak,
+  # overriding the `kind=tar` marker inside the unmodified portable tarball so
+  # the app never attempts to self-update the read-only /app/extra tree.
+  - --env=NJMULE_INSTALL_KIND=flatpak
+modules:
+  - name: njmule
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 njmule-gui-wrapper /app/bin/njmule-gui
+      - install -Dm755 njmule-wrapper /app/bin/njmule
+      - install -Dm644 io.github.njmule.njMule.desktop /app/share/applications/io.github.njmule.njMule.desktop
+      - install -Dm644 io.github.njmule.njMule.metainfo.xml /app/share/metainfo/io.github.njmule.njMule.metainfo.xml
+      - install -Dm644 io.github.njmule.njMule.svg /app/share/icons/hicolor/scalable/apps/io.github.njmule.njMule.svg
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: njmule.tar.xz
+        only-arches:
+          - x86_64
+        url: https://github.com/njMule/njMule/releases/download/v0.8.0/njmule-0.8.0-linux-x64.tar.xz
+        sha256: 4a7d5e8901a5dd88dbd8dfa1c7a29d51beb47d11184edb726db0498e598c6d6b
+        size: 12089616
+      - type: extra-data
+        filename: njmule.tar.xz
+        only-arches:
+          - aarch64
+        url: https://github.com/njMule/njMule/releases/download/v0.8.0/njmule-0.8.0-linux-arm64.tar.xz
+        sha256: 7943e18dddd0280d1490398ccbfc349855d16167cd0fc9f5d7239c63bd660403
+        size: 10949936
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: njmule-gui-wrapper
+      - type: file
+        path: njmule-wrapper
+      - type: file
+        path: io.github.njmule.njMule.desktop
+      - type: file
+        path: io.github.njmule.njMule.metainfo.xml
+      - type: file
+        path: io.github.njmule.njMule.svg
