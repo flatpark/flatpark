@@ -119,14 +119,15 @@ The bot answers with a reaction:
   or one already approved), the command came from someone outside the team,
   or GitHub refused.
 
-Only runs that existed when you commented get approved. If the contributor
-pushed again after you looked, that push stays held, and the bot asks you to
-take another look.
+Only runs that existed when you commented get approved. Check the head commit
+again just before commenting: a push that arrived before the comment may be
+approved even if you haven't reviewed it. A run created after the comment
+stays held.
 
 ### What to look at first
 
 There's really one question before approving: **could this CI run do anything
-malicious?** For example, trying to read the runner's token or other
+malicious?** For example, trying to steal the runner's token or other
 credentials, attacking hosts outside, or using the runner for something
 unrelated such as mining. Whether the app is any good, or follows every
 convention, is for the full review later.
@@ -135,33 +136,56 @@ The run is already protected: it gets no secrets and a read-only token, signs
 with a throwaway key, and can't publish anything. This look is an extra layer
 on top of that, not the only safeguard. It still matters, because pr-checks
 runs code from the PR: the repository's scripts and tests as the PR has them,
-and each changed app's build commands and `apply_extra` script.
+and changed apps' build commands and `apply_extra` scripts. The
+`resolver-check` job also runs `update.command` for apps whose
+`resolve-update.sh` or `flatpark.yml` changed, if the app still has a descriptor
+and an update command. It uses a read-only `GITHUB_TOKEN` and runs each command
+with `timeout 180`. A manifest and metainfo pin refresh alone runs no resolver.
 
 These three steps cover it, on the newest push. For a PR you approved before,
-GitHub's **Files changed → Changes since your last review** shows just what's
-new.
+GitHub's **Files changed → Changes since your last review** helps find what's
+new; read the resulting executable code in full.
 
 1. **Which files changed.** A new app, or a change to one, usually touches only
    its own `registry/<app-id>/` directory, sometimes `config/collections.yml`,
    and sometimes `docs/`. If anything else changed, that one is best left to a
    maintainer: `.github/`, `scripts/`, `tests/`, `config/`, `site/` (its
    `package.json` and lock file run on install), or any other file that isn't
-   documentation.
+   documentation. Leave changes to an existing app's `resolve-update.sh` or
+   `update.command` to a maintainer too (see
+   [Phase 1 of the review runbook](review-runbook.md#phase-1--scope--classification)).
+   A resolver in a brand-new app directory is routine. `guard-infra` runs in
+   parallel with other jobs; it does not prevent them from executing.
 2. **Commands that run.** These are the manifest's `build-commands`,
-   `apply_extra.sh`, the wrapper script and any other script in the app's
-   directory. It's best left to a maintainer if any of them:
-   - fetch something (`curl`, `wget`, `git clone`, `pip`, `npm`): downloads
-     belong in the manifest's `sources`, where the build checks their hash;
+   `apply_extra.sh`, the wrapper script, `update.command` and any other script
+   in the app's directory, including helpers they invoke. It's best left to a
+   maintainer if any of them:
+   - fetch something (`curl`, `wget`, `git clone`, `pip`, `npm`): artifact
+     downloads belong in the manifest's `sources`, where the build checks
+     their hash. A resolver querying genuine upstream release metadata is
+     an exception (see below);
    - carry encoded or obfuscated content: a long base64 or hex string, `eval`
      of a built-up string, a command assembled from pieces;
    - read things a package has no use for: environment variables such as
      `GITHUB_*` or `ACTIONS_*`, `~/.git`, `/proc`, `/run`, or anything under
-     `$HOME` outside the build directory;
+     `$HOME` outside the build directory. The resolver's expected use of
+     `GITHUB_TOKEN` is an exception (see below);
    - start something that keeps running: a background process, a loop, a
      long `sleep`.
-3. **Where downloads come from.** Each `sources` and `extra-data` URL should
-   look like the app's own download: its website, or a release on its source
-   repository. A quick look is enough here; the closer check comes with
+
+   A resolver is expected to query upstream release metadata, parse the
+   response and print JSON. Using `curl` for that purpose and `GITHUB_TOKEN`
+   to authenticate requests to `api.github.com` is normal, as shown in the
+   [resolver templates](../packagers/basics.md#resolve-updatesh). Check the
+   actual destinations and data sent, including redirects. Leave it to a
+   maintainer if it sends credentials to other hosts, exposes them in output,
+   uses them for unrelated requests, executes downloaded content, installs
+   artifacts, writes files, or if you cannot follow what it does.
+   `update.command` should be a simple relative script path.
+3. **Where downloads come from.** Each `sources` and `extra-data` URL, and the
+   release assets a resolver selects, should look like the app's own
+   download: its website, or a release on its source repository. A quick
+   look is enough here; the closer check comes with
    [opening a test build](#opening-a-test-build).
 
 If all looks fine, go ahead and comment `/approve-ci`. If something looks off,
@@ -175,12 +199,17 @@ An AI agent can do this look for you. You can ask it to follow this section
 for the PR and to read the diff without running anything from it:
 
 ```sh
+gh pr view <N> --json headRefOid,author,baseRefName,statusCheckRollup
 gh pr diff <N> --name-only    # step 1
 gh pr diff <N>                # steps 2 and 3
+gh pr view <N> --json headRefOid  # check again before reporting
 ```
 
-A good answer is "approve" or "leave", with the lines that decided it. The
-`/approve-ci` comment itself is yours to post, once you've read its answer.
+A good answer is "approve" or "leave", with the reviewed head SHA and the
+lines that decided it. If CI isn't waiting, the diff is incomplete, the head
+changed, or the agent is unsure, it should say "leave" and why. The agent
+must not execute PR code, including resolvers. The `/approve-ci` comment
+itself is yours to post, once you've read its answer and checked the head.
 
 ## Opening a test build
 
