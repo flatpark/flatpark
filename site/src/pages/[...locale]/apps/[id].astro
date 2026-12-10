@@ -400,7 +400,7 @@ const heroStats = [
               </button>
             </div>
             <div
-              class="fp-popover absolute top-[calc(100%+0.5rem)] left-0 z-30 w-76 rounded-2xl border border-line bg-surface-elevated text-left shadow-xl"
+              class="fp-popover absolute top-[calc(100%+0.5rem)] left-0 z-30 w-[min(19.5rem,calc(100vw-2rem))] rounded-2xl border border-line/90 bg-surface-elevated/96 text-left shadow-[0_14px_34px_-12px_rgba(15,23,42,0.18)] backdrop-blur-md dark:shadow-[0_18px_40px_-14px_rgba(0,0,0,0.65)]"
               data-install-menu
               aria-hidden="true"
               inert
@@ -410,15 +410,95 @@ const heroStats = [
                   <a
                     href={app.refUrl}
                     download
-                    class="flex items-start gap-3 rounded-xl px-3 py-2.5 transition-colors duration-140 hover:bg-surface"
+                    data-install-ref
+                    class="install-menu-item group/item flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left transition-colors duration-140 hover:bg-ink/[0.045] focus-visible:bg-ink/[0.06] focus-visible:outline-none dark:hover:bg-white/[0.06]"
                   >
-                    <Icon name="download" size={16} class="mt-0.5 text-brand" />
+                    <span
+                      class="install-menu-badge grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-brand/10 text-brand transition-colors duration-180"
+                      aria-hidden="true"
+                    >
+                      <Icon name="download" size={15} strokeWidth={2} class="install-icon-copy" />
+                      <Icon name="check" size={15} strokeWidth={2.5} class="install-icon-check" />
+                    </span>
                     <span class="min-w-0 flex-1">
-                      <span class="block text-sm font-semibold text-ink">{t('detail.install.ref.title')}</span>
-                      <span class="block text-xs text-muted">{t('detail.install.ref.body')}</span>
-                      {requiredNames && <span class="block text-xs text-muted">{t('detail.install.ref.requires', { names: requiredNames })}</span>}
+                      <span class="inline-grid overflow-hidden text-[13.5px] font-semibold leading-snug text-ink">
+                        <span class="install-label-default">{t('detail.install.ref.title')}</span>
+                        <span class="install-label-copied text-brand" aria-hidden="true">{t('detail.install.ref.starting')}</span>
+                      </span>
+                      <span class="block truncate text-xs leading-snug text-muted">{t('detail.install.ref.body')}</span>
+                      {requiredNames && (
+                        <span class="mt-0.5 block text-[11px] leading-snug text-muted/85">
+                          {t('detail.install.ref.requires', { names: requiredNames })}
+                        </span>
+                      )}
                     </span>
                   </a>
+
+                  <div class="mx-2 my-1 h-px bg-line/70" role="separator"></div>
+
+                  {!isExtension(app) && (
+                    <button
+                      type="button"
+                      data-install-menu-copy={`flatpak run ${app.id}`}
+                      class="install-menu-item group/item flex w-full cursor-pointer items-center gap-3 rounded-xl px-2.5 py-2 text-left transition-colors duration-140 hover:bg-ink/[0.045] focus-visible:bg-ink/[0.06] focus-visible:outline-none dark:hover:bg-white/[0.06]"
+                    >
+                      <span
+                        class="install-menu-badge grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-ink/[0.05] text-ink/75 transition-colors duration-180 dark:bg-white/[0.07]"
+                        aria-hidden="true"
+                      >
+                        <Icon name="terminal" size={15} strokeWidth={2} class="install-icon-copy" />
+                        <Icon name="check" size={15} strokeWidth={2.5} class="install-icon-check" />
+                      </span>
+                      <span class="min-w-0 flex-1">
+                        <span class="inline-grid overflow-hidden text-[13.5px] font-semibold leading-snug text-ink">
+                          <span class="install-label-default">{t('detail.install.run.title')}</span>
+                          <span class="install-label-copied text-brand" data-install-menu-status aria-hidden="true">
+                            {t('detail.install.copied')}
+                          </span>
+                        </span>
+                        <span class="block truncate font-mono text-[11.5px] leading-snug text-muted">
+                          {`flatpak run ${app.id}`}
+                        </span>
+                      </span>
+                      <Icon
+                        name="copy"
+                        size={13}
+                        strokeWidth={2}
+                        class="install-menu-tail shrink-0 text-muted/45 transition-all duration-160 group-hover/item:text-muted"
+                      />
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    data-install-menu-copy={app.id}
+                    class="install-menu-item group/item flex w-full cursor-pointer items-center gap-3 rounded-xl px-2.5 py-2 text-left transition-colors duration-140 hover:bg-ink/[0.045] focus-visible:bg-ink/[0.06] focus-visible:outline-none dark:hover:bg-white/[0.06]"
+                  >
+                    <span
+                      class="install-menu-badge grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-ink/[0.05] text-ink/75 transition-colors duration-180 dark:bg-white/[0.07]"
+                      aria-hidden="true"
+                    >
+                      <Icon name="code" size={15} strokeWidth={2} class="install-icon-copy" />
+                      <Icon name="check" size={15} strokeWidth={2.5} class="install-icon-check" />
+                    </span>
+                    <span class="min-w-0 flex-1">
+                      <span class="inline-grid overflow-hidden text-[13.5px] font-semibold leading-snug text-ink">
+                        <span class="install-label-default">{t('detail.install.id.title')}</span>
+                        <span class="install-label-copied text-brand" data-install-menu-status aria-hidden="true">
+                          {t('detail.install.copied')}
+                        </span>
+                      </span>
+                      <span class="block truncate font-mono text-[11.5px] leading-snug text-muted">
+                        {app.id}
+                      </span>
+                    </span>
+                    <Icon
+                      name="copy"
+                      size={13}
+                      strokeWidth={2}
+                      class="install-menu-tail shrink-0 text-muted/45 transition-all duration-160 group-hover/item:text-muted"
+                    />
+                  </button>
                 </div>
               </div>
             </div>
