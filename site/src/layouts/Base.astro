@@ -871,7 +871,7 @@ const searchMeta = {
         for (const btn of root.querySelectorAll<HTMLElement>('[data-install-copy]')) {
           const copiedSlot = btn.querySelector<HTMLElement>('[data-install-copied]');
           btn.addEventListener('click', async () => {
-            try { navigator.vibrate?.(14); } catch {}
+            try { navigator.vibrate?.(5); } catch {}
             let ok = true;
             try {
               await navigator.clipboard.writeText(btn.dataset.installCopy || '');
@@ -917,19 +917,38 @@ const searchMeta = {
 
       // Mobile-only tactile press & critically-damped release on app cards
       // (matches the Install pill feel; disabled on desktop mouse pointers).
+      // Mirrors native scroll-view touch disambiguation (delaysContentTouches /
+      // TAP_TIMEOUT): waits briefly before depressing so normal scrolling,
+      // horizontal swipes, and momentum-scroll stop taps never trigger a bounce.
       {
         const isTouchLike = (e: PointerEvent) =>
           e.pointerType === 'touch' || matchMedia('(hover: none) and (pointer: coarse)').matches;
         const CARD_SEL = 'a[data-app-card], main a[href*="/apps/"]:not([data-back-link])';
-        let activeCard: HTMLElement | null = null;
+        const PRESS_DELAY_MS = 150;
+        const MOVE_SLOP_PX = 6;
+        const SCROLL_COOLDOWN_MS = 150;
+
+        let activePointerId: number | null = null;
+        let pendingCard: HTMLElement | null = null;
+        let pressedCard: HTMLElement | null = null;
+        let pressTimer = 0;
         let cardAnim: Animation | null = null;
         let downX = 0;
         let downY = 0;
+        let lastScrollAt = 0;
+
+        const clearPending = () => {
+          clearTimeout(pressTimer);
+          pressTimer = 0;
+          pendingCard = null;
+        };
 
         const releaseCard = () => {
-          if (!activeCard) return;
-          const card = activeCard;
-          activeCard = null;
+          clearPending();
+          activePointerId = null;
+          if (!pressedCard) return;
+          const card = pressedCard;
+          pressedCard = null;
           if (reducedMotion() || typeof card.animate !== 'function') {
             cardAnim?.cancel();
             cardAnim = null;
@@ -946,21 +965,51 @@ const searchMeta = {
           );
         };
 
+        const depressCard = (card: HTMLElement) => {
+          pressedCard = card;
+          cardAnim?.cancel();
+          cardAnim = card.animate(
+            [{ transform: 'scale(1)' }, { transform: 'scale(0.97)' }],
+            { duration: 85, easing: 'cubic-bezier(0.2, 0, 0, 1)', fill: 'forwards' },
+          );
+        };
+
+        document.addEventListener(
+          'scroll',
+          () => {
+            lastScrollAt = performance.now();
+            if (pendingCard || pressedCard) releaseCard();
+          },
+          { capture: true, passive: true, signal },
+        );
+
         document.addEventListener(
           'pointerdown',
           (e) => {
             if (!isTouchLike(e) || reducedMotion()) return;
+            // Multi-touch cancels any in-flight card press immediately.
+            if (activePointerId !== null && e.pointerId !== activePointerId) {
+              releaseCard();
+              return;
+            }
+            // Ignore taps that land to brake an active momentum scroll.
+            if (performance.now() - lastScrollAt < SCROLL_COOLDOWN_MS) return;
+
             const target = e.target instanceof Element ? e.target.closest<HTMLElement>(CARD_SEL) : null;
             if (!target || typeof target.animate !== 'function') return;
+
             releaseCard();
-            activeCard = target;
+            activePointerId = e.pointerId;
+            pendingCard = target;
             downX = e.clientX;
             downY = e.clientY;
-            cardAnim?.cancel();
-            cardAnim = target.animate(
-              [{ transform: 'scale(1)' }, { transform: 'scale(0.97)' }],
-              { duration: 85, easing: 'cubic-bezier(0.2, 0, 0, 1)', fill: 'forwards' },
-            );
+            pressTimer = window.setTimeout(() => {
+              pressTimer = 0;
+              if (!pendingCard) return;
+              const card = pendingCard;
+              pendingCard = null;
+              depressCard(card);
+            }, PRESS_DELAY_MS);
           },
           { passive: true, signal },
         );
@@ -968,17 +1017,54 @@ const searchMeta = {
         document.addEventListener(
           'pointermove',
           (e) => {
-            if (!activeCard) return;
-            if (Math.hypot(e.clientX - downX, e.clientY - downY) > 10) releaseCard();
+            if (activePointerId === null || e.pointerId !== activePointerId) return;
+            if (Math.hypot(e.clientX - downX, e.clientY - downY) > MOVE_SLOP_PX) {
+              releaseCard();
+            }
           },
           { passive: true, signal },
         );
 
-        document.addEventListener('pointerup', releaseCard, { passive: true, signal });
-        document.addEventListener('pointercancel', releaseCard, { passive: true, signal });
+        document.addEventListener(
+          'pointerup',
+          (e) => {
+            if (activePointerId === null || e.pointerId !== activePointerId) return;
+            const moved = Math.hypot(e.clientX - downX, e.clientY - downY) > MOVE_SLOP_PX;
+            if (pendingCard && !moved && performance.now() - lastScrollAt >= SCROLL_COOLDOWN_MS) {
+              // Crisp quick-tap feedback only once the gesture commits as a clean tap.
+              const card = pendingCard;
+              clearPending();
+              activePointerId = null;
+              cardAnim?.cancel();
+              cardAnim = card.animate(
+                [
+                  { transform: 'scale(1)' },
+                  { transform: 'scale(0.975)', offset: 0.35 },
+                  { transform: 'scale(1)' },
+                ],
+                { duration: 180, easing: FLUID_EASE },
+              );
+              return;
+            }
+            releaseCard();
+          },
+          { passive: true, signal },
+        );
+
+        document.addEventListener(
+          'pointercancel',
+          (e) => {
+            if (activePointerId === null || e.pointerId !== activePointerId) return;
+            releaseCard();
+          },
+          { passive: true, signal },
+        );
+
         signal.addEventListener('abort', () => {
+          clearPending();
           cardAnim?.cancel();
-          activeCard = null;
+          pressedCard = null;
+          activePointerId = null;
         }, { once: true });
       }
       }
