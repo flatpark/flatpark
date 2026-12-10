@@ -199,6 +199,24 @@ if (descBlocks.length > 0 && descBlocks[0].type === 'p' && descBlocks[0].runs?.l
 }
 const hasMoreAbout = aboutRestBlocks.length > 0;
 
+// Surface deterministic hints for actionable options inside the collapsed
+// About sheet: manifest-declared shared extensions (`app.uses`, e.g. mise/fish)
+// plus exact Flatpak command/env tokens inside `<code>` runs (never free prose).
+const aboutRestCodes = aboutRestBlocks
+  .flatMap((b) => (b.type === 'list' ? b.items.flat() : b.runs ?? []))
+  .filter((r) => 'code' in r)
+  .map((r) => r.code.trim());
+const aboutHints = Array.from(
+  new Set(
+    [
+      aboutRestCodes.some((c) => /^flatpak\s+override\b/.test(c)) && t('detail.about.hint.overrides'),
+      ...(app.uses ?? []).map((u) => u.name),
+      aboutRestCodes.some((c) => /\bFLATPAK_ENABLE_SDK_EXT\b/.test(c)) && t('detail.about.hint.sdk_ext'),
+      aboutRestCodes.some((c) => /^flatpak\s+run\b/.test(c)) && t('detail.about.hint.cli'),
+    ].filter(Boolean),
+  ),
+);
+
 const formatCompact = (n) =>
   n >= 10000
     ? new Intl.NumberFormat(lang, { notation: 'compact', maximumFractionDigits: 1 }).format(n)
@@ -517,6 +535,16 @@ const heroStats = [
                     ),
                   )}
                 </p>
+              )}
+
+              {aboutHints.length > 0 && (
+                <div class="mt-4 flex flex-wrap items-center gap-2">
+                  {aboutHints.map((hint) => (
+                    <span class="inline-flex items-center rounded-lg border border-line/80 bg-surface/70 px-2.5 py-1 text-xs font-medium text-ink/75">
+                      {hint}
+                    </span>
+                  ))}
+                </div>
               )}
             </button>
           ) : (
