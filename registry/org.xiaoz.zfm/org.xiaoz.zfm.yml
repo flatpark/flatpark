@@ -1,0 +1,72 @@
+# ZFM - a native Go file manager on the MyGo framework, the official Linux
+# release tarball repackaged unmodified as extra-data.
+#
+# Upstream's identifier is org.xiaoz.zfm (mygo.json). The tarball is flat: the
+# zfm binary, a desktop entry and an icon. The binary links only libc and
+# dlopen-s GTK 3, GDK, Cairo, epoxy, Wayland/X11, Pango and libpulse-simple
+# from org.gnome.Platform//51. It has no bundled libraries.
+#
+# Linux builds are amd64 only in the published releases, so this package is
+# x86_64 only.
+id: org.xiaoz.zfm
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: zfm
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Native Go app on the MyGo framework (no WebView). GTK 3 is dlopen-ed for
+  # the window, clipboard and file icons.
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  # The window is drawn with OpenGL (epoxy / GtkGLArea).
+  - --device=dri
+  # The mini audio player uses libpulse-simple. PipeWire desktops answer on
+  # the same socket.
+  - --socket=pulseaudio
+  # Manual update check, optional anonymous usage stats, and images a Markdown
+  # preview fetches.
+  - --share=network
+  # Browsing a directory tree is the whole point of the app. The document
+  # portal can hand over a file the user picked once, but cannot back a
+  # browsable tree. Grant home plus the three usual mount points for removable
+  # and secondary drives. Not --filesystem=host: /etc, /opt, /srv and the real
+  # /usr stay out of reach unless the user opts in (documented in the metainfo).
+  - --filesystem=home
+  - --filesystem=/media
+  - --filesystem=/run/media
+  - --filesystem=/mnt
+  # Settings, bookmarks and thumbnail cache use XDG_CONFIG_HOME and
+  # XDG_CACHE_HOME, which Flatpak points into ~/.var/app.
+modules:
+  - name: zfm
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 zfm-wrapper /app/bin/zfm
+      - install -Dm644 org.xiaoz.zfm.desktop /app/share/applications/org.xiaoz.zfm.desktop
+      - install -Dm644 org.xiaoz.zfm.metainfo.xml /app/share/metainfo/org.xiaoz.zfm.metainfo.xml
+      - install -Dm644 org.xiaoz.zfm.png /app/share/icons/hicolor/512x512/apps/org.xiaoz.zfm.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: zfm.tar.gz
+        only-arches:
+          - x86_64
+        url: https://github.com/helloxz/zfm/releases/download/v0.4.0/zfm-0.4.0-linux-amd64.tar.gz
+        sha256: 1706e36927cbb5b20760bc0622687ed08eb62e296104b54f5a9fd041c019fe7f
+        size: 9836664
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: zfm-wrapper
+      - type: file
+        path: org.xiaoz.zfm.desktop
+      - type: file
+        path: org.xiaoz.zfm.metainfo.xml
+      - type: file
+        path: org.xiaoz.zfm.png
