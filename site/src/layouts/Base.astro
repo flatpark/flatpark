@@ -890,7 +890,48 @@ const searchMeta = {
               clearTimeout(labelTimer);
               labelTimer = setTimeout(() => { label.textContent = original; }, 1500);
             }
-            if (ok) setMenu(false);
+          }, { signal });
+        }
+
+        const menuTimers = new Map<HTMLElement, ReturnType<typeof setTimeout>>();
+        const scheduleItemReset = (el: HTMLElement, fn: () => void, ms: number) => {
+          const prev = menuTimers.get(el);
+          if (prev) clearTimeout(prev);
+          const id = setTimeout(() => {
+            menuTimers.delete(el);
+            fn();
+          }, ms);
+          menuTimers.set(el, id);
+        };
+
+        for (const btn of root.querySelectorAll<HTMLElement>('[data-install-menu-copy]')) {
+          const statusSlot = btn.querySelector<HTMLElement>('[data-install-menu-status]');
+          const defaultStatus = statusSlot?.textContent ?? '';
+          btn.addEventListener('click', async () => {
+            try { navigator.vibrate?.(5); } catch {}
+            let ok = true;
+            try {
+              await navigator.clipboard.writeText(btn.dataset.installMenuCopy || '');
+            } catch {
+              ok = false;
+            }
+            if (statusSlot) statusSlot.textContent = ok ? defaultStatus : S.copyFailed;
+            btn.dataset.copied = 'true';
+            scheduleItemReset(btn, () => {
+              delete btn.dataset.copied;
+              if (statusSlot) statusSlot.textContent = defaultStatus;
+            }, 1500);
+          }, { signal });
+        }
+
+        const refLink = root.querySelector<HTMLAnchorElement>('[data-install-ref]');
+        if (refLink) {
+          refLink.addEventListener('click', () => {
+            try { navigator.vibrate?.(5); } catch {}
+            refLink.dataset.downloaded = 'true';
+            scheduleItemReset(refLink, () => {
+              delete refLink.dataset.downloaded;
+            }, 1500);
           }, { signal });
         }
 
@@ -899,7 +940,17 @@ const searchMeta = {
             e.stopPropagation();
             setMenu(!menuOpen);
           }, { signal });
-          document.addEventListener('click', (e) => {
+          document.addEventListener('pointerdown', (e) => {
+            if (menuOpen && e.target instanceof Node && !root.contains(e.target)) {
+              setMenu(false);
+            }
+          }, { capture: true, passive: true, signal });
+          document.addEventListener('scroll', (e) => {
+            if (menuOpen && (!(e.target instanceof Node) || !menu.contains(e.target))) {
+              setMenu(false);
+            }
+          }, { capture: true, passive: true, signal });
+          document.addEventListener('focusin', (e) => {
             if (menuOpen && e.target instanceof Node && !root.contains(e.target)) {
               setMenu(false);
             }
@@ -911,6 +962,8 @@ const searchMeta = {
 
         signal.addEventListener('abort', () => {
           clearTimeout(labelTimer);
+          for (const id of menuTimers.values()) clearTimeout(id);
+          menuTimers.clear();
           pillAnim?.cancel();
         }, { once: true });
       }
