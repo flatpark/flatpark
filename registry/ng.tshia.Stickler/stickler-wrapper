@@ -1,0 +1,32 @@
+#!/bin/sh
+set -eu
+
+# Starts Stickler from the .deb's tree, unpacked by apply_extra to /app/extra/stickler. It does
+# what the .deb's own launcher (usr/bin/stickler-gtk) does for /usr/lib/stickler: the app's
+# packages and the wheels for this Python on sys.path, uv on PATH, no bytecode written.
+app=/app/extra/stickler/lib/stickler
+
+# uv, which Stickler runs to set up its models.
+PATH="$app/bin:$PATH"
+export PATH
+
+# The folders go on sys.path, not into PYTHONPATH, and "no bytecode" is set in the app, not in
+# the environment: the models' own Pythons inherit the environment, and the piano's separator
+# (Python 3.12) would import the app's numpy, built for the runtime's Python, and fail.
+# -I: no user site-packages, no PYTHON* variable, as the .deb's launcher.
+exec python3 -I -c '
+import os
+import sys
+
+app = sys.argv.pop(1)
+# the .deb keeps the wheels it adds in one folder per Python minor version
+wheels = "%s/python%d.%d" % (app, *sys.version_info[:2])
+if not os.path.isdir(wheels):
+    raise SystemExit("Stickler: the .deb has no wheels for Python %d.%d" % sys.version_info[:2])
+sys.dont_write_bytecode = True  # /app/extra is read-only once installed
+sys.path[:0] = [app, wheels, "/app/extra/pyyaml"]
+sys.argv[0] = "stickler-gtk"
+from stickler_gtk.main import main
+
+raise SystemExit(main())
+' "$app" "$@"

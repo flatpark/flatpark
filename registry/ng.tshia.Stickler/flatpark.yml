@@ -1,0 +1,33 @@
+id: ng.tshia.Stickler
+name: Stickler
+summary: Sheet music from your songs
+website: https://stickler.tshia.ng/
+source_url: https://github.com/niklastshiang/stickler
+build:
+  manifest: ng.tshia.Stickler.yml
+  branch: stable
+  mode: extra-data
+catalog:
+  category: AudioVideo
+  # Stickler's developer packages it here; the row in upstream-approvals.md links the PR.
+  upstream_approved: true
+  tags:
+    - Drums
+    - Piano
+    - Music
+    - Sheet music
+    - Transcription
+    - MusicXML
+update:
+  command: ./resolve-update.sh
+# The update sweep compares this with Stickler's own Flatpak manifest.
+upstream:
+  manifest: packaging/flatpak/ng.tshia.Stickler.yml
+  accept_missing_modules:
+    # Stickler's own Flatpak builds its wheels (python-deps) and uv into /app; here both come
+    # inside the pinned .deb, and PyYAML as a second download.
+    - python-deps
+    - uv
+policy:
+  proprietary: false
+  dangerous_permissions: []

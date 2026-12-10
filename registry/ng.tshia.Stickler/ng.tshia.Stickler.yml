@@ -1,0 +1,77 @@
+# Stickler on FlatPark (flatpark.org): the official .deb from Stickler's GitHub release, unpacked
+# at install time on the runtime Stickler's own Flatpak uses. The runtime brings Python 3.14,
+# PyGObject, GTK, libadwaita, librsvg, GStreamer and ffmpeg; the .deb brings the app, the wheels
+# it needs for that Python, uv, the models' sources, its font, icons and translations. Kept in
+# Stickler's repository (packaging/flatpark/, SPEC.md module `flatpark`) as it goes to FlatPark.
+id: ng.tshia.Stickler
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: stickler-gtk
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # The grants of Stickler's own Flatpak (packaging/flatpak/ng.tshia.Stickler.yml upstream), no
+  # more. No file system access: songs come in and exports go out through portals.
+  - --share=network # downloading the models on first start; the analysis runs offline
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  - --socket=pulseaudio # playback
+  # Where apply_extra leaves the models' sources; Stickler copies them into its data folder.
+  - --env=STICKLER_ADAPTER_SOURCES=/app/extra/stickler/share/stickler/adapters
+  # As Stickler's own Flatpak: the models run on the runtime's Python where they can; for the
+  # piano's separator, which needs 3.12, uv downloads one into the app's data folder.
+  - --env=UV_PYTHON_PREFERENCE=system
+  - --env=UV_PYTHON_DOWNLOADS=automatic
+  # The runtime's fontconfig setup plus the .deb's font folder (fonts.conf): Leipzig, the music
+  # font the sheet's tempo mark is drawn with. A folder of its own rather than a link under
+  # /app/share/fonts, whose fontconfig cache a user of Stickler's own Flatpak already has.
+  - --env=FONTCONFIG_FILE=/app/etc/stickler/fonts.conf
+modules:
+  - name: stickler
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 stickler-wrapper /app/bin/stickler-gtk
+      - install -Dm644 ng.tshia.Stickler.desktop /app/share/applications/ng.tshia.Stickler.desktop
+      - install -Dm644 ng.tshia.Stickler.metainfo.xml /app/share/metainfo/ng.tshia.Stickler.metainfo.xml
+      - install -Dm644 ng.tshia.Stickler.svg /app/share/icons/hicolor/scalable/apps/ng.tshia.Stickler.svg
+      - install -Dm644 ng.tshia.Stickler-symbolic.svg /app/share/icons/hicolor/symbolic/apps/ng.tshia.Stickler-symbolic.svg
+      - install -Dm644 fonts.conf /app/etc/stickler/fonts.conf
+    sources:
+      # pyyaml.whl: PyYAML, which the .deb takes from the system and the runtime lacks. The wheel
+      # for the runtime's Python 3.14, in the version Stickler's uv.lock pins at the release, so
+      # the app runs with the PyYAML it was tested with (resolve-update.sh).
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: stickler.deb
+        only-arches:
+          - x86_64
+        url: https://github.com/niklastshiang/stickler/releases/download/v17/Stickler-17_amd64.deb
+        sha256: bcbad308584dad9eaa5d493038cdedf5b111234deb7b4270e483419ed5b02125
+        size: 68877772
+      - type: extra-data
+        filename: pyyaml.whl
+        only-arches:
+          - x86_64
+        url: https://files.pythonhosted.org/packages/88/f9/16491d7ed2a919954993e48aa941b200f38040928474c9e85ea9e64222c3/pyyaml-6.0.3-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl
+        sha256: c458b6d084f9b935061bc36216e8a69a7e293a2f1e68bf956dcd9e6cbcd143f5
+        size: 794175
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: stickler-wrapper
+      - type: file
+        path: ng.tshia.Stickler.desktop
+      - type: file
+        path: ng.tshia.Stickler.metainfo.xml
+      - type: file
+        path: ng.tshia.Stickler.svg
+      - type: file
+        path: ng.tshia.Stickler-symbolic.svg
+      - type: file
+        path: fonts.conf
