@@ -1,0 +1,44 @@
+id: io.github.ricardo_pompeu.Bipe
+runtime: org.gnome.Platform
+runtime-version: '51'
+sdk: org.gnome.Sdk
+command: bipe
+finish-args:
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --share=ipc
+  - --device=dri
+  # Receipts via the host print queue.
+  - --socket=cups
+modules:
+  - name: bipe
+    buildsystem: simple
+    build-commands:
+      - mkdir -p /app/bin /app/share
+      - ln -s /app/extra/payload/bin/bipe /app/bin/bipe
+      - ln -s /app/extra/payload/share/bipe /app/share/bipe
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm644 io.github.ricardo_pompeu.Bipe.desktop /app/share/applications/io.github.ricardo_pompeu.Bipe.desktop
+      - install -Dm644 io.github.ricardo_pompeu.Bipe.metainfo.xml /app/share/metainfo/io.github.ricardo_pompeu.Bipe.metainfo.xml
+      - install -Dm644 io.github.ricardo_pompeu.Bipe.svg /app/share/icons/hicolor/scalable/apps/io.github.ricardo_pompeu.Bipe.svg
+      - install -Dm644 io.github.ricardo_pompeu.Bipe-symbolic.svg /app/share/icons/hicolor/symbolic/apps/io.github.ricardo_pompeu.Bipe-symbolic.svg
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: bipe.tar.gz
+        only-arches:
+          - x86_64
+        url: https://github.com/ricardo-pompeu/bipe/releases/download/v0.6.3/Bipe-linux-x86_64.tar.gz
+        sha256: 211ee56fbe183b4822e35322839c2cba98ef434bd140f63a1377131909399f51
+        size: 22670
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: io.github.ricardo_pompeu.Bipe.desktop
+      - type: file
+        path: io.github.ricardo_pompeu.Bipe.metainfo.xml
+      - type: file
+        path: io.github.ricardo_pompeu.Bipe.svg
+      - type: file
+        path: io.github.ricardo_pompeu.Bipe-symbolic.svg
