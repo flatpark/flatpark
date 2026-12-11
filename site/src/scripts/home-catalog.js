@@ -52,6 +52,7 @@ export function initHomeCatalog({ signal } = {}) {
   const sortTabs = Array.from(document.querySelectorAll('[data-sort-tab]'));
   const metricBtns = Array.from(document.querySelectorAll('[data-metric]'));
   const metricGroup = document.querySelector('[data-metric-group]');
+  const segGroups = Array.from(document.querySelectorAll('[data-seg-group]'));
   const collectionsPanel = document.querySelector('[data-collections-panel]');
   const collectionRows = Array.from(
     collectionsPanel?.querySelectorAll('[data-collection-row]') ?? [],
@@ -99,6 +100,33 @@ export function initHomeCatalog({ signal } = {}) {
     stateByGrid.set(grid, state);
   }
 
+  const syncSegThumbs = ({ animate = true } = {}) => {
+    for (const group of segGroups) {
+      if (!(group instanceof HTMLElement) || group.hidden) continue;
+      const thumb = group.querySelector('[data-seg-thumb]');
+      const active = group.querySelector('.seg.is-active');
+      if (!(thumb instanceof HTMLElement) || !(active instanceof HTMLElement)) continue;
+      const w = active.offsetWidth;
+      const h = active.offsetHeight;
+      if (w <= 0 || h <= 0) continue;
+      if (!animate) thumb.classList.remove('is-animated');
+      thumb.style.left = `${active.offsetLeft}px`;
+      thumb.style.top = `${active.offsetTop}px`;
+      thumb.style.width = `${w}px`;
+      thumb.style.height = `${h}px`;
+      if (!group.hasAttribute('data-seg-ready')) {
+        group.setAttribute('data-seg-ready', '');
+        requestAnimationFrame(() => {
+          if (!signal?.aborted) thumb.classList.add('is-animated');
+        });
+      } else if (!animate) {
+        requestAnimationFrame(() => {
+          if (!signal?.aborted) thumb.classList.add('is-animated');
+        });
+      }
+    }
+  };
+
   const syncButtons = () => {
     for (const b of metricBtns) {
       const on = b.dataset.metric === state.metric;
@@ -116,8 +144,9 @@ export function initHomeCatalog({ signal } = {}) {
       empty.hidden = state.showCollections || state.filtered.length !== 0;
     }
     if (moreBtn instanceof HTMLElement) {
-      moreBtn.hidden = state.showCollections || state.rendered >= state.filtered.length;
+      moreBtn.hidden = state.showCollections;
     }
+    syncSegThumbs();
   };
 
   const renderCount = (targetCount, { appendOnly = false } = {}) => {
@@ -193,16 +222,6 @@ export function initHomeCatalog({ signal } = {}) {
     );
   }
 
-  moreBtn?.addEventListener(
-    'click',
-    () => {
-      state.foldRows += FOLD_ROWS;
-      state.foldCols = columnsOf(grid);
-      renderCount(state.foldCols * state.foldRows, { appendOnly: true });
-    },
-    { signal },
-  );
-
   moreCollectionsBtn?.addEventListener(
     'click',
     () => {
@@ -213,9 +232,17 @@ export function initHomeCatalog({ signal } = {}) {
     { signal },
   );
 
+  let segRo = null;
+  if (typeof ResizeObserver !== 'undefined' && segGroups.length) {
+    segRo = new ResizeObserver(() => syncSegThumbs({ animate: false }));
+    for (const g of segGroups) segRo.observe(g);
+    signal?.addEventListener('abort', () => segRo?.disconnect(), { once: true });
+  }
+
   window.addEventListener(
     'resize',
     () => {
+      syncSegThumbs({ animate: false });
       if (state.showCollections) return;
       const nextCols = columnsOf(grid);
       if (nextCols !== state.foldCols) {

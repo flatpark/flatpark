@@ -556,13 +556,55 @@ html.dark .brand-banner .brand-banner-muted,
     text-canvas transition hover:opacity-85;
 }
 
-/* Segmented tabs (home catalog order). */
-.seg {
-  @apply h-7 cursor-pointer whitespace-nowrap rounded-lg px-2.5 text-[12.5px] font-medium text-muted transition hover:text-ink sm:h-8 sm:px-3 sm:text-[13px];
+/* Material 3 Expressive pill-to-squircle tactile button morph. */
+.m3e-btn {
+  border-radius: 9999px;
+  transition:
+    border-radius 220ms cubic-bezier(0.2, 0, 0, 1),
+    transform 180ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.m3e-btn:active {
+  border-radius: 0.75rem;
+  transform: scale(0.98);
+}
+
+/* Segmented tabs (home catalog order & metric switch).
+   Thumb stays in the same raster plane as its track (left/width instead of 3D
+   transform) to prevent subpixel vertical seams on HiDPI displays. */
+@layer components {
+  .seg {
+    @apply relative z-[1] inline-flex h-7 shrink-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-lg px-3 text-[12.5px] leading-none font-medium text-muted transition-colors duration-150 hover:text-ink sm:h-8 sm:px-3.5 sm:text-[13px];
+  }
 }
 
 .seg.is-active {
-  @apply bg-surface-elevated font-semibold text-ink shadow-2xs;
+  @apply text-ink;
+}
+
+/* SSR / no-JS fallback before the sliding thumb measures and takes over. */
+[data-seg-group]:not([data-seg-ready]) .seg.is-active {
+  @apply bg-surface-elevated shadow-2xs;
+}
+
+.seg-thumb {
+  @apply pointer-events-none absolute rounded-lg bg-surface-elevated shadow-2xs opacity-0;
+}
+
+[data-seg-group][data-seg-ready] .seg-thumb {
+  opacity: 1;
+}
+
+.seg-thumb.is-animated {
+  transition:
+    left 300ms cubic-bezier(0.32, 0.72, 0, 1),
+    width 300ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seg-thumb.is-animated {
+    transition: none;
+  }
 }
 
 /* Browse-page category sidebar buttons. */
