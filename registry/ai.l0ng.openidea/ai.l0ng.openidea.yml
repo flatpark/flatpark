@@ -37,9 +37,14 @@ add-extensions:
     directory: lib/flatpark-fish
     version: '1'
     no-autodownload: true
+  # Podman Remote (org.flatpark.Podman) for the integrated terminal: a client
+  # for the host's rootless Podman API. Optional, like the socket it needs
+  # (an override on the page, not a default grant), so it isn't downloaded
+  # with OpenIDEA; /app/bin/podman prints the install command until then.
   org.flatpark.Podman:
     directory: lib/flatpark-podman
     version: '1'
+    no-autodownload: true
 modules:
   - name: openidea
     buildsystem: simple
@@ -49,8 +54,8 @@ modules:
       - mkdir -p /app/lib/flatpark-fish
       - install -Dm755 fish-launcher.sh /app/bin/fish
       - mkdir -p /app/lib/flatpark-podman
-      - ln -s /app/lib/flatpark-podman/bin/podman /app/bin/podman
-      - ln -s /app/lib/flatpark-podman/bin/podman-remote /app/bin/podman-remote
+      - install -Dm755 podman-launcher.sh /app/bin/podman
+      - install -Dm755 podman-launcher.sh /app/bin/podman-remote
       - install -Dm755 openidea-wrapper /app/bin/openidea
       - install -Dm755 sdk-extension-launcher.sh /app/bin/flatpark-sdk-extension-launcher
       # uv installs Python language servers in private virtualenvs. It is a
@@ -83,6 +88,8 @@ modules:
         path: openidea-wrapper
       - type: file
         path: fish-launcher.sh
+      - type: file
+        path: podman-launcher.sh
       - type: file
         path: mise.toml
       - type: file
