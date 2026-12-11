@@ -7,10 +7,10 @@ order: 1
 
 Check these before writing anything. An app can be listed when:
 
-- **Upstream publishes an official prebuilt release** at a stable public URL
-  that requires no login and can be pinned as extra-data. The app must run on
-  Linux and may be extracted from an installer or archive. See the
-  [packaging formats and examples](formats/README.md#packaging-formats-and-reference-implementations).
+- **Upstream publishes an official build that runs on Linux** at a stable
+  public URL, not behind a login: a tarball, zip, `.deb`, `.rpm`, AppImage, a
+  bare executable, or a package or installer it can be extracted from
+  ([formats](formats/README.md)).
 - **Its main feature works inside the sandbox.** It doesn't depend on a host
   toolchain or service the sandbox can't reach, or on a capability Flatpak
   can't grant.
@@ -72,32 +72,34 @@ what it does, not by whether someone calls it AI-made
   repository that carries the vendor's file byte for byte (same sha256) under
   a versioned URL may be used. The resolver still takes the version from the
   vendor's page, and the manifest says why (`cn.wps.linux`).
-- **What the payload needs:** inspect its entry point and dependencies. For
-  an ELF executable, unpack the payload and run `readelf -d` on the binary
-  ([choosing a format](formats/README.md#choosing-the-runtime)).
+- **What the binary needs:** unpack it and read `readelf -d` on the main binary
+  ([choosing a format](formats/README.md#choosing-the-runtime)); a JAR, a
+  Python app or a web app needs its interpreter or engine instead
+  ([by stack](solutions/by-stack.md)).
 - **Upstream's tracker:** search its issues for Flatpak and Flathub. A
   maintainer's earlier answer often names the real blocker.
 
-### Maintenance-cost gate
+### Maintenance cost
 
-Before packaging, estimate the dependency downloads per architecture. Compare
-with the `type: extra-data` sources in a similar app's Flatpak manifest, excluding
-the app payload. Use a high count as a cue to check which pins need separate
-updates and which must move together.
-[Immurok Settings](../../registry/com.immurok.Settings/com.immurok.Settings.yml)
-adds one wheel per architecture. [llama.cpp ROCm 10](../../registry/io.github.ggml_org.LlamaCpp.ROCM10/io.github.ggml_org.LlamaCpp.ROCM10.yml)
-pins 25 wheels to one ROCm release outside the managed block. A ROCm version
-bump needs a review of the whole set.
+Packageable isn't the same as worth keeping. Before packaging, list the
+downloads besides the app's own, per arch, and what moves each one:
 
-For Python apps, check transitive dependencies and wheel compatibility on each
-target architecture. For PyQt or PySide, check the bindings against the Python
-and Qt versions the app will use. If you identify significant maintenance risks,
-such as substantial dependency builds, multiple workarounds or recurring
-compatibility fixes, pause and ask the packager for a decision before proceeding.
-If the packager decides to proceed, record the risks, why proceeding is justified
-and the expected upkeep in the PR body and in comments beside the affected
-dependencies or resolver logic. Put comments about managed pins above the
-managed extra-data block so they survive pin updates.
+- One with its own releases is a [bundled download](basics.md#bundled-downloads)
+  in the managed block, and updates itself: Immurok Settings' `dbus-fast` wheel.
+- A set held to one release outside the block moves by hand, all at once:
+  llama.cpp ROCm 10 pins 25 AMD wheels to one ROCm release, and a ROCm bump
+  means reviewing the whole set.
+- A Python app needs a wheel for every transitive dependency on each arch and
+  the runtime's Python; PyQt or PySide must match the runtime's Python and Qt
+  ([Python](solutions/by-stack.md#python)).
+
+Stop and ask the packager before packaging when any of these is in view: pins
+that move by hand together, a dependency that would have to be built, a Python
+or Qt version the runtime doesn't have, or more than one workaround
+([playbook rule 5](playbook.md#0-rules-read-every-time)). If they go ahead, the
+PR body says what the upkeep is and why the app is worth it, and a manifest
+comment above the affected sources (above the managed block for managed ones)
+says what moves them together.
 
 ### What doesn't work in the sandbox
 

@@ -159,6 +159,19 @@ before the PR. Each item links to the page that explains it.
 
 - Use the JRE upstream bundles, if it does; otherwise pin a JRE (Zulu,
   Temurin) as a second extra-data download and point the launcher at it.
+  A JRE is enough unless the app needs a JDK tool; test the one you pin.
+- A JRE that follows its releases is a
+  [bundled download](../basics.md#bundled-downloads). Temurin publishes on
+  GitHub (`adoptium/temurin<major>-binaries`): take the latest release of the
+  Java major the app needs and exactly one Linux tarball per arch, of the
+  variant you tested (JRE or JDK, glibc, HotSpot). Temurin's `x64` is
+  `x86_64`; `aarch64` is the same in both. update-pins reads the asset's
+  digest and size from the releases API, and re-pins the JRE on its own when
+  the app's version stands still. [yt-dlp's Deno pins](../../../registry/io.github.yt_dlp.yt_dlp/resolve-update.sh)
+  are the pattern for a GitHub lookup with one source per arch.
+- A JRE held to an old major, because the app needs it, stays fixed with a
+  comment saying why: PJe-Calc's Zulu 8
+  ([resolver](../../../registry/br.jus.trt8.PJeCalc/resolve-update.sh)).
 - `user.home` is the real `$HOME`, not redirected: settings in a `~/.app` or
   `~/.config/<app>` directory need `--persist` or a grant
   ([permissions](../permissions.md#home-directory-dotdirs)).
@@ -166,6 +179,25 @@ before the PR. Each item links to the page that explains it.
   ([embedded Chromium](sandboxes-and-updaters.md#other-embedded-chromium-cef-jxbrowser)).
 - HiDPI: `-Dsun.java2d.uiScale` in the app's options file, or the app's own
   setting.
+
+### Python
+
+- Python apps run on the runtime's Python (GNOME carries it with PyGObject).
+  Each wheel the runtime lacks is a [bundled download](../basics.md#bundled-downloads)
+  per arch, unpacked by `apply_extra` into a directory the launcher puts on
+  `PYTHONPATH`. A native wheel is built for one Python (`cp314`): have
+  `apply_extra` fail when the runtime's Python differs, so a runtime bump
+  can't ship a broken import
+  ([Immurok Settings](../../../registry/com.immurok.Settings/apply_extra.sh)).
+- Every transitive dependency needs a wheel for each arch and that Python; one
+  that has only an sdist would have to be built, which is the
+  [maintenance cost](../can-it-be-packaged.md#maintenance-cost) to stop on.
+- PyQt and PySide must match the runtime's Python and Qt: on `org.kde.Platform`
+  check both versions against the wheel before starting.
+- Wheels that only carry native libraries (AMD's ROCm SDK) keep their
+  relative layout under `/app/extra`, and the launcher adds their library
+  directories to `LD_LIBRARY_PATH`
+  ([llama.cpp ROCm 10](../../../registry/io.github.ggml_org.LlamaCpp.ROCM10/llama-wrapper)).
 
 ### Windows apps (Wine)
 

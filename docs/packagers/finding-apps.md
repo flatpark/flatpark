@@ -134,12 +134,12 @@ done | sort -u > candidates.txt
 
 For each repository from either list, list its recent releases
 (`gh api 'repos/<repo>/releases?per_page=5'`), take the newest that isn't a
-draft or prerelease, and look for a usable x86_64 release from the last few
-months. Check the vendor's download page and any linked release feed. Use the
-[format references](formats/README.md#packaging-formats-and-reference-implementations)
-to recognise payloads such as standalone executables and `.nupkg` files
-containing Linux builds. Keep `.flatpak` bundles as leads and drop everything
-on the skip list.
+draft or prerelease, and look for an x86_64 `.deb`, `.tar.gz`, `.zip`,
+AppImage or `.flatpak` published in the last few months, or something else
+with a Linux build in it: a bare executable, a Velopack `.nupkg`, a JAR
+([other formats](formats/README.md#when-upstream-ships-something-else)). An
+app that releases off GitHub has the same files on its download page or
+release feed. Drop everything on the skip list.
 
 ### Flathub checks
 
