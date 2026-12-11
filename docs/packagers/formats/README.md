@@ -22,6 +22,10 @@ often the better choice.
 | AppImage | `appimage-tools` from prebuilt | freedesktop: it brings its own toolkit | [AppImages](appimage.md) |
 | `.rpm` | `bsdtar` | Same as `.deb` | [Debian packages](deb.md#rpm) |
 
+Anything else with a Linux build in it can be packaged too: a bare executable,
+a package that carries the build (a Velopack `.nupkg`), a JAR, a prebuilt web
+app ([below](#when-upstream-ships-something-else)).
+
 ## The Qt exception
 
 A Qt app's tarball or `.deb` is linked against a system Qt, so it needs
@@ -137,6 +141,23 @@ builds its payload against the same KDE runtime.
   run, running it unmodified at first launch is not a change; if it only works
   with parts stood in for (a fake `df`, a patched check), the package is
   [Modified](../../project/trust.md#packaging-changes) and closed-source only.
+- **A bare executable:** pinned as it is; `apply_extra` only sets the
+  executable bit ([MSGA](../../../registry/com.nisdos.msga/apply_extra.sh)). One
+  per arch gets one source each with the same `filename`
+  ([Magpie](../../../registry/ai.usemagpie.Magpie/ai.usemagpie.Magpie.yml)).
+- **A Velopack `.nupkg`:** a zip; the Linux build is under `lib/app/`. Root's is
+  an AppImage, which `apply_extra` takes out with `bsdtar` and then opens as in
+  [AppImages](appimage.md)
+  ([Root](../../../registry/com.rootapp.Root/apply_extra.sh)).
+- **A JAR:** run with the JRE upstream ships beside it
+  ([PJeOffice Pro](../../../registry/br.jus.cnj.PJeOfficePro/pjeoffice-pro-wrapper)),
+  else a pinned one ([Java](../solutions/by-stack.md#java)).
+- **A prebuilt web app** (HTML, JavaScript, WebAssembly): on the GNOME runtime,
+  a small GJS launcher shows its local page in a GTK 4 WebKitGTK window
+  ([PDF.js](../../../registry/org.mozilla.PDFjs/pdfjs)).
+- **Python wheels** are dependencies, not the app's format: a
+  [bundled download](../basics.md#bundled-downloads) each
+  ([Python](../solutions/by-stack.md#python)).
 - **Only a Windows installer:** packaged on top of
   [Cellar](../../../registry/org.flatpark.Cellar/org.flatpark.Cellar.yml),
   FlatPark's Wine runner.
