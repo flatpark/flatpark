@@ -105,8 +105,9 @@ jobs:
   #       token (update-check.yml) and governs every app. A new-app submission
   #       never needs to touch it.
   #   (b) A single app's resolver / update.command. Also CI-executed, but its
-  #       blast radius is that one app's pin, it only runs post-merge on main,
-  #       and *every* new-app PR must add one. Gating (b) unconditionally fires
+  #       blast radius is that one app's pin: before merge it runs only in
+  #       resolver-check below (read-only token), the repo-write run comes
+  #       post-merge on main, and *every* new-app PR must add one. Gating (b) unconditionally fires
   #       on 100% of the normal submission flow, which trains the maintainer to
   #       click through the very alarm that (a) depends on.
   #
