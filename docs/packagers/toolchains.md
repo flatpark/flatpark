@@ -69,8 +69,10 @@ modules:
 - Keep `/app/bin` and `/usr/bin`, and add the app's own entries if it had a
   `PATH` of its own. The PATH is set in `finish-args`, not in a launcher: it
   then reaches every process, including `flatpak run --command=…`.
-- The same rules as for any shared extension apply: no `no-autodownload`, no
-  `autodelete: true`, and the `mkdir` is required.
+- The same rules as for any shared extension apply: no `autodelete: true`,
+  and the `mkdir` is required. mise is never
+  [optional](extensions.md#optional-shared-extensions): the `PATH` starts with
+  it, so the point can't have `no-autodownload`.
 
 Say so on the app's page, with the commands to switch it off and on (as in
 [OpenIDEA's metainfo](../../registry/ai.l0ng.openidea/ai.l0ng.openidea.metainfo.xml)).

@@ -30,10 +30,13 @@ add-extensions:
     version: '1'
   # fish (org.flatpark.Fish) for the integrated terminal, whose default is the
   # runtime's sh: users type fish, or set /app/bin/fish as the terminal's
-  # shell (docs/packagers/extensions.md#shells).
+  # shell (docs/packagers/extensions.md#shells). Optional: most users keep sh
+  # or never open the terminal, so it isn't downloaded with OpenIDEA; the
+  # page gives the install command, and /app/bin/fish prints it until then.
   org.flatpark.Fish:
     directory: lib/flatpark-fish
     version: '1'
+    no-autodownload: true
 modules:
   - name: openidea
     buildsystem: simple
@@ -41,7 +44,7 @@ modules:
       - install -Dm755 apply_extra.sh /app/bin/apply_extra
       - mkdir -p /app/lib/flatpark-mise
       - mkdir -p /app/lib/flatpark-fish
-      - ln -s /app/lib/flatpark-fish/bin/fish /app/bin/fish
+      - install -Dm755 fish-launcher.sh /app/bin/fish
       - install -Dm755 openidea-wrapper /app/bin/openidea
       - install -Dm755 sdk-extension-launcher.sh /app/bin/flatpark-sdk-extension-launcher
       # uv installs Python language servers in private virtualenvs. It is a
@@ -72,6 +75,8 @@ modules:
         path: apply_extra.sh
       - type: file
         path: openidea-wrapper
+      - type: file
+        path: fish-launcher.sh
       - type: file
         path: mise.toml
       - type: file

@@ -173,7 +173,7 @@ if [ -d "$ROOT/site/node_modules/yaml" ]; then
     git -C "$reg" init -q; git -C "$reg" add -A
     git -C "$reg" -c user.name=t -c user.email=t@example.org -c commit.gpgsign=false commit -qm reg
     REGISTRY_DIR="$reg" DATA_DIR="$data" "$tmp/scripts/gen-apps-json.sh" 2>/dev/null
-    grep -q "\"installCmd\": \"flatpak install flatpark $E\"," "$data/apps/$E.json" \
+    grep -q "\"installCmd\": \"flatpak install --no-auto-pin flatpark $E\"," "$data/apps/$E.json" \
         || { echo "FAIL: a shared extension's command names something besides it: $(grep installCmd "$data/apps/$E.json")"; exit 1; }
     ( cd "$ROOT/site" && FLATPARK_DATA_DIR="$data" FLATPARK_STATS_URL= node tools/enrich.mjs >/dev/null 2>&1 ) \
         || { echo "FAIL: enrich failed on a shared extension"; exit 1; }
