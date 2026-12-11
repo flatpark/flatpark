@@ -39,14 +39,20 @@ const packItems = (packaging?.items ?? []).map((i) => ({ ...i, ...packagingText(
 
 // Group permissions into clean Apple-App-Store-style categories for the outer
 // card's 2x2 icon grid, preserving the highest risk level in each group.
+// Keep security-sensitive protocols (PipeWire, X11) explicit rather than
+// softening them under generic "Audio" / "Display" labels.
 function permissionGroupOf(key = '') {
   if (/secrets|ssh_auth|gpg_agent/.test(key)) return { id: 'secrets', icon: 'key', label: t('perm.group.secrets') };
-  if (key.startsWith('filesystem.pipewire') || /pulseaudio|pipewire/.test(key)) {
+  if (key.startsWith('filesystem.pipewire') || /pipewire/.test(key)) {
+    return { id: 'pipewire', icon: 'audio-lines', label: t('perm.group.pipewire') };
+  }
+  if (/pulseaudio/.test(key)) {
     return { id: 'audio', icon: 'headphones', label: t('perm.group.audio') };
   }
   if (key.startsWith('filesystem.') || key === 'persist') return { id: 'files', icon: 'folder', label: t('perm.group.files') };
   if (key === 'share.network') return { id: 'network', icon: 'globe', label: t('perm.group.network') };
-  if (/wayland|x11/.test(key)) return { id: 'display', icon: 'laptop', label: t('perm.group.display') };
+  if (/x11/.test(key)) return { id: 'x11', icon: 'laptop', label: t('perm.group.x11') };
+  if (/wayland/.test(key)) return { id: 'display', icon: 'laptop', label: t('perm.group.display') };
   if (key === 'device.dri') return { id: 'gpu', icon: 'zap', label: t('perm.group.gpu') };
   return { id: 'system', icon: 'puzzle', label: t('perm.group.system') };
 }
@@ -88,13 +94,14 @@ const packGridItems = (() => {
   return list.slice(0, 4);
 })();
 
-// Inside the modal, keep flagged or reason-bearing permissions as full-width
-// rows and group routine info/safe permissions into a compact 2-column grid.
+// Inside the modal, keep flagged permissions and any item with prose (detail
+// or reason) as full-width rows, and group single-line routine permissions
+// into a uniform 2-column grid so no card stretches empty beside a tall neighbor.
 const flaggedPerms = sorted.filter(
-  (p) => p.level === 'warning' || p.level === 'caution' || Boolean(p.reason),
+  (p) => p.level === 'warning' || p.level === 'caution' || Boolean(p.detail) || Boolean(p.reason),
 );
 const standardPerms = sorted.filter(
-  (p) => p.level !== 'warning' && p.level !== 'caution' && !p.reason,
+  (p) => p.level !== 'warning' && p.level !== 'caution' && !p.detail && !p.reason,
 );
 
 const hasNotes = (latest?.notes?.length ?? 0) > 0;
@@ -161,7 +168,8 @@ const packItemAccent =
 
 function permissionIconOf(key = '') {
   if (/secrets|ssh_auth|gpg_agent/.test(key)) return 'key';
-  if (key.startsWith('filesystem.pipewire') || /pulseaudio|pipewire/.test(key)) return 'headphones';
+  if (key.startsWith('filesystem.pipewire') || /pipewire/.test(key)) return 'audio-lines';
+  if (/pulseaudio/.test(key)) return 'headphones';
   if (key.startsWith('filesystem.') || key === 'persist') return 'folder';
   if (key === 'share.network') return 'globe';
   if (/wayland|x11/.test(key)) return 'laptop';
@@ -315,41 +323,41 @@ const showSafety = mode === 'all' || mode === 'safety';
         </a>
       </p>
 
-      {/* Standalone What's new section (always links out to upstream release page, no modal) */}
+      {/* Standalone What's new section (arrow button links out to upstream release page; preview text stays selectable) */}
       {showWhatsNew && (
         <div class="mt-10">
-          <a
-            href={whatsNewHref}
-            target="_blank"
-            rel="noreferrer"
-            class="group/wn block w-full text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand"
-          >
-            <div class="flex items-center justify-between gap-4">
-              <div class="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5">
-                <h2 class="text-xl font-semibold tracking-tight text-ink">
-                  {t('detail.whats_new')}
-                </h2>
-                {whatsNewMeta && (
-                  <span class="text-xs text-muted tabular-nums">{whatsNewMeta}</span>
-                )}
-              </div>
-              <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface text-ink/75 transition-colors group-hover/wn:bg-surface-hover group-hover/wn:text-ink">
-                <Icon name="arrow-up-right" size={18} strokeWidth={2} />
-              </span>
+          <div class="flex items-center justify-between gap-4">
+            <div class="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5">
+              <h2 class="text-xl font-semibold tracking-tight text-ink">
+                {t('detail.whats_new')}
+              </h2>
+              {whatsNewMeta && (
+                <span class="text-xs text-muted tabular-nums">{whatsNewMeta}</span>
+              )}
             </div>
+            <a
+              href={whatsNewHref}
+              target="_blank"
+              rel="noreferrer"
+              aria-label={t('detail.release_notes.full')}
+              title={t('detail.release_notes.full')}
+              class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface text-ink/75 transition-colors hover:bg-surface-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            >
+              <Icon name="arrow-up-right" size={18} strokeWidth={2} />
+            </a>
+          </div>
 
-            {whatsNewPreview.length > 0 ? (
-              <div class="mt-3.5 flex flex-col gap-1.5 text-[14.5px] leading-relaxed text-ink/80">
-                {whatsNewPreview.map((line) => (
-                  <p class="line-clamp-2">{line}</p>
-                ))}
-              </div>
-            ) : (
-              <p class="mt-2.5 text-sm text-muted">
-                {t('detail.release_notes.full')}
-              </p>
-            )}
-          </a>
+          {whatsNewPreview.length > 0 ? (
+            <div class="mt-3.5 flex flex-col gap-1.5 text-[14.5px] leading-relaxed text-ink/80">
+              {whatsNewPreview.map((line) => (
+                <p class="line-clamp-2">{line}</p>
+              ))}
+            </div>
+          ) : (
+            <p class="mt-2.5 text-sm text-muted">
+              {t('detail.release_notes.full')}
+            </p>
+          )}
         </div>
       )}
 
@@ -397,7 +405,7 @@ const showSafety = mode === 'all' || mode === 'safety';
             </button>
           </div>
 
-          <div class="overflow-y-auto overscroll-contain px-5 pt-1 pb-5">
+          <div data-safety-scroll class="overflow-y-auto overscroll-contain px-5 pt-1 pb-5">
             {/* Permissions */}
             <div>
               <h4 class="text-sm font-bold tracking-tight text-ink">
@@ -420,43 +428,29 @@ const showSafety = mode === 'all' || mode === 'safety';
                 ) : (
                   <div class="mt-2.5 flex flex-col gap-2">
                     {flaggedPerms.length > 0 && (
-                      <ul class="flex flex-col gap-1.5">
+                      <ul class="flex flex-col gap-2">
                         {flaggedPerms.map((p) => (
-                          <li class="flex items-start gap-3 rounded-xl bg-surface/75 px-3.5 py-2.5">
-                            <span
+                          <li class="rounded-xl bg-surface/75 px-3.5 py-3">
+                            <div
                               class:list={[
-                                'mt-0.5 shrink-0',
+                                'flex items-center gap-1.5 text-[13.5px] font-semibold leading-snug',
                                 p.level === 'warning'
                                   ? 'text-red-600 dark:text-red-400'
                                   : p.level === 'caution'
                                     ? 'text-amber-700 dark:text-amber-400'
-                                    : 'text-ink/80',
+                                    : 'text-ink',
                               ]}
-                              aria-hidden="true"
                             >
-                              <Icon name={permissionIconOf(p.key)} size={16} />
-                            </span>
-                            <div class="min-w-0 flex-1">
-                              <div
-                                class:list={[
-                                  'text-[13.5px] font-semibold leading-snug',
-                                  p.level === 'warning'
-                                    ? 'text-red-600 dark:text-red-400'
-                                    : p.level === 'caution'
-                                      ? 'text-amber-700 dark:text-amber-400'
-                                      : 'text-ink',
-                                ]}
-                              >
-                                {p.label}
-                              </div>
-                              {p.detail && <p class="mt-0.5 text-xs leading-relaxed text-muted">{p.detail}</p>}
-                              {p.reason && (
-                                <p class="mt-1.5 rounded-lg bg-canvas px-2.5 py-1.5 text-xs leading-relaxed text-ink/85">
-                                  <span class="font-semibold text-ink">{t('panel.reason')}: </span>
-                                  {p.reason}
-                                </p>
-                              )}
+                              <Icon name={permissionIconOf(p.key)} size={14} strokeWidth={2.2} class="shrink-0" />
+                              <span class="min-w-0 break-words">{p.label}</span>
                             </div>
+                            {p.detail && <p class="mt-1 text-xs leading-relaxed text-muted">{p.detail}</p>}
+                            {p.reason && (
+                              <p class="mt-2.5 border-t border-line/70 pt-2 text-xs leading-relaxed text-ink/80">
+                                <span class="font-semibold text-ink">{t('panel.reason')}: </span>
+                                {p.reason}
+                              </p>
+                            )}
                           </li>
                         ))}
                       </ul>
@@ -465,23 +459,9 @@ const showSafety = mode === 'all' || mode === 'safety';
                     {standardPerms.length > 0 && (
                       <ul class="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
                         {standardPerms.map((p) => (
-                          <li
-                            class="flex items-start gap-2.5 rounded-xl bg-surface/60 px-3 py-2"
-                            title={p.detail || undefined}
-                          >
-                            <span class="mt-0.5 shrink-0 text-ink/70" aria-hidden="true">
-                              <Icon name={permissionIconOf(p.key)} size={15} />
-                            </span>
-                            <div class="min-w-0 flex-1">
-                              <div class="truncate text-[13px] font-medium leading-snug text-ink/90">
-                                {p.label}
-                              </div>
-                              {p.detail && (
-                                <p class="mt-0.5 line-clamp-2 text-[11.5px] leading-snug text-muted">
-                                  {p.detail}
-                                </p>
-                              )}
-                            </div>
+                          <li class="flex items-center gap-1.5 rounded-xl bg-surface/60 px-3 py-2.5 text-[13px] font-medium leading-snug text-ink/90">
+                            <Icon name={permissionIconOf(p.key)} size={13.5} strokeWidth={2} class="shrink-0 text-muted" />
+                            <span class="min-w-0 truncate">{p.label}</span>
                           </li>
                         ))}
                       </ul>
@@ -502,39 +482,25 @@ const showSafety = mode === 'all' || mode === 'safety';
               {packItems.length === 0 ? (
                 <p class="mt-2.5 text-sm text-muted">{t('panel.packaging.none')}</p>
               ) : (
-                <ul class="mt-2.5 flex flex-col gap-1.5">
+                <ul class="mt-2.5 flex flex-col gap-2">
                   {packItems.map((p) => (
-                    <li class="flex items-start gap-3 rounded-xl bg-surface/75 px-3.5 py-2.5">
-                      <span
+                    <li class="rounded-xl bg-surface/75 px-3.5 py-3">
+                      <div
                         class:list={[
-                          'mt-0.5 shrink-0',
+                          'flex items-center gap-1.5 text-[13.5px] font-semibold leading-snug',
                           packLevel === 'reduced'
                             ? 'text-red-600 dark:text-red-400'
                             : packLevel === 'modified'
                               ? 'text-amber-700 dark:text-amber-400'
                               : packLevel === 'adapted'
                                 ? 'text-brand'
-                                : 'text-emerald-600 dark:text-emerald-400',
-                        ]}
-                        aria-hidden="true"
-                      >
-                        <Icon name="sliders" size={16} />
-                      </span>
-                      <div class="min-w-0 flex-1">
-                        <div
-                          class:list={[
-                            'text-[13.5px] font-semibold leading-snug',
-                            packLevel === 'reduced'
-                              ? 'text-red-600 dark:text-red-400'
-                              : packLevel === 'modified'
-                                ? 'text-amber-700 dark:text-amber-400'
                                 : 'text-ink',
-                          ]}
-                        >
-                          {p.label}
-                        </div>
-                        {p.detail && <p class="mt-0.5 text-xs leading-relaxed text-muted">{p.detail}</p>}
+                        ]}
+                      >
+                        <Icon name={PACK_KIND_META[p.kind]?.icon || 'sliders'} size={14} strokeWidth={2.2} class="shrink-0" />
+                        <span class="min-w-0 break-words">{p.label}</span>
                       </div>
+                      {p.detail && <p class="mt-1 text-xs leading-relaxed text-muted">{p.detail}</p>}
                     </li>
                   ))}
                 </ul>
@@ -569,6 +535,7 @@ const showSafety = mode === 'all' || mode === 'safety';
     const modal = section.querySelector<HTMLElement>(`[data-${prefix}-modal]`);
     const backdrop = modal?.querySelector<HTMLElement>(`[data-${prefix}-backdrop]`);
     const sheet = modal?.querySelector<HTMLElement>(`[data-${prefix}-sheet]`);
+    const scrollBox = modal?.querySelector<HTMLElement>(`[data-${prefix}-scroll]`);
     const closeBtn = modal?.querySelector<HTMLButtonElement>(`[data-${prefix}-close]`);
     if (!triggers.length || !modal || !sheet) return;
 
@@ -592,6 +559,7 @@ const showSafety = mode === 'all' || mode === 'safety';
       closing = false;
       if (!releaseScroll) releaseScroll = acquireScrollLock();
       modal.hidden = false;
+      if (scrollBox) scrollBox.scrollTop = 0;
       modal.focus({ preventScroll: true });
       if (reduced() || typeof sheet.animate !== 'function') return;
       anims.push(
