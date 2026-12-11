@@ -112,11 +112,13 @@ it. An extension that installs and that the parent never loads is not tested.
 ## Shared extensions
 
 A shared extension belongs to no app. Every app that declares its extension
-point mounts it, on whatever runtime the app uses. FlatPark has two:
+point mounts it, on whatever runtime the app uses. FlatPark has three:
 [mise](../../registry/org.flatpark.Mise/flatpark.yml), which lets its users
 install tools inside the app's sandbox ([toolchains with mise](toolchains.md));
-and [fish](../../registry/org.flatpark.Fish/flatpark.yml), an interactive shell
-for the app's terminal ([shells](#shells)).
+[fish](../../registry/org.flatpark.Fish/flatpark.yml), an interactive shell
+for the app's terminal ([shells](#shells)); and
+[Podman Remote](../../registry/org.flatpark.Podman/flatpark.yml), a client
+for the host's Podman service ([containers](#containers)).
 
 - **Its id starts with `org.flatpark.`** A shared extension belongs to
   FlatPark, not to the program it carries or to another remote, so it is named
@@ -242,6 +244,50 @@ permission, and keeps its settings and history in the app's
 fish is a good candidate for an [optional](#optional-shared-extensions)
 extension: most users keep the terminal they have. OpenIDEA offers it that
 way, with a `/app/bin/fish` script in place of the link.
+
+### Containers
+
+An IDE or a coding agent whose terminal runs containers can declare
+[`org.flatpark.Podman`](../../registry/org.flatpark.Podman/flatpark.yml). It
+carries upstream's `podman-remote`, a client with no container engine: the
+containers run in the host user's rootless Podman service, which it reaches
+through `$XDG_RUNTIME_DIR/podman/podman.sock`. Declare it as
+[optional](#optional-shared-extensions), with a script in place of each
+command:
+
+```yaml
+add-extensions:
+  org.flatpark.Podman:
+    directory: lib/flatpark-podman
+    version: '1'
+    no-autodownload: true
+modules:
+  - name: app
+    buildsystem: simple
+    build-commands:
+      - mkdir -p /app/lib/flatpark-podman
+      - install -Dm755 podman-launcher.sh /app/bin/podman
+      - install -Dm755 podman-launcher.sh /app/bin/podman-remote
+      # ...
+```
+
+([OpenIDEA's script](../../registry/ai.l0ng.openidea/podman-launcher.sh)
+runs the command it is named after.)
+
+The socket is the permission, and it stays an
+[optional override](permissions.md#optional-capabilities-as-overrides), never in `finish-args`: through the
+Podman API a program in the sandbox can start a container that mounts any
+file the host user can reach, which is code execution as that user. The
+app's page gives, for the host: the install command, `systemctl --user start
+podman.socket`, the override
+`flatpak override --user --filesystem=xdg-run/podman/podman.sock <app-id>`,
+what it grants, and how to revoke it (`--nofilesystem=…`). Bind mounts name
+paths on the host, not in the sandbox: say so too
+([OpenIDEA's metainfo](../../registry/ai.l0ng.openidea/ai.l0ng.openidea.metainfo.xml)).
+
+Docker isn't offered: rootful Docker's socket is root on the host. Podman's
+socket also speaks the Docker API, for tools that need one
+(`DOCKER_HOST=unix://$XDG_RUNTIME_DIR/podman/podman.sock`).
 
 ## For agents
 

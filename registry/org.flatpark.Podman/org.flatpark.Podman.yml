@@ -1,0 +1,59 @@
+# org.flatpark.Podman: the Podman remote client (https://podman.io/) as a
+# Flatpak extension shared by every app that declares it, so that an app's
+# terminal can drive the host's Podman service. It adds no permission: the
+# client only reaches a service the app can already see, and an app offers
+# the host's rootless socket (xdg-run/podman/podman.sock) as an optional
+# override, never a default grant (docs/packagers/extensions.md#containers).
+#
+#   add-extensions:
+#     org.flatpark.Podman:
+#       directory: lib/flatpark-podman
+#       version: '1'
+#       no-autodownload: true
+#
+# The commands are /app/lib/flatpark-podman/bin/podman and podman-remote,
+# both upstream's podman-remote: it keeps its own connection precedence
+# (flags, CONTAINER_HOST, containers.conf, then the rootless socket). The
+# branch is the ABI major (mount path, bin/ names); an incompatible change
+# starts branch 2. The payload is upstream's static release, extra-data unpacked by
+# apply_extra.sh into extra/, so it runs on any runtime.
+#
+# Built against the stand-in org.flatpark.Podman.BuildParent.yml, never
+# published (docs/packagers/extensions.md#shared-extensions).
+id: org.flatpark.Podman
+branch: '1'
+runtime: org.flatpark.Podman.BuildParent
+runtime-version: master
+sdk: org.freedesktop.Sdk//26.08
+build-extension: true
+separate-locales: false
+modules:
+  - name: podman-remote
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh ${FLATPAK_DEST}/bin/apply_extra
+      - install -Dm644 org.flatpark.Podman.metainfo.xml -t ${FLATPAK_DEST}/share/metainfo
+      # Keep the client’s native connection precedence and rootless default.
+      - ln -s ../extra/bin/podman-remote ${FLATPAK_DEST}/bin/podman-remote
+      - ln -s podman-remote ${FLATPAK_DEST}/bin/podman
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: podman-remote.tar.gz
+        only-arches:
+          - x86_64
+        url: https://github.com/podman-container-tools/podman/releases/download/v6.2.1/podman-remote-static-linux_amd64.tar.gz
+        sha256: e2cb9cf9e3aa486cda4dea18036ee3c99af7a80a8145d49a16e6ea9c59bd4d2a
+        size: 24238911
+      - type: extra-data
+        filename: podman-remote.tar.gz
+        only-arches:
+          - aarch64
+        url: https://github.com/podman-container-tools/podman/releases/download/v6.2.1/podman-remote-static-linux_arm64.tar.gz
+        sha256: 297c693a58d49fc3e42756b0105ba5dbf302b7d102fc162ef29090bd675491c6
+        size: 22222052
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: org.flatpark.Podman.metainfo.xml
