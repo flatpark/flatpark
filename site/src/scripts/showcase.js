@@ -106,6 +106,7 @@ export function createWheelGesture(t = TUNING) {
 export function initShowcase(root) {
   const viewport = root.querySelector('[data-carousel-viewport]');
   const slides = [...root.querySelectorAll('[data-fslide]')];
+  const dots = [...root.querySelectorAll('[data-carousel-dot]')];
   const n = slides.length;
   if (n < 2 || !viewport) return;
 
@@ -157,6 +158,10 @@ export function initShowcase(root) {
     if (next !== cur) {
       cur = next;
       slides.forEach((slide, i) => { slide.inert = i !== cur; });
+      dots.forEach((dot, i) => {
+        dot.setAttribute('aria-selected', i === cur ? 'true' : 'false');
+      });
+      root.toggleAttribute('data-active-dark', slides[cur].hasAttribute('data-dark-slide'));
     }
   };
 
@@ -417,6 +422,38 @@ export function initShowcase(root) {
     root.addEventListener('touchstart', resetAuto, { passive: true, signal });
     scheduleAuto();
   }
+
+  const goRelative = (delta) => {
+    if (dead()) return;
+    wheel.cancel();
+    const base = mode === 'spring' ? Math.round(target) : Math.round(pos);
+    settleTo(base + delta, 0, TUNING.snapOmega);
+    resetAuto();
+  };
+
+  for (const dot of dots) {
+    const idx = Number(dot.dataset.carouselDot);
+    if (!Number.isInteger(idx)) continue;
+    dot.addEventListener('click', () => {
+      if (dead()) return;
+      wheel.cancel();
+      const base = Math.round(pos);
+      const offset = wrapOffset(idx, mod(base, n), n);
+      if (offset === 0 && mode === 'rest') return;
+      settleTo(base + offset, 0, TUNING.snapOmega);
+      resetAuto();
+    }, { signal });
+  }
+
+  root.addEventListener('keydown', (event) => {
+    if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      goRelative(-1);
+    } else if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      goRelative(1);
+    }
+  }, { signal });
 
   render();
 

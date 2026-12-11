@@ -2,6 +2,7 @@
 // Pure immersive draggable hero showcase (Flathub-style icon-palette banners):
 // Each slide derives a clean brand gradient from the app's own icon and pairs it
 // with crisp typography and a sculptural app icon — no redundant CTA buttons or borders.
+import Icon from './Icon.astro';
 import { getLangFromUrl, localizePath, useTranslations } from '../i18n';
 import { loadCollections } from '../lib/collections.mjs';
 import { brandBannerStyle, extractIconPalette } from '../lib/accent.mjs';
@@ -29,10 +30,15 @@ const featured = await Promise.all([
     collection,
   })),
 ]);
+const firstIsDark = Boolean(featured[0]?.collection || featured[0]?.forceDark);
 ---
 
 {featured.length > 0 && (
-  <div class="h-full" data-fcarousel>
+  <div
+    class="group/carousel relative h-full overflow-hidden rounded-2xl"
+    data-fcarousel
+    data-active-dark={firstIsDark ? '' : undefined}
+  >
     <div
       class="relative grid h-full overflow-hidden rounded-2xl select-none"
       data-carousel-viewport
@@ -45,6 +51,7 @@ const featured = await Promise.all([
           ]}
           data-fslide
           data-collection-slide
+          data-dark-slide=""
         >
           <a href={localizePath(`/collections/${collection.slug}/`, lang)} draggable="false" class="absolute inset-0 block" aria-label={collection.name}>
             <div
@@ -67,8 +74,12 @@ const featured = await Promise.all([
             </div>
           </a>
 
-          <div class="pointer-events-none relative z-10 flex h-full flex-col justify-center p-7 sm:p-8">
+          <div class="pointer-events-none relative z-10 flex h-full flex-col justify-center p-7 pb-11 sm:p-8 sm:pb-12">
             <div class="max-w-sm">
+              <span class="mb-2.5 inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-white/70">
+                <Icon name="layers" size={11} strokeWidth={2.2} />
+                <span>{t('featured.collection', { count: collection.apps.length })}</span>
+              </span>
               <h2 class="text-3xl font-extrabold tracking-tight text-white sm:text-[2.25rem] sm:leading-[1.12]">
                 {collection.name}
               </h2>
@@ -87,12 +98,17 @@ const featured = await Promise.all([
           ]}
           style={style}
           data-fslide
+          data-dark-slide={forceDark ? '' : undefined}
         >
           <a href={localizePath(`/apps/${app.id}/`, lang)} draggable="false" class="absolute inset-0 block" aria-label={app.name}></a>
 
-          <div class="pointer-events-none relative z-10 grid h-full items-center gap-6 p-7 sm:grid-cols-12 sm:p-8">
+          <div class="pointer-events-none relative z-10 grid h-full items-center gap-6 p-7 pb-11 sm:grid-cols-12 sm:p-8 sm:pb-12">
             <!-- Left: Clean editorial app title and summary (whole card is clickable) -->
             <div class="flex flex-col justify-center sm:col-span-7">
+              <span class="brand-banner-muted mb-2.5 inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em]">
+                <Icon name="star" solid size={11} />
+                <span>{t('featured.pick')}</span>
+              </span>
               <h2 class="text-3xl font-extrabold tracking-tight sm:text-[2.45rem] sm:leading-[1.1]">
                 {app.name}
               </h2>
@@ -126,5 +142,26 @@ const featured = await Promise.all([
         </div>
       ))}
     </div>
+
+    {featured.length > 1 && (
+      <div
+        class="absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-0.5"
+        role="tablist"
+        aria-label={t('featured.pick')}
+      >
+        {featured.map(({ name }, i) => (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={i === 0 ? 'true' : 'false'}
+            aria-label={`${t('featured.dot', { n: i + 1 })}: ${name}`}
+            data-carousel-dot={i}
+            class="fcarousel-dot inline-flex h-6 cursor-pointer items-center justify-center px-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+          >
+            <span class="fcarousel-dot-bar block h-1.5 rounded-full transition-[width,background-color,opacity] duration-300" />
+          </button>
+        ))}
+      </div>
+    )}
   </div>
 )}
