@@ -14,12 +14,16 @@ const codeRun =
   blocks.map((block) =>
     block.type === 'list' ? (
       <ul class="list-disc pl-5">
-        {block.items.map((item) => (
-          <li>{item.map((run) => ('code' in run ? <code class={codeRun}>{run.code}</code> : run.text))}</li>
+        {block.items.map((item, idx) => (
+          <li data-about-targets={block.itemTargets?.[idx] || undefined}>
+            {item.map((run) => ('code' in run ? <code class={codeRun}>{run.code}</code> : run.text))}
+          </li>
         ))}
       </ul>
     ) : (
-      <p>{block.runs.map((run) => ('code' in run ? <code class={codeRun}>{run.code}</code> : run.text))}</p>
+      <p data-about-targets={block.targets || undefined}>
+        {block.runs.map((run) => ('code' in run ? <code class={codeRun}>{run.code}</code> : run.text))}
+      </p>
     ),
   )
 }
