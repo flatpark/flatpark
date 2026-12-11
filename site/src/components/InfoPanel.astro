@@ -51,8 +51,10 @@ function permissionGroupOf(key = '') {
   }
   if (key.startsWith('filesystem.') || key === 'persist') return { id: 'files', icon: 'folder', label: t('perm.group.files') };
   if (key === 'share.network') return { id: 'network', icon: 'globe', label: t('perm.group.network') };
-  if (/x11/.test(key)) return { id: 'x11', icon: 'laptop', label: t('perm.group.x11') };
-  if (/wayland/.test(key)) return { id: 'display', icon: 'laptop', label: t('perm.group.display') };
+  // Only explicit X11 access is highlighted; `fallback-x11` is the routine
+  // compatibility pairing with Wayland and counts as plain Display.
+  if (key === 'socket.x11') return { id: 'x11', icon: 'laptop', label: t('perm.group.x11') };
+  if (/wayland|x11/.test(key)) return { id: 'display', icon: 'laptop', label: t('perm.group.display') };
   if (key === 'device.dri') return { id: 'gpu', icon: 'zap', label: t('perm.group.gpu') };
   return { id: 'system', icon: 'puzzle', label: t('perm.group.system') };
 }
@@ -178,6 +180,12 @@ function permissionIconOf(key = '') {
     return 'puzzle';
   }
   return 'lock';
+}
+
+// Long identifiers (D-Bus names, paths) wrap at `.` / `/` boundaries instead
+// of mid-word, e.g. "ai.l0ng.openidea.<wbr>SingleInstance".
+function breakableSegments(label = '') {
+  return label.split(/(?<=[./])/);
 }
 
 const showDetails = mode === 'all' || mode === 'details';
@@ -442,7 +450,11 @@ const showSafety = mode === 'all' || mode === 'safety';
                               ]}
                             >
                               <Icon name={permissionIconOf(p.key)} size={14} strokeWidth={2.2} class="shrink-0" />
-                              <span class="min-w-0 break-words">{p.label}</span>
+                              <span class="min-w-0 break-words">
+                              {breakableSegments(p.label).map((seg, i) => (
+                                <>{i > 0 && <wbr />}{seg}</>
+                              ))}
+                            </span>
                             </div>
                             {p.detail && <p class="mt-1 text-xs leading-relaxed text-muted">{p.detail}</p>}
                             {p.reason && (
@@ -459,9 +471,13 @@ const showSafety = mode === 'all' || mode === 'safety';
                     {standardPerms.length > 0 && (
                       <ul class="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
                         {standardPerms.map((p) => (
-                          <li class="flex items-center gap-1.5 rounded-xl bg-surface/60 px-3 py-2.5 text-[13px] font-medium leading-snug text-ink/90">
-                            <Icon name={permissionIconOf(p.key)} size={13.5} strokeWidth={2} class="shrink-0 text-muted" />
-                            <span class="min-w-0 truncate">{p.label}</span>
+                          <li class="flex items-start gap-1.5 rounded-xl bg-surface/60 px-3 py-2.5 text-[13px] font-medium leading-snug text-ink/90">
+                            <Icon name={permissionIconOf(p.key)} size={13.5} strokeWidth={2} class="mt-[2px] shrink-0 text-muted" />
+                            <span class="min-w-0 break-words">
+                              {breakableSegments(p.label).map((seg, i) => (
+                                <>{i > 0 && <wbr />}{seg}</>
+                              ))}
+                            </span>
                           </li>
                         ))}
                       </ul>
