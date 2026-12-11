@@ -27,6 +27,7 @@ Developers who said no to a listing are recorded in
 
 | App | ID | Approval | Date |
 |-----|----|----------|------|
+| Stud | `io.github.catpieleaf.Stud` | [flatpark#1989](https://github.com/flatpark/flatpark/issues/1989) — the developer asked for the listing; they also publish Stud on Flathub (verified) | 2026-12 |
 | Bipe | `io.github.ricardo_pompeu.Bipe` | [ricardo-pompeu/bipe#6](https://github.com/ricardo-pompeu/bipe/pull/6) | 2026-12 |
 | GeoLibre | `app.geolibre.GeoLibre` | [opengeos/GeoLibre#696](https://github.com/opengeos/GeoLibre/issues/696) | 2026-06 |
 | Tabularis | `dev.tabularis.Tabularis` | [TabularisDB/tabularis#326](https://github.com/TabularisDB/tabularis/issues/326); upstream also merged FlatPark install docs ([tabularis#341](https://github.com/TabularisDB/tabularis/pull/341), [website#7](https://github.com/TabularisDB/website/pull/7)) | 2026-06 |
