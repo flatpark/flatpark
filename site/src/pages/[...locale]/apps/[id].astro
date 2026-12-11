@@ -153,12 +153,14 @@ const updatedDate = (() => {
 })();
 
 // Extract the opening sentence of the app's description as a bold editorial
-// lead statement for the About Bento card, keeping the remainder cleanly below.
+// lead statement for the About section, keeping the remainder cleanly below.
+// Recognizes lowercase sentence starts (e.g. ". uv," / ". scrcpy") while
+// skipping common abbreviations ("e.g.", "vs.", etc.).
 function splitLeadSentence(runs) {
   const leadRuns = [];
   const restRuns = [];
   let split = false;
-  const re = /([。！？]|[.!?](?=\s+(?:[A-Z0-9"“'(]|$)))/;
+  const re = /(?<!\b(?:e\.g|i\.e|etc|vs|dr|mr|mrs|ms|st))([。！？]|[.!?](?=\s|$))/i;
   for (const run of runs) {
     if (split) {
       restRuns.push(run);
@@ -183,6 +185,52 @@ function splitLeadSentence(runs) {
   return { leadRuns, restRuns };
 }
 
+// Keep the on-page About lead concise even when an app's first sentence is a
+// single 250-char run-on clause: trim at the cleanest punctuation boundary
+// before `maxChars` (full unabridged text always stays inside the About modal).
+function clampLeadPreview(runs, maxChars = 175) {
+  const totalLen = runs.reduce((n, r) => n + ('code' in r ? r.code.length : r.text.length), 0);
+  if (totalLen <= maxChars) return { runs, truncated: false };
+
+  // Prefer cutting at a clause punctuation boundary (colon/semicolon/dash/comma)
+  // within [60, maxChars], falling back to the last word boundary before maxChars.
+  let acc = 0;
+  let bestPunct = null;
+  let bestSpace = null;
+  for (let i = 0; i < runs.length; i++) {
+    const run = runs[i];
+    if ('code' in run) {
+      acc += run.code.length;
+      if (acc >= maxChars) break;
+      continue;
+    }
+    const text = run.text;
+    const limit = Math.min(text.length, maxChars - acc);
+    for (let j = 0; j < limit; j++) {
+      const pos = acc + j;
+      const ch = text[j];
+      if (pos >= 60 && /[:;—–,：；，]/.test(ch)) {
+        bestPunct = { runIdx: i, charIdx: j };
+      } else if (pos >= 40 && /\s/.test(ch)) {
+        bestSpace = { runIdx: i, charIdx: j };
+      }
+    }
+    acc += text.length;
+    if (acc >= maxChars) break;
+  }
+
+  const cut = bestPunct || bestSpace;
+  if (!cut) return { runs, truncated: false };
+
+  const out = runs.slice(0, cut.runIdx);
+  const tail = runs[cut.runIdx].text
+    .slice(0, cut.charIdx)
+    .replace(/[\s,;—–:，；：]+$/, '');
+  if (tail) out.push({ text: `${tail}…` });
+  else out.push({ text: '…' });
+  return { runs: out, truncated: true };
+}
+
 const descBlocks = app.description ?? [];
 let aboutLeadRuns = [];
 let aboutRestBlocks = [];
@@ -197,24 +245,84 @@ if (descBlocks.length > 0 && descBlocks[0].type === 'p' && descBlocks[0].runs?.l
   if (app.summary) aboutLeadRuns = [{ text: app.summary }];
   aboutRestBlocks = descBlocks;
 }
-const hasMoreAbout = aboutRestBlocks.length > 0;
+const { runs: aboutPreviewRuns, truncated: aboutLeadTruncated } = clampLeadPreview(aboutLeadRuns);
+const hasMoreAbout = aboutRestBlocks.length > 0 || aboutLeadTruncated;
 
 // Surface deterministic hints for actionable options inside the collapsed
 // About sheet: manifest-declared shared extensions (`app.uses`, e.g. mise/fish)
 // plus exact Flatpak command/env tokens inside `<code>` runs (never free prose).
+// Also tag the first matching paragraph or list item in `aboutRestBlocks` so
+// clicking any hint chip opens the About sheet directly at that section.
+const runsCodes = (runs = []) => runs.filter((r) => 'code' in r).map((r) => r.code.trim());
+const runsPlain = (runs = []) => runs.map((r) => ('code' in r ? r.code : r.text)).join('');
 const aboutRestCodes = aboutRestBlocks
   .flatMap((b) => (b.type === 'list' ? b.items.flat() : b.runs ?? []))
   .filter((r) => 'code' in r)
   .map((r) => r.code.trim());
-const aboutHints = Array.from(
-  new Set(
-    [
-      aboutRestCodes.some((c) => /^flatpak\s+override\b/.test(c)) && t('detail.about.hint.overrides'),
-      ...(app.uses ?? []).map((u) => u.name),
-      aboutRestCodes.some((c) => /\bFLATPAK_ENABLE_SDK_EXT\b/.test(c)) && t('detail.about.hint.sdk_ext'),
-      aboutRestCodes.some((c) => /^flatpak\s+run\b/.test(c)) && t('detail.about.hint.cli'),
-    ].filter(Boolean),
-  ),
+
+const rawAboutHints = [
+  aboutRestCodes.some((c) => /^flatpak\s+override\b/.test(c)) && {
+    key: 'hint-overrides',
+    label: t('detail.about.hint.overrides'),
+    match: (runs) => runsCodes(runs).some((c) => /^flatpak\s+override\b/.test(c)),
+  },
+  ...(app.uses ?? []).map((u, idx) => {
+    const needles = [u.name, u.id].filter(Boolean).map((s) => s.toLowerCase());
+    return {
+      key: `hint-use-${idx}`,
+      label: u.name,
+      match: (runs) => {
+        const hay = runsPlain(runs).toLowerCase();
+        return needles.some((needle) => hay.includes(needle));
+      },
+    };
+  }),
+  aboutRestCodes.some((c) => /\bFLATPAK_ENABLE_SDK_EXT\b/.test(c)) && {
+    key: 'hint-sdk-ext',
+    label: t('detail.about.hint.sdk_ext'),
+    match: (runs) => runsCodes(runs).some((c) => /\bFLATPAK_ENABLE_SDK_EXT\b/.test(c)),
+  },
+  aboutRestCodes.some((c) => /^flatpak\s+run\b/.test(c)) && {
+    key: 'hint-cli',
+    label: t('detail.about.hint.cli'),
+    match: (runs) => runsCodes(runs).some((c) => /^flatpak\s+run\b/.test(c)),
+  },
+].filter(Boolean);
+
+const seenHintLabels = new Set();
+const aboutHints = rawAboutHints.filter((h) => {
+  if (!h.label || seenHintLabels.has(h.label)) return false;
+  seenHintLabels.add(h.label);
+  return true;
+});
+
+const taggedAboutRestBlocks = aboutRestBlocks.map((b) =>
+  b.type === 'list'
+    ? { ...b, itemTargets: b.items.map(() => []) }
+    : { ...b, targets: [] },
+);
+for (const hint of aboutHints) {
+  let matched = false;
+  for (const block of taggedAboutRestBlocks) {
+    if (block.type === 'list') {
+      for (let idx = 0; idx < block.items.length; idx++) {
+        if (hint.match(block.items[idx])) {
+          block.itemTargets[idx].push(hint.key);
+          matched = true;
+          break;
+        }
+      }
+    } else if (hint.match(block.runs)) {
+      block.targets.push(hint.key);
+      matched = true;
+    }
+    if (matched) break;
+  }
+}
+const renderedAboutRestBlocks = taggedAboutRestBlocks.map((b) =>
+  b.type === 'list'
+    ? { ...b, itemTargets: b.itemTargets.map((list) => list.join(' ')) }
+    : { ...b, targets: b.targets.join(' ') },
 );
 
 const formatCompact = (n) =>
@@ -588,64 +696,47 @@ const heroStats = [
 
         <!-- About this app: Clean open-canvas Play Store mobile style (title left, circular arrow far right, large calm regular-weight lead) -->
         <div data-about-section>
-          {hasMoreAbout ? (
-            <button
-              type="button"
-              data-about-open
-              class="group/about block w-full cursor-pointer text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand"
-            >
-              <div class="flex items-center justify-between gap-4">
-                <h2 class="text-xl font-semibold tracking-tight text-ink">
-                  {t('detail.about')}
-                </h2>
-                <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface text-ink/75 transition-colors group-hover/about:bg-surface-hover group-hover/about:text-ink">
-                  <Icon name="arrow-right" size={18} strokeWidth={2} />
-                </span>
-              </div>
+          <div class="flex items-center justify-between gap-4">
+            <h2 class="text-xl font-semibold tracking-tight text-ink">
+              {t('detail.about')}
+            </h2>
+            {hasMoreAbout && (
+              <button
+                type="button"
+                data-about-open=""
+                aria-label={t('detail.about')}
+                class="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-surface text-ink/75 transition-colors hover:bg-surface-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+              >
+                <Icon name="arrow-right" size={18} strokeWidth={2} />
+              </button>
+            )}
+          </div>
 
-              {aboutLeadRuns.length > 0 && (
-                <p class="mt-4 text-[1.45rem] leading-[1.36] font-normal tracking-[-0.025em] text-ink sm:text-[1.75rem] sm:leading-[1.3]">
-                  {aboutLeadRuns.map((run) =>
-                    'code' in run ? (
-                      <code class="rounded-md border border-line bg-surface px-1.5 py-0.5 font-mono text-[0.8em] text-ink break-words">
-                        {run.code}
-                      </code>
-                    ) : (
-                      run.text
-                    ),
-                  )}
-                </p>
+          {aboutPreviewRuns.length > 0 && (
+            <p class="mt-4 text-[1.45rem] leading-[1.36] font-normal tracking-[-0.025em] text-ink sm:text-[1.75rem] sm:leading-[1.3]">
+              {aboutPreviewRuns.map((run) =>
+                'code' in run ? (
+                  <code class="rounded-md border border-line bg-surface px-1.5 py-0.5 font-mono text-[0.8em] text-ink break-words">
+                    {run.code}
+                  </code>
+                ) : (
+                  run.text
+                ),
               )}
+            </p>
+          )}
 
-              {aboutHints.length > 0 && (
-                <div class="mt-4 flex flex-wrap items-center gap-2">
-                  {aboutHints.map((hint) => (
-                    <span class="inline-flex items-center rounded-lg border border-line/80 bg-surface/70 px-2.5 py-1 text-xs font-medium text-ink/75">
-                      {hint}
-                    </span>
-                  ))}
-                </div>
-              )}
-            </button>
-          ) : (
-            <div>
-              <h2 class="text-xl font-semibold tracking-tight text-ink">
-                {t('detail.about')}
-              </h2>
-
-              {aboutLeadRuns.length > 0 && (
-                <p class="mt-4 text-[1.45rem] leading-[1.36] font-normal tracking-[-0.025em] text-ink sm:text-[1.75rem] sm:leading-[1.3]">
-                  {aboutLeadRuns.map((run) =>
-                    'code' in run ? (
-                      <code class="rounded-md border border-line bg-surface px-1.5 py-0.5 font-mono text-[0.8em] text-ink break-words">
-                        {run.code}
-                      </code>
-                    ) : (
-                      run.text
-                    ),
-                  )}
-                </p>
-              )}
+          {hasMoreAbout && aboutHints.length > 0 && (
+            <div class="mt-4 flex flex-wrap items-center gap-2">
+              {aboutHints.map((hint) => (
+                <button
+                  type="button"
+                  data-about-open={hint.key}
+                  class="inline-flex cursor-pointer items-center rounded-lg border border-line/80 bg-surface/70 px-2.5 py-1 text-xs font-medium text-ink/75 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                >
+                  {hint.label}
+                </button>
+              ))}
             </div>
           )}
 
@@ -699,7 +790,7 @@ const heroStats = [
                   </button>
                 </div>
 
-                <div class="overflow-y-auto overscroll-contain px-6 pt-2 pb-6 sm:px-7">
+                <div data-about-scroll class="overflow-y-auto overscroll-contain px-6 pt-2 pb-6 sm:px-7">
                   {aboutLeadRuns.length > 0 && (
                     <p class="text-[1.2rem] leading-[1.48] font-normal tracking-[-0.01em] text-ink sm:text-[1.35rem]">
                       {aboutLeadRuns.map((run) =>
@@ -715,7 +806,7 @@ const heroStats = [
                   )}
 
                   <div class="mt-4 flex flex-col gap-3.5 text-[15px] leading-[1.72] text-ink/84">
-                    <ProseBlocks blocks={aboutRestBlocks} />
+                    <ProseBlocks blocks={renderedAboutRestBlocks} />
                   </div>
                 </div>
               </div>
@@ -1001,12 +1092,13 @@ const heroStats = [
     prefix: 'about' | 'extensions',
     signal: AbortSignal,
   ) {
-    const trigger = section.querySelector<HTMLButtonElement>(`[data-${prefix}-open]`);
+    const triggers = section.querySelectorAll<HTMLButtonElement>(`[data-${prefix}-open]`);
     const modal = section.querySelector<HTMLElement>(`[data-${prefix}-modal]`);
     const backdrop = modal?.querySelector<HTMLElement>(`[data-${prefix}-backdrop]`);
     const sheet = modal?.querySelector<HTMLElement>(`[data-${prefix}-sheet]`);
+    const scrollBox = modal?.querySelector<HTMLElement>(`[data-${prefix}-scroll]`);
     const closeBtn = modal?.querySelector<HTMLButtonElement>(`[data-${prefix}-close]`);
-    if (!trigger || !modal || !sheet) return;
+    if (!triggers.length || !modal || !sheet) return;
 
     const OPEN_EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
     const CLOSE_EASE = 'cubic-bezier(0.4, 0, 0.2, 1)';
@@ -1023,12 +1115,52 @@ const heroStats = [
       anims = [];
     };
 
-    const open = () => {
+    const open = (targetKey = '') => {
       cancel();
       closing = false;
       if (!releaseScroll) releaseScroll = acquireScrollLock();
       modal.hidden = false;
       modal.focus({ preventScroll: true });
+
+      if (scrollBox) {
+        scrollBox.scrollTop = 0;
+        if (targetKey) {
+          const matched = scrollBox.querySelector<HTMLElement>(
+            `[data-about-targets~="${CSS.escape(targetKey)}"]`,
+          );
+          if (matched) {
+            const boxRect = scrollBox.getBoundingClientRect();
+            const elRect = matched.getBoundingClientRect();
+            const offsetTop = elRect.top - boxRect.top + scrollBox.scrollTop - 20;
+            scrollBox.scrollTop = Math.max(0, offsetTop);
+            if (!reduced() && typeof matched.animate === 'function') {
+              const on = {
+                backgroundColor: 'color-mix(in srgb, var(--color-brand) 15%, transparent)',
+                boxShadow: '0 0 0 6px color-mix(in srgb, var(--color-brand) 15%, transparent)',
+                borderRadius: '6px',
+              };
+              const off = {
+                backgroundColor: 'transparent',
+                boxShadow: '0 0 0 6px transparent',
+                borderRadius: '6px',
+              };
+              anims.push(
+                matched.animate(
+                  [
+                    { ...off, offset: 0 },
+                    { ...on, offset: 0.16 },
+                    { ...off, offset: 0.4 },
+                    { ...on, offset: 0.62 },
+                    { ...off, offset: 1 },
+                  ],
+                  { duration: 1500, easing: 'ease-in-out' },
+                ),
+              );
+            }
+          }
+        }
+      }
+
       if (reduced() || typeof sheet.animate !== 'function') return;
       anims.push(
         sheet.animate(
@@ -1076,7 +1208,10 @@ const heroStats = [
       };
     };
 
-    trigger.addEventListener('click', open, { signal });
+    for (const trigger of triggers) {
+      const targetKey = trigger.getAttribute(`data-${prefix}-open`) || '';
+      trigger.addEventListener('click', () => open(targetKey), { signal });
+    }
     closeBtn?.addEventListener('click', close, { signal });
     backdrop?.addEventListener('click', close, { signal });
     modal.addEventListener('click', (e) => {
