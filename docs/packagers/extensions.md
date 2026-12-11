@@ -131,7 +131,9 @@ for the app's terminal ([shells](#shells)).
   with those of each app that mounts it.
 - **It comes with the apps that use it.** Installing one of them installs it
   too, and `flatpak uninstall --unused` removes it after the last one goes. It
-  can be installed on its own, but does nothing outside an app.
+  can be installed on its own, but does nothing outside an app. An app can
+  also offer it as an [optional](#optional-shared-extensions) extension, which
+  users install themselves.
 - **It builds against a stand-in.** `flatpak-builder` only builds an extension
   against an installed app that declares its extension point, so the extension
   carries a small stand-in manifest for that. The stand-in is never published.
@@ -160,7 +162,9 @@ modules:
 
 - `version` is the extension's branch, and `directory` is where every app
   mounts it; both are fixed by the extension.
-- No `no-autodownload`: the extension has to be installed with the app.
+- No `no-autodownload`, unless the app offers the extension as
+  [optional](#optional-shared-extensions). Without it, Flatpak installs the
+  extension with the app and updates it with the app.
 - No `autodelete: true` (leave it out, or write `false`). Flatpak would delete
   the extension when this app is uninstalled, under every other app still
   using it.
@@ -168,6 +172,45 @@ modules:
   point's directory, and without it `flatpak run` fails before the app starts
   (`bwrap: Can't create file /app/lib/flatpark-mise: Read-only file system`),
   whether or not the extension is installed.
+
+### Optional shared extensions
+
+An app can offer a shared extension that few of its users need without
+making everyone download it. The point then has `no-autodownload: true`, and
+the extension is only there for users who install it themselves.
+
+Make an extension optional only when the app works without it. mise can't be
+optional: an app that uses it puts it first in its `PATH`
+([toolchains](toolchains.md#using-it)), and the audit refuses
+`no-autodownload` for it.
+
+```yaml
+add-extensions:
+  org.flatpark.Fish:
+    directory: lib/flatpark-fish
+    version: '1'
+    no-autodownload: true
+```
+
+- The `mkdir` is still required: the app mounts the point whether or not the
+  extension is installed.
+- A command the app links from the extension would be a dangling link without
+  it, failing with `No such file or directory`. Install a small script in its
+  place that runs the extension's binary when it is there and otherwise prints
+  the install command ([OpenIDEA's `fish`](../../registry/ai.l0ng.openidea/fish-launcher.sh)).
+- The app's page says what the extension adds and gives both commands:
+
+  ```sh
+  flatpak install --no-auto-pin flatpark org.flatpark.Fish//1
+  flatpak uninstall org.flatpark.Fish//1
+  ```
+
+Flatpak treats an extension installed by name like a runtime the user asked
+for and pins it, so `flatpak uninstall --unused` keeps it after the last app
+that uses it is gone. `--no-auto-pin` installs it unpinned, so it leaves with
+the app as an automatic one does. Once installed, it updates like one too: a
+plain `flatpak update` or `rpak update`, or updating only the app, also
+updates the extension.
 
 ### Shells
 
@@ -190,11 +233,15 @@ modules:
       # ...
 ```
 
-That is all the package does: no wrapper, no `SHELL` or `PATH` changes.
-Users type `fish` in the terminal, or make it their terminal's default shell
-in the app's own settings (a terminal profile with `/app/bin/fish`). fish
-adds no permission, and keeps its settings and history in the app's
+That is all the package does: no `SHELL` or `PATH` changes. Users type
+`fish` in the terminal, or make it their terminal's default shell in the
+app's own settings (a terminal profile with `/app/bin/fish`). fish adds no
+permission, and keeps its settings and history in the app's
 `~/.var/app/<app-id>/config/fish`. Say on the app's page that `fish` is there.
+
+fish is a good candidate for an [optional](#optional-shared-extensions)
+extension: most users keep the terminal they have. OpenIDEA offers it that
+way, with a `/app/bin/fish` script in place of the link.
 
 ## For agents
 
