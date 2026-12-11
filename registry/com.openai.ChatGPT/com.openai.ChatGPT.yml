@@ -65,11 +65,26 @@ finish-args:
   # Chat, sign-in and the bundled Codex tooling work with the app's own data
   # under Flatpak's redirected HOME; the metainfo documents the per-directory
   # overrides for working on projects.
+  # mise tools installed for this app take precedence over the SDK's tools.
+  - --env=PATH=/app/lib/flatpark-mise/bin:/var/data/mise/shims:/app/bin:/usr/bin
+add-extensions:
+  org.flatpark.Mise:
+    directory: lib/flatpark-mise
+    version: '1'
+  # Optional remote client; access to the host's rootless socket is opt-in.
+  org.flatpark.Podman:
+    directory: lib/flatpark-podman
+    version: '1'
+    no-autodownload: true
 modules:
   - name: chatgpt
     buildsystem: simple
     build-commands:
       - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - mkdir -p /app/lib/flatpark-mise
+      - mkdir -p /app/lib/flatpark-podman
+      - install -Dm755 podman-launcher.sh /app/bin/podman
+      - install -Dm755 podman-launcher.sh /app/bin/podman-remote
       - install -Dm755 chatgpt-wrapper /app/bin/chatgpt
       - install -Dm644 com.openai.ChatGPT.desktop /app/share/applications/com.openai.ChatGPT.desktop
       - install -Dm644 com.openai.ChatGPT.metainfo.xml /app/share/metainfo/com.openai.ChatGPT.metainfo.xml
@@ -93,6 +108,8 @@ modules:
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh
+      - type: file
+        path: ../_shared/podman-launcher.sh
       - type: file
         path: chatgpt-wrapper
       - type: file
