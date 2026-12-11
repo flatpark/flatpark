@@ -1,0 +1,27 @@
+id: com.alientechsoftware.notecraft
+name: NoteCraft
+summary: Notes as plain files in plain folders
+website: https://notecraft.cloud/
+source_url: https://github.com/AlienTechSoftware/notecraft
+build:
+  manifest: com.alientechsoftware.notecraft.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64, aarch64]
+catalog:
+  category: Office
+  upstream_approved: false
+  tags:
+    - Notes
+    - Markdown
+# Upstream keeps a release-bundle Flatpak manifest. The update sweep diffs
+# our finish-args and the module name against it. The .flatpak on the
+# release is an OSTree bundle this runtime cannot unpack, so the package
+# uses the tar.gz that bundle is built from.
+upstream:
+  manifest: packaging/linux/flatpak/com.alientechsoftware.notecraft.bundle.yml
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions: []
