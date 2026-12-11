@@ -28,9 +28,10 @@ it never merges or publishes.**
 The rules it applies are in the [packager docs](../packagers/README.md) and the
 [listing policies](../project/policies.md); this runbook is how a PR is checked
 against them. It layers on top of `.github/workflows/pr-checks.yml` (which
-validates descriptors, tests, dead-link-checks, and does a no-secrets fork
-build) and the `scripts/audit-descriptor.mjs` guardrails — this runbook owns the
-judgment calls CI can't make. Running the app is the packager's part, recorded
+validates descriptors, tests, dead-link-checks, runs selected update resolvers
+with a read-only token, and does a no-secrets fork build) and the
+`scripts/audit-descriptor.mjs` guardrails — this runbook owns the judgment
+calls CI can't make. Running the app is the packager's part, recorded
 in the PR against the [testing playbook](testing-playbook.md); the reviewer
 checks that record, not the app.
 
@@ -87,17 +88,20 @@ needed to decide → escalate to a human.
 Classify: new app (`registry/<id>/`) / existing-app change / infrastructure.
 **High-scrutiny surface (STOP if anyone but a maintainer touches it):** `.github/`,
 `scripts/`, `config/` (except `config/collections.yml`), signing config, and — for an app that **already exists on
-the base commit** — its `resolve-update.sh` or `update.command`. These are
-CI-executed on a repo-write token (`update-check.yml` runs `contents: write` +
-`pull-requests: write`; `check-updates.sh` `eval`s `update.command`).
+the base commit** — its `resolve-update.sh` or `update.command`. These can
+execute with a repo-write token on `main` (`update-check.yml` runs
+`contents: write` + `pull-requests: write`; `check-updates.sh` invokes
+`update.command` with `bash -c`).
 
 `config/collections.yml` is site-only data that CI renders and never runs, so a
 packager adding their app to a collection (or proposing one) is routine: check
 the membership fits the collection and the text reads right.
 
 A resolver added inside a **brand-new** `registry/<id>/` directory is the normal
-submission flow, not a high-scrutiny event: every new app must bring one, its
-blast radius is that app's own pin, and it only executes post-merge on `main`.
+submission flow, not a high-scrutiny event: every new app must bring one. Its
+intended output is that app's own pin. It runs before merge in `pr-checks`
+(`resolver-check`, with a read-only token), and can run after merge in the
+update workflows on `main`, with a repo-write token.
 It still gets read as code in Phase 4.2 — the distinction is that a contributor
 may bring their own resolver but never edit one the repo already trusts.
 Identify the changed app id(s).
