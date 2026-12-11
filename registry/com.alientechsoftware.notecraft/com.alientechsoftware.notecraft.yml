@@ -1,0 +1,58 @@
+id: com.alientechsoftware.notecraft
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+command: notecraft
+separate-locales: false
+build-options:
+  no-debuginfo: true
+# The official tarball is the editor, the command-line tool, the demo
+# notebook and the voice model. The editor needs glibc 2.39 and loads
+# OpenGL, X11 and Wayland itself. The runtime provides those. Finish-args
+# match upstream's release-bundle manifest. The demo is found next to the
+# binary, under share/notecraft.
+finish-args:
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --share=ipc
+  - --device=dri
+  - --filesystem=xdg-documents
+modules:
+  - name: notecraft
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 notecraft /app/bin/notecraft
+      - install -Dm755 notecraft-cli /app/bin/notecraft-cli
+      - install -Dm644 com.alientechsoftware.notecraft.desktop /app/share/applications/com.alientechsoftware.notecraft.desktop
+      - install -Dm644 com.alientechsoftware.notecraft.metainfo.xml /app/share/metainfo/com.alientechsoftware.notecraft.metainfo.xml
+      - install -Dm644 com.alientechsoftware.notecraft.png /app/share/icons/hicolor/512x512/apps/com.alientechsoftware.notecraft.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: notecraft.tar.gz
+        only-arches:
+          - x86_64
+        url: https://github.com/AlienTechSoftware/notecraft/releases/download/v0.0.33/notecraft-0.0.33-linux-x86_64.tar.gz
+        sha256: 40630e301d9e0483e77171f724eb479fcd998a102e538d32e6d2ac0ca14e7779
+        size: 198545217
+      - type: extra-data
+        filename: notecraft.tar.gz
+        only-arches:
+          - aarch64
+        url: https://github.com/AlienTechSoftware/notecraft/releases/download/v0.0.33/notecraft-0.0.33-linux-aarch64.tar.gz
+        sha256: 2a00e0785e27b608ed23f738b1e6fcb6082d7b654051a39cad0e50f9139aaf81
+        size: 198803152
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: notecraft
+      - type: file
+        path: notecraft-cli
+      - type: file
+        path: com.alientechsoftware.notecraft.desktop
+      - type: file
+        path: com.alientechsoftware.notecraft.metainfo.xml
+      - type: file
+        path: com.alientechsoftware.notecraft.png
