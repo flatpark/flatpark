@@ -27,6 +27,14 @@ const HOME_COLLECTIONS = 5;
 
 const hasStats = apps.some((a) => a.stats);
 const hasStars = apps.some((a) => a.upstreamStars);
+// Summed at build time and floored to the thousand with "+" so rebuilds do not jitter.
+const installs30 = apps.reduce((n, a) => n + (a.stats?.installs30 ?? 0), 0);
+const fmtNum = (n: number) => n.toLocaleString(lang === 'zh-Hans' ? 'zh-CN' : 'en-US');
+const installsValue = installs30 >= 1000 ? Math.floor(installs30 / 1000) * 1000 : installs30;
+const installsSuffix = installs30 >= 1000 ? '+' : '';
+const installsLabel = `${fmtNum(installsValue)}${installsSuffix}`;
+const statLocale = lang === 'zh-Hans' ? 'zh-CN' : 'en-US';
+const titleSep = lang === 'zh-Hans' ? '' : ' ';
 const metrics = [
   ...(hasStats ? [{ mode: 'installs', label: t('apps.metric.installs'), title: t('apps.metric.installs.title') }] : []),
   ...(hasStars ? [{ mode: 'stars', label: t('apps.metric.stars'), title: t('apps.metric.stars.title') }] : []),
@@ -411,7 +419,7 @@ const fallbackCategoryStyle: { color: string; icon: keyof typeof ICONS } = {
     </section>
 
     <!-- Main Catalog Section -->
-    <section id="apps" class="mx-auto max-w-7xl px-5 pb-16">
+    <section id="apps" class="mx-auto max-w-7xl px-5 pb-12">
       <div class="flex flex-wrap items-center justify-between gap-4 pb-2">
         <h2 class="text-xl font-extrabold tracking-tight text-ink sm:text-2xl">
           {t('home.catalog.title')}
@@ -430,7 +438,13 @@ const fallbackCategoryStyle: { color: string; icon: keyof typeof ICONS } = {
         class="sticky top-[var(--topbar-h)] z-20 -mx-5 mt-2 flex flex-nowrap items-center justify-between gap-2
           bg-canvas/90 px-5 py-2 backdrop-blur-md sm:gap-3 sm:py-2.5"
       >
-        <div role="tablist" aria-label={t('apps.sort.label')} class="no-scrollbar inline-grid min-w-0 grid-flow-col auto-cols-max overflow-x-auto rounded-xl bg-surface p-1 text-sm sm:auto-cols-fr">
+        <div
+          role="tablist"
+          aria-label={t('apps.sort.label')}
+          data-seg-group
+          class="no-scrollbar relative inline-flex min-w-0 items-center gap-0.5 overflow-x-auto rounded-xl bg-surface p-1 text-sm"
+        >
+          <span class="seg-thumb" data-seg-thumb aria-hidden="true"></span>
           {tabs.map((tab, i) => (
             <button
               type="button"
@@ -451,8 +465,10 @@ const fallbackCategoryStyle: { color: string; icon: keyof typeof ICONS } = {
               role="radiogroup"
               aria-label={t('apps.metric.label')}
               data-metric-group
-              class="inline-grid grid-flow-col auto-cols-fr rounded-xl bg-surface p-1 text-sm"
+              data-seg-group
+              class="relative inline-flex items-center gap-0.5 rounded-xl bg-surface p-1 text-sm"
             >
+              <span class="seg-thumb" data-seg-thumb aria-hidden="true"></span>
               {metrics.map((m, i) => (
                 <button
                   type="button"
@@ -511,13 +527,170 @@ const fallbackCategoryStyle: { color: string; icon: keyof typeof ICONS } = {
       )}
 
       <div class="mt-8 flex justify-center">
-        <button
-          type="button"
+        <a
+          href={localizePath('/apps/', lang)}
           data-more
-          hidden={ordered.length <= INITIAL_HOME_CARDS}
-          class="inline-flex h-10 items-center rounded-full border border-line bg-surface-elevated px-6 text-sm font-semibold text-ink transition hover:border-ink/30 hover:bg-surface"
-        >{t('apps.more')}</button>
+          class="inline-flex h-10 items-center gap-1.5 rounded-full border border-line bg-surface-elevated px-6 text-sm font-semibold text-ink transition hover:border-ink/30 hover:bg-surface"
+        >
+          <span>{t('apps.more')}</span>
+          <Icon name="arrow-right" size={15} strokeWidth={2} />
+        </a>
+      </div>
+    </section>
+
+    <!-- Editorial Mission & Community Stats Closing Band -->
+    <section class="mx-auto max-w-7xl px-5 pb-10">
+      <div class="grid gap-8 rounded-2xl border border-line bg-surface/60 px-6 py-8 sm:px-9 sm:py-10 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-12">
+        <div class="min-w-0">
+          <h2 class="text-2xl font-extrabold tracking-tight text-ink sm:text-[1.75rem] sm:leading-[1.2]">
+            {t('home.mission.title.lead')}{titleSep}<span class="text-brand">{t('home.mission.title.accent')}</span>
+          </h2>
+          <p class="mt-2.5 max-w-xl text-sm leading-relaxed text-muted">
+            {t('home.mission.body')}
+          </p>
+          <div class="mt-6 flex flex-wrap items-center gap-2.5">
+            <a
+              href={localizePath('/docs/packagers/submitting/', lang)}
+              class="m3e-btn inline-flex h-10 items-center gap-2 bg-brand px-5 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            >
+              <Icon name="rocket" size={16} strokeWidth={2} />
+              <span>{t('nav.submit')}</span>
+            </a>
+            <a
+              href={localizePath('/docs/project/legal/#privacy', lang)}
+              class="m3e-btn inline-flex h-10 items-center gap-2 bg-brand/10 px-5 text-sm font-semibold text-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:bg-brand/16"
+            >
+              <Icon name="shield" size={15} strokeWidth={2} />
+              <span>{t('home.stats.privacy')}</span>
+            </a>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-y-4 lg:justify-end" data-home-stats data-stat-locale={statLocale}>
+          <div>
+            <div class="inline-grid text-3xl font-extrabold tracking-tight text-ink tabular-nums sm:text-4xl">
+              <span class="invisible col-start-1 row-start-1" aria-hidden="true">{fmtNum(apps.length)}</span>
+              <span
+                class="col-start-1 row-start-1"
+                data-stat-counter={apps.length}
+                data-stat-suffix=""
+              >
+                {fmtNum(apps.length)}
+              </span>
+            </div>
+            <div class="mt-1 text-xs font-medium text-muted">
+              {t('home.stats.apps')}
+            </div>
+          </div>
+          {hasStats && installs30 > 0 && (
+            <div class="flex items-center before:mx-7 before:h-10 before:w-px before:bg-line before:content-[''] sm:before:mx-9">
+              <div>
+                <div class="inline-grid text-3xl font-extrabold tracking-tight text-ink tabular-nums sm:text-4xl">
+                  <span class="invisible col-start-1 row-start-1" aria-hidden="true">{installsLabel}</span>
+                  <span
+                    class="col-start-1 row-start-1"
+                    data-stat-counter={installsValue}
+                    data-stat-suffix={installsSuffix}
+                  >
+                    {installsLabel}
+                  </span>
+                </div>
+                <div class="mt-1 text-xs font-medium text-muted">
+                  {t('home.stats.installs')}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </section>
   </main>
 </Base>
+
+<script>
+  let statsAC: AbortController | null = null;
+
+  function initHomeStats() {
+    statsAC?.abort();
+    statsAC = new AbortController();
+    const { signal } = statsAC;
+
+    const container = document.querySelector<HTMLElement>('[data-home-stats]');
+    if (!container || container.dataset.counted === '1') return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const counters = Array.from(container.querySelectorAll<HTMLElement>('[data-stat-counter]'));
+    if (!counters.length) return;
+
+    const locale = container.dataset.statLocale || 'en-US';
+    const nf = new Intl.NumberFormat(locale);
+    const rafIds: number[] = [];
+
+    const run = () => {
+      if (container.dataset.counted === '1') return;
+      container.dataset.counted = '1';
+
+      const baseStart = performance.now();
+      counters.forEach((el, idx) => {
+        const target = Number(el.dataset.statCounter || 0);
+        const suffix = el.dataset.statSuffix || '';
+        if (!Number.isFinite(target) || target <= 0) return;
+
+        const delay = idx * 120;
+        const duration = 1150;
+        let lastText = '';
+
+        const step = (now: number) => {
+          if (signal.aborted) return;
+          const elapsed = now - baseStart - delay;
+          if (elapsed <= 0) {
+            const zeroText = `${nf.format(0)}${suffix}`;
+            if (zeroText !== lastText) {
+              el.textContent = zeroText;
+              lastText = zeroText;
+            }
+            rafIds[idx] = requestAnimationFrame(step);
+            return;
+          }
+          const t = Math.min(1, elapsed / duration);
+          // Smooth quartic ease-out: fast stopwatch spin that settles gently onto the final digit.
+          const eased = 1 - Math.pow(1 - t, 4);
+          const current = t >= 1 ? target : Math.round(target * eased);
+          const text = `${nf.format(current)}${suffix}`;
+          if (text !== lastText) {
+            el.textContent = text;
+            lastText = text;
+          }
+          if (t < 1) {
+            rafIds[idx] = requestAnimationFrame(step);
+          }
+        };
+
+        rafIds[idx] = requestAnimationFrame(step);
+      });
+    };
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          io.disconnect();
+          run();
+        }
+      },
+      { threshold: 0.25 },
+    );
+    io.observe(container);
+
+    signal.addEventListener(
+      'abort',
+      () => {
+        io.disconnect();
+        for (const id of rafIds) cancelAnimationFrame(id);
+      },
+      { once: true },
+    );
+  }
+
+  document.addEventListener('astro:page-load', initHomeStats);
+  document.addEventListener('astro:before-swap', () => statsAC?.abort());
+</script>
