@@ -29,14 +29,15 @@ policy:
       reason: >-
         Depot is a Flatpak manager: it lists, installs, updates and removes
         apps, runtimes and remotes by running the host's flatpak command
-        through flatpak-spawn, and moves app data to the trash there. The
-        permission would let the app run any command on the host as you.
+        through flatpak-spawn. The permission would let the app run any
+        command on the host as you.
     - permission: --filesystem=~/.var/app
       reason: >-
         Shows how much space each app's data takes, trashes the data of apps
-        you remove, and backs it up and restores it as snapshots. It can read
-        and change other Flatpak apps' data, including their settings and saved
-        logins.
+        you remove, and backs it up and restores it as snapshots. Trashing goes
+        through the Trash portal, which needs write access to the data. It can
+        read and change other Flatpak apps' data, including their settings and
+        saved logins.
     - permission: --filesystem=host-etc
       reason: >-
         Read-only, to find custom Flatpak installations configured in
@@ -45,5 +46,5 @@ policy:
 packaging:
   - kind: host-command
     detail:
-      en: "Depot's Flatpak operations (installing, updating and removing apps and runtimes, and managing remotes) and moving app data to the trash run on your system through flatpak-spawn, outside the sandbox. Snapshots are made and restored inside the sandbox."
-      zh-Hans: "Depot 的 Flatpak 操作（安装、更新和卸载应用与运行时，以及管理远程仓库）和把应用数据移到回收站，都通过 flatpak-spawn 在你的系统上、沙箱之外运行。快照的创建和恢复在沙箱内进行。"
+      en: "Depot's Flatpak operations (installing, updating and removing apps and runtimes, and managing remotes) run on your system through flatpak-spawn, outside the sandbox. App data goes to the trash through the Trash portal, and snapshots are made and restored inside the sandbox."
+      zh-Hans: "Depot 的 Flatpak 操作（安装、更新和卸载应用与运行时，以及管理远程仓库）通过 flatpak-spawn 在你的系统上、沙箱之外运行。应用数据通过回收站门户（Trash portal）移到回收站，快照的创建和恢复在沙箱内进行。"
