@@ -26,6 +26,10 @@ modules:
       - glib-compile-schemas /app/share/glib-2.0/schemas/
       - install -Dm644 org.tunaos.tables.metainfo.xml /app/share/metainfo/org.tunaos.tables.metainfo.xml
       - install -Dm644 org.tunaos.tables.svg /app/share/icons/hicolor/scalable/apps/org.tunaos.tables.svg
+      # SearchProvider2 + D-Bus activation, as upstream ships them; without
+      # these in /app/share the shell never sees the provider (#1981).
+      - install -Dm644 org.tunaos.tables.search-provider.ini /app/share/gnome-shell/search-providers/org.tunaos.tables.search-provider.ini
+      - install -Dm644 org.tunaos.tables.service /app/share/dbus-1/services/org.tunaos.tables.service
     sources:
       # BEGIN MANAGED EXTRA-DATA
       - type: extra-data
@@ -48,3 +52,7 @@ modules:
         path: org.tunaos.tables.metainfo.xml
       - type: file
         path: org.tunaos.tables.svg
+      - type: file
+        path: org.tunaos.tables.search-provider.ini
+      - type: file
+        path: org.tunaos.tables.service
