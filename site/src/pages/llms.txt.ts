@@ -54,7 +54,7 @@ export async function GET() {
       : []),
     '## Docs',
     '',
-    `Every page is also served as Markdown at the same path with \`.md\`; [llms-full.txt](${site}/llms-full.txt) has all of them in one file.`,
+    `Every docs page is also served as Markdown at the same path with \`.md\` (or by sending \`Accept: text/markdown\`); [llms-full.txt](${site}/llms-full.txt) has all of them in one file.`,
     '',
     ...docs.map((d) => `- [${d.title}](${site}/docs/${d.base}.md)${d.description ? `: ${d.description}` : ''}`),
     `- [Browse by category](${site}/apps/)`,
