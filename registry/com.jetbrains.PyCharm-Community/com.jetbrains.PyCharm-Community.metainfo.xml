@@ -28,6 +28,9 @@
       <li>GPG agent: flatpak override --user --socket=gpg-agent com.jetbrains.PyCharm-Community</li>
       <li>Undo overrides: flatpak override --user --reset com.jetbrains.PyCharm-Community</li>
     </ul>
+    <p>mise comes with the package. In the integrated terminal, run <code>mise use -g python@3.13</code> to install a tool for this app. Tools stay in this app's own data folder and run inside the sandbox. To switch mise off, run <code>flatpak override --user --env=FLATPARK_MISE=off com.jetbrains.PyCharm-Community</code> and restart the app; to switch it back on, use <code>FLATPARK_MISE=on</code>. See https://flatpark.org/docs/users/mise/ for project setup and more.</p>
+    <p>Podman is available as an optional client for the host's rootless Podman service. Neither the client nor access to the service is set up by default. On the host, run <code>flatpak install --no-auto-pin flatpark org.flatpark.Podman//1</code> to install <code>podman</code> and <code>podman-remote</code>, <code>systemctl --user start podman.socket</code> to start the service, and <code>flatpak override --user --filesystem=xdg-run/podman/podman.sock com.jetbrains.PyCharm-Community</code> to grant access. Restart the app.</p>
+    <p>Granting this permission allows programs in the sandbox to execute code and access files with your host user's privileges, bypassing Flatpak's filesystem isolation. Only enable it if you trust these programs. Bind mounts refer to paths on the host. To revoke access, run <code>flatpak override --user --nofilesystem=xdg-run/podman/podman.sock com.jetbrains.PyCharm-Community</code> and restart the app. To remove the shared client, run <code>flatpak uninstall org.flatpark.Podman//1</code>.</p>
   </description>
   <screenshots>
     <screenshot type="default">
