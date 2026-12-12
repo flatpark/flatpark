@@ -325,6 +325,12 @@ const renderedAboutRestBlocks = taggedAboutRestBlocks.map((b) =>
     : { ...b, targets: b.targets.join(' ') },
 );
 
+const aboutHeading = app.cli
+  ? t('detail.about.cli')
+  : app.webUi
+    ? t('detail.about.webui')
+    : t('detail.about');
+
 const formatCompact = (n) =>
   n >= 10000
     ? new Intl.NumberFormat(lang, { notation: 'compact', maximumFractionDigits: 1 }).format(n)
@@ -698,13 +704,13 @@ const heroStats = [
         <div data-about-section>
           <div class="flex items-center justify-between gap-4">
             <h2 class="text-xl font-semibold tracking-tight text-ink">
-              {t('detail.about')}
+              {aboutHeading}
             </h2>
             {hasMoreAbout && (
               <button
                 type="button"
                 data-about-open=""
-                aria-label={t('detail.about')}
+                aria-label={aboutHeading}
                 class="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-surface text-ink/75 transition-colors hover:bg-surface-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
               >
                 <Icon name="arrow-right" size={18} strokeWidth={2} />
@@ -778,7 +784,7 @@ const heroStats = [
                     <h3 id="about-modal-title" class="truncate text-base font-bold tracking-tight text-ink">
                       {app.name}
                     </h3>
-                    <div class="text-xs text-muted">{t('detail.about')}</div>
+                    <div class="text-xs text-muted">{aboutHeading}</div>
                   </div>
                   <button
                     type="button"
