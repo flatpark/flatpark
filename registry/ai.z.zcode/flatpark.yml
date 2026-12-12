@@ -23,10 +23,8 @@ policy:
   dangerous_permissions:
     - permission: --talk-name=org.freedesktop.Flatpak
       reason: >-
-        The agent's shell commands (git, Node/npm, language toolchains) run on
-        the host through flatpak-spawn, so it uses your own tools and the
-        credentials they already have. The permission lets the app run any
-        command on the host, outside the sandbox.
+        Tools unavailable in the sandbox can run on the host through flatpak-spawn.
+        This permission lets the app run any command on the host with your user's access.
     - permission: --talk-name=org.freedesktop.secrets
       reason: >-
         ZCode is an Electron app: it encrypts your saved API key and session
@@ -38,5 +36,5 @@ policy:
 packaging:
   - kind: host-command
     detail:
-      en: "Commands the agent runs go to your system through a host-command bridge (flatpak-spawn), so they run outside the sandbox with your user's access. The sandbox's own shell and core tools stay local."
-      zh-Hans: "智能体执行的命令通过宿主命令桥（flatpak-spawn）转到你的系统上运行，在沙箱之外、拥有你这个用户的权限。沙箱自带的 shell 和基础工具仍在沙箱内运行。"
+      en: "Tools unavailable in the sandbox can run through the host-command bridge (flatpak-spawn) with your user's access."
+      zh-Hans: "沙箱内没有的工具可以通过宿主命令桥（flatpak-spawn）在宿主系统上运行，拥有当前用户的权限。"

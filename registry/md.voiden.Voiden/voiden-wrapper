@@ -17,4 +17,6 @@ set -eu
 # as plain Node instead of the GUI app. The manifest's --unset-env covers
 # zypak's spawned children, which this `unset` cannot reach.
 unset ELECTRON_RUN_AS_NODE
-exec zypak-wrapper /app/extra/voiden/voiden --ozone-platform-hint=auto "$@"
+# Keep Git identity and preferences in persistent Flatpak configuration.
+export GIT_CONFIG_GLOBAL="${GIT_CONFIG_GLOBAL:-$XDG_CONFIG_HOME/gitconfig}"
+exec /app/bin/flatpark-sdk-extension-launcher zypak-wrapper /app/extra/voiden/voiden --ozone-platform-hint=auto "$@"

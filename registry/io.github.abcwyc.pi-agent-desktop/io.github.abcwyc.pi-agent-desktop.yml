@@ -1,5 +1,5 @@
 id: io.github.abcwyc.pi-agent-desktop
-runtime: org.gnome.Platform
+runtime: org.gnome.Sdk
 runtime-version: "51"
 sdk: org.gnome.Sdk
 command: pi-agent
@@ -9,7 +9,7 @@ build-options:
 finish-args:
   # Tauri/WebKitGTK front end over a local Next.js server that the app starts
   # itself with its own bundled Node runtime. The prebuilt tree links only
-  # against webkit2gtk-4.1, gtk-3, libsoup-3 and glib from org.gnome.Platform 50,
+  # against webkit2gtk-4.1, gtk-3, libsoup-3 and glib from org.gnome.Sdk 51,
   # plus libayatana-appindicator for the tray (built in as a module below).
   - --share=ipc
   # Model API calls, sign-in and the app's own release check.
@@ -32,14 +32,7 @@ finish-args:
   # the ephemeral home overlay and every launch starts with no history and no
   # credentials; :create makes it on a fresh first run.
   - --filesystem=~/.pi:create
-  # Host command bridge: the wrapper generates a runtime PATH directory whose
-  # entries forward through flatpak-spawn --host, so the shell tools the agent
-  # runs resolve to the user's own git, Node/npm and language toolchains, which
-  # is where their projects and credentials already live. Git is what the
-  # sidebar's worktree switching and the diff views are built on, and no Flatpak
-  # runtime ships it or a language toolchain; FlatPark neither bundles nor
-  # authenticates those CLIs. This is deliberately declared in flatpark.yml
-  # policy.dangerous_permissions and requires human review.
+  # Keep host forwarding for tools the sandbox does not provide.
   - --talk-name=org.freedesktop.Flatpak
   # WebKitGTK's DMABUF renderer paints a blank window under many drivers inside
   # the Flatpak sandbox; disabling it is the reliable default.
@@ -48,6 +41,12 @@ finish-args:
   #   --filesystem=home        -> open existing host projects at their real paths
   #   --filesystem=~/.ssh:ro   -> reuse host SSH keys for git remotes
   # Pi's own data stays under ~/.pi either way.
+  # App-local tools installed with mise are available to child processes.
+  - --env=PATH=/app/lib/flatpark-mise/bin:/var/data/mise/shims:/app/bin:/usr/bin
+add-extensions:
+  org.flatpark.Mise:
+    directory: lib/flatpark-mise
+    version: '1'
 modules:
   # Tauri's tray-icon dlopen-s libayatana-appindicator3.so.1 when the app
   # creates its tray icon, and the GNOME runtime does not ship it.
@@ -68,7 +67,9 @@ modules:
     buildsystem: simple
     build-commands:
       - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - mkdir -p /app/lib/flatpark-mise
       - install -Dm755 pi-agent-wrapper /app/bin/pi-agent
+      - install -Dm755 sdk-extension-launcher.sh /app/bin/flatpark-sdk-extension-launcher
       - install -Dm755 pi-agent-host-shim /app/lib/pi-agent/pi-agent-host-shim
       - install -Dm755 pi-agent-setup-host-bin /app/lib/pi-agent/pi-agent-setup-host-bin
       - install -Dm644 io.github.abcwyc.pi-agent-desktop.desktop /app/share/applications/io.github.abcwyc.pi-agent-desktop.desktop
@@ -88,6 +89,8 @@ modules:
         path: apply_extra.sh
       - type: file
         path: pi-agent-wrapper
+      - type: file
+        path: ../_shared/sdk-extension-launcher.sh
       - type: file
         path: pi-agent-host-shim
       - type: file
