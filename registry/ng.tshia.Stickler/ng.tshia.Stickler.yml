@@ -21,7 +21,11 @@ finish-args:
   - --socket=fallback-x11
   - --device=dri
   - --socket=pulseaudio # playback
-  # Where apply_extra leaves the models' sources; Stickler copies them into its data folder.
+  # FLATPARK_DROP: Stickler's own Flatpak builds the models' sources into /app/share; here they
+  # come in the archive, which apply_extra unpacks under /app/extra.
+  # - --env=STICKLER_ADAPTER_SOURCES=/app/share/stickler/adapters
+  # FLATPARK_ADD: Where apply_extra leaves the models' sources; Stickler copies them into its
+  # data folder.
   - --env=STICKLER_ADAPTER_SOURCES=/app/extra/stickler/share/stickler/adapters
   # As Stickler's own Flatpak: the models run on the runtime's Python where they can; for the
   # piano's separator, which needs 3.12, uv downloads one into the app's data folder.
