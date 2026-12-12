@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.ShananAbbas1.dbdelve</id>
+  <name>DBDelve</name>
+  <summary>Fast, native, multi-engine database client</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0</project_license>
+  <developer id="io.github.ShananAbbas1">
+    <name>Shayan Abbas</name>
+  </developer>
+  <url type="homepage">https://dbdelve.github.io/</url>
+  <url type="help">https://github.com/flatpark/flatpark/issues</url>
+  <url type="bugtracker">https://github.com/flatpark/flatpark/issues</url>
+  <url type="vcs-browser">https://github.com/ShayanAbbas1/dbdelve</url>
+  <description>
+    <p>This is a community package of DBDelve, maintained independently. It repackages the official upstream build unmodified.</p>
+    <p>DBDelve is a database client written in Rust with the GPUI toolkit: instant startup, no Electron and no JVM, and smooth scrolling through large tables.</p>
+    <ul>
+      <li>Built-in engines for PostgreSQL, MySQL and MariaDB, SQLite, Turso, DuckDB, Snowflake, SQL Server, MongoDB, Redis (and Valkey, KeyDB, Dragonfly) and ClickHouse.</li>
+      <li>Multi-tab SQL editor with schema-aware completion, a virtualized result grid with row editing, a query-plan pane, and CSV, TSV and JSON import.</li>
+      <li>Open a CSV, Excel, Parquet or JSON file directly in DuckDB and query it.</li>
+      <li>Connections organized into projects, with read-only and read-write modes, per-connection colors and a confirmation before anything destructive.</li>
+      <li>SSH tunnels run through your own ssh binary, SOCKS5 and HTTP proxies, AWS SSM tunnels, and short-lived password commands for cloud IAM auth.</li>
+      <li>Import connections, passwords and SSH settings from DBeaver or TablePlus; themes from Zed and VS Code.</li>
+    </ul>
+    <p>The package has network access to reach your databases, keeps saved passwords in your desktop keyring, and has no telemetry. Connections, query history and settings stay in the application's private per-app directory, and SQL scripts, data files and exports go through the file chooser portal. It bundles Noto Sans CJK so Chinese, Japanese and Korean text renders on any host.</p>
+    <p>SSH tunnels run through the ssh the package ships inside the sandbox, with your ~/.ssh (read-only) and your ssh agent; Host entries that are directories, the Run as setting, and hosts that need socat on the remote side work as documented upstream.</p>
+    <p>Two side features are not available in this package, because they need programs installed outside it: connections through an ODBC driver (the host's unixODBC and your database's own driver) and AWS SSM tunnels (the host's AWS CLI and Session Manager plugin). A connection profile's password command runs inside the sandbox, so it only sees the commands the runtime provides.</p>
+    <p>Optional grants, each with <code>flatpak override --user</code>: <code>--filesystem=/path/to/your/data</code> so SQLite and DuckDB connections to files under that path keep working after a restart; <code>--filesystem=~/.local/share/DBeaverData:ro</code> or <code>--filesystem=~/.var/app/io.dbeaver.DBeaverCommunity:ro</code> to import a native or Flatpak DBeaver's saved connections. Remove custom grants with <code>flatpak override --user --reset io.github.ShananAbbas1.dbdelve</code>.</p>
+  </description>
+  <launchable type="desktop-id">io.github.ShananAbbas1.dbdelve.desktop</launchable>
+  <categories>
+    <category>Development</category>
+    <category>Database</category>
+  </categories>
+  <keywords>
+    <keyword>database</keyword>
+    <keyword>sql</keyword>
+    <keyword>query</keyword>
+    <keyword>postgres</keyword>
+    <keyword>mysql</keyword>
+    <keyword>sqlite</keyword>
+    <keyword>mongodb</keyword>
+    <keyword>redis</keyword>
+  </keywords>
+  <content_rating type="oars-1.1" />
+  <recommends>
+    <control>keyboard</control>
+    <control>pointing</control>
+  </recommends>
+  <provides>
+    <binary>dbdelve</binary>
+    <mediatype>application/vnd.sqlite3</mediatype>
+    <mediatype>application/x-sqlite3</mediatype>
+  </provides>
+  <screenshots>
+    <screenshot type="default">
+      <caption>The welcome screen: paste a connection URL or pick an engine</caption>
+      <image>https://raw.githubusercontent.com/ShayanAbbas1/dbdelve/main/assets/screenshots/welcome.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>A query in the editor and its result grid below</caption>
+      <image>https://raw.githubusercontent.com/ShayanAbbas1/dbdelve/main/assets/screenshots/query-dark.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>A table open in the grid, with the row panel</caption>
+      <image>https://raw.githubusercontent.com/ShayanAbbas1/dbdelve/main/assets/screenshots/table-dark.png</image>
+    </screenshot>
+  </screenshots>
+  <releases>
+    <release version="0.8.1" date="2026-12-08">
+      <description></description>
+    </release>
+  </releases>
+</component>
