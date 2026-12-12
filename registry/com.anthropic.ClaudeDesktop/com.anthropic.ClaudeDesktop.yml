@@ -54,6 +54,17 @@ finish-args:
   #   `flatpak override` (COWORK.md); the wrapper only loads cowork-shim.so
   #   when all three are present.
   # The core desktop app starts with its data under Flatpak's redirected HOME.
+  # mise tools installed for this app take precedence over the SDK's tools.
+  - --env=PATH=/app/lib/flatpark-mise/bin:/var/data/mise/shims:/app/bin:/usr/bin
+add-extensions:
+  org.flatpark.Mise:
+    directory: lib/flatpark-mise
+    version: '1'
+  # Optional remote client; access to the host's rootless socket is opt-in.
+  org.flatpark.Podman:
+    directory: lib/flatpark-podman
+    version: '1'
+    no-autodownload: true
 modules:
   # Cowork opt-in (COWORK.md): an LD_PRELOAD library and the script that runs
   # the app's own cowork-linux-helper on the host. Unused without the overrides.
@@ -73,6 +84,10 @@ modules:
     buildsystem: simple
     build-commands:
       - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - mkdir -p /app/lib/flatpark-mise
+      - mkdir -p /app/lib/flatpark-podman
+      - install -Dm755 podman-launcher.sh /app/bin/podman
+      - install -Dm755 podman-launcher.sh /app/bin/podman-remote
       - install -Dm755 claude-desktop-wrapper /app/bin/claude-desktop
       - install -Dm755 sdk-extension-launcher.sh /app/bin/flatpark-sdk-extension-launcher
       - install -Dm644 com.anthropic.ClaudeDesktop.desktop /app/share/applications/com.anthropic.ClaudeDesktop.desktop
@@ -97,6 +112,8 @@ modules:
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh
+      - type: file
+        path: ../_shared/podman-launcher.sh
       - type: file
         path: claude-desktop-wrapper
       - type: file

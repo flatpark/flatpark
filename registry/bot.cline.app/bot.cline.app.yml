@@ -26,6 +26,17 @@ finish-args:
   # first run and keeps it across launches. Projects elsewhere are not granted;
   # the metainfo documents the override.
   - --filesystem=~/.cline:create
+  # mise tools installed for this app take precedence over the SDK's tools.
+  - --env=PATH=/app/lib/flatpark-mise/bin:/var/data/mise/shims:/app/bin:/usr/bin
+add-extensions:
+  org.flatpark.Mise:
+    directory: lib/flatpark-mise
+    version: '1'
+  # Optional remote client; access to the host's rootless socket is opt-in.
+  org.flatpark.Podman:
+    directory: lib/flatpark-podman
+    version: '1'
+    no-autodownload: true
 modules:
   # Tauri's tray dlopens libayatana-appindicator3.so.1. Prebuilt stack from
   # https://github.com/flatpark/prebuilt, built against org.gnome.Sdk//51.
@@ -41,6 +52,10 @@ modules:
     buildsystem: simple
     build-commands:
       - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - mkdir -p /app/lib/flatpark-mise
+      - mkdir -p /app/lib/flatpark-podman
+      - install -Dm755 podman-launcher.sh /app/bin/podman
+      - install -Dm755 podman-launcher.sh /app/bin/podman-remote
       - install -Dm755 cline-wrapper /app/bin/cline-app
       - install -Dm755 sdk-extension-launcher.sh /app/bin/flatpark-sdk-extension-launcher
       - install -Dm755 cline-cli-wrapper /app/bin/cline-cli
@@ -59,6 +74,8 @@ modules:
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh
+      - type: file
+        path: ../_shared/podman-launcher.sh
       - type: file
         path: cline-wrapper
       - type: file
