@@ -1,0 +1,29 @@
+id: io.github.icsharpcode.ILSpy
+name: ILSpy
+summary: .NET assembly browser and decompiler (English interface, with Chinese metainfo)
+website: https://github.com/icsharpcode/ILSpy
+source_url: https://github.com/icsharpcode/ILSpy
+build:
+  manifest: io.github.icsharpcode.ILSpy.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64, aarch64]
+catalog:
+  category: Development
+  tags:
+    - Decompiler
+    - Disassembler
+    - DotNet
+    - CSharp
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --filesystem=host:ro
+      reason: >-
+        Decompiles assemblies wherever they live on this computer - installs
+        under /usr/share/dotnet, Mono libraries, Wine prefixes and files
+        dropped from a file manager - so it reads the host filesystem, but
+        read-only: it cannot change your files. Saving decompiled code needs
+        a writable folder, which the metainfo documents as an override.

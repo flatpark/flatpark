@@ -1,0 +1,89 @@
+id: io.github.icsharpcode.ILSpy
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+command: ilspy
+separate-locales: false
+build-options:
+  no-debuginfo: true
+# The payload is fetched as extra-data and unpacked by apply_extra on the
+# user's machine; modules here only install the launcher and desktop files.
+finish-args:
+  # A decompiler is pointed at arbitrary assemblies, so it has to see them:
+  # the whole host filesystem is readable read-only — /usr/share/dotnet,
+  # /usr/lib/mono or a Wine prefix are all legitimate inputs. Writable host
+  # access is deliberately not granted: ILSpy cannot modify your files, and
+  # its own settings live in the per-app config dir, which Flatpak always
+  # makes writable. Exporting decompiled code needs a writable target; the
+  # metainfo documents `--filesystem=xdg-download` as the override for it.
+  # Avalonia's file dialogs are its own, not the document portal, so without
+  # this read access the app could not open assemblies by path at all.
+  - --filesystem=host:ro
+  # Avalonia 12 ships only an X11 backend: the app runs on X11 (through
+  # XWayland on Wayland sessions). No Wayland socket is granted.
+  - --share=ipc
+  - --socket=x11
+  # Hardware-accelerated rendering through SkiaSharp/OpenGL; Skia falls back
+  # to software rendering when this is unavailable.
+  - --device=dri
+  # Fontconfig is pointed at this package's own configuration, which adds
+  # the bundled Inter faces (staged by apply_extra) to the runtime's font
+  # setup, so the family the theme asks for always resolves to those faces.
+  - --env=FONTCONFIG_FILE=/app/etc/fonts.conf
+  # Locale workaround: under a CJK locale (e.g. zh_CN.UTF-8) fontconfig picks
+  # a CJK font collection (.ttc) as the default sans font, and Avalonia/Skia
+  # then aborts startup ("Could not create glyphTypeface", Avalonia #16612)
+  # whenever it shapes UI text. C.UTF-8 resolves the default to a plain
+  # single-face font and starts reliably; CJK text inside decompiled
+  # assemblies still renders through per-character fallback. Pinned here so
+  # users can override it; the metainfo explains the trade-off.
+  - --env=LC_ALL=C.UTF-8
+modules:
+  - name: ilspy
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 ilspy-wrapper /app/bin/ilspy
+      - install -Dm644 fonts.conf /app/etc/fonts.conf
+      - install -Dm644 io.github.icsharpcode.ILSpy.desktop /app/share/applications/io.github.icsharpcode.ILSpy.desktop
+      - install -Dm644 io.github.icsharpcode.ILSpy.metainfo.xml /app/share/metainfo/io.github.icsharpcode.ILSpy.metainfo.xml
+      - install -Dm644 io.github.icsharpcode.ILSpy.png /app/share/icons/hicolor/256x256/apps/io.github.icsharpcode.ILSpy.png
+    sources:
+      # The Inter fonts the UI asks for but the upstream build does not
+      # embed. A fixed third-party download, held outside the managed block:
+      # it has no releases tied to ILSpy's, and the updater must not move it.
+      - type: extra-data
+        filename: inter.zip
+        url: https://github.com/rsms/inter/releases/download/v4.1/Inter-4.1.zip
+        sha256: 9883fdd4a49d4fb66bd8177ba6625ef9a64aa45899767dde3d36aa425756b11e
+        size: 33707794
+      # BEGIN MANAGED EXTRA-DATA
+      # Upstream's official self-contained Linux builds (.NET runtime and
+      # native libraries included), fetched at install time.
+      - type: extra-data
+        filename: ilspy.zip
+        only-arches:
+          - x86_64
+        url: https://github.com/icsharpcode/ILSpy/releases/download/v11.3/ILSpy_linux-x64_11.3.0.10298.zip
+        sha256: bad4899f0b3830874569d8a238ba92b2996142553619999ea5a1e33362a0c807
+        size: 54883591
+      - type: extra-data
+        filename: ilspy.zip
+        only-arches:
+          - aarch64
+        url: https://github.com/icsharpcode/ILSpy/releases/download/v11.3/ILSpy_linux-arm64_11.3.0.10298.zip
+        sha256: f5a2b2366a7acd6d941acbc6d2eb723df0111a11c20c6c1aa8d60e3009fed1cb
+        size: 52455525
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: ilspy-wrapper
+      - type: file
+        path: fonts.conf
+      - type: file
+        path: io.github.icsharpcode.ILSpy.desktop
+      - type: file
+        path: io.github.icsharpcode.ILSpy.metainfo.xml
+      - type: file
+        path: io.github.icsharpcode.ILSpy.png
