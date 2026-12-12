@@ -1,0 +1,105 @@
+id: dev.lifetimelabs.PrivacyNotes
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+# Node 22 from the SDK extension is copied into the app by the node module
+# below: the app spawns the bundled pn.mjs helper with `node` from PATH, and
+# the GNOME runtime ships no Node. The extension matches the freedesktop SDK
+# branch the catalog builds with.
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.node22
+command: privacynotes
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Tauri/WebKitGTK notes app. Upstream's .deb links WebKitGTK 4.1, GTK 3
+  # and libsoup 3, all of which org.gnome.Platform 51 ships; the tray's
+  # libayatana-appindicator it dlopens is supplied by FlatPark's prebuilt
+  # ayatana stack module below.
+  - --share=ipc
+  # Sync across devices (always encrypted end to end) and the optional
+  # self-updater check of the upstream build.
+  - --share=network
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  - --socket=pulseaudio
+  - --talk-name=org.freedesktop.Notifications
+  # The app can wrap your device key through the desktop keyring (Secret
+  # Service); declared in flatpark.yml.
+  - --talk-name=org.freedesktop.secrets
+  # Own the app-id name on the session bus, for the tray icon and the
+  # single-instance hand-off the way upstream's own build does.
+  - --own-name=dev.lifetimelabs.PrivacyNotes
+  # No host filesystem grant by default: notes live in the per-app data dir
+  # (Flatpak redirects the XDG directories), attachments and markdown files
+  # are opened/saved through the file chooser portals, and `privacynotes://`
+  # deep links arrive through the desktop entry. Opening files by path from
+  # the command line or a file manager needs an override; see the metainfo.
+modules:
+  # Node.js 22 (from the SDK extension above), copied into the app: the
+  # bundled pn.mjs helper is spawned by the app as `node <pn.mjs>`, and the
+  # GNOME runtime has no node on PATH. Only the runtime binary and its
+  # bundled libraries are taken, not the SDK's headers or npm tooling.
+  - name: node
+    buildsystem: simple
+    build-options:
+      append-path: /usr/lib/sdk/node22/bin
+    build-commands:
+      - install -Dm755 /usr/lib/sdk/node22/bin/node /app/lib/node/node
+      - |
+        for lib in /usr/lib/sdk/node22/lib/libnode.so*; do
+          [ -e "$lib" ] && cp -a "$lib" /app/lib/node/ || true
+        done
+      - install -d /app/lib/node/lib
+      - cp -a /usr/lib/sdk/node22/lib/node_modules /app/lib/node/lib/ 2>/dev/null || true
+  # The tray-icon crate dlopens libayatana-appindicator and the GNOME runtime
+  # does not ship it. Prebuilt ayatana tray stack (libdbusmenu, ayatana-ido,
+  # libayatana-indicator, libayatana-appindicator) from
+  # https://github.com/flatpark/prebuilt, built against org.gnome.Sdk//51; the
+  # tag's manifest records the exact sources, pins and patches.
+  - name: ayatana-stack
+    buildsystem: simple
+    build-commands:
+      - cp -a ./. /app/
+    sources:
+      - type: archive
+        url: https://github.com/flatpark/prebuilt/releases/download/ayatana-v3/ayatana-stack-ayatana-v3-gnome-51-x86_64.tar.xz
+        sha256: 21b02738793af6cd8d3355a1c5008697096b3000c9d2a4d7dfdbc43375a70056
+  - name: privacynotes
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 privacynotes-wrapper /app/bin/privacynotes
+      - install -Dm644 dev.lifetimelabs.PrivacyNotes.desktop /app/share/applications/dev.lifetimelabs.PrivacyNotes.desktop
+      - install -Dm644 dev.lifetimelabs.PrivacyNotes.metainfo.xml /app/share/metainfo/dev.lifetimelabs.PrivacyNotes.metainfo.xml
+      - install -Dm644 dev.lifetimelabs.PrivacyNotes.png /app/share/icons/hicolor/512x512/apps/dev.lifetimelabs.PrivacyNotes.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      # Upstream's official Debian builds, fetched at install time.
+      - type: extra-data
+        filename: privacynotes.deb
+        only-arches:
+          - x86_64
+        url: https://github.com/LifetimeLabsHQ/PrivacyNotes.app/releases/download/v0.992.0/PrivacyNotes_0.992.0_amd64.deb
+        sha256: 900103e7d98e8292f4c37f9de8ce3301ae0a3f8976ae86acfd0adca7804ddb0b
+        size: 23644838
+      - type: extra-data
+        filename: privacynotes.deb
+        only-arches:
+          - aarch64
+        url: https://github.com/LifetimeLabsHQ/PrivacyNotes.app/releases/download/v0.992.0/PrivacyNotes_0.992.0_arm64.deb
+        sha256: 9b440b77d2c486ebe7e144b7feee3f71591f971e0ecadda16004984b022adcd0
+        size: 23130594
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: privacynotes-wrapper
+      - type: file
+        path: dev.lifetimelabs.PrivacyNotes.desktop
+      - type: file
+        path: dev.lifetimelabs.PrivacyNotes.metainfo.xml
+      - type: file
+        path: dev.lifetimelabs.PrivacyNotes.png

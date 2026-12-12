@@ -1,0 +1,28 @@
+#!/bin/sh
+set -eu
+
+# PrivacyNotes is staged by apply_extra to /app/extra/privacynotes/usr:
+# upstream's official Tauri build, launched unmodified. It links WebKitGTK
+# 4.1 / GTK 3 / libsoup 3 from org.gnome.Platform 51, dlopens
+# libayatana-appindicator for the tray (supplied by the manifest's prebuilt
+# ayatana stack in /app/lib, which is on the runtime's search path), and
+# spawns its bundled JS helper with `node` from PATH.
+
+extra_root=/app/extra
+launcher_file="$extra_root/launcher"
+launcher="privacynotes"
+if [ -r "$launcher_file" ]; then
+  read -r recorded < "$launcher_file" || recorded=""
+  [ -n "$recorded" ] && launcher="$recorded"
+fi
+
+# The bundled helper is run as `node <pn.mjs>`: put the Node 22 the manifest
+# copied into /app/lib/node first on PATH. A wrapper-local PATH addition is
+# the one thing finish-args cannot express (it appends to an existing list).
+PATH="/app/lib/node:$PATH"
+NODE_PATH="/app/lib/node/lib/node_modules"
+export PATH NODE_PATH
+
+# Launch by absolute path and leave the working directory alone: it is
+# inherited by the processes the app spawns.
+exec "$extra_root/privacynotes/usr/bin/$launcher" "$@"
