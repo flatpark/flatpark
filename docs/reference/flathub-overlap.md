@@ -79,5 +79,4 @@ checks them again.
 | Letters, `io.github.bramble_apps.Letters` and `org.tunaos.letters` | Letters, `net.codelogistics.letters` (a separate GNOME word processor) |
 | Tessera, `io.github.pedrohqb.Tessera` (smart-card drivers) | Tessera, `fr.ethal.tessera` (mosaic generator) |
 | Compass, `org.tunaos.compass` (command palette) | COMPASS, `info.compassapp.COMPASS` (TTRPG library) |
-| Writing Tools, `io.github.theJayTea.WritingTools` | Writing Tools, `dev.edfloreshz.WritingTools` (a COSMIC app) |
 | WPS Office CN, `cn.wps.linux` | WPS 365, `cn.wps.wps_365` (a different product) |
