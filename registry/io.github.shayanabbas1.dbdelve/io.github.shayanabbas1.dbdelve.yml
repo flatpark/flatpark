@@ -1,8 +1,5 @@
-id: io.github.ShananAbbas1.dbdelve
-# Sdk, not Platform: DBDelve runs its SSH tunnels through the user's own ssh
-# binary ("your config, agent and hardware keys just work"), which the Platform
-# lacks; the Sdk ships ssh inside the sandbox, the same on every host.
-runtime: org.freedesktop.Sdk
+id: io.github.shayanabbas1.dbdelve
+runtime: org.freedesktop.Platform
 runtime-version: "26.08"
 sdk: org.freedesktop.Sdk
 command: dbdelve
@@ -24,10 +21,24 @@ finish-args:
   # invisible over the window. The host's themes are mounted at these two
   # paths; the user's own come first, so their theme wins.
   - --env=XCURSOR_PATH=/run/host/user-share/icons:/run/host/share/icons
-  # GPUI implements accessibility through AccessKit's AT-SPI adapter, which
-  # asks org.a11y.Bus where the accessibility bus lives. Without this name a
-  # screen reader never sees the application.
-  - --talk-name=org.a11y.Bus
+  # GPUI draws text with cosmic-text/fontdb, which reads the <dir> list of one
+  # fontconfig file. The runtime ships no CJK face and the sandbox hides the
+  # host's fonts behind two indirections that its parser cannot follow, so
+  # fonts.conf lists every directory explicitly (runtime, host, user, and the
+  # bundled Noto Sans CJK face). Fixed value: this is the manifest's
+  # environment override, so flatpak override --env=FONTCONFIG_FILE=... wins
+  # over it for a user who wants a different file.
+  - --env=FONTCONFIG_FILE=/app/etc/fonts/fonts.conf
+  # The app's own titlebar draws Linux client-side controls and the window
+  # claims this app id, which matches the desktop entry's StartupWMClass and
+  # icon; unset, the window claims dbdelve and the dock shows it beside this
+  # package's icon. Upstream provides the variable for exactly this
+  # (docs/agents/shipping.md, "Linux desktop identity").
+  - --env=DBDELVE_APP_ID=io.github.shayanabbas1.dbdelve
+  # A host shell that still exports DBDELVE_VARIANT from a dev or nightly
+  # build would switch this package to that variant's support directory. This
+  # package is the release; the variant is read at run time.
+  - --unset-env=DBDELVE_VARIANT
   # The core function: every database server, cloud API (Snowflake, ClickHouse
   # Cloud, Turso), update check, SSH tunnel and proxy is a network connection,
   # including to 127.0.0.1.
@@ -35,26 +46,16 @@ finish-args:
   # Saved passwords go to the desktop's Secret Service keyring; the app's own
   # data holds only references to them.
   - --talk-name=org.freedesktop.secrets
-  # SSH tunnels run through your own ssh: this is the host agent's socket, so
-  # agent-held and hardware keys work without reading the key files.
-  - --socket=ssh-auth
-  # ssh reads ~/.ssh for its config, known hosts and key files. Read-only: the
-  # sandbox must not change anything there, and ssh never writes to a config
-  # it can read only.
-  - --filesystem=~/.ssh:ro
-  # The window claims this app id, which matches the desktop entry's
-  # StartupWMClass and icon; unset, the window claims dbdelve and the dock
-  # shows it beside this package's icon. Upstream provides the variable for
-  # exactly this (docs/agents/shipping.md, "Linux desktop identity").
-  - --env=DBDELVE_APP_ID=io.github.ShananAbbas1.dbdelve
-  # A host shell that still exports DBDELVE_VARIANT from a dev or nightly
-  # build would switch this package to that variant's support directory. This
-  # package is the release; the app reads the variant at compile time.
-  - --unset-env=DBDELVE_VARIANT
-  # No filesystem grant beyond ~/.ssh: the app's data (connections, history,
-  # settings, its own known hosts) lives in $XDG_DATA_HOME/dbdelve inside the
-  # per-app directory, and SQL scripts, data files and exports go through the
-  # file chooser portal.
+  # GPUI implements accessibility through AccessKit's AT-SPI adapter, which
+  # asks org.a11y.Bus where the accessibility bus lives. Without this name a
+  # screen reader never sees the application.
+  - --talk-name=org.a11y.Bus
+  # No filesystem grant beyond nothing: the app's data (connections, history,
+  # settings, its own SSH trust file) lives in $XDG_DATA_HOME/dbdelve inside
+  # the per-app directory, and SQL scripts, data files and exports go through
+  # the file chooser portal. The host's ~/.ssh, ssh agent and key files are
+  # documented overrides in the metainfo, not granted; tunnels authenticate
+  # with a password the app asks for, or use those overrides.
 modules:
   - name: dbdelve
     buildsystem: simple
@@ -62,9 +63,9 @@ modules:
       - install -Dm755 apply_extra.sh /app/bin/apply_extra
       - install -Dm755 dbdelve-wrapper /app/bin/dbdelve
       - install -Dm644 fonts.conf /app/etc/fonts/fonts.conf
-      - install -Dm644 io.github.ShananAbbas1.dbdelve.desktop /app/share/applications/io.github.ShananAbbas1.dbdelve.desktop
-      - install -Dm644 io.github.ShananAbbas1.dbdelve.metainfo.xml /app/share/metainfo/io.github.ShananAbbas1.dbdelve.metainfo.xml
-      - install -Dm644 io.github.ShananAbbas1.dbdelve.svg /app/share/icons/hicolor/scalable/apps/io.github.ShananAbbas1.dbdelve.svg
+      - install -Dm644 io.github.shayanabbas1.dbdelve.desktop /app/share/applications/io.github.shayanabbas1.dbdelve.desktop
+      - install -Dm644 io.github.shayanabbas1.dbdelve.metainfo.xml /app/share/metainfo/io.github.shayanabbas1.dbdelve.metainfo.xml
+      - install -Dm644 io.github.shayanabbas1.dbdelve.svg /app/share/icons/hicolor/scalable/apps/io.github.shayanabbas1.dbdelve.svg
     sources:
       # GPUI asks for "Noto Sans CJK" for CJK text, and neither the freedesktop
       # runtime nor a typical non-CJK host ships it, so CJK data would render
@@ -102,8 +103,8 @@ modules:
       - type: file
         path: fonts.conf
       - type: file
-        path: io.github.ShananAbbas1.dbdelve.desktop
+        path: io.github.shayanabbas1.dbdelve.desktop
       - type: file
-        path: io.github.ShananAbbas1.dbdelve.metainfo.xml
+        path: io.github.shayanabbas1.dbdelve.metainfo.xml
       - type: file
-        path: io.github.ShananAbbas1.dbdelve.svg
+        path: io.github.shayanabbas1.dbdelve.svg

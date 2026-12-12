@@ -1,16 +1,11 @@
 #!/bin/sh
 set -eu
 
-# The unpack below is a pipeline. Enable pipefail when the runtime shell supports
-# it so a failure in either bsdtar process cannot leave a partial installation.
-# shellcheck disable=SC3040
-(set -o pipefail) 2> /dev/null && set -o pipefail || true
-
-# Runs offline at install time inside org.freedesktop.Sdk. Upstream's tarball is
-# the portable install tree: one versioned top directory
+# Runs offline at install time inside org.freedesktop.Platform. Upstream's
+# tarball is the portable install tree: one versioned top directory
 # (dbdelve-<version>-linux-<arch>) holding the dbdelve executable, the ODBC
-# bridge under plugins/odbc, the icon set, licences and the install.sh a native
-# install runs. Rename it to the stable path the wrapper execs:
+# bridge under plugins/odbc, the icon set, licences and the install.sh a
+# native install runs. Rename it to the stable path the wrapper execs:
 # /app/extra/dbdelve. The tree is kept whole and unmodified; the app finds its
 # data through XDG variables and never reads a path beside the archive.
 extra_root="${EXTRA_ROOT:-/app/extra}"
