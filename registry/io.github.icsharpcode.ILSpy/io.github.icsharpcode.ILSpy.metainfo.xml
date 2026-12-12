@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.icsharpcode.ILSpy</id>
+  <name>ILSpy</name>
+  <name xml:lang="zh-Hans">ILSpy</name>
+  <summary>.NET assembly browser and decompiler</summary>
+  <summary xml:lang="zh-Hans">.NET 程序集浏览器与反编译器</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <developer id="io.github.icsharpcode">
+    <name>ICSharpCode</name>
+  </developer>
+  <url type="homepage">https://github.com/icsharpcode/ILSpy</url>
+  <url type="bugtracker">https://github.com/flatpark/flatpark/issues</url>
+  <url type="vcs-browser">https://github.com/icsharpcode/ILSpy</url>
+  <url type="help">https://github.com/icsharpcode/ILSpy/wiki</url>
+  <description>
+    <p>This is a community package of ILSpy, maintained independently and unaffiliated with its author. It repackages the official upstream self-contained Linux build unmodified.</p>
+    <p>ILSpy is the open source .NET assembly browser and decompiler. It shows the contents of a .NET assembly — its types, methods, properties and the IL they are compiled to — and turns that IL back into readable C#.</p>
+    <p>Notable features:</p>
+    <ul>
+      <li>C# decompilation, with a searchable assembly/type tree and IL view</li>
+      <li>Assembly browser for the whole dependency graph, including NuGet packages</li>
+      <li>Decompile a whole assembly into a compilable Visual Studio project</li>
+      <li>ReadyToRun, BAML/XAML and BAM decompiler plugins</li>
+      <li>Analyser and C# editor for the decompiled code</li>
+    </ul>
+    <p>Permissions: ILSpy is pointed at assemblies wherever they live — installs under /usr/share/dotnet, Mono libraries, Wine prefixes, files dropped from a file manager — so it is granted read-only access to the host filesystem. It cannot change any of your files; its own settings live in the per-app config directory. Exporting decompiled code needs a writable folder, which this package does not grant by default; enable one with "flatpak override":</p>
+    <ul>
+      <li>Save decompiled code to your downloads: <code>flatpak override --user --filesystem=xdg-download io.github.icsharpcode.ILSpy</code></li>
+      <li>Undo: <code>flatpak override --user --reset io.github.icsharpcode.ILSpy</code></li>
+    </ul>
+    <p>The interface language is English upstream; Chinese text inside decompiled assemblies still renders. Updates come through Flatpak: this package tracks upstream releases, so a new ILSpy build arrives with <code>flatpak update</code>.</p>
+    <p>This package pins LC_ALL=C.UTF-8 because under a CJK locale (for example zh_CN.UTF-8) fontconfig selects a CJK font collection (.ttc) as the default font and ILSpy aborts during startup while shaping its first UI text. With C.UTF-8 the default font is a plain single face and the app starts; Chinese characters in decompiled code still render. To try your own locale anyway: <code>flatpak override --user --env=LC_ALL=zh_CN.UTF-8 io.github.icsharpcode.ILSpy</code>; to go back: <code>flatpak override --user --reset io.github.icsharpcode.ILSpy</code>.</p>
+    <p xml:lang="zh-Hans">这是社区维护的 ILSpy 打包，与原作者无关；它原样打包官方上游发布的自包含 Linux 构建，未做任何修改。</p>
+    <p xml:lang="zh-Hans">ILSpy 是开源的 .NET 程序集浏览器与反编译器，可以查看程序集中的类型、方法和 IL 代码，并把 IL 还原成可读的 C# 代码；主要功能包括：带可搜索程序集/类型树与 IL 视图的 C# 反编译、整个依赖关系图（含 NuGet 包）的程序集浏览、把整个程序集反编译成可编译的 Visual Studio 工程、ReadyToRun/BAML/XAML/BAM 反编译插件，以及代码分析器和 C# 编辑器。</p>
+    <p xml:lang="zh-Hans">权限：ILSpy 需要打开位于任意位置的程序集（/usr/share/dotnet 下的安装、Mono 库、Wine 前缀、从文件管理器拖入的文件），因此本包授予它对宿主文件系统的只读访问——它改不了你的任何文件，自身设置存放在应用私有目录中。导出反编译代码需要可写目录，本包默认不授予；可用 flatpak override 放开下载目录：<code>flatpak override --user --filesystem=xdg-download io.github.icsharpcode.ILSpy</code>（还原：<code>flatpak override --user --reset io.github.icsharpcode.ILSpy</code>）。界面语言为上游英文，反编译代码中的中文仍可正常显示。</p>
+    <p xml:lang="zh-Hans">更新通过 Flatpak 进行：<code>flatpak update</code> 即可获得新版本。</p>
+    <p xml:lang="zh-Hans">本包将 LC_ALL 固定为 C.UTF-8：因为在中文等 CJK 语言环境（例如 zh_CN.UTF-8）下，fontconfig 会把 CJK 字体集合（.ttc）选作默认字体，ILSpy 会在绘制首个界面文字时直接崩溃；固定为 C.UTF-8 后默认字体为普通单文件字体，可以正常启动，反编译代码中的中文仍可显示。如需改回自己的语言环境试用：<code>flatpak override --user --env=LC_ALL=zh_CN.UTF-8 io.github.icsharpcode.ILSpy</code>；还原：<code>flatpak override --user --reset io.github.icsharpcode.ILSpy</code>。</p>
+  </description>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Browse and decompile a .NET assembly</caption>
+      <caption xml:lang="zh-Hans">浏览并反编译 .NET 程序集</caption>
+      <image>https://raw.githubusercontent.com/yypts/ilspy-flatpak/main/screenshot.png</image>
+    </screenshot>
+  </screenshots>
+  <content_rating type="oars-1.1"/>
+  <categories>
+    <category>Development</category>
+  </categories>
+  <keywords>
+    <keyword>decompiler</keyword>
+    <keyword>disassembler</keyword>
+    <keyword>dotnet</keyword>
+    <keyword>csharp</keyword>
+    <keyword>assembly</keyword>
+  </keywords>
+  <recommends>
+    <control>keyboard</control>
+    <control>pointing</control>
+  </recommends>
+  <provides>
+    <binary>ilspy</binary>
+    <mediatype>application/x-msdownload</mediatype>
+    <mediatype>application/vnd.microsoft.portable-executable</mediatype>
+  </provides>
+  <launchable type="desktop-id">io.github.icsharpcode.ILSpy.desktop</launchable>
+  <releases>
+    <release version="11.3" date="2026-12-12">
+      <description></description>
+    </release>
+  </releases>
+</component>
