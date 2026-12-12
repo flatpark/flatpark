@@ -1,0 +1,73 @@
+id: nz.mega.MEGAsync
+# The jing2uo/megasync-release tarball carries MEGA's own Debian build together
+# with the exact Qt 6 it was built against (MEGAsync uses Qt private API, so it
+# runs only on that Qt) and every library the freedesktop runtime lacks; the
+# runtime supplies glibc, the display, GL and font stacks.
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+command: megasync
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # The whole app: it syncs with MEGA's cloud.
+  - --share=network
+  - --share=ipc
+  # The bundle has Qt's Wayland and xcb platform plugins; Qt picks one from the
+  # sockets granted.
+  - --socket=wayland
+  - --socket=fallback-x11
+  # Qt Quick renders the window with OpenGL.
+  - --device=dri
+  # Sync and backup folders. MEGAsync proposes ~/MEGA and lets the user sync or
+  # back up any folder; a sync folder has to be a real directory the client can
+  # watch, not a document-portal path. Declared in flatpark.yml.
+  - --filesystem=home
+  # The "launch at startup" setting writes $HOME/.config/autostart/megasync.desktop
+  # (from $HOME, not XDG_CONFIG_HOME) with Exec=megasync, a command the host
+  # doesn't have; with home granted it would land in the real autostart folder
+  # and never run. Kept out (docs/packagers/solutions/desktop-integration.md);
+  # the metainfo says how to start the Flatpak at login.
+  - --nofilesystem=xdg-config/autostart
+  # Tray icon: MEGAsync lives in the tray. Qt 6 registers the item under its
+  # unique connection name, so the watcher is the only name it needs.
+  - --talk-name=org.kde.StatusNotifierWatcher
+  # Transfer and sync notifications.
+  - --talk-name=org.freedesktop.Notifications
+modules:
+  - name: megasync
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 megasync-wrapper /app/bin/megasync
+      - install -Dm644 nz.mega.MEGAsync.desktop /app/share/applications/nz.mega.MEGAsync.desktop
+      - install -Dm644 nz.mega.MEGAsync.metainfo.xml /app/share/metainfo/nz.mega.MEGAsync.metainfo.xml
+      - install -Dm644 nz.mega.MEGAsync.png /app/share/icons/hicolor/256x256/apps/nz.mega.MEGAsync.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: megasync.tar.zst
+        only-arches:
+          - x86_64
+        url: https://github.com/jing2uo/megasync-release/releases/download/v7.0.0/megasync-7.0.0-x86_64.tar.zst
+        sha256: 58b5eb2156e4158e8177f564bad483863c77db3402a85ee6c34aee107306e937
+        size: 80312722
+      - type: extra-data
+        filename: megasync.tar.zst
+        only-arches:
+          - aarch64
+        url: https://github.com/jing2uo/megasync-release/releases/download/v7.0.0/megasync-7.0.0-aarch64.tar.zst
+        sha256: 5d60b27e918aa50b9563aba522f4566a5f9ccf45bd971b6c3e0087f273a632fa
+        size: 76482787
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: megasync-wrapper
+      - type: file
+        path: nz.mega.MEGAsync.desktop
+      - type: file
+        path: nz.mega.MEGAsync.metainfo.xml
+      - type: file
+        path: nz.mega.MEGAsync.png

@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>nz.mega.MEGAsync</id>
+  <name>MEGAsync</name>
+  <summary>Sync your computer with your MEGA cloud drive</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>LicenseRef-proprietary=https://github.com/meganz/MEGAsync/blob/master/LICENCE.md</project_license>
+  <developer id="nz.mega">
+    <name>Mega Limited</name>
+  </developer>
+  <url type="homepage">https://mega.io/desktop</url>
+  <url type="bugtracker">https://github.com/jing2uo/megasync-release/issues</url>
+  <url type="help">https://github.com/jing2uo/megasync-release/issues</url>
+  <url type="vcs-browser">https://github.com/jing2uo/megasync-release</url>
+  <description>
+    <p>This is a community package of MEGAsync and is not affiliated with or endorsed by Mega Limited. MEGA's Linux packages are built against one distribution's Qt and run only on that exact Qt version, so a FlatPark maintainer bundles MEGA's official Debian build, unmodified, with the Qt libraries it was built against; the recipe and per-release build logs are public at github.com/jing2uo/megasync-release.</p>
+    <p>MEGAsync is MEGA's desktop app. It keeps folders on your computer in sync with your MEGA cloud drive:</p>
+    <ul>
+      <li>Two-way sync between local folders and folders in your cloud drive</li>
+      <li>Backups of local folders to your cloud drive</li>
+      <li>Upload and download files and folders, and import MEGA links</li>
+      <li>Transfer manager with bandwidth limits and proxy settings</li>
+    </ul>
+    <p>The package can read and write your home directory, so you can sync or back up any folder in it. Folders outside it, such as removable drives, need an override: <code>flatpak override --user --filesystem=/run/media nz.mega.MEGAsync</code>. To go back: <code>flatpak override --user --reset nz.mega.MEGAsync</code>.</p>
+    <p>MEGAsync&apos;s &quot;Launch at startup&quot; setting doesn&apos;t work in the sandbox: the login entry it writes would run a megasync command your system doesn&apos;t have, so the package keeps it out. To start MEGAsync at login, add it from the applications list in your desktop&apos;s autostart settings (in Plasma, System Settings → Autostart; in GNOME, Tweaks → Startup Applications).</p>
+    <p>The file manager extensions (Nautilus, Dolphin, Nemo, Thunar) are not included and can&apos;t reach MEGAsync inside the sandbox. With a very large sync folder, raise the kernel&apos;s inotify watch limit on the host: <code>echo fs.inotify.max_user_watches=1048576 | sudo tee /etc/sysctl.d/90-inotify.conf &amp;&amp; sudo sysctl --system</code></p>
+  </description>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Signing in to MEGA</caption>
+      <!-- Upstream publishes no screenshot of the Linux app; taken from a test run of 7.0.0. -->
+      <image>https://raw.githubusercontent.com/flatpark/flatpark/main/registry/nz.mega.MEGAsync/screenshots/login.png</image>
+    </screenshot>
+  </screenshots>
+  <launchable type="desktop-id">nz.mega.MEGAsync.desktop</launchable>
+  <categories>
+    <category>Network</category>
+    <category>FileTransfer</category>
+  </categories>
+  <keywords>
+    <keyword>mega</keyword>
+    <keyword>cloud</keyword>
+    <keyword>sync</keyword>
+    <keyword>backup</keyword>
+    <keyword>storage</keyword>
+  </keywords>
+  <requires>
+    <internet>always</internet>
+  </requires>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </supports>
+  <content_rating type="oars-1.1">
+    <content_attribute id="social-info">mild</content_attribute>
+  </content_rating>
+  <provides>
+    <binary>megasync</binary>
+  </provides>
+  <releases>
+    <release version="7.0.0" date="2026-12-12">
+      <description></description>
+    </release>
+  </releases>
+</component>
