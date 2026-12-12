@@ -1,0 +1,53 @@
+id: com.lambdasz.aerial-analytics-platform
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: aerial-analytics-platform
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Tauri (WebKitGTK) window: Wayland with an X11 fallback, and dri for
+  # hardware-accelerated WebKit rendering.
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # Map tiles come from OpenStreetMap servers.
+  - --share=network
+  # Drone photos are imported (copied into the app's own library) from the
+  # Pictures folder or a removable card; read-only is enough.
+  - --filesystem=xdg-pictures:ro
+  - --filesystem=/run/media:ro
+  - --filesystem=/media:ro
+  # Dashboard exports and reports are saved to Downloads by default.
+  - --filesystem=xdg-download
+modules:
+  - name: aerial-analytics-platform
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 aerial-analytics-platform-wrapper /app/bin/aerial-analytics-platform
+      - install -Dm644 com.lambdasz.aerial-analytics-platform.desktop /app/share/applications/com.lambdasz.aerial-analytics-platform.desktop
+      - install -Dm644 com.lambdasz.aerial-analytics-platform.metainfo.xml /app/share/metainfo/com.lambdasz.aerial-analytics-platform.metainfo.xml
+      - install -Dm644 com.lambdasz.aerial-analytics-platform.png /app/share/icons/hicolor/512x512/apps/com.lambdasz.aerial-analytics-platform.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: aerial-analytics-platform.deb
+        only-arches:
+          - x86_64
+        url: https://github.com/Lambdasz/Aerial-Analytics-Platform/releases/download/v2.9.1/aerial-analytics-platform_2.9.1_amd64.deb
+        sha256: b88d10f9645d339d7d11a56959c252be539bdfb6e01d687d6bbb52d125c031ef
+        size: 11180892
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: aerial-analytics-platform-wrapper
+      - type: file
+        path: com.lambdasz.aerial-analytics-platform.desktop
+      - type: file
+        path: com.lambdasz.aerial-analytics-platform.metainfo.xml
+      - type: file
+        path: com.lambdasz.aerial-analytics-platform.png
