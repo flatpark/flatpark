@@ -1,13 +1,9 @@
-#!/bin/sh
+#!/bin/bash
 set -eu
 
 # Cursor is an Electron app staged by apply_extra to /app/extra/cursor. Run it
 # through zypak-wrapper from org.electronjs.Electron2.BaseApp so Chromium keeps
-# its internal sandbox inside Flatpak. A generated host-bin directory is
-# appended to PATH so the developer tools the integrated terminal and the agent
-# shell out to — git, language toolchains, build and test runners — resolve to
-# the user's own host installs, which is where their projects and credentials
-# already are.
+# its internal sandbox inside Flatpak.
 # --disable-updates switches off the built-in update check: upstream ships an
 # updateUrl, and a new build arrives through flatpak update instead.
 
@@ -22,10 +18,22 @@ if [ -r "$launcher_file" ]; then
 fi
 
 host_bin="$(/app/lib/cursor/cursor-setup-host-bin || true)"
+. /app/bin/flatpark-sdk-extension-launcher
+enable_sdk_extensions /usr/lib/sdk
+
+# Keep the sandbox tools first and host forwarding as a fallback.
 if [ -n "$host_bin" ] && [ -d "$host_bin" ]; then
-  export PATH="/app/bin:$PATH:$host_bin"
-else
-  export PATH="/app/bin:$PATH"
+  export PATH="$PATH:$host_bin"
+fi
+
+# Open the mise guide once on a plain desktop launch.
+guide=/app/lib/flatpark-mise/share/doc/mise.md
+shown="$XDG_CONFIG_HOME/flatpark-mise-guide-shown"
+case "${FLATPARK_MISE:-on}" in off|0|false|no) guide= ;; esac
+if [ "$#" -eq 0 ] && [ -n "$guide" ] && [ -r "$guide" ] && [ ! -e "$shown" ]; then
+  if touch "$shown"; then
+    set -- "$guide"
+  fi
 fi
 
 # Launch by absolute path and leave the working directory alone: it is

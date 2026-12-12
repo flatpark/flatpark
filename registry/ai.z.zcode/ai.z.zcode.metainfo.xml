@@ -22,7 +22,9 @@
     </ul>
     <p>An account with Z.ai is required for the agent features; the app itself is free to install.</p>
     <p>Permissions: this package grants network, display, GPU, audio, notifications and keyring access, plus its own <code>~/.zcode</code> directory, where ZCode keeps your sign-in, settings and task history. It does not grant broad home-directory access — pick a project through the file-chooser portal and ZCode can work in it.</p>
-    <p>The agent shells out to developer tools that no Flatpak runtime ships. This package puts a bridge on the app's PATH that forwards those commands to the same tools on your host, so your existing Git, Node and language toolchains — and the credentials you have already authorized there — are what run. FlatPark does not bundle or authenticate any of them.</p>
+    <p>ZCode uses the Freedesktop SDK for sandbox-native Git, Python and native build tools. The existing host-command bridge remains available for commands the sandbox does not provide.</p>
+    <p>Use <code>flatpak run --command=mise ai.z.zcode use -g node</code> to install Node.js for this app. See https://flatpark.org/docs/users/mise/ for project toolchains. To switch mise off, run <code>flatpak override --user --env=FLATPARK_MISE=off ai.z.zcode</code> and restart the app. Set <code>FLATPARK_MISE=on</code> to switch it on again.</p>
+    <p>To activate an installed Freedesktop SDK extension for branch 26.08, set <code>FLATPAK_ENABLE_SDK_EXT</code> to its extension name, for example <code>node26</code>, or use a comma-separated list.</p>
     <p>Because host commands run against real host paths, a project opened through the portal is visible to the app but not at the same path on the host. To let the two line up, grant access to where your projects live:</p>
     <ul>
       <li>Open host projects at their real paths: <code>flatpak override --user --filesystem=home ai.z.zcode</code></li>

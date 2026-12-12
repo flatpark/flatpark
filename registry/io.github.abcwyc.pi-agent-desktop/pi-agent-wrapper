@@ -1,18 +1,13 @@
-#!/bin/sh
+#!/bin/bash
 set -eu
 
 # Pi Agent is a Tauri (WebKitGTK) shell staged by apply_extra as a whole FHS
 # tree at /app/extra/usr. It has to be launched from usr/bin so Tauri resolves
 # its resources through <exe dir>/../lib/<product name> and finds the bundled
 # Node runtime and Next.js server it starts on a local port. The binary links
-# only against libraries in org.gnome.Platform (webkit2gtk-4.1, gtk-3,
+# only against libraries in org.gnome.Sdk (webkit2gtk-4.1, gtk-3,
 # libsoup-3) plus libayatana-appindicator, which Tauri's tray-icon dlopen-s and
 # which the manifest builds into /app/lib.
-#
-# A generated host-bin directory is appended to PATH so the developer tools the
-# agent shells out to — git above all, plus node/npm and language toolchains —
-# resolve to the user's own host installs, which is where their projects and
-# credentials already are.
 
 # Tauri treats APPDIR/APPIMAGE as a signal that it is running from an AppImage
 # and resolves its resources down a path that does not exist in this layout, so
@@ -28,10 +23,12 @@ if [ -r "$launcher_file" ]; then
 fi
 
 host_bin="$(/app/lib/pi-agent/pi-agent-setup-host-bin || true)"
+. /app/bin/flatpark-sdk-extension-launcher
+enable_sdk_extensions /usr/lib/sdk
+
+# Keep the sandbox tools first and host forwarding as a fallback.
 if [ -n "$host_bin" ] && [ -d "$host_bin" ]; then
-  export PATH="/app/bin:$PATH:$host_bin"
-else
-  export PATH="/app/bin:$PATH"
+  export PATH="$PATH:$host_bin"
 fi
 
 # Launch by absolute path and leave the working directory alone: it is inherited
