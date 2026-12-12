@@ -19,4 +19,9 @@ update:
   command: ./resolve-update.sh
 policy:
   proprietary: false
-  dangerous_permissions: []
+  dangerous_permissions:
+    - permission: --filesystem=home
+      reason: >-
+        XPEViewer's built-in Qt 5.2.1 open dialog predates the file chooser
+        portal, so it opens and saves executables straight from disk.
+        Read-write access to your whole home folder; no network access.

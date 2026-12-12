@@ -19,10 +19,15 @@ finish-args:
   # override still wins over this default.
   - --env=QT_QPA_PLATFORM=xcb
   - --device=dri
-  # No network: XPEViewer works entirely on local files.
-  # No host filesystem grant by default: files are opened through the file
-  # chooser portal; settings live in the per-app config dir. Opening host
-  # paths (e.g. from the command line) needs an override, see the metainfo.
+  # No network: XPEViewer works on local files. Its built-in VirusTotal
+  # lookups are therefore unavailable by default (documented in the metainfo).
+  # Home, read-write: the bundled Qt is 5.2.1, which predates Qt's file chooser
+  # portal support (5.10), and the AppImage ships no portal platform theme, so
+  # File > Open is Qt's own dialog and drag and drop hands over plain paths.
+  # Without a grant both see only the sandbox. Read-write because the app edits
+  # and saves executables in place. Declared in flatpark.yml
+  # policy.dangerous_permissions.
+  - --filesystem=home
 modules:
   - name: xpeviewer
     buildsystem: simple

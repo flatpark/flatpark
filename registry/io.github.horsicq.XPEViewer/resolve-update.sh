@@ -12,7 +12,11 @@
 #
 # Upstream publishes versioned GitHub releases, but the newest tag (0.06)
 # ships no Linux build at all; the newest release that carries the
-# AppImage is 0.05. So this walks the release list newest-first and takes
+# AppImage is 0.05. Upstream also keeps a rolling "Beta" release: its tag is
+# not a version, and it collects CI builds of several versions (Ubuntu .debs,
+# Windows zips) with no AppImage, so it is skipped by name; drafts too.
+# The API's list order is not a contract, so releases are sorted by
+# published_at, newest first, before the walk. This takes
 # the first release that has BOTH the x86_64 AppImage and the Debian 12
 # .deb, rather than trusting `releases/latest`. The .deb contributes only
 # the interface translations the AppImage build omits (see apply_extra.sh);
@@ -46,7 +50,9 @@ while IFS=$'\t' read -r tag published; do
     version="$tag"; date="${published:0:10}"; url="$found"; deb="$found_deb"; break
   fi
   echo "release $tag lacks the AppImage and/or Debian .deb, skipping" >&2
-done < <(jq -r '.[] | "\(.tag_name)\t\(.published_at)"' <<<"$rels")
+done < <(jq -r '[.[] | select((.draft | not) and .published_at != null)]
+    | sort_by(.published_at) | reverse
+    | .[] | "\(.tag_name)\t\(.published_at)"' <<<"$rels")
 
 [ -n "$version" ] && [ -n "$url" ] && [ -n "$deb" ] && [ -n "$date" ] || {
   echo "failed to resolve XPEViewer release with a Linux AppImage and .deb" >&2
