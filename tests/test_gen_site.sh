@@ -248,6 +248,9 @@ assert_contains "$site_out/zh-Hans/docs/users/setup/index.html" "配置 FlatPark
 assert_contains "$site_out/zh-Hans/docs/users/setup/index.html" 'href="/zh-Hans/docs/project/trust/"'
 # Markdown sources for agents, and the old content-page URLs redirect.
 assert_file "$docs/users/setup.md"
+assert_contains "$docs/users/setup/index.html" 'href="/docs/users/setup.md"'
+assert_contains "$docs/users/setup/index.html" 'href="/llms.txt"'
+assert_contains "$index" 'href="/llms.txt"'
 assert_contains "$site_out/llms-full.txt" "# Setting up FlatPark"
 assert_contains "$site_out/llms.txt" "/docs/users/setup.md"
 assert_contains "$site_out/_redirects" "/setup/ /docs/users/setup/ 301"
