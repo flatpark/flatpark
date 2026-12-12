@@ -32,8 +32,16 @@ To see what's available:
   $ ls /usr/bin (shared runtime)
   $ ls /app/bin (bundled with this flatpak)
 
-This is FlatPark's community package. To get support for additional languages
-or tools within the Flatpak, install SDK extensions. They are not part of
+mise comes with the package. In the integrated terminal, install the tools you
+need inside the sandbox, for example:
+
+  $ mise use -g node@24
+
+Keep the terminal inside the sandbox to use these tools. See
+https://flatpark.org/docs/users/mise/ for project setup and more.
+
+This is FlatPark's community package. For additional SDK libraries and tools
+within the Flatpak, install SDK extensions. They are not part of
 FlatPark; they come from the Flathub remote, which you can add with:
 
   $ flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
@@ -44,7 +52,17 @@ Then, for example:
   $ flatpak install flathub org.freedesktop.Sdk.Extension.golang
   $ FLATPAK_ENABLE_SDK_EXT=dotnet,golang flatpak run com.visualstudio.code
 
-Similarly for shells and other tools, also from Flathub:
+For Podman Remote, install the optional shared extension from FlatPark:
+
+  $ flatpak install --no-auto-pin flatpark org.flatpark.Podman//1
+  $ systemctl --user start podman.socket
+  $ flatpak override --user --filesystem=xdg-run/podman/podman.sock com.visualstudio.code
+
+Restart VS Code. This socket grants code execution and file access with your
+host user's privileges; only grant it to programs you trust. Bind mounts refer
+to host paths. See the app's page for revoking access and uninstalling the client.
+
+The existing Flathub shell and tool extensions are still supported:
 
   $ flatpak install flathub com.visualstudio.code.tool.fish
   $ flatpak install flathub com.visualstudio.code.tool.podman

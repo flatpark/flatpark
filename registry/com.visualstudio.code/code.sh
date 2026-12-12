@@ -14,6 +14,15 @@ if [ ! -f ${FIRST_RUN} ]; then
   touch ${FIRST_RUN}
 fi
 
+# Open the shared mise guide once on a normal launch, leaving CLI and URL arguments alone.
+guide=/app/lib/flatpark-mise/share/doc/mise.md
+shown="$XDG_CONFIG_HOME/flatpark-mise-guide-shown"
+case "${FLATPARK_MISE:-on}" in off|0|false|no) guide= ;; esac
+if [ "$#" -eq 0 ] && [ -n "$guide" ] && [ -r "$guide" ] && [ ! -e "$shown" ]; then
+  : > "$shown"
+  set -- "$@" "$guide"
+fi
+
 # host-spawn, unpacked from extra-data by apply_extra.
 export PATH=$PATH:/app/extra/bin
 
