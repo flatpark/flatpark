@@ -29,11 +29,12 @@ mv "$top" zaptide
 
 [ -x zaptide/zaptide ] || { echo "zaptide binary not found in tarball" >&2; exit 1; }
 
-# Upstream plans to rename the Flatpak ID to org.luminusos.ZapTide in 1.0.0
-# (luminusOS/zaptide#234). Fail the unpack if the desktop entry ID changes so
-# an automated pin refresh does not ship a renamed build under the old ID.
-[ -f zaptide/data/dev.luminusos.ZapTide.desktop ] || {
-  echo "expected data/dev.luminusos.ZapTide.desktop in tarball (app ID may have changed)" >&2
+# Upstream renamed the Flatpak ID once, dev.luminusos.ZapTide to
+# org.luminusos.ZapTide in 1.0.0 (luminusOS/zaptide#234). Fail the unpack if the
+# desktop entry ID changes again, so an automated pin refresh does not ship a
+# renamed build under this ID.
+[ -f zaptide/data/org.luminusos.ZapTide.desktop ] || {
+  echo "expected data/org.luminusos.ZapTide.desktop in tarball (app ID may have changed)" >&2
   exit 1
 }
 

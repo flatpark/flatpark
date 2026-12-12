@@ -107,6 +107,7 @@ never comes back.
 | `ely.zacharyzhang.office.mark` | `ely.zacharyzhang.office` (upstream ships the suite as one package since v0.1.17) | [#1590](https://github.com/flatpark/flatpark/pull/1590), 2026-11-26 |
 | `ely.zacharyzhang.office.tree` | `ely.zacharyzhang.office` (upstream ships the suite as one package since v0.1.17) | [#1590](https://github.com/flatpark/flatpark/pull/1590), 2026-11-26 |
 | `ely.zacharyzhang.office.mail` | `ely.zacharyzhang.office` (upstream ships the suite as one package since v0.1.17) | [#1590](https://github.com/flatpark/flatpark/pull/1590), 2026-11-26 |
+| `dev.luminusos.ZapTide` | `org.luminusos.ZapTide` (upstream renamed the app in 1.0.0) | [#2030](https://github.com/flatpark/flatpark/pull/2030), 2026-12-12 |
 
 ## Stopped or broken
 
