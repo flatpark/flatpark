@@ -1,5 +1,5 @@
 id: ai.z.zcode
-runtime: org.freedesktop.Platform
+runtime: org.freedesktop.Sdk
 runtime-version: "26.08"
 sdk: org.freedesktop.Sdk
 # Electron app: use the Electron base app, which ships zypak. zypak redirects
@@ -17,7 +17,7 @@ finish-args:
   # Electron coding agent with an editor, terminal panes and a bundled agent
   # CLI. The prebuilt app bundles Chromium, its Node native modules (node-pty,
   # ssh2) and its own ripgrep/ugrep/bfs search helpers; the GTK3, NSS, ATK,
-  # CUPS, DRM/GBM and X11 stacks come from org.freedesktop.Platform 26.08.
+  # CUPS, DRM/GBM and X11 stacks come from org.freedesktop.Sdk 26.08.
   - --share=ipc
   # Model API calls, sign-in and plugin/model catalog fetches.
   - --share=network
@@ -39,13 +39,7 @@ finish-args:
   # CLI — which runs on the host through the command bridge below — read and
   # write the same directory; :create makes it on a fresh first run.
   - --filesystem=~/.zcode:create
-  # Host command bridge: the wrapper generates a runtime PATH directory whose
-  # entries forward through flatpak-spawn --host, so the agent's shell tools
-  # resolve to the user's own git, Node/npm and language toolchains, which is
-  # where their projects and credentials already live. The runtime ships bash
-  # and coreutils but no developer toolchain, and FlatPark neither bundles nor
-  # authenticates those CLIs. This is deliberately declared in flatpark.yml
-  # policy.dangerous_permissions and requires human review.
+  # Keep host forwarding for tools the sandbox does not provide.
   - --talk-name=org.freedesktop.Flatpak
   # Strip a leaked ELECTRON_RUN_AS_NODE from the sandbox env so the GUI — and
   # zypak's spawned child/zygote processes, which the wrapper's own `unset`
@@ -57,12 +51,20 @@ finish-args:
   #   --device=all             -> broad local device access
   # Projects picked through the file-chooser portal are reachable without any
   # of these; ZCode's own state stays under the redirected HOME.
+  # App-local tools installed with mise are available to child processes.
+  - --env=PATH=/app/lib/flatpark-mise/bin:/var/data/mise/shims:/app/bin:/usr/bin
+add-extensions:
+  org.flatpark.Mise:
+    directory: lib/flatpark-mise
+    version: '1'
 modules:
   - name: zcode
     buildsystem: simple
     build-commands:
       - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - mkdir -p /app/lib/flatpark-mise
       - install -Dm755 zcode-wrapper /app/bin/zcode
+      - install -Dm755 sdk-extension-launcher.sh /app/bin/flatpark-sdk-extension-launcher
       - install -Dm755 zcode-host-shim /app/lib/zcode/zcode-host-shim
       - install -Dm755 zcode-setup-host-bin /app/lib/zcode/zcode-setup-host-bin
       - install -Dm644 ai.z.zcode.desktop /app/share/applications/ai.z.zcode.desktop
@@ -89,6 +91,8 @@ modules:
         path: apply_extra.sh
       - type: file
         path: zcode-wrapper
+      - type: file
+        path: ../_shared/sdk-extension-launcher.sh
       - type: file
         path: zcode-host-shim
       - type: file

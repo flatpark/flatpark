@@ -38,8 +38,8 @@ Your settings stay where they are (`~/.var/app/<app-id>/`). Drop `--user` from
 these commands to install for everyone on the computer. `flatpak update` then
 picks up new pushes to the PR.
 
-Tell the PR what you tested and what happened: that is what the app is waiting
-for. What to try and a short report to copy are in
+Comment on the PR with what you tested and the results. The test checklist
+and a short report template are in
 [testing a PR build](../reviewers/triage.md#testing-a-pr-build).
 
 ## Switching back

@@ -10,7 +10,7 @@ FlatPark is a small community project. The rules are short.
 ## Be respectful
 
 Treat everyone with respect. Harassment, personal attacks, discrimination, and
-deliberately disruptive behaviour are not welcome — in issues, pull requests,
+deliberately disruptive behaviour are not welcome in issues, pull requests,
 commit messages, or any other project space.
 
 ## Scope
