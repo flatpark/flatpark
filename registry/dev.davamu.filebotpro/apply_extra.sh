@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/usr/bin/env sh
 set -eu
 
 # Runs offline at install time inside org.freedesktop.Platform. Upstream ships
