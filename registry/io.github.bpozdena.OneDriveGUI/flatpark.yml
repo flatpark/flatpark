@@ -1,0 +1,40 @@
+# FlatPark catalog descriptor for OneDriveGUI.
+#
+# The app id is upstream's own: the OneDriveGUI AppImage ships
+# io.github.bpozdena.OneDriveGUI.desktop.
+#
+# Two payloads, both fetched at install time: the GUI's official AppImage and
+# the OneDrive client it drives (abraunegg/onedrive), as the amd64 .deb from the
+# openSUSE Build Service repository that the client's documentation points
+# Debian and Ubuntu users to. Only usr/bin/onedrive is kept from the .deb. The
+# second download is a support file, derived from the manifest, so it needs no
+# packaging: entry.
+#
+# read-descriptor.mjs in flatpark/flatpark is a line scanner, not a YAML parser,
+# so keep the plain two-space block style below exactly as it is.
+id: io.github.bpozdena.OneDriveGUI
+name: OneDriveGUI
+summary: Sync Microsoft OneDrive with a GUI and tray icon
+website: https://github.com/bpozdena/OneDriveGUI
+source_url: https://github.com/bpozdena/OneDriveGUI
+build:
+  manifest: io.github.bpozdena.OneDriveGUI.yml
+  branch: stable
+  mode: extra-data
+catalog:
+  category: Network
+  tags:
+    - OneDrive
+    - SharePoint
+    - Sync
+    - Cloud
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --filesystem=home
+      reason: >-
+        OneDriveGUI keeps its profiles and each account's client settings under
+        ~/.config and syncs into folders in your home folder (~/OneDrive_<name>
+        by default) that you choose when adding an account.
