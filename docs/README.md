@@ -3,12 +3,10 @@
 FlatPark is a signed Flatpak remote for Linux desktop apps. Every app is the
 vendor's own release, fetched at install time and run in a sandbox.
 
-These docs are written for two readers. The top of each page is for people:
-short, the rule and the reason, nothing a reader has to work through. Everything
-an agent needs to package or review apps (commands, edge cases, examples, the
-full checklist) goes under the page's `## For agents` heading, as long and
-detailed as it needs to be; the site folds that part by default. The same files
-are rendered at [flatpark.org/docs](https://flatpark.org/docs/).
+The first part of each page briefly explains the rules and why they exist.
+Detailed instructions for packaging and review agents (commands, edge cases,
+examples and full checklists) go under `## For agents`. The site collapses
+that section by default. The same files are rendered at [flatpark.org/docs](https://flatpark.org/docs/).
 
 - [Users](users/README.md): installing apps, permissions, getting help.
 - [Developers](developers/README.md): your app on FlatPark, and instant updates from your releases.

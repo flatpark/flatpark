@@ -8,8 +8,8 @@ order: 9
 ## Privacy
 
 FlatPark's website is a static site. It sets **no cookies**, runs **no
-analytics**, and has **no accounts** — there is nothing to sign in to and nothing
-we track about you.
+analytics**, and has **no accounts**. There is nothing to sign in to, and we
+do not track you.
 
 When you install or update an app, two servers are involved:
 
@@ -36,7 +36,7 @@ is stored. The daily totals are public at
 ## Terms
 
 FlatPark's own code is provided **as is, without warranty of any kind**. FlatPark
-only repackages official downloads — it does **not** license the packaged
+only repackages official downloads. It does **not** license the packaged
 applications. Each application remains the property of its vendor, is governed by
 that vendor's own license, and is fetched from the vendor's official source at
 install time.
