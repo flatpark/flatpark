@@ -1,0 +1,110 @@
+id: io.github.shayanabbas1.dbdelve
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+command: dbdelve
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # DBDelve is a native GPUI application: it links only libc, libstdc++, xcb
+  # and xkbcommon and loads Vulkan, Wayland and the rest at run time, all of
+  # which the freedesktop runtime provides. It renders through Vulkan, so it
+  # needs the GPU.
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # The app loads the pointer's images itself from the Xcursor theme files
+  # (xcursor-rs), and this runtime ships no cursor themes and sets no
+  # XCURSOR_PATH, so every lookup would fail and the pointer would turn
+  # invisible over the window. The host's themes are mounted at these two
+  # paths; the user's own come first, so their theme wins.
+  - --env=XCURSOR_PATH=/run/host/user-share/icons:/run/host/share/icons
+  # GPUI draws text with cosmic-text/fontdb, which reads the <dir> list of one
+  # fontconfig file. The runtime ships no CJK face and the sandbox hides the
+  # host's fonts behind two indirections that its parser cannot follow, so
+  # fonts.conf lists every directory explicitly (runtime, host, user, and the
+  # bundled Noto Sans CJK face). Fixed value: this is the manifest's
+  # environment override, so flatpak override --env=FONTCONFIG_FILE=... wins
+  # over it for a user who wants a different file.
+  - --env=FONTCONFIG_FILE=/app/etc/fonts/fonts.conf
+  # The app's own titlebar draws Linux client-side controls and the window
+  # claims this app id, which matches the desktop entry's StartupWMClass and
+  # icon; unset, the window claims dbdelve and the dock shows it beside this
+  # package's icon. Upstream provides the variable for exactly this
+  # (docs/agents/shipping.md, "Linux desktop identity").
+  - --env=DBDELVE_APP_ID=io.github.shayanabbas1.dbdelve
+  # A host shell that still exports DBDELVE_VARIANT from a dev or nightly
+  # build would switch this package to that variant's support directory. This
+  # package is the release; the variant is read at run time.
+  - --unset-env=DBDELVE_VARIANT
+  # The core function: every database server, cloud API (Snowflake, ClickHouse
+  # Cloud, Turso), update check, SSH tunnel and proxy is a network connection,
+  # including to 127.0.0.1.
+  - --share=network
+  # Saved passwords go to the desktop's Secret Service keyring; the app's own
+  # data holds only references to them.
+  - --talk-name=org.freedesktop.secrets
+  # GPUI implements accessibility through AccessKit's AT-SPI adapter, which
+  # asks org.a11y.Bus where the accessibility bus lives. Without this name a
+  # screen reader never sees the application.
+  - --talk-name=org.a11y.Bus
+  # No filesystem grant beyond nothing: the app's data (connections, history,
+  # settings, its own SSH trust file) lives in $XDG_DATA_HOME/dbdelve inside
+  # the per-app directory, and SQL scripts, data files and exports go through
+  # the file chooser portal. The host's ~/.ssh, ssh agent and key files are
+  # documented overrides in the metainfo, not granted; tunnels authenticate
+  # with a password the app asks for, or use those overrides.
+modules:
+  - name: dbdelve
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 dbdelve-wrapper /app/bin/dbdelve
+      - install -Dm644 fonts.conf /app/etc/fonts/fonts.conf
+      - install -Dm644 io.github.shayanabbas1.dbdelve.desktop /app/share/applications/io.github.shayanabbas1.dbdelve.desktop
+      - install -Dm644 io.github.shayanabbas1.dbdelve.metainfo.xml /app/share/metainfo/io.github.shayanabbas1.dbdelve.metainfo.xml
+      - install -Dm644 io.github.shayanabbas1.dbdelve.svg /app/share/icons/hicolor/scalable/apps/io.github.shayanabbas1.dbdelve.svg
+    sources:
+      # GPUI asks for "Noto Sans CJK" for CJK text, and neither the freedesktop
+      # runtime nor a typical non-CJK host ships it, so CJK data would render
+      # as tofu. The face comes from the noto-fonts stack in flatpark/prebuilt
+      # (docs/packagers/prebuilt.md), as extra-data so its 11 MB stay out of
+      # FlatPark's repository; apply_extra unpacks it to /app/extra/noto-fonts
+      # and fonts.conf adds its share/fonts.
+      #
+      # Deliberately OUTSIDE the managed block below: update-pins.mjs rebuilds
+      # that block from the resolver's sources and would drop anything else in
+      # it.
+      - type: extra-data
+        filename: noto-fonts.tar.xz
+        url: https://github.com/flatpark/prebuilt/releases/download/noto-fonts-v1/noto-fonts-noto-fonts-v1-noarch.tar.xz
+        sha256: b736ac362d9fad5c53f7d29aa3a868c53c610319a2aff5ece295449e53700259
+        size: 11197404
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: dbdelve.tar.gz
+        only-arches: [x86_64]
+        url: https://github.com/ShayanAbbas1/dbdelve/releases/download/v0.8.1/dbdelve-0.8.1-linux-x86_64.tar.gz
+        sha256: 1f83a80a94454df631fec65bdf6fc17e4dc0bf9e93be78552a95ec4eca7b536d
+        size: 65517371
+      - type: extra-data
+        filename: dbdelve.tar.gz
+        only-arches: [aarch64]
+        url: https://github.com/ShayanAbbas1/dbdelve/releases/download/v0.8.1/dbdelve-0.8.1-linux-aarch64.tar.gz
+        sha256: a0e0ddab451d3e5b334535a673f76714ec19665a42c09200dc482d8c2da088cb
+        size: 63541431
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: dbdelve-wrapper
+      - type: file
+        path: fonts.conf
+      - type: file
+        path: io.github.shayanabbas1.dbdelve.desktop
+      - type: file
+        path: io.github.shayanabbas1.dbdelve.metainfo.xml
+      - type: file
+        path: io.github.shayanabbas1.dbdelve.svg

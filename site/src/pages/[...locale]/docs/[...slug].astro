@@ -32,6 +32,7 @@ const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
 const children = childrenOf(doc, nav);
 const href = (base: string) => localizePath(docUrl(base), lang);
 const current = docUrl(doc.base);
+const mdUrl = `/docs/${doc.entry.id}.md`;
 const editUrl = `https://github.com/flatpark/flatpark/edit/main/${doc.file}`;
 
 // Prev / Next pagination following sidebar reading order (Vercel Docs bottom nav).
@@ -62,7 +63,7 @@ if (currentGroup && 'group' in currentGroup && !doc.isIndex) {
 ---
 
 <Base title={`${doc.title} — ${repo.title}`} description={doc.description || undefined} footer="none">
-  <link slot="head" rel="alternate" type="text/markdown" href={`/docs/${doc.entry.id}.md`} />
+  <link slot="head" rel="alternate" type="text/markdown" href={mdUrl} />
   <Topbar repo={repo} />
 
   <div class="border-t border-line/70">
@@ -320,8 +321,24 @@ if (currentGroup && 'group' in currentGroup && !doc.isIndex) {
             </nav>
           )}
 
-          <!-- Mobile / Tablet Edit link (shown on xl+ inside the right rail) -->
-          <div class="mt-8 flex items-center justify-between text-xs text-muted xl:hidden">
+          <!-- Mobile / Tablet utility links (shown on xl+ inside the right rail) -->
+          <div class="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-muted xl:hidden">
+            <a
+              class="inline-flex items-center gap-1.5 transition-colors hover:text-ink"
+              href={mdUrl}
+              data-astro-reload
+            >
+              <Icon name="file-text" size={13} strokeWidth={2} />
+              <span>{t('docs.markdown')}</span>
+            </a>
+            <a
+              class="inline-flex items-center gap-1.5 transition-colors hover:text-ink"
+              href="/llms.txt"
+              data-astro-reload
+            >
+              <Icon name="sparkles" size={13} strokeWidth={2} />
+              <span>{t('docs.llms')}</span>
+            </a>
             <a
               class="inline-flex items-center gap-1.5 transition-colors hover:text-ink"
               href={editUrl}
@@ -365,6 +382,22 @@ if (currentGroup && 'group' in currentGroup && !doc.isIndex) {
           )}
 
           <div class:list={['flex flex-col gap-2.5 text-xs text-muted', toc.length > 0 && 'mt-6 border-t border-line/70 pt-5']}>
+            <a
+              class="inline-flex items-center gap-1.5 transition-colors hover:text-ink"
+              href={mdUrl}
+              data-astro-reload
+            >
+              <Icon name="file-text" size={13} strokeWidth={2} />
+              <span>{t('docs.markdown')}</span>
+            </a>
+            <a
+              class="inline-flex items-center gap-1.5 transition-colors hover:text-ink"
+              href="/llms.txt"
+              data-astro-reload
+            >
+              <Icon name="sparkles" size={13} strokeWidth={2} />
+              <span>{t('docs.llms')}</span>
+            </a>
             <a
               class="inline-flex items-center gap-1.5 transition-colors hover:text-ink"
               href={editUrl}
