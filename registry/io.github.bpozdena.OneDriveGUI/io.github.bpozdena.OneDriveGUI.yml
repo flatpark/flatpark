@@ -1,0 +1,79 @@
+id: io.github.bpozdena.OneDriveGUI
+# The freedesktop base: the AppImage brings its own Python 3.10, PySide6 and
+# Qt 6 (with the xcb and Wayland platform plugins), so nothing Qt comes from
+# the runtime. The OneDrive client from the .deb links only curl, sqlite,
+# dbus, libnotify, glib and zlib, all in the runtime (its D runtime is static).
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+command: onedrivegui
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  # Microsoft Graph, sign-in and the GUI's version check.
+  - --share=network
+  # The tray icon (StatusNotifierItem).
+  - --talk-name=org.kde.StatusNotifierWatcher
+  # Sync notifications from the client (libnotify) and the GUI.
+  - --talk-name=org.freedesktop.Notifications
+  # The GUI keeps its profiles in ~/.config/onedrive-gui and each account's
+  # client configuration in ~/.config/onedrive/accounts/<profile>, and offers
+  # ~/OneDrive_<profile> as the sync folder. These are paths under home, not
+  # under XDG_CONFIG_HOME, so home is granted. Folders outside home are added
+  # with `flatpak override --filesystem=`; the description says how.
+  - --filesystem=home
+  # The GUI's "start on login" writes ~/.config/autostart/OneDriveGUI.desktop
+  # with an Exec that only exists inside the sandbox. Masking the directory
+  # keeps that broken entry off the host; the description explains how to add
+  # the app to the desktop's own startup applications instead.
+  - --nofilesystem=xdg-config/autostart
+modules:
+  - name: onedrivegui
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 onedrivegui-wrapper /app/bin/onedrivegui
+      - install -Dm644 io.github.bpozdena.OneDriveGUI.desktop /app/share/applications/io.github.bpozdena.OneDriveGUI.desktop
+      - install -Dm644 io.github.bpozdena.OneDriveGUI.metainfo.xml /app/share/metainfo/io.github.bpozdena.OneDriveGUI.metainfo.xml
+      # OneDriveGUI's own 256 px icon, copied from the AppImage's hicolor set.
+      - install -Dm644 io.github.bpozdena.OneDriveGUI.png /app/share/icons/hicolor/256x256/apps/io.github.bpozdena.OneDriveGUI.png
+    sources:
+      # Kept outside the managed block, which update-pins rebuilds from the
+      # resolver's output.
+      - type: extra-data
+        filename: appimage-tools.tar.xz
+        only-arches:
+          - x86_64
+        url: https://github.com/flatpark/prebuilt/releases/download/appimage-tools-v3/appimage-tools-appimage-tools-v3-fd-26.08-x86_64.tar.xz
+        sha256: 2ad7847e871c2f7f24506ecf202ea971ab684aaa457e2f6a594f6bfac96f1297
+        size: 57508
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: onedrivegui.AppImage
+        only-arches:
+          - x86_64
+        url: https://github.com/bpozdena/OneDriveGUI/releases/download/v2.4.0/OneDriveGUI-2.4.0-x86_64.AppImage
+        sha256: 5333f152af5df7353b2497b068b95d5530448b33c67f52acda89cdbb6304d5f9
+        size: 60101824
+      - type: extra-data
+        filename: onedrive.deb
+        only-arches:
+          - x86_64
+        url: https://download.opensuse.org/repositories/home:/npreining:/debian-ubuntu-onedrive/Debian_13/amd64/onedrive_2.5.12-1+np1+1.2_amd64.deb
+        sha256: ff9f05d6d601d4235b33007326ef6be47c0a937772929271f19230be1a5225c0
+        size: 1333544
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: onedrivegui-wrapper
+      - type: file
+        path: io.github.bpozdena.OneDriveGUI.desktop
+      - type: file
+        path: io.github.bpozdena.OneDriveGUI.metainfo.xml
+      - type: file
+        path: io.github.bpozdena.OneDriveGUI.png
