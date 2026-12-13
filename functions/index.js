@@ -13,10 +13,33 @@
 // the deep paths.
 import { defaultLang } from '../site/src/i18n/config.mjs';
 import { localeForRequest } from '../site/src/i18n/negotiate.mjs';
+import { LLMS_LINK_HEADER, appendVary, prefersMarkdown } from '../site/src/lib/markdown-negotiate.mjs';
 
 export async function onRequest(context) {
-  const { request, next } = context;
+  const { request, env, next } = context;
   if (request.method !== 'GET' && request.method !== 'HEAD') return next();
+
+  // Agents explicitly requesting `Accept: text/markdown` on `/` get the
+  // machine-readable catalog + docs index (`/llms.txt`) directly, without a
+  // locale redirect into HTML.
+  if (prefersMarkdown(request.headers.get('accept')) && env?.ASSETS) {
+    const llmsUrl = new URL('/llms.txt', request.url);
+    const assetRes = await env.ASSETS.fetch(new Request(llmsUrl, { method: request.method }));
+    if (assetRes.status === 200) {
+      const headers = new Headers(assetRes.headers);
+      headers.set('Content-Type', 'text/markdown; charset=utf-8');
+      headers.set('Content-Location', '/llms.txt');
+      appendVary(headers, 'Accept');
+      appendVary(headers, 'Accept-Language');
+      appendVary(headers, 'Cookie');
+      headers.append('Link', LLMS_LINK_HEADER);
+      return new Response(request.method === 'HEAD' ? null : assetRes.body, {
+        status: 200,
+        headers,
+      });
+    }
+    await assetRes.body?.cancel?.();
+  }
 
   const lang = localeForRequest({
     acceptLanguage: request.headers.get('accept-language'),
@@ -31,7 +54,7 @@ export async function onRequest(context) {
       headers: {
         Location: target.toString(),
         'Cache-Control': 'no-store',
-        Vary: 'Accept-Language, Cookie',
+        Vary: 'Accept, Accept-Language, Cookie',
       },
     });
   }
@@ -40,6 +63,9 @@ export async function onRequest(context) {
   // no shared cache hands this copy to a reader who would have been redirected.
   const response = await next();
   const out = new Response(response.body, response);
-  out.headers.append('Vary', 'Accept-Language, Cookie');
+  appendVary(out.headers, 'Accept');
+  appendVary(out.headers, 'Accept-Language');
+  appendVary(out.headers, 'Cookie');
+  out.headers.append('Link', LLMS_LINK_HEADER);
   return out;
 }
