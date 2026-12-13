@@ -32,7 +32,11 @@ rel="$(curl -fsSL ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} \
   "https://api.github.com/repos/$repo/releases/latest")"
 
 version="$(jq -r '.tag_name | ltrimstr("v")' <<<"$rel")"
-url="$(jq -r '.assets[] | select(.name | test("^FileBot-Pro-[0-9.]+-linux-portable\\.zip$")) | .browser_download_url' <<<"$rel" | head -n1)"
+# The asset filename carries the tag's own version, so match it exactly
+# instead of any numeric version: a release that renames the asset fails here.
+version_re="${version//./\\.}"
+url="$(jq -r --arg re "^FileBot-Pro-${version_re}-linux-portable\\.zip$" \
+  '.assets[] | select(.name | test($re)) | .browser_download_url' <<<"$rel" | head -n1)"
 date="$(jq -r '.published_at' <<<"$rel" | cut -c1-10)"
 
 [ -n "$version" ] && [ -n "$url" ] || { echo "no portable Linux zip in $repo's latest release" >&2; exit 1; }
