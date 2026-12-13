@@ -68,6 +68,10 @@ finish-args:
   # FLATPARK_ADD: The keyring read-only, in place of upstream's read-write
   # grant.
   - --filesystem=~/.gnupg:ro
+  # With no gpg-agent on the host (Fedora starts one only on first use), gpg
+  # starts its own in the sandbox, whose pinentry asks for the passphrase
+  # through GNOME Shell's prompt (upstream #792). As upstream's manifest.
+  - --talk-name=org.gnome.keyring.SystemPrompter
   # OpenPGP v6 keys gpg cannot hold (upstream #759) go into the shared
   # certificate store of `sq` and `gpg-sq`: public certificates only, no
   # secret keys. As upstream's manifest.
