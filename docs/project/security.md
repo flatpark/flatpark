@@ -36,9 +36,9 @@ from the catalog, or rolled back to the last safe version, and published. Within
 7 days an issue explains what happened, which versions were affected, and what
 users should do.
 
-What pulling can and can't do: it stops new installs and updates. A copy
-already installed keeps running until the user removes it, so the write-up says
-how (`flatpak uninstall --delete-data <app-id>`).
+Removing a release stops new installs and updates. A copy already installed
+keeps running until the user removes it, so the write-up explains how
+(`flatpak uninstall --delete-data <app-id>`).
 
 ## How the repository is signed
 

@@ -1,5 +1,5 @@
 ---
-description: Shared support libraries built once in flatpark/prebuilt — what exists, when to use one, and how to add one.
+description: Shared support libraries built once in flatpark/prebuilt: what exists, when to use one, and how to add one.
 order: 4
 ---
 
