@@ -137,10 +137,12 @@ with a throwaway key, and can't publish anything. This look is an extra layer
 on top of that, not the only safeguard. It still matters, because pr-checks
 runs code from the PR: the repository's scripts and tests as the PR has them,
 and changed apps' build commands and `apply_extra` scripts. The
-`resolver-check` job also runs `update.command` for apps whose
-`resolve-update.sh` or `flatpark.yml` changed, if the app still has a descriptor
-and an update command. It uses a read-only `GITHUB_TOKEN` and runs each command
-with `timeout 180`. A manifest and metainfo pin refresh alone runs no resolver.
+`resolver-check` job also runs the `update.command` defined in each app's
+`registry/<app-id>/flatpark.yml` (typically `./resolve-update.sh`) from the app's
+directory when either `resolve-update.sh` or `flatpark.yml` changes, if the app
+still has a descriptor and an update command. It uses a read-only
+`GITHUB_TOKEN` and runs each command with `timeout 180`. A manifest and metainfo
+pin refresh alone runs no resolver.
 
 These three steps cover it, on the newest push. For a PR you approved before,
 GitHub's **Files changed → Changes since your last review** helps find what's

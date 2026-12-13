@@ -88,8 +88,9 @@ needed to decide → escalate to a human.
 Classify: new app (`registry/<id>/`) / existing-app change / infrastructure.
 **High-scrutiny surface (STOP if anyone but a maintainer touches it):** `.github/`,
 `scripts/`, `config/` (except `config/collections.yml`), signing config, and — for an app that **already exists on
-the base commit** — its `resolve-update.sh` or `update.command`. These can
-execute with a repo-write token on `main` (`update-check.yml` runs
+the base commit** — its `resolve-update.sh` or `update.command` (defined in the
+app's `registry/<id>/flatpark.yml`). These can execute with a repo-write token
+on `main` (`update-check.yml` runs
 `contents: write` + `pull-requests: write`; `check-updates.sh` invokes
 `update.command` with `bash -c`).
 
@@ -191,7 +192,8 @@ artifact provenance tier (1/2/3).
   outside the build dir, and **any modification of the vendor payload/behavior**.
 - **source URLs** resolve to genuine upstream (no lookalike / fork).
 - **`app-id`** reverse-DNS matches the real vendor (impersonation / typosquat).
-- **`update.command`** is a simple relative script path (e.g. `./resolve-update.sh`).
+- **`update.command`** in the app's `flatpark.yml` is a simple relative script
+  path (e.g. `./resolve-update.sh`).
 - **The resolver finds the newest release**: `releases/latest`, or a list walk
   that chooses by `published_at`/version (not list position) and says in a
   comment which releases it skips and why. pr-checks' `resolver-check` job
