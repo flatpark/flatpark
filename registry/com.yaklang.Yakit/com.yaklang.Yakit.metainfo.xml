@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.yaklang.Yakit</id>
+  <name>Yakit</name>
+  <summary>Interactive application security testing platform</summary>
+  <summary xml:lang="zh-Hans">交互式应用安全测试平台</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>AGPL-3.0-only</project_license>
+  <developer id="com.yaklang">
+    <name>Yaklang</name>
+  </developer>
+  <url type="homepage">https://www.yaklang.com/</url>
+  <url type="bugtracker">https://github.com/flatpark/flatpark/issues</url>
+  <url type="help">https://www.yaklang.com/products/intro</url>
+  <url type="vcs-browser">https://github.com/yaklang/yakit</url>
+  <description>
+    <p>This is a community package of Yakit, maintained independently. It repackages the official upstream Linux build unmodified, and is not affiliated with or supported by the Yaklang project.</p>
+    <p xml:lang="zh-Hans">本包为社区打包，原样重新打包 Yakit 官方 Linux 版本，与 Yaklang 项目无关，也不由其提供支持。</p>
+    <p>Yakit is the graphical front end of the Yaklang security engine (the yak engine), for testing web applications you are authorized to test.</p>
+    <p xml:lang="zh-Hans">Yakit 是 Yaklang 安全引擎（yak 引擎）的图形界面，用于对你有权测试的 Web 应用进行安全测试。</p>
+    <ul>
+      <li>An interactive MITM proxy to intercept, modify, replay and record HTTP(S) traffic</li>
+      <li xml:lang="zh-Hans">交互式 MITM 代理：劫持、修改、重放和记录 HTTP(S) 流量</li>
+      <li>Web Fuzzer for building and sending crafted requests, with fuzz tags</li>
+      <li xml:lang="zh-Hans">Web Fuzzer：构造并发送请求，支持 Fuzz 标签</li>
+      <li>Vulnerability scanning, port scanning and plugin-based checks from a plugin store</li>
+      <li xml:lang="zh-Hans">漏洞扫描、端口扫描，以及插件商店中的插件检测</li>
+      <li>Reverse connection and DNSLog tools, a code editor for Yak scripts, and project databases</li>
+      <li xml:lang="zh-Hans">反连与 DNSLog 工具、Yak 脚本编辑器和项目数据库</li>
+    </ul>
+    <p>On first start, "Initialize Engine" unpacks the yak engine bundled with this release into Yakit's data folder and runs it locally. Yakit then restarts itself; in this package it may only close, so start it again.</p>
+    <p xml:lang="zh-Hans">首次启动时，“初始化引擎”会把本版本自带的 yak 引擎解压到 Yakit 的数据目录并在本机运行。之后 Yakit 会自行重启；在本包中它可能只是关闭，请再次启动。</p>
+    <p>Projects, databases, the engine and certificates are kept in the workspace ~/yakit-projects inside the sandbox, which is stored in ~/.var/app/com.yaklang.Yakit/yakit-projects; Yakit's settings are stored in ~/.var/app/com.yaklang.Yakit/.yakit. Keep the default workspace: a workspace chosen elsewhere is not kept unless you grant that folder first.</p>
+    <p xml:lang="zh-Hans">项目、数据库、引擎和证书保存在沙盒内的工作空间 ~/yakit-projects 中，实际位于 ~/.var/app/com.yaklang.Yakit/yakit-projects；Yakit 的设置保存在 ~/.var/app/com.yaklang.Yakit/.yakit。请保留默认工作空间：选择其他位置的工作空间不会被保留，除非先授予该目录的访问权限。</p>
+    <p>To use the ~/yakit-projects folder of a native Yakit install instead, grant it:</p>
+    <p xml:lang="zh-Hans">如要改用原生安装的 Yakit 的 ~/yakit-projects 目录，请授予访问权限：</p>
+    <ul>
+      <li><code>flatpak override --user --filesystem=~/yakit-projects com.yaklang.Yakit</code></li>
+      <li xml:lang="zh-Hans"><code>flatpak override --user --filesystem=~/yakit-projects com.yaklang.Yakit</code></li>
+      <li>Undo it: <code>flatpak override --user --reset com.yaklang.Yakit</code></li>
+      <li xml:lang="zh-Hans">撤销：<code>flatpak override --user --reset com.yaklang.Yakit</code></li>
+    </ul>
+    <p>Some features need access the sandbox does not give:</p>
+    <p xml:lang="zh-Hans">以下功能需要沙盒不提供的权限：</p>
+    <ul>
+      <li>Installing the MITM CA certificate into the system's trust store needs root, which the sandbox does not have. Download the certificate from Yakit and import it into your browser yourself.</li>
+      <li xml:lang="zh-Hans">把 MITM CA 证书装进系统信任库需要 root 权限，沙盒内没有。请在 Yakit 中下载证书，再自行导入浏览器。</li>
+      <li>Starting a browser from Yakit with the proxy preconfigured needs a browser inside the sandbox; point your own browser at Yakit's proxy port instead.</li>
+      <li xml:lang="zh-Hans">从 Yakit 中启动预先配置好代理的浏览器，需要沙盒内有浏览器；请把你自己的浏览器代理指向 Yakit 的代理端口。</li>
+      <li>Scans that need raw sockets (SYN scans, packet capture) need a capability Flatpak never grants.</li>
+      <li xml:lang="zh-Hans">需要原始套接字的扫描（SYN 扫描、抓包）需要 Flatpak 从不授予的能力。</li>
+    </ul>
+    <p>Update Yakit with "flatpak update". New yak engine versions downloaded from inside Yakit are kept in its data folder.</p>
+    <p xml:lang="zh-Hans">请用 "flatpak update" 更新 Yakit。在 Yakit 内下载的新版 yak 引擎保存在它的数据目录中。</p>
+  </description>
+  <launchable type="desktop-id">com.yaklang.Yakit.desktop</launchable>
+  <categories>
+    <category>Development</category>
+  </categories>
+  <keywords>
+    <keyword>security</keyword>
+    <keyword>pentest</keyword>
+    <keyword>mitm</keyword>
+    <keyword>proxy</keyword>
+    <keyword>fuzzer</keyword>
+    <keyword>yaklang</keyword>
+    <keyword xml:lang="zh-Hans">渗透测试</keyword>
+    <keyword xml:lang="zh-Hans">安全</keyword>
+  </keywords>
+  <content_rating type="oars-1.1" />
+  <recommends>
+    <control>keyboard</control>
+    <control>pointing</control>
+  </recommends>
+  <provides>
+    <binary>yakit</binary>
+  </provides>
+  <screenshots>
+    <screenshot type="default">
+      <caption>The MITM proxy intercepting HTTP traffic</caption>
+      <image>https://raw.githubusercontent.com/yaklang/yakit/a2e56ea8823cea7295a868811268ff1f30212c86/imgs/mitm-hijacking.jpg</image>
+    </screenshot>
+  </screenshots>
+  <releases>
+    <release version="1.4.9-1212" date="2026-12-11" />
+  </releases>
+</component>
