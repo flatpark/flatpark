@@ -27,6 +27,7 @@ Developers who said no to a listing are recorded in
 
 | App | ID | Approval | Date |
 |-----|----|----------|------|
+| Cherry | `tools.inane.cherry.electron` | [flatpark#2061](https://github.com/flatpark/flatpark/issues/2061) — inane-tools, the developer and repo owner: "I am the developer of Cherry, I would love to have it available from FlatPark. This issue should be treated as my approval." | 2026-12 |
 | Rilfin | `io.github.robbsbro69.Rilfin` | [flatpark#2091](https://github.com/flatpark/flatpark/pull/2091) — the upstream developer opened the PR | 2026-12 |
 | Aerial Analytics Platform | `com.lambdasz.aerial-analytics-platform` | [flatpark#2040](https://github.com/flatpark/flatpark/pull/2040) — the upstream developer opened the PR | 2026-12 |
 | Stud | `io.github.catpieleaf.Stud` | [flatpark#1989](https://github.com/flatpark/flatpark/issues/1989) — the developer asked for the listing; they also publish Stud on Flathub (verified) | 2026-12 |
