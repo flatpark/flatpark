@@ -39,9 +39,7 @@ finish-args:
   # Let SDK Git read the user's identity and settings without modifying them.
   - --filesystem=~/.gitconfig:ro
   - --filesystem=xdg-config/git:ro
-  # The tray needs a PID-specific D-Bus own-name. A fake PID made orderly
-  # shutdown fail in testing, so the PID shim and tray-specific D-Bus grants
-  # are removed; the tray is unavailable in this sandbox configuration.
+  # No tray grants: the tray is unavailable in this sandbox configuration.
   # Strip a leaked ELECTRON_RUN_AS_NODE from the sandbox environment so Electron
   # and zypak's spawned Chromium processes start as the GUI app, not plain Node.
   - --unset-env=ELECTRON_RUN_AS_NODE
