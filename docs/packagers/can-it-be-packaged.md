@@ -152,3 +152,6 @@ description says what doesn't work.
 - **Downloaders and streaming clients** get a look at the service's terms and
   copyright first.
 - **Piracy, malware and trademark impersonation** are never listed.
+- **Security testing tools** (scanners, proxies, exploit frameworks, web-shell
+  managers) are fine. Malware here means hidden behavior that harms the person
+  installing the app, not what a tool can do to other systems.

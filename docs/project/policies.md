@@ -116,6 +116,11 @@ The trust question is **where the bytes you run come from**, not the license:
 - **Non-FOSS is allowed.** Openness is not a requirement. We reject apps based
   on their purpose, not their license: piracy, malware, trademark impersonation,
   or anything illegal to distribute.
+- **Security testing tools are allowed.** Scanners, proxies, exploit frameworks,
+  web-shell managers and similar tools are listed like any other app; how they
+  are used is up to the user. What is never listed is malware: an app with
+  hidden behavior that can harm the person who installs it, such as a backdoor,
+  data theft or a miner, whatever the app claims to be for.
 
 ## De-listing
 
