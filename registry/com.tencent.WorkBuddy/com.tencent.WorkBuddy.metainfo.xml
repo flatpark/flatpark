@@ -28,6 +28,8 @@
       <li>Let the agent work on existing files at their real paths: <code>flatpak override --user --filesystem=home com.tencent.WorkBuddy</code></li>
       <li>Or scope it to one directory: <code>flatpak override --user --filesystem=xdg-documents com.tencent.WorkBuddy</code></li>
     </ul>
+    <p>Additional command-line tools can run inside the sandbox using the Freedesktop SDK. mise comes with the package. From the host, run <code>flatpak run --command=mise com.tencent.WorkBuddy use -g node@24</code> to install a tool for this app, or tell the agent to install missing tools with <code>mise use -g &lt;tool&gt;</code>. Tools stay in this app's own data folder. To switch mise off, run <code>flatpak override --user --env=FLATPARK_MISE=off com.tencent.WorkBuddy</code> and restart the app; to switch it back on, use <code>FLATPARK_MISE=on</code>. See https://flatpark.org/docs/users/mise/ for project setup and more.</p>
+    <p>To use optional toolchains inside the sandbox, install compatible Freedesktop SDK extensions for branch 26.08 in the same Flatpak installation as this app. For example, run <code>flatpak run --env=FLATPAK_ENABLE_SDK_EXT=vala com.tencent.WorkBuddy</code> after installing the Vala extension. Use a comma-separated list or <code>*</code> for all compatible installed extensions. For desktop launches, set the variable with <code>flatpak override --user --env=FLATPAK_ENABLE_SDK_EXT=vala com.tencent.WorkBuddy</code>.</p>
     <p>Updates come through Flatpak: this package tracks upstream's own version feed, so a new upstream build arrives with <code>flatpak update</code>.</p>
   </description>
   <screenshots>
