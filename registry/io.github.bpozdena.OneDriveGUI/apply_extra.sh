@@ -10,12 +10,14 @@ set -eu
 #                         whole at /app/extra/onedrivegui, since its AppRun and
 #                         AppRun.env locate the bundled Python and Qt relative
 #                         to it.
-#   onedrive.deb          the OneDrive client the GUI drives. Only
-#                         usr/bin/onedrive is kept, at
-#                         /app/extra/onedrive/bin/onedrive; the wrapper puts
-#                         that directory on PATH. The rest of the package
-#                         (systemd units, docs, completions) has no use inside
-#                         the sandbox.
+#   onedrive.deb          the OneDrive client the GUI drives. usr/bin/onedrive
+#                         is kept at /app/extra/onedrive/bin/onedrive (the
+#                         wrapper puts that directory on PATH), and the
+#                         package's copyright file at
+#                         /app/extra/onedrive/share/doc/onedrive/copyright, so
+#                         the client's licence travels with it. The GUI starts
+#                         and stops the client itself, so the systemd units go,
+#                         as do the other docs and the shell completions.
 
 extra_root="${EXTRA_ROOT:-/app/extra}"
 cd "$extra_root"
@@ -45,10 +47,15 @@ mkdir deb-unpack
 bsdtar --no-same-owner -xf onedrive.deb -C deb-unpack
 data="$(ls deb-unpack/data.tar.* 2>/dev/null | head -n1)"
 [ -n "$data" ] || { echo "no data.tar in onedrive.deb" >&2; exit 1; }
-bsdtar --no-same-owner -xf "$data" -C deb-unpack ./usr/bin/onedrive
+bsdtar --no-same-owner -xf "$data" -C deb-unpack \
+    ./usr/bin/onedrive ./usr/share/doc/onedrive/copyright \
+    || { echo "onedrive.deb lacks usr/bin/onedrive or its copyright file" >&2; exit 1; }
 [ -f deb-unpack/usr/bin/onedrive ] || { echo "usr/bin/onedrive missing from onedrive.deb" >&2; exit 1; }
-mkdir -p onedrive/bin
+[ -f deb-unpack/usr/share/doc/onedrive/copyright ] || { echo "copyright file missing from onedrive.deb" >&2; exit 1; }
+mkdir -p onedrive/bin onedrive/share/doc/onedrive
 cp deb-unpack/usr/bin/onedrive onedrive/bin/onedrive
 chmod 755 onedrive/bin/onedrive
+cp deb-unpack/usr/share/doc/onedrive/copyright onedrive/share/doc/onedrive/copyright
+chmod 644 onedrive/share/doc/onedrive/copyright
 
 rm -rf deb-unpack appimage-tools onedrivegui.AppImage onedrive.deb appimage-tools.tar.xz
