@@ -251,8 +251,23 @@ code. Note network endpoints and broad filesystem×network combos.
 
 ### Phase 6 — Compliance & purpose
 Non-FOSS / proprietary is **allowed** — not a rejection reason. Reject only for
-purpose/legality: piracy, malware or abuse tooling, trademark-infringing
-impersonation, content illegal to distribute.
+purpose/legality: piracy, malware, trademark-infringing impersonation, content
+illegal to distribute.
+
+**Security testing tools are allowed.** Scanners, intercepting proxies, exploit
+frameworks, web-shell managers, C2 and payload builders, password crackers and
+the like are reviewed like any other app (AntSword, flatpark#2083; Yakit,
+flatpark#2085). FlatPark provides the tool; what a user points it at is the
+user's responsibility, and the same build is downloadable from upstream. Never
+reject or flag one for what it can do to *other* machines.
+
+**Malware is judged from the installing user's side:** behavior that harms the
+person who installs the app and that the app doesn't disclose. Backdoors,
+persistence, miners, reverse shells or remote control of the user's own machine,
+credential or data exfiltration, and code fetched and run without the user
+asking for it. A security tool doing its stated job is not malware; the same
+tool carrying a hidden backdoor is, and is rejected however legitimate its
+purpose (evidence comes from 5.6).
 
 ### Phase 7 — Verdict & report
 Decide per the rubric. Produce the filled template and a drafted PR comment.
@@ -270,6 +285,7 @@ artifact before filing it, not from a reading of the diff.
 
 **AUTO-REJECT (any one):**
 - Compliance / legality violation (piracy, malware, trademark, illegal-to-distribute).
+  A security testing tool is not one of these; see Phase 6.
 - Sandbox-escape permission (`--talk-name=org.freedesktop.Flatpak`, `--filesystem=host`/`/`,
   writable Flatpak override directories) **not** declared in `policy.dangerous_permissions` with a justification (declared → NEEDS-HUMAN).
 - A `git` source; an unpinned source (archive/extra-data without sha256;
