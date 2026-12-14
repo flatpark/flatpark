@@ -1,0 +1,64 @@
+id: dev.davamu.filebotpro
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+command: filebot-pro
+separate-locales: false
+build-options:
+  no-debuginfo: true
+  strip: true
+finish-args:
+  # A Java Swing application; Swing has no Wayland backend, so X11 (XWayland on
+  # a Wayland session) is the display path.
+  - --share=ipc
+  - --socket=x11
+  - --device=dri
+  # It fetches subtitles, artwork and episode data from online services, and
+  # checks for updates.
+  - --share=network
+  # Media is renamed where it lives: the download, videos and music folders,
+  # and external or network drives at their usual mount points.
+  - --filesystem=xdg-download
+  - --filesystem=xdg-videos
+  - --filesystem=xdg-music
+  - --filesystem=xdg-run/gvfs
+  - --filesystem=/media
+  - --filesystem=/run/media
+  - --filesystem=/mnt
+  # FileBot Pro keeps its data and settings in ~/.filebot-pro, and its Java
+  # preferences in ~/.java. Flatpak does not redirect those, so without this
+  # they would land on the sandbox's tmpfs and be lost on exit. --persist keeps
+  # them private to the app, under ~/.var/app/dev.davamu.filebotpro.
+  - --persist=.filebot-pro
+  - --persist=.java
+modules:
+  - name: filebot-pro
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 filebot-pro-wrapper /app/bin/filebot-pro
+      - install -Dm644 dev.davamu.filebotpro.desktop /app/share/applications/dev.davamu.filebotpro.desktop
+      - install -Dm644 dev.davamu.filebotpro.metainfo.xml /app/share/metainfo/dev.davamu.filebotpro.metainfo.xml
+      - install -Dm644 dev.davamu.filebotpro.png /app/share/icons/hicolor/512x512/apps/dev.davamu.filebotpro.png
+    sources:
+      # The vendor's jpackage image: a bundled Java 25 runtime, the app jars and
+      # the native launchers. Unpacked by apply_extra.sh to /app/extra/filebot-pro.
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: filebot-pro.zip
+        only-arches:
+          - x86_64
+        url: https://github.com/davamudev/filebot-pro/releases/download/v1.5.0/FileBot-Pro-1.5.0-linux-portable.zip
+        sha256: df42ce9c92bf4bd74ab76920bf3306b5f471efbea0870dd07421544591f1c341
+        size: 126617631
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: filebot-pro-wrapper
+      - type: file
+        path: dev.davamu.filebotpro.desktop
+      - type: file
+        path: dev.davamu.filebotpro.metainfo.xml
+      - type: file
+        path: dev.davamu.filebotpro.png
