@@ -10,10 +10,8 @@ found and how fast it was fixed. Each row names the check in the
 [testing playbook](../reviewers/testing-playbook.md) that catches it now; every
 new fix adds a row here and, when no check covers it yet, a check there.
 
-Collected from the git history, June to mid-October 2026. Screenshots, links,
-icons, storage size and permission narrowing are left out. Of the 193 app ids
-listed in that time, 36 had a problem at some point (18.7%), 30 of them caused
-by us; 7 were severe at listing.
+Screenshots, links, icons, storage size and permission narrowing are left
+out.
 
 ## Severe
 
@@ -78,30 +76,6 @@ One feature or one piece of desktop integration.
 | Parkland | Disk → Open does not raise the file manager | FileManager1 bus access missing | #1819 | [Main feature](../reviewers/testing-playbook.md#the-main-feature) |
 | Metrolist | 14.1.0 update held back | Native image replaced the bundled JVM layout | #1771 | [Unpacks](../reviewers/testing-playbook.md#it-unpacks-as-a-system-install) |
 | iLoader | Stuck on 2.4.3 | Upstream did not mark 2.4.4 as latest | #1998 | [Stale check](../packagers/basics.md#resolve-updatesh) |
-
-## What the record shows
-
-The figures below refer to the June to mid-October 2026 snapshot.
-
-- **Severe listing defects are rare and concentrated.** Four of the seven were
-  a `~/.dotdir` not granted, all before mid-August; two were the same injected
-  shim, after which injecting code into open-source apps was banned; one was
-  `EBUSY` on a single-file grant.
-- **Minor problems are desktop integration** (window class, media names), and
-  were fixed in one audit across the catalog.
-- **Fixing is fast; finding is the bottleneck.** 14 of the 36 were fixed within
-  a day. The severe ones we caused that weren't caught at once took 13 days to
-  7 weeks, and four were found by users or upstream: data loss shows only after
-  a restart, a crash only after pressing play.
-- **Batch changes worked** when sampled by stack: the GNOME 51 transparent
-  window was found right after the upgrade, every app built the same way was
-  checked, and all three were fixed within hours
-  ([batch changes](../reviewers/batch-changes.md)).
-- **Upstream breakage (about 3%) can't be prevented before release**; it is
-  fixed when it happens.
-
-"Found by us" is inferred from the absence of an issue, and problems in apps
-removed without a fix commit aren't counted.
 
 ## Adding a row
 

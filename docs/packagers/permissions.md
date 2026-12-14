@@ -163,16 +163,18 @@ development tools. In order of preference:
    not every command on the host's `PATH`.
 
 A few agent packages forward every host command through a script of their own.
-That was a shortcut. ZCode, Cursor and Pi Agent have moved to Sdk runtimes
-with mise and SDK extensions, keeping host forwarding as a fallback after the
-sandbox tools. Don't copy the broad host forwarding into a new package.
+That was a shortcut: the ones moved to the Sdk keep it only as a fallback
+after the sandbox tools, and the rest will follow. Don't copy it into a new
+package.
 
 ### The PipeWire socket
 
 Sound needs only `--socket=pulseaudio`: playback, the microphone and recording
-what other apps play all go through it, on PipeWire desktops too. Serein
-also grants `--filesystem=xdg-config/pulse:ro`: cpal’s pure-Rust Pulse client
-reads the host authentication cookie itself. Cameras and
+what other apps play all go through it, on PipeWire desktops too. An app
+with its own Pulse client that reads the authentication cookie itself also
+needs `--filesystem=xdg-config/pulse:ro`
+([Serein](../../registry/cz.viceverse.serein/cz.viceverse.serein.yml), whose
+cpal uses a pure-Rust client). Cameras and
 screen sharing go through the Camera and ScreenCast portals, which ask the user
 and hand the app a PipeWire connection that sees only what was shared. Neither
 needs `--filesystem=xdg-run/pipewire-0`.

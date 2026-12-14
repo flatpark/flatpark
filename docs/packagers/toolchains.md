@@ -14,11 +14,6 @@ few of those, and packaging them one by one never catches up.
 for the app or per project, as they would on the host, and the tools run
 inside the app's sandbox.
 
-Besides OpenIDEA, mise is declared by ZCode, Cline, Cursor, Positron,
-Claude, Antigravity, Antigravity IDE, PyCharm Community, ChatGPT, VS Code,
-Delta, Pi Agent and Winc. See [shared extensions](extensions.md#shared-extensions)
-for finding current consumers.
-
 - **Each app has its own.** Tools, settings and caches live in the app's
   `~/.var/app/<app-id>/`. Only the mise binary is shared; nothing an app
   installs reaches another app. A project's `mise.toml` is in the project, so
@@ -97,16 +92,10 @@ compiler, `pkg-config` and many headers; toolchains that come as Sdk
 extensions are loaded with the
 [shared SDK extension launcher](../../registry/_shared/sdk-extension-launcher.sh).
 
-The launcher enables installed extensions under `/usr/lib/sdk` when
-`FLATPAK_ENABLE_SDK_EXT` names them (comma-separated, or `*` for all).
-It sources each `enable.sh`, or adds its `bin` to `PATH` when there is no
-`enable.sh`. It does not install extensions. Users install them in the same
-Flatpak installation as the app, for the matching freedesktop branch (26.08
-for GNOME 51 and freedesktop 26.08, 25.08 for KDE 6.11). OpenModelica on
-KDE SDK 6.11 uses `llvm22//25.08` for its default Clang simulation compiler
-([metainfo](../../registry/org.openmodelica.OpenModelica/org.openmodelica.OpenModelica.metainfo.xml)).
-To find the other packages that install this launcher:
-`git grep -l sdk-extension-launcher.sh -- 'registry/*/*.yml'`.
+The launcher enables the installed extensions that `FLATPAK_ENABLE_SDK_EXT`
+names (comma-separated, or `*` for all); it does not install them. Users
+install them in the same Flatpak installation as the app, on the branch that
+matches the app's runtime.
 
 ## Suggested tools
 

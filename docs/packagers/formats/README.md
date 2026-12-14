@@ -100,9 +100,9 @@ Test it through the app before submitting: open a repository in its git panel,
 or have the agent run a task that commits, and push to an SSH remote.
 
 Some older packages forward every host command through a script of their own
-instead. ZCode, Cursor and Pi Agent now use the Sdk with sandbox tools first,
-retaining host forwarding as a fallback ([host commands](../permissions.md#running-commands-on-the-host));
-don't copy that fallback into new packages.
+instead, or keep it as a fallback after the Sdk's own tools
+([host commands](../permissions.md#running-commands-on-the-host)); don't copy
+it into new packages.
 
 ### Why a distribution's Qt binary fails on the KDE runtime
 

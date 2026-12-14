@@ -120,11 +120,9 @@ for the app's terminal ([shells](#shells)); and
 [Podman Remote](../../registry/org.flatpark.Podman/flatpark.yml), a client
 for the host's Podman service ([containers](#containers)).
 
-mise and optional Podman are used together by OpenIDEA, Cline, Claude,
-ChatGPT, Antigravity, Antigravity IDE, VS Code, PyCharm Community and Winc.
-For the current consumers of any shared extension, run
-`git grep -l "org.flatpark.<Extension>:" -- 'registry/*/*.yml'` (excluding
-its own manifest and build parent).
+To find the packages that use a shared extension, run
+`git grep -l "org.flatpark.<Extension>:" -- 'registry/*/*.yml'` (the hits
+include its own manifest and build parent).
 
 - **Its id starts with `org.flatpark.`** A shared extension belongs to
   FlatPark, not to the program it carries or to another remote, so it is named
