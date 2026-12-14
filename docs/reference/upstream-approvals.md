@@ -27,6 +27,7 @@ Developers who said no to a listing are recorded in
 
 | App | ID | Approval | Date |
 |-----|----|----------|------|
+| Rilfin | `io.github.robbsbro69.Rilfin` | Approved by construction — submitted and maintained by its own developer ([robbsbro69/rilfin v0.3.0](https://github.com/robbsbro69/rilfin/releases/tag/v0.3.0)) | 2026-12 |
 | Aerial Analytics Platform | `com.lambdasz.aerial-analytics-platform` | [flatpark#2040](https://github.com/flatpark/flatpark/pull/2040) — the upstream developer opened the PR | 2026-12 |
 | Stud | `io.github.catpieleaf.Stud` | [flatpark#1989](https://github.com/flatpark/flatpark/issues/1989) — the developer asked for the listing; they also publish Stud on Flathub (verified) | 2026-12 |
 | Bipe | `io.github.ricardo_pompeu.Bipe` | [ricardo-pompeu/bipe#6](https://github.com/ricardo-pompeu/bipe/pull/6) | 2026-12 |
