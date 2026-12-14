@@ -1,0 +1,76 @@
+id: ai.learnharness.LearnHarness
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+# Electron app: layer in the Electron base app, which ships zypak. zypak
+# redirects Chromium's SUID sandbox onto the Flatpak sandbox so the app keeps
+# its internal sandbox. The payload is upstream's AppImage, fetched as
+# extra-data. The AppImage rather than the .deb: its bundled electron-updater
+# stays inactive without the APPIMAGE variable, where the .deb build would
+# download every update and try to install it with dpkg.
+base: org.electronjs.Electron2.BaseApp
+base-version: "26.08"
+command: learnharness
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # The Electron shell, and the bundled Next.js server it starts on 127.0.0.1
+  # (Electron's own Node, with prebuilt resvg, skia and sharp/libvips modules
+  # that need only glibc and libstdc++).
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # Model providers, web research and the local server.
+  - --share=network
+  # Dictation records from the microphone.
+  - --socket=pulseaudio
+  # Chats, the knowledge graph, settings and API keys live in Electron's
+  # userData (the per-app config directory). Attached files and folders come
+  # through the file chooser portal, whose paths the server reads directly:
+  # no filesystem grant.
+  # A leaked ELECTRON_RUN_AS_NODE would start the binary, and zypak's zygote
+  # children the wrapper's `unset` can't reach, as plain Node. The app sets it
+  # itself only for the server child it spawns.
+  - --unset-env=ELECTRON_RUN_AS_NODE
+modules:
+  - name: learnharness
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 learnharness-wrapper /app/bin/learnharness
+      - install -Dm644 ai.learnharness.LearnHarness.desktop /app/share/applications/ai.learnharness.LearnHarness.desktop
+      - install -Dm644 ai.learnharness.LearnHarness.metainfo.xml /app/share/metainfo/ai.learnharness.LearnHarness.metainfo.xml
+      - install -Dm644 ai.learnharness.LearnHarness.png /app/share/icons/hicolor/512x512/apps/ai.learnharness.LearnHarness.png
+    sources:
+      # The offline AppImage extractor (appimage-offset + unsquashfs) from
+      # flatpark/prebuilt. apply_extra runs with only the runtime and
+      # /app/extra visible, so it comes as extra-data too. Kept outside the
+      # managed block, which update-pins rebuilds from the resolver's output.
+      - type: extra-data
+        filename: appimage-tools.tar.xz
+        only-arches:
+          - x86_64
+        url: https://github.com/flatpark/prebuilt/releases/download/appimage-tools-v3/appimage-tools-appimage-tools-v3-fd-26.08-x86_64.tar.xz
+        sha256: 2ad7847e871c2f7f24506ecf202ea971ab684aaa457e2f6a594f6bfac96f1297
+        size: 57508
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: learnharness.AppImage
+        only-arches:
+          - x86_64
+        url: https://github.com/amosblomqvist/learnharness/releases/download/v0.8.0/LearnHarness-0.8.0-x86_64.AppImage
+        sha256: af789b9101975777d729aa04d76d26b06b8db14f3abcd8aea158557c614fa0ba
+        size: 196619547
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: learnharness-wrapper
+      - type: file
+        path: ai.learnharness.LearnHarness.desktop
+      - type: file
+        path: ai.learnharness.LearnHarness.metainfo.xml
+      - type: file
+        path: ai.learnharness.LearnHarness.png
