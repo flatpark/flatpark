@@ -171,13 +171,14 @@ artifact provenance tier (1/2/3).
   ([testing playbook](testing-playbook.md)). Missing → warn (the reviewer never
   runs it; see Phase 0).
 - **Screenshots** ([rules](../packagers/basics.md#the-metainfo-and-the-version)):
-  a new app has one `default` screenshot whose URL loads, shows this app's
-  Linux UI at a current version, and isn't a promotional composite. Open each
+  a new app has one `default` screenshot whose URL loads and shows this app
+  (an official image from any platform, promotional ones included). Open each
   image; don't judge it from the URL or caption. Its host is upstream, a
-  `github.com/user-attachments/…` upload, or, when upstream has nothing, a
-  test-run shot committed as `registry/<id>/screenshots/*.png` and linked on
+  `github.com/user-attachments/…` upload, or, only when upstream publishes no
+  image at all, a test-run shot committed as `registry/<id>/screenshots/*.png` and linked on
   `main` (that URL 404s until merge: open the file in the PR instead, and
-  check it shows no host desktop or personal data). None at all
+  check it shows no host desktop or personal data; an official image the
+  packager missed → warn). None at all
   → the PR body says why; a missing reason, or one that a look at the
   official site or README disproves → warn.
 - **Support links** ([rules](../packagers/basics.md#the-metainfo-and-the-version)):
@@ -337,7 +338,7 @@ open source · 2 = closed source · ★ = all.
 | 3.9 | Manifest | Optional caps not pre-granted: documented as `flatpak override` in metainfo; any broad grant kept in `finish-args` justified in the PR | ★ | | |
 | 3.10 | Manifest | PR body says honestly what was built, installed, launched and used, and what wasn't tested | ★ | | |
 | 3.10b | Manifest | Support links: `bugtracker` passes the audit; `help` / `contact` don't send users to an upstream that hasn't approved the package (manual/docs OK) | ★ | | |
-| 3.11 | Manifest | Screenshot present (one `default`), loads, shows this app's current Linux UI, hosted upstream, as a PR attachment or in `registry/<id>/screenshots/`; or its absence justified in the PR body | ★ | | |
+| 3.11 | Manifest | Screenshot present (one `default`), loads, shows this app; official image (any platform, promotional OK) preferred, own test-run shot in `registry/<id>/screenshots/` only when upstream has none; or its absence justified in the PR body | ★ | | |
 | 4.1 | Runtime | Packaging adds no runtime fetch-and-exec of unpinned code (the unmodified app fetching its own updates/tools into its data dir = OK) | ★ | | |
 | 4.2 | Runtime | `update.command` / resolve script reviewed as code (runs on CI, repo-write) | ★ | | |
 | 4.3 | Runtime | Network endpoints noted; no broad filesystem×network combo | ★ | | |
