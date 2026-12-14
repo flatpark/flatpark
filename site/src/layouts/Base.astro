@@ -973,23 +973,45 @@ const searchMeta = {
       // (matches the Install pill feel; disabled on desktop mouse pointers).
       // Mirrors native scroll-view touch disambiguation (delaysContentTouches /
       // TAP_TIMEOUT): waits briefly before depressing so normal scrolling,
-      // horizontal swipes, and momentum-scroll stop taps never trigger a bounce.
+      // horizontal swipes, and momentum-scroll stop taps never trigger a bounce,
+      // while ensuring confirmed quick taps always complete a visible press &
+      // rebound beat before View Transitions / skeletons take over.
       {
-        const isTouchLike = (e: PointerEvent) =>
-          e.pointerType === 'touch' || matchMedia('(hover: none) and (pointer: coarse)').matches;
+        const isCoarsePointer = () => matchMedia('(hover: none) and (pointer: coarse)').matches;
+        const isTouchLike = (e: PointerEvent) => e.pointerType === 'touch' || isCoarsePointer();
         const CARD_SEL = 'a[data-app-card], main a[href*="/apps/"]:not([data-back-link])';
-        const PRESS_DELAY_MS = 150;
-        const MOVE_SLOP_PX = 6;
-        const SCROLL_COOLDOWN_MS = 150;
+        const PRESS_DELAY_MS = 110;
+        const MOVE_SLOP_PX = 10;
+        const SCROLL_COOLDOWN_MS = 120;
+        const DEPRESS_MS = 80;
+        const RELEASE_MS = 200;
+        const TAP_PULSE_MS = 210;
+        const TAP_COMMIT_BEAT_MS = 125;
+        const RELEASE_COMMIT_BEAT_MS = 70;
+        const PRESS_EASE = 'cubic-bezier(0.2, 0, 0, 1)';
+        const winTap = window as Window & { __fpCardTapGate?: { href: string; until: number } | null };
 
         let activePointerId: number | null = null;
         let pendingCard: HTMLElement | null = null;
         let pressedCard: HTMLElement | null = null;
+        let pressedAt = 0;
         let pressTimer = 0;
         let cardAnim: Animation | null = null;
         let downX = 0;
         let downY = 0;
         let lastScrollAt = 0;
+        let lastTouchDownAt = -Infinity;
+        let lastFeedbackCard: HTMLElement | null = null;
+        let lastFeedbackAt = -Infinity;
+
+        const armNavTapGate = (card: HTMLElement, beatMs: number) => {
+          const href = card instanceof HTMLAnchorElement ? card.href : '';
+          if (!href) return;
+          winTap.__fpCardTapGate = {
+            href,
+            until: performance.now() + beatMs,
+          };
+        };
 
         const clearPending = () => {
           clearTimeout(pressTimer);
@@ -997,34 +1019,58 @@ const searchMeta = {
           pendingCard = null;
         };
 
-        const releaseCard = () => {
+        const playTapFeedback = (card: HTMLElement, fromTransform = 'scale(1)', beatMs = TAP_COMMIT_BEAT_MS) => {
+          lastFeedbackCard = card;
+          lastFeedbackAt = performance.now();
+          armNavTapGate(card, beatMs);
+          cardAnim?.cancel();
+          // Use per-keyframe easing (not effect-level easing) so the downstroke
+          // gets a full ~76ms to hit scale(0.968) before rebounding with FLUID_EASE.
+          cardAnim = card.animate(
+            [
+              { transform: fromTransform, easing: PRESS_EASE },
+              { transform: 'scale(0.968)', offset: 0.36, easing: FLUID_EASE },
+              { transform: 'scale(1)' },
+            ],
+            { duration: TAP_PULSE_MS },
+          );
+        };
+
+        const releaseCard = (commitBeat = false) => {
           clearPending();
           activePointerId = null;
           if (!pressedCard) return;
           const card = pressedCard;
           pressedCard = null;
+          pressedAt = 0;
           if (reducedMotion() || typeof card.animate !== 'function') {
             cardAnim?.cancel();
             cardAnim = null;
             return;
           }
+          if (commitBeat) {
+            lastFeedbackCard = card;
+            lastFeedbackAt = performance.now();
+            armNavTapGate(card, RELEASE_COMMIT_BEAT_MS);
+          }
           const current = getComputedStyle(card).transform;
           cardAnim?.cancel();
           cardAnim = card.animate(
             [
-              { transform: current && current !== 'none' ? current : 'scale(0.97)' },
+              { transform: current && current !== 'none' ? current : 'scale(0.968)' },
               { transform: 'scale(1)' },
             ],
-            { duration: 220, easing: FLUID_EASE },
+            { duration: RELEASE_MS, easing: FLUID_EASE },
           );
         };
 
         const depressCard = (card: HTMLElement) => {
           pressedCard = card;
+          pressedAt = performance.now();
           cardAnim?.cancel();
           cardAnim = card.animate(
-            [{ transform: 'scale(1)' }, { transform: 'scale(0.97)' }],
-            { duration: 85, easing: 'cubic-bezier(0.2, 0, 0, 1)', fill: 'forwards' },
+            [{ transform: 'scale(1)' }, { transform: 'scale(0.968)' }],
+            { duration: DEPRESS_MS, easing: PRESS_EASE, fill: 'forwards' },
           );
         };
 
@@ -1040,14 +1086,19 @@ const searchMeta = {
         document.addEventListener(
           'pointerdown',
           (e) => {
-            if (!isTouchLike(e) || reducedMotion()) return;
+            if (!isTouchLike(e)) {
+              lastTouchDownAt = -Infinity;
+              return;
+            }
+            if (reducedMotion()) return;
+            lastTouchDownAt = performance.now();
             // Multi-touch cancels any in-flight card press immediately.
             if (activePointerId !== null && e.pointerId !== activePointerId) {
               releaseCard();
               return;
             }
             // Ignore taps that land to brake an active momentum scroll.
-            if (performance.now() - lastScrollAt < SCROLL_COOLDOWN_MS) return;
+            if (lastTouchDownAt - lastScrollAt < SCROLL_COOLDOWN_MS) return;
 
             const target = e.target instanceof Element ? e.target.closest<HTMLElement>(CARD_SEL) : null;
             if (!target || typeof target.animate !== 'function') return;
@@ -1083,22 +1134,37 @@ const searchMeta = {
           'pointerup',
           (e) => {
             if (activePointerId === null || e.pointerId !== activePointerId) return;
+            const now = performance.now();
             const moved = Math.hypot(e.clientX - downX, e.clientY - downY) > MOVE_SLOP_PX;
-            if (pendingCard && !moved && performance.now() - lastScrollAt >= SCROLL_COOLDOWN_MS) {
-              // Crisp quick-tap feedback only once the gesture commits as a clean tap.
-              const card = pendingCard;
-              clearPending();
-              activePointerId = null;
-              cardAnim?.cancel();
-              cardAnim = card.animate(
-                [
-                  { transform: 'scale(1)' },
-                  { transform: 'scale(0.975)', offset: 0.35 },
-                  { transform: 'scale(1)' },
-                ],
-                { duration: 180, easing: FLUID_EASE },
-              );
-              return;
+            if (!moved && now - lastScrollAt >= SCROLL_COOLDOWN_MS) {
+              if (pendingCard) {
+                // Crisp quick-tap feedback once the gesture commits as a clean tap.
+                const card = pendingCard;
+                clearPending();
+                activePointerId = null;
+                playTapFeedback(card);
+                return;
+              }
+              if (pressedCard && now - pressedAt < DEPRESS_MS) {
+                // Finger lifted just after PRESS_DELAY_MS while mid-depress:
+                // finish dipping to full scale(0.968) and rebound cleanly.
+                const card = pressedCard;
+                const elapsed = now - pressedAt;
+                const current = getComputedStyle(card).transform;
+                pressedCard = null;
+                pressedAt = 0;
+                activePointerId = null;
+                playTapFeedback(
+                  card,
+                  current && current !== 'none' ? current : 'scale(1)',
+                  Math.max(RELEASE_COMMIT_BEAT_MS, TAP_COMMIT_BEAT_MS - elapsed),
+                );
+                return;
+              }
+              if (pressedCard) {
+                releaseCard(true);
+                return;
+              }
             }
             releaseCard();
           },
@@ -1114,10 +1180,37 @@ const searchMeta = {
           { passive: true, signal },
         );
 
+        // Fallback for confirmed touch taps filtered on pointerdown (e.g. tapping
+        // immediately after a scroll settles, or slight thumb roll within native
+        // browser click slop). Bound on document.body bubble so it runs AFTER
+        // carousel drag suppression (capture) and BEFORE ClientRouter's document
+        // bubble listener.
+        document.body?.addEventListener(
+          'click',
+          (e) => {
+            if (e.defaultPrevented || reducedMotion()) return;
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+            const now = performance.now();
+            if (now - lastTouchDownAt > 1000) return;
+
+            const card = e.target instanceof Element ? e.target.closest<HTMLElement>(CARD_SEL) : null;
+            if (!card || typeof card.animate !== 'function') return;
+            if (lastFeedbackCard === card && now - lastFeedbackAt < 300) return;
+
+            clearPending();
+            activePointerId = null;
+            pressedCard = null;
+            pressedAt = 0;
+            playTapFeedback(card);
+          },
+          { passive: true, signal },
+        );
+
         signal.addEventListener('abort', () => {
           clearPending();
           cardAnim?.cancel();
           pressedCard = null;
+          pressedAt = 0;
           activePointerId = null;
         }, { once: true });
       }

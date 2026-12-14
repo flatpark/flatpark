@@ -197,6 +197,36 @@ function nextFrame() {
   return new Promise((resolve) => requestAnimationFrame(() => resolve()));
 }
 
+function waitMs(ms, signal) {
+  if (ms <= 0) return Promise.resolve();
+  return new Promise((resolve) => {
+    let settled = false;
+    const done = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', done);
+      resolve();
+    };
+    const timer = setTimeout(done, ms);
+    if (signal) {
+      if (signal.aborted) {
+        done();
+        return;
+      }
+      signal.addEventListener('abort', done, { once: true });
+    }
+  });
+}
+
+function consumeCardTapWait(toHref) {
+  const gate = window.__fpCardTapGate;
+  window.__fpCardTapGate = null;
+  if (!gate || !toHref || gate.href !== toHref) return 0;
+  const remaining = gate.until - performance.now();
+  return remaining > 0 ? Math.min(remaining, 160) : 0;
+}
+
 export function initNavSkeleton() {
   let navSeq = 0;
   let activeNav = 0;
@@ -337,6 +367,7 @@ export function initNavSkeleton() {
     const id = ++navSeq;
     activeNav = id;
     const inner = ev.loader;
+    const tapWaitMs = consumeCardTapWait(ev.to?.href);
 
     ev.loader = async () => {
       // If a previous slow navigation (or boot) already shows a skeleton,
@@ -345,11 +376,14 @@ export function initNavSkeleton() {
         showSkeleton(ev.to);
       }
 
+      const skeletonDelayMs = tapWaitMs > 0 ? Math.max(NAV_DELAY_MS, tapWaitMs + 70) : NAV_DELAY_MS;
       const timer = setTimeout(() => {
         if (activeNav === id && !ev.signal.aborted) {
           showSkeleton(ev.to);
         }
-      }, NAV_DELAY_MS);
+      }, skeletonDelayMs);
+
+      const tapGate = tapWaitMs > 0 ? waitMs(tapWaitMs, ev.signal) : null;
 
       const onAbort = () => {
         if (activeNav === id) hideSkeleton(false);
@@ -373,6 +407,12 @@ export function initNavSkeleton() {
           if (uncached.length) {
             await raceWithCap(uncached, { signal: ev.signal, timeoutMs: ASSET_TIMEOUT_MS });
           }
+        }
+        // Let a mobile card quick-tap press/rebound beat register before the
+        // View Transition snapshots the outgoing page (runs in parallel with
+        // fetch & image decode so slow routes pay zero extra latency).
+        if (tapGate && !ev.signal.aborted && !ev.defaultPrevented) {
+          await tapGate;
         }
         succeeded = true;
       } finally {
