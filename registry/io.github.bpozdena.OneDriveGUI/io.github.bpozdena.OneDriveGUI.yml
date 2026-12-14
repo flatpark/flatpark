@@ -14,6 +14,11 @@ finish-args:
   - --share=ipc
   - --socket=wayland
   - --socket=fallback-x11
+  # The bundled Qt 6 Wayland plugin asks the compositor for an xdg-activation
+  # token at start and never uses it when the app starts in the tray, so
+  # GNOME shows a busy cursor until the token times out. Not binding the
+  # protocol keeps Wayland and drops only that startup feedback.
+  - --env=QT_WAYLAND_DISABLED_INTERFACES=xdg_activation_v1
   # Microsoft Graph, sign-in and the GUI's version check.
   - --share=network
   # The tray icon (StatusNotifierItem).
