@@ -20,6 +20,11 @@ finish-args:
   # Voice calls: playback, microphone and per-application audio all go through
   # the PulseAudio socket. Screen sharing through the portal needs no grant.
   - --socket=pulseaudio
+  # The PulseAudio cookie, read-only. cpal's pure-Rust Pulse client looks for
+  # it only at ~/.config/pulse/cookie, which Flatpak's own XDG_CONFIG_HOME
+  # hides; without it authentication fails and voice falls back to ALSA. As
+  # upstream's manifest.
+  - --filesystem=xdg-config/pulse:ro
   # The Discord login is kept in the Secret Service; kwalletd is for KDE
   # sessions where KWallet answers instead, so the login isn't left in a file.
   - --talk-name=org.freedesktop.secrets

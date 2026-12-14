@@ -31,9 +31,17 @@ finish-args:
   # Downloading speech models on first run and when a new one is picked. The
   # models are kept in the app's own data directory.
   - --share=network
-  # No --filesystem: the shortcut comes from the GlobalShortcuts portal,
-  # typing into other apps from the RemoteDesktop portal, and models and
-  # history live under ~/.var/app/io.github.tduarte.Scribe.
+  # The recording indicator is a GNOME Shell extension that Scribe carries.
+  # Its preferences copy it into its own folder of the user's extensions, and
+  # only that folder (the rest of ~/.local/share stays out of reach), then ask
+  # GNOME Shell to turn it on or off through the same bus service the
+  # Extensions app uses. As upstream's manifest; ahead of the release that
+  # brings the feature, so the pin refresh picks it up working.
+  - --filesystem=xdg-data/gnome-shell/extensions/scribe-indicator@tduarte.github.io:create
+  - --talk-name=org.gnome.Shell.Extensions
+  # Otherwise no --filesystem: the shortcut comes from the GlobalShortcuts
+  # portal, typing into other apps from the RemoteDesktop portal, and models
+  # and history live under ~/.var/app/io.github.tduarte.Scribe.
 modules:
   - name: scribe
     buildsystem: simple
