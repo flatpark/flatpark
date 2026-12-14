@@ -1,0 +1,30 @@
+id: dev.lifetimelabs.PrivacyNotes
+name: PrivacyNotes
+summary: End-to-end encrypted notes, tasks, files, passwords and journal
+website: https://privacynotes.app
+source_url: https://github.com/LifetimeLabsHQ/PrivacyNotes.app
+build:
+  manifest: dev.lifetimelabs.PrivacyNotes.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64, aarch64]
+catalog:
+  category: Office
+  tags:
+    - Notes
+    - Encrypted
+    - Privacy
+    - Tasks
+    - Journal
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        PrivacyNotes can wrap your device key through the system keyring
+        (GNOME Keyring and other Secret Service keyrings), so the keyphrase
+        you unlock with is not stored in the app's own files. Your notes
+        themselves stay encrypted with keys derived from your recovery
+        phrase, and the server never sees them.
