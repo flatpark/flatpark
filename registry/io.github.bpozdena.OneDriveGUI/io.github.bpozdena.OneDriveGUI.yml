@@ -2,7 +2,8 @@ id: io.github.bpozdena.OneDriveGUI
 # The freedesktop base: the AppImage brings its own Python 3.10, PySide6 and
 # Qt 6 (with the xcb and Wayland platform plugins), so nothing Qt comes from
 # the runtime. The OneDrive client from the .deb links only curl, sqlite,
-# dbus, libnotify, glib and zlib, all in the runtime (its D runtime is static).
+# dbus, libnotify, glib and zlib, which it takes from the runtime (its D
+# runtime is static); it is not rebuilt against this SDK.
 runtime: org.freedesktop.Platform
 runtime-version: "26.08"
 sdk: org.freedesktop.Sdk
@@ -25,6 +26,9 @@ finish-args:
   - --talk-name=org.kde.StatusNotifierWatcher
   # Sync notifications from the client (libnotify) and the GUI.
   - --talk-name=org.freedesktop.Notifications
+  # Sign-in through the Microsoft Identity Broker (Intune-managed devices),
+  # which the client reaches on the session bus.
+  - --talk-name=com.microsoft.identity.broker1
   # The GUI keeps its profiles in ~/.config/onedrive-gui and each account's
   # client configuration in ~/.config/onedrive/accounts/<profile>, and offers
   # ~/OneDrive_<profile> as the sync folder. These are paths under home, not
