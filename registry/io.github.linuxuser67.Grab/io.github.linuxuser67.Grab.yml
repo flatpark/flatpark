@@ -20,12 +20,10 @@ finish-args:
   # Inhibit portal — neither needs a direct bus grant.
   # Removed downloads go to Trash through GVfs.
   - --talk-name=org.gtk.vfs.*
-  # Browser-cookie authentication (Preferences → Media → Authentication):
-  # member-only pages and age gates need Secret Service over D-Bus so yt-dlp
-  # can decrypt Chromium-based browser cookies. Browser profile directories
-  # themselves are not granted here — they are an opt-in per-user override
-  # (flatpak override --user --filesystem=...:ro), offered inside the app.
-  - --talk-name=org.freedesktop.secrets
+  # Secret Service is deliberately not granted by default: remembered
+  # logins use the libsecret portal backend (no grant needed), and
+  # Chromium cookie-key access for browser-cookie sign-in is an opt-in
+  # flatpak override (see the metainfo description / Preferences).
   # Default download location: an empty download-dir setting resolves to the
   # system Downloads folder, which Flatpak maps to xdg-download. A custom
   # download directory outside it is the user's own opt-in.
@@ -51,16 +49,16 @@ modules:
         filename: grab.tar.gz
         only-arches:
           - x86_64
-        url: https://github.com/Linuxuser67/Grab/releases/download/v6.6.9/Grab-6.6.9-linux-x86_64.tar.gz
-        sha256: 51b9c49071336153516fc8bddd557f56174907da28c6fbfe325d5f0863c9bb99
-        size: 10685871
+        url: https://github.com/Linuxuser67/Grab/releases/download/v6.7.0/Grab-6.7.0-linux-x86_64.tar.gz
+        sha256: faaeccb104ba47a1eb6160b6ba9d2371feab2280bd41f23ef88f7025d2eb5697
+        size: 10795338
       - type: extra-data
         filename: grab.tar.gz
         only-arches:
           - aarch64
-        url: https://github.com/Linuxuser67/Grab/releases/download/v6.6.9/Grab-6.6.9-linux-aarch64.tar.gz
-        sha256: a556b694f106b169e9e11deea97f1b5dd96dbc4a2218ef5656cbc91c8c29a9b7
-        size: 9966612
+        url: https://github.com/Linuxuser67/Grab/releases/download/v6.7.0/Grab-6.7.0-linux-aarch64.tar.gz
+        sha256: 16b3e1e019541d85ebfc7fcfa82ac223f8eaffa7f7a7b72f960c9ec27bf65b83
+        size: 10066266
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh
