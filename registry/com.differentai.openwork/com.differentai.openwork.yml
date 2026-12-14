@@ -38,12 +38,20 @@ finish-args:
   # directory. Any other project directory is an opt-in; the metainfo has the
   # override.
   - --filesystem=~/OpenWork Chat:create
+  # mise tools installed for this app take precedence over the SDK's tools.
+  - --env=PATH=/app/lib/flatpark-mise/bin:/var/data/mise/shims:/app/bin:/usr/bin
+add-extensions:
+  org.flatpark.Mise:
+    directory: lib/flatpark-mise
+    version: '1'
 modules:
   - name: openwork
     buildsystem: simple
     build-commands:
       - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - mkdir -p /app/lib/flatpark-mise
       - install -Dm755 openwork-wrapper /app/bin/openwork
+      - install -Dm755 sdk-extension-launcher.sh /app/bin/flatpark-sdk-extension-launcher
       - install -Dm644 com.differentai.openwork.desktop /app/share/applications/com.differentai.openwork.desktop
       - install -Dm644 com.differentai.openwork.metainfo.xml /app/share/metainfo/com.differentai.openwork.metainfo.xml
       - install -Dm644 com.differentai.openwork.png /app/share/icons/hicolor/512x512/apps/com.differentai.openwork.png
@@ -61,6 +69,8 @@ modules:
         path: apply_extra.sh
       - type: file
         path: openwork-wrapper
+      - type: file
+        path: ../_shared/sdk-extension-launcher.sh
       - type: file
         path: com.differentai.openwork.desktop
       - type: file

@@ -57,11 +57,18 @@ finish-args:
   #                           host core with a key in its own data dir.
   # Projects picked through the file-chooser portal are reachable without any
   # of these.
+  # mise tools installed for this app take precedence over the SDK's tools.
+  - --env=PATH=/app/lib/flatpark-mise/bin:/var/data/mise/shims:/app/bin:/usr/bin
+add-extensions:
+  org.flatpark.Mise:
+    directory: lib/flatpark-mise
+    version: '1'
 modules:
   - name: pi-desktop
     buildsystem: simple
     build-commands:
       - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - mkdir -p /app/lib/flatpark-mise
       - install -Dm755 pi-desktop-wrapper /app/bin/pi-desktop
       - install -Dm755 sdk-extension-launcher.sh /app/bin/flatpark-sdk-extension-launcher
       - install -Dm644 net.aiuo.pi-desktop.desktop /app/share/applications/net.aiuo.pi-desktop.desktop

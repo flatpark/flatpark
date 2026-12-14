@@ -18,6 +18,15 @@ if [ -r "$launcher_file" ]; then
   [ -n "$recorded" ] && launcher="$recorded"
 fi
 
+# Open the shared mise guide once, without changing the upstream editor.
+guide=/app/lib/flatpark-mise/share/doc/mise.md
+shown="$XDG_CONFIG_HOME/flatpark-mise-guide-shown"
+case "${FLATPARK_MISE:-on}" in off|0|false|no) guide= ;; esac
+if [ -n "$guide" ] && [ -r "$guide" ] && [ ! -e "$shown" ]; then
+    : > "$shown"
+    set -- "$@" "$guide"
+fi
+
 # Launch by absolute path and leave the working directory alone: it is
 # inherited by the processes the editor spawns.
 exec /app/bin/flatpark-sdk-extension-launcher zypak-wrapper "$extra_root/kiro/$launcher" --ozone-platform-hint=auto --disable-updates "$@"
