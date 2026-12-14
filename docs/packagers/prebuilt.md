@@ -28,7 +28,7 @@ ones.
 |---|---|---|---|---|---|---|
 | `ayatana-stack` | `ayatana-v3` | GNOME 51 | 0.1 MB | libdbusmenu, ayatana-ido, libayatana-indicator, libayatana-appindicator: the tray library used by Tauri and other apps | archive | Apps with a tray icon, e.g. AeroFTP, DBX, Handy, Voquill, NyaTerm, Alma |
 | `appimage-tools` | `appimage-tools-v3` | fd 26.08 | 0.1 MB | `appimage-offset` and `unsquashfs`: open an AppImage without running it | extra-data | AppImage packages (e.g. Compass, Audacity, darktable) and other SquashFS payloads (DaVinci Resolve, Stirling PDF) |
-| `mpv-stack` | `mpv-v3` | GNOME 51 | 1.5 MB | libmpv and the `mpv` player, with libass, libplacebo and libXpresent; Wayland, X11 and DRM output | archive | Nuvio, SubtitleEdit, PiliPlus, Mornye |
+| `mpv-stack` | `mpv-v3` | GNOME 51 | 1.5 MB | libmpv and the `mpv` player, with libass, libplacebo and libXpresent; Wayland, X11 and DRM output | archive | Nuvio, SubtitleEdit, PiliPlus, Mornye, Love Iwara |
 | `libxdo` | `libxdo-v2` | GNOME 51 | <0.1 MB | `libxdo.so.3` (xdotool 3.x) for X11 input automation (the enigo crate); not the `xdotool` CLI | archive | Vibe, Handy, NextAI Translator |
 | `ffmpeg-full` | `ffmpeg-full-v3` | GNOME 51 | 13.0 MB | FFmpeg 9.0 `ffmpeg`/`ffprobe` with x264, x265, LAME, Rubber Band, libass, VAAPI, NVENC; ships those codec libraries too, so one pin is enough | extra-data | SubtitleEdit, UU Remote Viewer, FFmpeg |
 | `tesseract` | `tesseract-v2` | GNOME 51 | 1.6 MB | Tesseract 5.5 OCR library and CLI; no language data | extra-data | SubtitleEdit, Stirling PDF, Filee |
