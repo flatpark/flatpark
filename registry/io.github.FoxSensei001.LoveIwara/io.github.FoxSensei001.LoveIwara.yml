@@ -1,0 +1,88 @@
+id: io.github.FoxSensei001.LoveIwara
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: loveiwara
+separate-locales: false
+build-options:
+  no-debuginfo: true
+  strip: true
+finish-args:
+  # Flutter GTK3 window; Wayland first, X11 when there is no Wayland session.
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  # GPU: Flutter's OpenGL renderer, mpv's video output and the optional
+  # Vulkan frame interpolation (ncnn/RIFE) in lib/frame_interp.
+  - --device=dri
+  # Video and audio playback through mpv.
+  - --socket=pulseaudio
+  # The app is a client for iwara.tv: browsing, streaming and downloads.
+  - --share=network
+  # Upstream never set its GApplication id: it is still the Flutter template's
+  # com.example.i_iwara (linux/CMakeLists.txt APPLICATION_ID), and the app is a
+  # unique GtkApplication. Without owning that name g_application_register
+  # fails ("Failed to register") and the app exits before drawing a window.
+  - --own-name=com.example.i_iwara
+  # Login tokens are kept with flutter_secure_storage, which talks to the
+  # Secret Service directly (libsecret over D-Bus). Without a reachable
+  # Secret Service the app aborts at start-up with an uncaught LibsecretError,
+  # so the grant is needed for it to start at all; a desktop keyring
+  # (GNOME Keyring, KWallet) has to be running and unlocked.
+  - --talk-name=org.freedesktop.secrets
+  # Downloads go to <Downloads>/LoveIwara by default (DownloadPathService), with
+  # no dialog. Flatpak only shows the app the host's XDG user-dirs when an xdg
+  # directory is granted; without this grant the default resolves to
+  # ~/LoveIwara inside the sandbox, a tmpfs, and every download is lost when
+  # the app exits. Only the app's own subfolder is granted; other locations
+  # are picked through the file chooser portal.
+  - --filesystem=xdg-download/LoveIwara:create
+  # Upstream keeps its database, settings, logs and window state in
+  # <Documents>/i_iwara (path_provider's application documents directory on
+  # Linux), not under XDG_DATA_HOME. Without this grant that folder is created
+  # in the sandbox's tmpfs home and everything, the first-run setup included,
+  # is gone on the next start. Only the app's own folder is granted, so the
+  # data is the same one a native install uses.
+  - --filesystem=xdg-documents/i_iwara:create
+modules:
+  # libmpv for media_kit (libmedia_kit_video_plugin.so links libmpv.so.2, which
+  # neither the payload nor the GNOME runtime ships).
+  - name: mpv-stack
+    buildsystem: simple
+    build-commands:
+      - cp -a ./. /app/
+    sources:
+      - type: archive
+        url: https://github.com/flatpark/prebuilt/releases/download/mpv-v3/mpv-stack-mpv-v3-gnome-51-x86_64.tar.xz
+        sha256: 5c059a15941eb4fc69c831ccf9ee40a94fe04b2ec4d13a59bf7730094412bf58
+
+  - name: loveiwara
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 loveiwara-wrapper /app/bin/loveiwara
+      - install -Dm644 io.github.FoxSensei001.LoveIwara.desktop /app/share/applications/io.github.FoxSensei001.LoveIwara.desktop
+      - install -Dm644 io.github.FoxSensei001.LoveIwara.metainfo.xml /app/share/metainfo/io.github.FoxSensei001.LoveIwara.metainfo.xml
+      - install -Dm644 io.github.FoxSensei001.LoveIwara.png /app/share/icons/hicolor/512x512/apps/io.github.FoxSensei001.LoveIwara.png
+    sources:
+      # Upstream publishes an x86_64 Linux build only: a zip holding one
+      # .tar.gz of the Flutter bundle.
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: loveiwara.zip
+        only-arches:
+          - x86_64
+        url: https://github.com/FoxSensei001/LoveIwara/releases/download/0.9.0/i_iwara-linux-0.9.0.tar.gz.zip
+        sha256: 1862ac9d0070162e17580e862582c2385e6f849dee833c5d469ea57a05812300
+        size: 47858527
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: loveiwara-wrapper
+      - type: file
+        path: io.github.FoxSensei001.LoveIwara.desktop
+      - type: file
+        path: io.github.FoxSensei001.LoveIwara.metainfo.xml
+      - type: file
+        path: io.github.FoxSensei001.LoveIwara.png
