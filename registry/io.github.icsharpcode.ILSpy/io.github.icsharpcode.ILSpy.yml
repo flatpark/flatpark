@@ -1,0 +1,71 @@
+id: io.github.icsharpcode.ILSpy
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+command: ilspy
+separate-locales: false
+build-options:
+  no-debuginfo: true
+# The payload is fetched as extra-data and unpacked by apply_extra on the
+# user's machine; modules here only install the launcher and desktop files.
+finish-args:
+  # The file chooser uses the desktop portal. Read-only host access lets
+  # ILSpy resolve neighboring assemblies, open drag-and-drop paths, and
+  # reopen assemblies from its saved list. Writable host access is not
+  # granted: Save Code writes one file through the portal, and exporting a
+  # whole project (which creates sibling files) is left to a user override,
+  # documented in the metainfo.
+  - --filesystem=host:ro
+  # Avalonia 12 ships only an X11 backend: the app runs on X11 (through
+  # XWayland on Wayland sessions). No Wayland socket is granted.
+  - --share=ipc
+  - --socket=x11
+  # Hardware-accelerated rendering through SkiaSharp/OpenGL; Skia falls back
+  # to software rendering when this is unavailable.
+  - --device=dri
+  # Locale workaround: under a CJK locale (e.g. zh_CN.UTF-8) fontconfig picks
+  # a CJK font collection (.ttc) as the default sans font, and Avalonia/Skia
+  # then aborts startup ("Could not create glyphTypeface", Avalonia #16612)
+  # whenever it shapes UI text. C.UTF-8 resolves the default to a plain
+  # single-face font and starts reliably; CJK text inside decompiled
+  # assemblies still renders through per-character fallback. Pinned here so
+  # users can override it; the metainfo explains the trade-off.
+  - --env=LC_ALL=C.UTF-8
+modules:
+  - name: ilspy
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 ilspy-wrapper /app/bin/ilspy
+      - install -Dm644 io.github.icsharpcode.ILSpy.desktop /app/share/applications/io.github.icsharpcode.ILSpy.desktop
+      - install -Dm644 io.github.icsharpcode.ILSpy.metainfo.xml /app/share/metainfo/io.github.icsharpcode.ILSpy.metainfo.xml
+      - install -Dm644 io.github.icsharpcode.ILSpy.png /app/share/icons/hicolor/256x256/apps/io.github.icsharpcode.ILSpy.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      # Upstream's official self-contained Linux builds (.NET runtime and
+      # native libraries included), fetched at install time.
+      - type: extra-data
+        filename: ilspy.zip
+        only-arches:
+          - x86_64
+        url: https://github.com/icsharpcode/ILSpy/releases/download/v11.3/ILSpy_linux-x64_11.3.0.10298.zip
+        sha256: bad4899f0b3830874569d8a238ba92b2996142553619999ea5a1e33362a0c807
+        size: 54883591
+      - type: extra-data
+        filename: ilspy.zip
+        only-arches:
+          - aarch64
+        url: https://github.com/icsharpcode/ILSpy/releases/download/v11.3/ILSpy_linux-arm64_11.3.0.10298.zip
+        sha256: f5a2b2366a7acd6d941acbc6d2eb723df0111a11c20c6c1aa8d60e3009fed1cb
+        size: 52455525
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: ilspy-wrapper
+      - type: file
+        path: io.github.icsharpcode.ILSpy.desktop
+      - type: file
+        path: io.github.icsharpcode.ILSpy.metainfo.xml
+      - type: file
+        path: io.github.icsharpcode.ILSpy.png
