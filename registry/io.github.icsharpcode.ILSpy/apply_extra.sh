@@ -23,6 +23,8 @@ mkdir ilspy
 bsdtar --no-same-owner -xf ilspy.zip -C ilspy
 
 # Fail at install time if an upstream release changes the payload layout.
+# Every file listed in ILSpy.deps.json must be present: deleting or renaming
+# one aborts the app at start, so nothing in the tree is pruned.
 [ -f ilspy/ILSpy.deps.json ] || { echo "no ILSpy.deps.json in the payload" >&2; exit 1; }
 [ -f ilspy/ILSpy ] || { echo "no ILSpy executable in the payload" >&2; exit 1; }
 chmod 755 ilspy/ILSpy
