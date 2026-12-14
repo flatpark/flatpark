@@ -392,16 +392,19 @@ The rest of the metainfo:
   site downloads it at build time and serves it as WebP, falling back to the
   URL if the download fails. Exactly one `<screenshot type="default">`, each
   with a short `<caption>`.
-  - **Where to look:** the official website (product and download pages, the
-    docs) and the README of the upstream repository. Link the image where
-    upstream hosts it; `github.com/user-attachments/…` URLs from a README are
-    fine.
-  - **What fits:** the app as packaged. Leave out screenshots of another
-    platform's client (Windows, macOS, mobile, the web version of an app whose
-    desktop UI differs), of a visibly older version, and promotional composites
-    or feature banners rather than the window itself. A different theme or a
-    macOS window frame around the same UI is fine.
-  - **Nothing suitable upstream:** use the screenshot from your own test run
+  - **Official images first.** Look on the official website (product,
+    download and feature pages, the docs), the README of the upstream
+    repository and upstream's store listings before taking one yourself.
+    Link the image where upstream hosts it; `github.com/user-attachments/…`
+    URLs from a README are fine.
+  - **What fits:** any official image that shows this app: a screenshot from
+    another platform (Windows, macOS) and upstream's promotional images
+    (a composite, a feature banner, a window on a styled background) are all
+    fine. Prefer the desktop client over mobile or web when upstream has
+    both, and the most current one when several versions are shown. Leave
+    out only what is not this app: another product of the same vendor, or a
+    third party's image.
+  - **Nothing official at all:** use the screenshot from your own test run
     ([testing playbook](../reviewers/testing-playbook.md#it-starts-and-draws)),
     taken of the app doing something real, with no account, personal data or
     host desktop in it: crop away panels, docks and other windows. Commit it
