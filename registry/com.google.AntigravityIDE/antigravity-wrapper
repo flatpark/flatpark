@@ -9,6 +9,16 @@ set -eu
 # update service; a new build arrives through flatpak update instead.
 
 unset ELECTRON_RUN_AS_NODE
+
+# Open the shared mise guide once, without changing the upstream editor.
+guide=/app/lib/flatpark-mise/share/doc/mise.md
+shown="$XDG_CONFIG_HOME/flatpark-mise-guide-shown"
+case "${FLATPARK_MISE:-on}" in off|0|false|no) guide= ;; esac
+if [ -n "$guide" ] && [ -r "$guide" ] && [ ! -e "$shown" ]; then
+    : > "$shown"
+    set -- "$@" "$guide"
+fi
+
 if [ -x /app/extra/antigravity/antigravity-ide ]; then
     exec /app/bin/flatpark-sdk-extension-launcher zypak-wrapper /app/extra/antigravity/antigravity-ide --ozone-platform-hint=auto --disable-updates "$@"
 else
