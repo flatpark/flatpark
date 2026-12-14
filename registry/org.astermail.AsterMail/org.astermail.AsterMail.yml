@@ -1,0 +1,100 @@
+id: org.astermail.AsterMail
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: aster-mail
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Aster Mail is a Tauri v2 app (tauri 2.12.2): a Rust binary rendering its UI
+  # in WebKitGTK 4.1. GTK 3, WebKitGTK, libsoup and GStreamer all come from the
+  # GNOME 51 runtime (the binary's DT_NEEDED closure is satisfied there; only
+  # libayatana-appindicator3 is missing and supplied by the ayatana-stack).
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  # Hardware-accelerated WebKit rendering.
+  - --device=dri
+  # Core function: an encrypted-email client that talks to the Aster Mail
+  # service (*.astermail.org) and reaches mail servers.
+  - --share=network
+  # New-mail and desktop notifications. tauri-plugin-notification 2.8.1 calls
+  # org.freedesktop.Notifications directly over D-Bus (Notify/CloseNotification),
+  # not through the notification portal, so it needs the name.
+  - --talk-name=org.freedesktop.Notifications
+  # System tray / close-to-tray (the tray-icon 0.25.1 crate, StatusNotifierItem).
+  - --talk-name=org.kde.StatusNotifierWatcher
+  - --filesystem=xdg-run/tray-icon:create
+  # Single-instance: tauri-plugin-single-instance 2.5.5 owns a session-bus name
+  # derived from the app's own identifier com.astermail.mail, i.e.
+  # com.astermail.mail.SingleInstance. This ref is org.astermail.AsterMail, so
+  # Flatpak would grant only org.astermail.AsterMail.* by default and the plugin
+  # could not take the name; grant it explicitly so a second launch raises the
+  # running window instead of starting a new one.
+  - --own-name=com.astermail.mail.SingleInstance
+  # Deliberately NOT granted (the client works without them; opt in per the
+  # metainfo notes with `flatpak override`):
+  #   --filesystem=home  attachments are saved and opened through the file
+  #                      portal (tauri-plugin-dialog), which needs no static
+  #                      filesystem grant; only users who want a persistent
+  #                      browsable path need it.
+  #   --talk-name=org.freedesktop.secrets  Aster Mail keeps credentials in its
+  #                      own AES-GCM encrypted store, not the system keyring.
+modules:
+  # Tauri's tray-icon crate dlopens libayatana-appindicator3.so.1 for the tray;
+  # the GNOME runtime does not ship it. Prebuilt ayatana tray stack (libdbusmenu,
+  # ayatana-ido, libayatana-indicator, libayatana-appindicator) from
+  # https://github.com/flatpark/prebuilt, built against org.gnome.Sdk//51. One
+  # pinned archive instead of five source builds, consumed as an archive module
+  # (the stack's documented mode).
+  - name: ayatana-stack
+    buildsystem: simple
+    build-commands:
+      - cp -a ./. /app/
+    sources:
+      - type: archive
+        only-arches:
+          - x86_64
+        url: https://github.com/flatpark/prebuilt/releases/download/ayatana-v3/ayatana-stack-ayatana-v3-gnome-51-x86_64.tar.xz
+        sha256: 21b02738793af6cd8d3355a1c5008697096b3000c9d2a4d7dfdbc43375a70056
+      - type: archive
+        only-arches:
+          - aarch64
+        url: https://github.com/flatpark/prebuilt/releases/download/ayatana-v3/ayatana-stack-ayatana-v3-gnome-51-aarch64.tar.xz
+        sha256: b9f9cb632dc4456dd3711059df72e4fc92b30f59b688e411ab7c6df9a2bb7c27
+  - name: aster-mail
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 aster-mail-wrapper /app/bin/aster-mail
+      - install -Dm644 org.astermail.AsterMail.desktop /app/share/applications/org.astermail.AsterMail.desktop
+      - install -Dm644 org.astermail.AsterMail.metainfo.xml /app/share/metainfo/org.astermail.AsterMail.metainfo.xml
+      - install -Dm644 org.astermail.AsterMail.png /app/share/icons/hicolor/256x256/apps/org.astermail.AsterMail.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: aster-mail.deb
+        only-arches:
+          - x86_64
+        url: https://github.com/Aster-Privacy/Aster-Mail/releases/download/v1.5.0/Aster-Mail-amd64.deb
+        sha256: e4517e63cc958c10ea7d9fcd6c4d33c5f1064ebf6a957e0539ecf4cb6a194b1f
+        size: 21993746
+      - type: extra-data
+        filename: aster-mail.deb
+        only-arches:
+          - aarch64
+        url: https://github.com/Aster-Privacy/Aster-Mail/releases/download/v1.5.0/Aster-Mail-arm64.deb
+        sha256: 87b3ae5618d757b25315b87ae7edeb71c9a3fdb453ea9a67a80a0e5c22255748
+        size: 21621748
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: aster-mail-wrapper
+      - type: file
+        path: org.astermail.AsterMail.desktop
+      - type: file
+        path: org.astermail.AsterMail.metainfo.xml
+      - type: file
+        path: org.astermail.AsterMail.png
