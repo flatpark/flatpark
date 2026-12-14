@@ -43,13 +43,9 @@ set -eu
 # WebKitGTK). These now act on the WebKitGTK inside the AppImage, which is the
 # one upstream's own AppImage users run.
 
-# No LD_PRELOAD getpid shim here, unlike com.getupnote.UpNote, even though the
-# ksni tray does claim org.kde.StatusNotifierItem-<getpid()>-1 (granted as -2-1
-# in the manifest). The shim would leak into the aria2-next engine this process
-# spawns, and getpid shims have broken other apps here (docs/reference/
-# incidents.md); the PID-2 contention is the smaller risk until upstream skips
-# the well-known name in a sandbox. Every step from here to the app is an exec,
-# so the app keeps the PID this wrapper started with.
+# The ksni tray claims org.kde.StatusNotifierItem-<pid>-1 (granted as -2-1 in
+# the manifest). Every step from here to the app is an exec, so the app keeps
+# the PID this wrapper started with.
 
 # AppRun is the AppImage format's fixed entry point; the launcher's own name
 # comes from the AppDir's desktop entry, which apply_extra checked.
