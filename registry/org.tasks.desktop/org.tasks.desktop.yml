@@ -1,0 +1,49 @@
+id: org.tasks.desktop
+runtime: org.freedesktop.Platform
+runtime-version: '26.08'
+sdk: org.freedesktop.Sdk
+command: tasks-org
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Java desktop uses X11, including XWayland.
+  - --share=ipc
+  - --socket=x11
+  - --device=dri
+  # Synchronization and account sign-in.
+  - --share=network
+modules:
+  - name: tasks
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 tasks-org /app/bin/tasks-org
+      - install -Dm644 org.tasks.desktop.desktop /app/share/applications/org.tasks.desktop.desktop
+      - install -Dm644 org.tasks.desktop.metainfo.xml /app/share/metainfo/org.tasks.desktop.metainfo.xml
+      - install -Dm644 org.tasks.desktop.png /app/share/icons/hicolor/512x512/apps/org.tasks.desktop.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: tasks.tar.gz
+        only-arches: [x86_64]
+        url: https://github.com/tasks/tasks/releases/download/15.14.2/tasks-org-15.14.2-linux-amd64.tar.gz
+        sha256: 2de6d7ef9fdb9e5421c2e30004ad9fa2c7ffbbbb2f057fd5ef3190a2983aefcc
+        size: 134349804
+      - type: extra-data
+        filename: tasks.tar.gz
+        only-arches: [aarch64]
+        url: https://github.com/tasks/tasks/releases/download/15.14.2/tasks-org-15.14.2-linux-aarch64.tar.gz
+        sha256: 920863fcd376677b4f11b7eae3f6446337ce65fb825f512e4be766775e01984a
+        size: 133130090
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: tasks-org
+      - type: file
+        path: org.tasks.desktop.desktop
+      - type: file
+        path: org.tasks.desktop.metainfo.xml
+      - type: file
+        path: org.tasks.desktop.png
