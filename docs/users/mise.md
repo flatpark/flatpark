@@ -97,6 +97,13 @@ Python database driver, `gtk4` for a GUI project. For those:
 - **Flatpak SDK extensions.** Some toolchains come as extensions of that SDK
   (`org.freedesktop.Sdk.Extension.*` on Flathub: llvm, openjdk, rust and
   more). An app whose page mentions `FLATPAK_ENABLE_SDK_EXT` can load them.
+  Install the extension in the same Flatpak installation as the app, for
+  its matching SDK branch. Run `flatpak run --env=FLATPAK_ENABLE_SDK_EXT=vala <app-id>`
+  to enable an installed Vala extension for one launch, or
+  `flatpak override --user --env=FLATPAK_ENABLE_SDK_EXT=vala <app-id>` for
+  future launches. Use a comma-separated list or `*` to enable more;
+  `flatpak override --user --unset-env=FLATPAK_ENABLE_SDK_EXT <app-id>`
+  removes the override. The launcher does not install the extensions.
 
 ## For agents
 

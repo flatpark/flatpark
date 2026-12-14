@@ -1,5 +1,5 @@
 ---
-description: A checklist per stack (Electron, Chromium browsers, Tauri, Wails, GPUI, Slint, Flutter, Qt, .NET, Java, Wine) of what to set and what to test.
+description: A checklist per stack (Electron, Chromium browsers, Tauri, Wails, GPUI, Slint, Iced, Godot, Flutter, Qt, .NET, Java, Compose Desktop, Python, Wine) of what to set and what to test.
 order: 6
 ---
 
@@ -14,7 +14,7 @@ before the PR. Each item links to the page that explains it.
 
 ### Electron
 
-- Runtime `org.freedesktop.Platform`, `base: org.electronjs.Electron2.BaseApp`
+- Runtime `org.freedesktop.Platform` (or its Sdk for [development tools](../formats/README.md#development-tools)), `base: org.electronjs.Electron2.BaseApp`
   at the same version; start with `zypak-wrapper <binary> --ozone-platform-hint=auto "$@"`
   ([Folo](../../../registry/is.folo.Folo/folo-wrapper)).
 - `unset ELECTRON_RUN_AS_NODE` in the wrapper. A few apps exit on any
@@ -62,7 +62,7 @@ before the PR. Each item links to the page that explains it.
 
 ### Tauri (WebKitGTK)
 
-- Runtime `org.gnome.Platform`. Keep the `.deb`'s `usr` tree whole when it has
+- Runtime `org.gnome.Platform` (or its Sdk for [development tools](../formats/README.md#development-tools)). Keep the `.deb`'s `usr` tree whole when it has
   `usr/lib/<Name>/` ([Debian packages](../formats/deb.md#what-to-keep)).
 - Rendering: `--env=WEBKIT_DISABLE_DMABUF_RENDERER=1` in `finish-args`,
   explained in the metainfo, unless the window is `transparent` or the app
@@ -105,6 +105,27 @@ before the PR. Each item links to the page that explains it.
   `SLINT_FONT_PATH=<directory>` ([fonts](rendering-and-fonts.md#boxes-instead-of-characters-cjk-and-other-scripts)).
 - `SLINT_BACKEND=winit-software` as a documented override for GPUs where
   rendering fails ([meatshell](../../../registry/io.github.yituorou.meatshell/meatshell-wrapper)).
+
+### Iced / wgpu (Rust)
+
+- Self-contained iced + wgpu binaries use `org.freedesktop.Platform`, not
+  GNOME: GPU and display libraries are loaded at run time, with no GTK or
+  WebKitGTK dependency ([Open BIM Suite](../../../registry/org.openaec.Open3DViewer/org.openaec.Open3DViewer.yml),
+  [Open Pointcloud Studio](../../../registry/org.openaec.OpenPointcloudStudio/org.openaec.OpenPointcloudStudio.yml)).
+- `--socket=wayland`, `--socket=fallback-x11`, `--share=ipc` and
+  `--device=dri`. Test winit window grouping, clipboard and fonts
+  ([desktop integration](desktop-integration.md#windows-not-grouped-under-the-apps-icon),
+  [fonts](rendering-and-fonts.md#boxes-instead-of-characters-cjk-and-other-scripts)).
+
+### Godot / Redot
+
+- Self-contained engine binaries (with a `.pck` beside them, if supplied)
+  run on `org.freedesktop.Platform`, with Wayland, fallback X11, DRI and
+  PulseAudio when the app plays sound. Keep the payload's relative layout
+  ([Godot RE Tools](../../../registry/io.github.GDRETools.GDRE/io.github.GDRETools.GDRE.yml),
+  [Redot](../../../registry/org.redotengine.Redot/org.redotengine.Redot.yml)).
+- Their own file dialogs see only granted folders; test opening and saving
+  projects, not just starting the engine.
 
 ### Flutter
 
@@ -151,6 +172,11 @@ before the PR. Each item links to the page that explains it.
 - Never delete a file listed in `<App>.deps.json`, even an unused native
   library: the host checks every entry at start and aborts if one is missing.
 - Avalonia tray: `--own-name=org.kde.*` ([tray](desktop-integration.md#tray-icon-missing)).
+- Avalonia 12 in [ILSpy](../../../registry/io.github.icsharpcode.ILSpy/io.github.icsharpcode.ILSpy.yml)
+  uses X11, not Wayland: `--socket=x11` and unset `WAYLAND_DISPLAY` in the
+  wrapper. If Skia aborts with `Could not create glyphTypeface` under a CJK
+  locale, ILSpy sets `--env=LC_ALL=C.UTF-8` in the manifest; the metainfo
+  explains that this changes the locale but still allows CJK text fallback.
 - URL scheme: an app that registers it at run time (Root) needs it declared in
   the package's desktop file
   ([scheme links](desktop-integration.md#links-in-the-apps-own-scheme-dont-open-it)).
@@ -179,6 +205,19 @@ before the PR. Each item links to the page that explains it.
   ([embedded Chromium](sandboxes-and-updaters.md#other-embedded-chromium-cef-jxbrowser)).
 - HiDPI: `-Dsun.java2d.uiScale` in the app's options file, or the app's own
   setting.
+
+### Compose Desktop (Kotlin / Java)
+
+- Check whether the release uses a bundled JVM or a GraalVM native image.
+  [Nuvio](../../../registry/com.nuvio.media.desktop/com.nuvio.media.desktop.yml)
+  uses a bundled Java 17 and a native mpv/WebKitGTK bridge to AWT over X11;
+  use the GNOME runtime, explicit X11 and the `mpv-stack` with X11 output.
+  Java Preferences needs `--persist=.java` for sign-in to survive.
+- [Metrolist](../../../registry/com.metrolist.desktop/com.metrolist.desktop.yml)
+  uses a GraalVM native image since 14.1.0, with Compose WebView (wry)
+  linking WebKitGTK and GTK 3: GNOME runtime, Wayland with fallback X11.
+  Follow the AppDir launcher, not a hardcoded JVM layout. Test native
+  Wayland scrolling, sign-in WebView and playback.
 
 ### Python
 

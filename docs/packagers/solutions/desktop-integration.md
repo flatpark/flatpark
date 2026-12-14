@@ -45,6 +45,14 @@ under a generic icon and the launcher looking idle.
   wlroots and Hyprland show it ungrouped until upstream sets a name
   ([Fable Flight](../../../registry/io.github.Rolandjg.FableFlight/io.github.Rolandjg.FableFlight.desktop)).
 
+### Busy cursor when starting minimized
+
+[OneDriveGUI](../../../registry/io.github.bpozdena.OneDriveGUI/io.github.bpozdena.OneDriveGUI.yml)
+can start in the tray without ever mapping a window. Its desktop entry uses
+`StartupNotify=false`; its Qt Wayland plugin also requests an unused activation
+token, so the manifest sets `QT_WAYLAND_DISABLED_INTERFACES=xdg_activation_v1`
+without forcing X11. Test a minimized start from the menu and a terminal.
+
 ### Media controls (MPRIS) missing
 
 Players register `org.mpris.MediaPlayer2.<name>` on the session bus. Flatpak

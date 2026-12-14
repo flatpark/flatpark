@@ -67,8 +67,21 @@ One feature or one piece of desktop integration.
 | falconpdf | Missed the 2026.11-r3 re-cut | Resolver took the first list entry (tag-creation order) | #1598 | [Stale check](../packagers/basics.md#resolve-updatesh) |
 | PyCharm Community | Rolled back from 2026.3.0.1 to 2025.3.6.3 | Resolver took the latest-published release, a patch to the previous line | #1598 | — (choose by version; [resolver rules](../packagers/basics.md#resolve-updatesh)) |
 | Grok Bot | No tray icon | Electron 43 owns `org.kde.StatusNotifierItem-<pid>-<n>`; neither it nor the watcher was granted | #1637 | [Bus names](../reviewers/testing-playbook.md#bus-names-tray-media-second-launch) |
+| Hermes Light | No microphone found in voice chat | Missing PulseAudio socket | #2045 | [Main feature](../reviewers/testing-playbook.md#the-main-feature) |
+| OneDriveGUI | Busy cursor when starting minimized on Wayland | Qt requests an unused xdg-activation token | #2074, #2075 | [Tray](../reviewers/testing-playbook.md#bus-names-tray-media-second-launch) |
+| Serein | Pulse authentication fails, voice falls back to ALSA | cpal reads the cookie under the host Pulse configuration | #2076 | [Main feature](../reviewers/testing-playbook.md#the-main-feature) |
+| NoteCraft | Record Audio and Dictate lack microphone access | Missing PulseAudio socket | #2028 | [Main feature](../reviewers/testing-playbook.md#the-main-feature) |
+| FigCraft | Board timer music lacks audio access | Missing PulseAudio socket | #1999 | [Main feature](../reviewers/testing-playbook.md#the-main-feature) |
+| Letters, Tables, Decks | No desktop document search; Letters' thumbnail helper not on PATH | Repack omitted upstream search-provider and D-Bus service files; helper only in payload | #1988 | [Main feature](../reviewers/testing-playbook.md#the-main-feature) |
+| WPS Office | Opens empty from share links | Desktop `Exec` used `%F` instead of `%U` | #1916 | [Main feature](../reviewers/testing-playbook.md#the-main-feature) |
+| Xiezuo | No tray icon | Missing tray integration | #1896 | [Bus names](../reviewers/testing-playbook.md#bus-names-tray-media-second-launch) |
+| Parkland | Disk → Open does not raise the file manager | FileManager1 bus access missing | #1819 | [Main feature](../reviewers/testing-playbook.md#the-main-feature) |
+| Metrolist | 14.1.0 update held back | Native image replaced the bundled JVM layout | #1771 | [Unpacks](../reviewers/testing-playbook.md#it-unpacks-as-a-system-install) |
+| iLoader | Stuck on 2.4.3 | Upstream did not mark 2.4.4 as latest | #1998 | [Stale check](../packagers/basics.md#resolve-updatesh) |
 
 ## What the record shows
+
+The figures below refer to the June to mid-October 2026 snapshot.
 
 - **Severe listing defects are rare and concentrated.** Four of the seven were
   a `~/.dotdir` not granted, all before mid-August; two were the same injected

@@ -631,7 +631,9 @@ Such an app can come from a separate public repository that produces the
 release. It is usually named `<app>-release`, but any name will do, and it does
 not have to belong to the `flatpark` organization. It builds or bundles the
 app the way upstream does, with upstream's binaries or source unmodified and
-within upstream's licence, and publishes versioned releases. The package pins
+within upstream's licence, and publishes versioned releases. The existing
+[closed-source adaptation rules](../project/trust.md#packaging-changes)
+also apply to builds from these repositories. The package pins
 those releases as extra-data, like any vendor download. Adding one needs a
 maintainer's agreement first.
 
@@ -660,3 +662,16 @@ repository's maintainer, not by sending users there.
 | [MEGAsync](../../registry/nz.mega.MEGAsync/nz.mega.MEGAsync.metainfo.xml) | [jing2uo/megasync-release](https://github.com/jing2uo/megasync-release) | official packages use Qt private API and run only on the exact Qt they were built against, which is bundled around them |
 | [OpenModelica](../../registry/org.openmodelica.OpenModelica/org.openmodelica.OpenModelica.metainfo.xml) | [rhgKc2yp/OMEdit-release](https://github.com/rhgKc2yp/OMEdit-release) | official binaries need Qt WebEngine and runtime libraries bundled around them |
 | [DaVinci Resolve](../../registry/com.blackmagic.Resolve/com.blackmagic.Resolve.metainfo.xml), [Studio](../../registry/com.blackmagic.ResolveStudio/com.blackmagic.ResolveStudio.metainfo.xml) | [night199uk/resolve-flatpak](https://github.com/night199uk/resolve-flatpak) | the Linux installer is a personally maintained one |
+| [Beremiz](../../registry/org.beremiz.Beremiz/org.beremiz.Beremiz.metainfo.xml) | [rhgKc2yp/beremiz-release](https://github.com/rhgKc2yp/beremiz-release) | bundles the unmodified sources, MatIEC, Python dependencies and C compiler independently of the official Snap |
+| [Hermes Light](../../registry/com.nousresearch.hermes-light/com.nousresearch.hermes-light.metainfo.xml) | [tunix/hermes-desktop-light](https://github.com/tunix/hermes-desktop-light) | upstream has no Linux desktop release; builds the remote-only Electron client from upstream tags |
+| [VLC Nightly](../../registry/org.videolan.VLCNightly/org.videolan.VLCNightly.metainfo.xml) | [jing2uo/vlc-nightly-release](https://github.com/jing2uo/vlc-nightly-release) | builds VLC's development branch, not the stable release |
+| [Taobao](../../registry/com.taobao.Taobao.Desktop/com.taobao.Taobao.Desktop.metainfo.xml) | [jiesou/taobao-linux-release](https://github.com/jiesou/taobao-linux-release) | Windows-only client adapted to Linux Electron; closed-source changes are declared in `packaging:` |
+| [FFmpeg](../../registry/org.ffmpeg.FFmpeg/org.ffmpeg.FFmpeg.metainfo.xml) | [flatpark/prebuilt](https://github.com/flatpark/prebuilt) | uses the same `ffmpeg-full` [stack](prebuilt.md#the-stacks) as other packages, exposed as a CLI |
+
+Two related cases are not app rebuilds: [PJe-Calc](../../registry/br.jus.trt8.PJeCalc/flatpark.yml)
+uses [LLawli/pjecalc-flatpak](https://github.com/LLawli/pjecalc-flatpak)
+as a mirror of the unchanged installer (the official server only serves
+Brazil); [Assinador Serpro](../../registry/br.gov.serpro.desktop.assinador/flatpark.yml)
+follows releases tested with a physical token by
+[LLawli/assinador-serpro-flatpak](https://github.com/LLawli/assinador-serpro-flatpak),
+but downloads the installer directly from Serpro.
