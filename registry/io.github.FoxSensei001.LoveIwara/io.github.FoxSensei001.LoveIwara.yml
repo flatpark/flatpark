@@ -25,10 +25,10 @@ finish-args:
   # fails ("Failed to register") and the app exits before drawing a window.
   - --own-name=com.example.i_iwara
   # Login tokens are kept with flutter_secure_storage, which talks to the
-  # Secret Service directly (libsecret over D-Bus). Without a reachable
-  # Secret Service the app aborts at start-up with an uncaught LibsecretError,
-  # so the grant is needed for it to start at all; a desktop keyring
-  # (GNOME Keyring, KWallet) has to be running and unlocked.
+  # Secret Service directly (libsecret over D-Bus), so the token lives in the
+  # desktop keyring (GNOME Keyring, KWallet). Upstream's storage service
+  # probes the keyring and falls back to its own encrypted local storage when
+  # the probe fails.
   - --talk-name=org.freedesktop.secrets
   # Downloads go to <Downloads>/LoveIwara by default (DownloadPathService), with
   # no dialog. Flatpak only shows the app the host's XDG user-dirs when an xdg

@@ -17,7 +17,8 @@ rel="$(curl -fsSL ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} \
 
 version="$(jq -r '.tag_name | ltrimstr("v")' <<<"$rel")"
 date="$(jq -r '.published_at' <<<"$rel" | cut -c1-10)"
-url="$(jq -r '[.assets[] | select(.name | test("^i_iwara-linux-[0-9][^/]*\\.tar\\.gz\\.zip$"))] |
+url="$(jq -r --arg n "i_iwara-linux-$version.tar.gz.zip" \
+  '[.assets[] | select(.name == $n)] |
   if length == 1 then .[0].browser_download_url else empty end' <<<"$rel")"
 
 [ -n "$version" ] && [ -n "$url" ] || { echo "failed to resolve Love Iwara release" >&2; exit 1; }
