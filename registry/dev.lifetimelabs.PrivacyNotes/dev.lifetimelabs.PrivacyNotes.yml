@@ -2,12 +2,6 @@ id: dev.lifetimelabs.PrivacyNotes
 runtime: org.gnome.Platform
 runtime-version: "51"
 sdk: org.gnome.Sdk
-# Node 22 from the SDK extension is copied into the app by the node module
-# below: the app spawns the bundled pn.mjs helper with `node` from PATH, and
-# the GNOME runtime ships no Node. The extension matches the freedesktop SDK
-# branch the catalog builds with.
-sdk-extensions:
-  - org.freedesktop.Sdk.Extension.node22
 command: privacynotes
 separate-locales: false
 build-options:
@@ -29,31 +23,19 @@ finish-args:
   # The app can wrap your device key through the desktop keyring (Secret
   # Service); declared in flatpark.yml.
   - --talk-name=org.freedesktop.secrets
-  # Own the app-id name on the session bus, for the tray icon and the
-  # single-instance hand-off the way upstream's own build does.
-  - --own-name=dev.lifetimelabs.PrivacyNotes
+  # Tray icon (StatusNotifierItem via libayatana-appindicator3, which the
+  # ayatana-stack module supplies).
+  - --talk-name=org.kde.StatusNotifierWatcher
+  # Upstream's tauri-plugin-single-instance owns <tauri identifier>.SingleInstance
+  # on the session bus (identifier app.privacynotes); without this name a second
+  # launch or deep link starts another process instead of handing off.
+  - --own-name=app.privacynotes.SingleInstance
   # No host filesystem grant by default: notes live in the per-app data dir
   # (Flatpak redirects the XDG directories), attachments and markdown files
   # are opened/saved through the file chooser portals, and `privacynotes://`
   # deep links arrive through the desktop entry. Opening files by path from
   # the command line or a file manager needs an override; see the metainfo.
 modules:
-  # Node.js 22 (from the SDK extension above), copied into the app: the
-  # bundled pn.mjs helper is spawned by the app as `node <pn.mjs>`, and the
-  # GNOME runtime has no node on PATH. Only the runtime binary and its
-  # bundled libraries are taken, not the SDK's headers or npm tooling.
-  - name: node
-    buildsystem: simple
-    build-options:
-      append-path: /usr/lib/sdk/node22/bin
-    build-commands:
-      - install -Dm755 /usr/lib/sdk/node22/bin/node /app/lib/node/node
-      - |
-        for lib in /usr/lib/sdk/node22/lib/libnode.so*; do
-          [ -e "$lib" ] && cp -a "$lib" /app/lib/node/ || true
-        done
-      - install -d /app/lib/node/lib
-      - cp -a /usr/lib/sdk/node22/lib/node_modules /app/lib/node/lib/ 2>/dev/null || true
   # The tray-icon crate dlopens libayatana-appindicator and the GNOME runtime
   # does not ship it. Prebuilt ayatana tray stack (libdbusmenu, ayatana-ido,
   # libayatana-indicator, libayatana-appindicator) from
@@ -65,8 +47,15 @@ modules:
       - cp -a ./. /app/
     sources:
       - type: archive
+        only-arches:
+          - x86_64
         url: https://github.com/flatpark/prebuilt/releases/download/ayatana-v3/ayatana-stack-ayatana-v3-gnome-51-x86_64.tar.xz
         sha256: 21b02738793af6cd8d3355a1c5008697096b3000c9d2a4d7dfdbc43375a70056
+      - type: archive
+        only-arches:
+          - aarch64
+        url: https://github.com/flatpark/prebuilt/releases/download/ayatana-v3/ayatana-stack-ayatana-v3-gnome-51-aarch64.tar.xz
+        sha256: b9f9cb632dc4456dd3711059df72e4fc92b30f59b688e411ab7c6df9a2bb7c27
   - name: privacynotes
     buildsystem: simple
     build-commands:

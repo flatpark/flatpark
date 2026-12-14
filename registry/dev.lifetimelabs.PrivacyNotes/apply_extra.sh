@@ -18,9 +18,7 @@ set -eu
 # desktop entries, icons and AppStream data. The binary links WebKitGTK 4.1,
 # GTK 3 and libsoup 3 from the GNOME 51 runtime, and dlopens the tray's
 # libayatana-appindicator, which the manifest's prebuilt ayatana stack
-# supplies in /app/lib. The helper is spawned with `node` from PATH; the
-# manifest's node module copies the SDK extension's Node 22 into
-# /app/lib/node and the wrapper puts it first on PATH.
+# supplies in /app/lib.
 #
 # Tauri looks for its resources next to the executable (../lib/PrivacyNotes),
 # so the whole usr tree is kept whole at /app/extra/privacynotes/usr. The
