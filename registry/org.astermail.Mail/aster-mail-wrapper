@@ -1,0 +1,21 @@
+#!/bin/sh
+set -eu
+
+# Aster Mail (Tauri v2 / WebKitGTK 4.1) is staged by apply_extra to
+# /app/extra/aster-mail/usr. The binary links only libraries in
+# org.gnome.Platform//51 and dlopens libayatana-appindicator3 (from the
+# ayatana-stack built into /app/lib) for its tray. Flatpak redirects the XDG
+# base dirs into the per-app data dir, so accounts and the encrypted local store
+# stay sandboxed.
+
+# The custom "tauriasset" GStreamer plugin ships beside the binary, outside the
+# runtime's plugin scan path; point GStreamer at it so media in mail plays.
+export GST_PLUGIN_PATH="/app/extra/aster-mail/usr/lib/Aster Mail/gstreamer-1.0${GST_PLUGIN_PATH:+:$GST_PLUGIN_PATH}"
+
+# WebKitGTK's DMABUF renderer leaves the window blank on many GPUs inside the
+# sandbox. Default it off, but keep a value the user set so they can flip it back
+# with `flatpak override --env=WEBKIT_DISABLE_DMABUF_RENDERER=0`.
+: "${WEBKIT_DISABLE_DMABUF_RENDERER:=1}"
+export WEBKIT_DISABLE_DMABUF_RENDERER
+
+exec "/app/extra/aster-mail/usr/bin/aster-mail-desktop" "$@"
