@@ -100,8 +100,9 @@ Test it through the app before submitting: open a repository in its git panel,
 or have the agent run a task that commits, and push to an SSH remote.
 
 Some older packages forward every host command through a script of their own
-instead. They stay as they are for now and will move to the Sdk later; don't
-copy them.
+instead, or keep it as a fallback after the Sdk's own tools
+([host commands](../permissions.md#running-commands-on-the-host)); don't copy
+it into new packages.
 
 ### Why a distribution's Qt binary fails on the KDE runtime
 

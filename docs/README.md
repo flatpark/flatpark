@@ -7,6 +7,9 @@ The first part of each page briefly explains the rules and why they exist.
 Detailed instructions for packaging and review agents (commands, edge cases,
 examples and full checklists) go under `## For agents`. The site collapses
 that section by default. The same files are rendered at [flatpark.org/docs](https://flatpark.org/docs/).
+The site also serves Markdown through `Accept: text/markdown` and `.md`
+URLs, with an index at [llms.txt](https://flatpark.org/llms.txt) and the
+combined documentation at [llms-full.txt](https://flatpark.org/llms-full.txt).
 
 - [Users](users/README.md): installing apps, permissions, getting help.
 - [Developers](developers/README.md): your app on FlatPark, and instant updates from your releases.

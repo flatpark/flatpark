@@ -56,7 +56,7 @@ flatpak run --env=FLATPARK_MISE=off <app-id>               # 只这一次关掉
 mise 装的是工具：编译器、运行环境、命令行程序。它不装编译某些代码所需的系统库和头文件，也就是发行版里的 `-dev` 包：Rust crate 要的 `openssl`、Python 数据库驱动要的 `libpq`、GUI 项目要的 `gtk4`。这些可以这样解决：
 
 - **应用自带的 SDK。**FlatPark 上大多数 IDE 和 agent 运行在 Flatpak SDK（freedesktop、GNOME 或 KDE）上，自带 C 编译器、`make`、`pkg-config` 和许多常用库的头文件，很多需要编译的东西因此能直接成功。
-- **Flatpak SDK 扩展。**有些工具链是这个 SDK 的扩展（Flathub 上的 `org.freedesktop.Sdk.Extension.*`：llvm、openjdk、rust 等）。页面上提到 `FLATPAK_ENABLE_SDK_EXT` 的应用可以加载它们。
+- **Flatpak SDK 扩展。**有些工具链是这个 SDK 的扩展（Flathub 上的 `org.freedesktop.Sdk.Extension.*`：llvm、openjdk、rust 等）。页面上提到 `FLATPAK_ENABLE_SDK_EXT` 的应用可以加载它们。请在与应用相同的 Flatpak 安装中安装匹配 SDK 分支的扩展。用 `flatpak run --env=FLATPAK_ENABLE_SDK_EXT=vala <app-id>` 在本次启动启用已安装的 Vala 扩展，或用 `flatpak override --user --env=FLATPAK_ENABLE_SDK_EXT=vala <app-id>` 为以后启动启用。多个扩展用逗号分隔，`*` 表示全部；用 `flatpak override --user --unset-env=FLATPAK_ENABLE_SDK_EXT <app-id>` 撤销。启动脚本不会安装扩展。
 
 ## 给 agent
 

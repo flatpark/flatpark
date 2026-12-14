@@ -79,6 +79,9 @@ bsdtar -xOf app.deb 'control.tar*' | bsdtar -xOf - ./postinst   # what install w
 - **Desktop entry, icons, metainfo** under `usr/share` are not used from here.
   Copy the icon into the package directory once, and write our own desktop
   entry and metainfo.
+- When the upstream desktop entry identifies the executable, read only the
+  main `Exec=` line, not those in `[Desktop Action]` groups
+  ([OpenIDEA](../../../registry/ai.l0ng.openidea/apply_extra.sh)).
 
 ### `Depends`
 

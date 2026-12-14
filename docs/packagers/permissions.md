@@ -163,13 +163,18 @@ development tools. In order of preference:
    not every command on the host's `PATH`.
 
 A few agent packages forward every host command through a script of their own.
-That was a shortcut, and they will move to the Sdk later. Don't copy it into a
-new package.
+That was a shortcut: the ones moved to the Sdk keep it only as a fallback
+after the sandbox tools, and the rest will follow. Don't copy it into a new
+package.
 
 ### The PipeWire socket
 
 Sound needs only `--socket=pulseaudio`: playback, the microphone and recording
-what other apps play all go through it, on PipeWire desktops too. Cameras and
+what other apps play all go through it, on PipeWire desktops too. An app
+with its own Pulse client that reads the authentication cookie itself also
+needs `--filesystem=xdg-config/pulse:ro`
+([Serein](../../registry/cz.viceverse.serein/cz.viceverse.serein.yml), whose
+cpal uses a pure-Rust client). Cameras and
 screen sharing go through the Camera and ScreenCast portals, which ask the user
 and hand the app a PipeWire connection that sees only what was shared. Neither
 needs `--filesystem=xdg-run/pipewire-0`.

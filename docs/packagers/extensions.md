@@ -120,6 +120,10 @@ for the app's terminal ([shells](#shells)); and
 [Podman Remote](../../registry/org.flatpark.Podman/flatpark.yml), a client
 for the host's Podman service ([containers](#containers)).
 
+To find the packages that use a shared extension, run
+`git grep -l "org.flatpark.<Extension>:" -- 'registry/*/*.yml'` (the hits
+include its own manifest and build parent).
+
 - **Its id starts with `org.flatpark.`** A shared extension belongs to
   FlatPark, not to the program it carries or to another remote, so it is named
   in FlatPark's namespace: `org.flatpark.Fish`, not
@@ -271,7 +275,8 @@ modules:
       # ...
 ```
 
-([OpenIDEA's script](../../registry/ai.l0ng.openidea/podman-launcher.sh)
+([The shared launcher](../../registry/_shared/podman-launcher.sh), also
+provided in [OpenIDEA](../../registry/ai.l0ng.openidea/podman-launcher.sh),
 runs the command it is named after.)
 
 The socket is the permission, and it stays an

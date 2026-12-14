@@ -92,6 +92,11 @@ compiler, `pkg-config` and many headers; toolchains that come as Sdk
 extensions are loaded with the
 [shared SDK extension launcher](../../registry/_shared/sdk-extension-launcher.sh).
 
+The launcher enables the installed extensions that `FLATPAK_ENABLE_SDK_EXT`
+names (comma-separated, or `*` for all); it does not install them. Users
+install them in the same Flatpak installation as the app, on the branch that
+matches the app's runtime.
+
 ## Suggested tools
 
 A package can suggest tools in `/app/share/flatpark/mise/config.toml`, an
