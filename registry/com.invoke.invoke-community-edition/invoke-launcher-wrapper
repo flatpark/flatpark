@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+
+# Use the AppDir's compatibility libraries, as its AppRun does.
+appdir=/app/extra/invoke
+export LD_LIBRARY_PATH="$appdir/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+
+# zypak provides Chromium's sandbox integration inside Flatpak.
+exec zypak-wrapper "$appdir/$(cat /app/extra/launcher)" "$@"
