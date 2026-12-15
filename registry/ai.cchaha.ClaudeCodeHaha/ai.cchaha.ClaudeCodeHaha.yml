@@ -51,11 +51,18 @@ finish-args:
   # the exact `flatpak override` commands, including the pair that puts the
   # config directory back on a shared ~/.claude. No host command access is
   # granted either: the bundled engine and ripgrep run inside the sandbox.
+  # mise tools installed for this app take precedence over the SDK's tools.
+  - --env=PATH=/app/lib/flatpark-mise/bin:/var/data/mise/shims:/app/bin:/usr/bin
+add-extensions:
+  org.flatpark.Mise:
+    directory: lib/flatpark-mise
+    version: '1'
 modules:
   - name: cchaha
     buildsystem: simple
     build-commands:
       - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - mkdir -p /app/lib/flatpark-mise
       - install -Dm755 cchaha-wrapper /app/bin/cchaha
       - install -Dm755 sdk-extension-launcher.sh /app/bin/flatpark-sdk-extension-launcher
       - install -Dm644 ai.cchaha.ClaudeCodeHaha.desktop /app/share/applications/ai.cchaha.ClaudeCodeHaha.desktop
