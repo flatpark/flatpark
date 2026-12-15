@@ -73,6 +73,13 @@ modules:
       - install -Dm644 org.tunaos.compass.UrlHandler.desktop /app/share/applications/org.tunaos.compass.UrlHandler.desktop
       - install -Dm644 org.tunaos.compass.metainfo.xml /app/share/metainfo/org.tunaos.compass.metainfo.xml
       - install -Dm644 org.tunaos.compass.svg /app/share/icons/hicolor/scalable/apps/org.tunaos.compass.svg
+      # Upstream's SearchProvider2 (tuna-os/compass#486, v0.30.0+), verbatim
+      # from packaging/gnome-shell and packaging/dbus except that Exec names the
+      # wrapper. Files inside the AppImage are unpacked by apply_extra and never
+      # exported, so the provider only exists if it is installed here.
+      # DefaultDisabled=true: the desktop's search-providers setting turns it on.
+      - install -Dm644 org.tunaos.compass.search-provider.ini /app/share/gnome-shell/search-providers/org.tunaos.compass.search-provider.ini
+      - install -Dm644 org.tunaos.compass.SearchProvider.service /app/share/dbus-1/services/org.tunaos.compass.SearchProvider.service
     sources:
       # Kept outside the managed block, which update-pins rebuilds from the
       # resolver's output.
@@ -104,3 +111,7 @@ modules:
         path: org.tunaos.compass.metainfo.xml
       - type: file
         path: org.tunaos.compass.svg
+      - type: file
+        path: org.tunaos.compass.search-provider.ini
+      - type: file
+        path: org.tunaos.compass.SearchProvider.service
