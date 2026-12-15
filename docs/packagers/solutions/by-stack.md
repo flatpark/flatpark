@@ -91,10 +91,13 @@ before the PR. Each item links to the page that explains it.
   ([WebKitGTK 6](sandboxes-and-updaters.md#webkitgtk-6-wails-v3)).
 - Tray uses the unique connection name; only the watcher grant.
 
-### GPUI (Zed-style) and other cosmic-text apps
+### GPUI and other cosmic-text or parley apps
 
-- A shipped `fonts.conf` listing every font directory, and `FONTCONFIG_FILE`
-  pointing at it ([fonts](rendering-and-fonts.md#boxes-instead-of-characters-cjk-and-other-scripts)).
+- Check which text stack the binary carries: Zed's GPUI uses cosmic-text and
+  fontdb, gpui-ce uses parley and fontique. They need different `fonts.conf`
+  files: for cosmic-text, one that adds the bundled font to the runtime's
+  configuration; for fontique, one without the runtime's include, with its own
+  aliases and language rules ([fonts](rendering-and-fonts.md#boxes-instead-of-characters-cjk-and-other-scripts)).
 - `--talk-name=org.a11y.Bus` ([accessibility](system-services.md#accessibility)).
 - `--device=dri` for GPU rendering.
 
