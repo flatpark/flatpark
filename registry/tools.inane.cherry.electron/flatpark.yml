@@ -1,0 +1,37 @@
+id: tools.inane.cherry.electron
+name: Cherry
+summary: A desktop YouTube Music player
+website: https://inane.tools
+source_url: https://github.com/inane-tools/cherry
+build:
+  manifest: tools.inane.cherry.electron.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64]
+catalog:
+  category: AudioVideo
+  upstream_approved: true
+  tags:
+    - Music
+    - YouTube
+    - Electron
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        Cherry keeps your YouTube Music sign-in encrypted with Electron's
+        safeStorage, whose key lives in the system keyring (GNOME Keyring and
+        other Secret Service keyrings). Cherry refuses to save the sign-in in
+        plain text, so without the keyring every restart signs you out. As the
+        developer's own bundle.
+    - permission: --talk-name=org.kde.kwalletd5
+      reason: >-
+        The same safeStorage key on a KDE Plasma 5 session, where Chromium uses
+        KWallet directly. As the developer's own bundle.
+    - permission: --talk-name=org.kde.kwalletd6
+      reason: >-
+        The same safeStorage key on a KDE Plasma 6 session, where Chromium uses
+        KWallet directly. As the developer's own bundle.

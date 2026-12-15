@@ -1,0 +1,32 @@
+#!/bin/sh
+set -eu
+
+# Cherry is the Electron AppDir apply_extra staged at /app/extra/cherry. It
+# runs through zypak-wrapper (from the Electron base app) so Chromium keeps its
+# internal sandbox; --ozone-platform-hint=auto picks Wayland when available.
+
+# A leaked ELECTRON_RUN_AS_NODE would start the GUI binary as plain Node.
+unset ELECTRON_RUN_AS_NODE
+
+# As the AppDir's own AppRun: the few libraries the AppImage carries for older
+# hosts (libnotify, libXss, libappindicator) resolve from its usr/lib.
+export LD_LIBRARY_PATH="/app/extra/cherry/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+
+# Electron's safeStorage picks its keyring from XDG_CURRENT_DESKTOP and falls
+# back to plain text on desktops it doesn't know (Hyprland, Sway, ...), where
+# Cherry then refuses to keep the sign-in. Point those at Secret Service; KDE
+# is left to pick KWallet, and a --password-store the user passes wins.
+store=
+case ":${XDG_CURRENT_DESKTOP:-}:" in
+  *:KDE:*) ;;
+  *)
+    case " $* " in
+      *" --password-store="*) ;;
+      *) store=--password-store=gnome-libsecret ;;
+    esac
+    ;;
+esac
+
+launcher="$(cat /app/extra/launcher 2>/dev/null || true)"
+[ -n "$launcher" ] || launcher=cherry
+exec zypak-wrapper "/app/extra/cherry/$launcher" --ozone-platform-hint=auto ${store:+"$store"} "$@"

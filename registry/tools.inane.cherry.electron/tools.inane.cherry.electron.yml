@@ -1,0 +1,84 @@
+id: tools.inane.cherry.electron
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+# Electron app: layer in the Electron base app, which ships zypak. zypak
+# redirects Chromium's SUID sandbox onto the Flatpak sandbox so the app keeps
+# its internal sandbox. The payload is the developer's own AppImage, fetched as
+# extra-data. Runtime and base as the developer's own Flatpak bundle.
+base: org.electronjs.Electron2.BaseApp
+base-version: "26.08"
+command: cherry
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # The permissions below are those the developer lists for their own bundle
+  # (flatpark#2061), less the optional Discord sockets.
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # YouTube Music: browsing, sign-in and streaming.
+  - --share=network
+  - --socket=pulseaudio
+  # Track-change notifications.
+  - --talk-name=org.freedesktop.Notifications
+  # Cherry runs its own MPRIS service under this name (electron/mpris.mjs) for
+  # media keys and the desktop's media controls, with Chromium's own media
+  # session turned off.
+  - --own-name=org.mpris.MediaPlayer2.cherry
+  # The tray icon.
+  - --talk-name=org.kde.StatusNotifierWatcher
+  # The sign-in is encrypted with Electron's safeStorage and Cherry refuses
+  # plain text, so the keyring is needed to stay signed in: Secret Service, and
+  # KWallet, which Chromium picks on its own on KDE. Declared in flatpark.yml.
+  - --talk-name=org.freedesktop.secrets
+  - --talk-name=org.kde.kwalletd5
+  - --talk-name=org.kde.kwalletd6
+  # Not granted by default; the metainfo gives the override:
+  #   --filesystem=xdg-run/discord-ipc-0 and
+  #   --filesystem=xdg-run/app/com.discordapp.Discord:ro -> Discord status
+  # A leaked ELECTRON_RUN_AS_NODE would start the binary, and zypak's zygote
+  # children the wrapper's `unset` can't reach, as plain Node.
+  - --unset-env=ELECTRON_RUN_AS_NODE
+modules:
+  - name: cherry
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 cherry-wrapper /app/bin/cherry
+      - install -Dm644 tools.inane.cherry.electron.desktop /app/share/applications/tools.inane.cherry.electron.desktop
+      - install -Dm644 tools.inane.cherry.electron.metainfo.xml /app/share/metainfo/tools.inane.cherry.electron.metainfo.xml
+      - install -Dm644 tools.inane.cherry.electron.png /app/share/icons/hicolor/512x512/apps/tools.inane.cherry.electron.png
+    sources:
+      # The offline AppImage extractor (appimage-offset + unsquashfs) from
+      # flatpark/prebuilt. apply_extra runs with only the runtime and
+      # /app/extra visible, so it comes as extra-data too. Kept outside the
+      # managed block, which update-pins rebuilds from the resolver's output.
+      - type: extra-data
+        filename: appimage-tools.tar.xz
+        only-arches:
+          - x86_64
+        url: https://github.com/flatpark/prebuilt/releases/download/appimage-tools-v3/appimage-tools-appimage-tools-v3-fd-26.08-x86_64.tar.xz
+        sha256: 2ad7847e871c2f7f24506ecf202ea971ab684aaa457e2f6a594f6bfac96f1297
+        size: 57508
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: cherry.AppImage
+        only-arches:
+          - x86_64
+        url: https://github.com/inane-tools/cherry/releases/download/v2.4.1/Cherry-2.4.1-x86_64.AppImage
+        sha256: 936fcff5bc030ef92e247c49c5f0a11d0065035d9dd070d3d9a10ca6bc55d3a4
+        size: 220114045
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: cherry-wrapper
+      - type: file
+        path: tools.inane.cherry.electron.desktop
+      - type: file
+        path: tools.inane.cherry.electron.metainfo.xml
+      - type: file
+        path: tools.inane.cherry.electron.png
