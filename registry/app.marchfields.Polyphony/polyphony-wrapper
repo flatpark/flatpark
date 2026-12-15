@@ -1,0 +1,16 @@
+#!/bin/sh
+set -eu
+
+# The payload's Python packages (the orchestrator service, pylast,
+# discord-rpc and their native modules) sit in its lib/ tree, which is not
+# under /app/lib here, so add its site-packages to PYTHONPATH. The directory
+# name carries the interpreter version the payload was built for.
+for site in /app/extra/polyphony/lib/python3*/site-packages; do
+  [ -d "$site" ] || continue
+  PYTHONPATH="$site${PYTHONPATH:+:$PYTHONPATH}"
+  export PYTHONPATH
+done
+
+# Vendor launcher, unmodified, from the install-time extra-data tree. Its
+# data, locale and orchestrator paths are set in the manifest's finish-args.
+exec /app/extra/polyphony/bin/polyphony "$@"
