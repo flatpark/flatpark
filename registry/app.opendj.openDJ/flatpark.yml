@@ -1,0 +1,28 @@
+id: app.opendj.openDJ
+name: openDJ
+summary: Mix music with decks, stems, effects and DJ controllers
+website: https://opendj.app
+source_url: https://github.com/openwave-studio/opendj
+build:
+  manifest: app.opendj.openDJ.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64]
+catalog:
+  category: AudioVideo
+  tags: [DJ, Music, Mixing, Audio]
+update:
+  command: ./resolve-update.sh
+upstream:
+  manifest: packaging/flatpak/app.opendj.openDJ.yml
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --device=all
+      reason: DJ controllers use MIDI and HID devices, and audio interfaces use sound devices.
+    - permission: --filesystem=home
+      reason: openDJ reads music and other DJ libraries and can write tags, covers and moved files.
+    - permission: --filesystem=xdg-run/pipewire-0
+      reason: >-
+        openDJ connects directly to PipeWire for audio inputs and outputs. This
+        also gives it access to cameras and other applications' video streams.
