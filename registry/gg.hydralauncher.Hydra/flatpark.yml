@@ -26,16 +26,8 @@ policy:
         Game controllers for Big Picture mode and the games Hydra launches: some
         are read through /dev/hidraw, which narrower grants don't expose. It
         also exposes cameras and every other device node.
-    - permission: --talk-name=org.freedesktop.secrets
+    - permission: --allow=multiarch
       reason: >-
-        Hydra keeps your RetroAchievements token with Electron's safeStorage,
-        whose key is kept in the system keyring (GNOME Keyring and other Secret
-        Service keyrings).
-    - permission: --talk-name=org.kde.kwalletd5
-      reason: >-
-        Hydra keeps your RetroAchievements token with Electron's safeStorage,
-        whose key is kept in the system keyring (KWallet on KDE Plasma 5).
-    - permission: --talk-name=org.kde.kwalletd6
-      reason: >-
-        Hydra keeps your RetroAchievements token with Electron's safeStorage,
-        whose key is kept in the system keyring (KWallet on KDE Plasma 6).
+        Lets Hydra's bundled 7-Zip, a static 32-bit program, extract downloaded
+        games and saves: Flatpak's default system-call filter otherwise kills
+        it. It opens no files or devices.
