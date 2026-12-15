@@ -1,0 +1,32 @@
+id: dev.lukakuuhaku.ForgeRunner
+name: Forge Runner
+summary: Manage Forgejo Actions runners in Podman
+website: https://github.com/LLawli/forge-runner
+source_url: https://github.com/LLawli/forge-runner
+build:
+  manifest: dev.lukakuuhaku.ForgeRunner.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64]
+catalog:
+  category: Development
+  # the developer publishes this package: approval is the PR itself (row in
+  # docs/reference/upstream-approvals.md)
+  upstream_approved: true
+  tags:
+    - Forgejo
+    - Podman
+    - CI
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --filesystem=xdg-run/podman
+      reason: >-
+        Talks to your user's Podman service to create, start, stop and remove
+        the runner containers. Through that service the app can start any
+        container, including one that mounts any file your user can reach, so
+        this is the same as running code as you on the host. Each runner it
+        creates gets the same service, mounted as its Docker socket, so every
+        workflow job your Forgejo instance sends to it can do the same.

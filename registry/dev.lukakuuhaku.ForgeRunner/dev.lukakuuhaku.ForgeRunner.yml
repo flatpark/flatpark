@@ -1,0 +1,53 @@
+id: dev.lukakuuhaku.ForgeRunner
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: forge-runner
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Native GTK4/libadwaita app: Wayland with X11 fallback, GPU rendering.
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # Core function: the user's rootless Podman API socket
+  # ($XDG_RUNTIME_DIR/podman/podman.sock) creates and controls the runner
+  # containers. High-risk, declared in flatpark.yml.
+  - --filesystem=xdg-run/podman
+  # Only to talk to the Forgejo instance (read-only login to list jobs).
+  - --share=network
+  # Tray icon (StatusNotifierItem).
+  - --talk-name=org.kde.StatusNotifierWatcher
+  # The Forgejo token goes to the Secret Service through the libsecret portal
+  # (no grant needed); autostart uses the Background portal.
+modules:
+  - name: forge-runner
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 forge-runner-wrapper /app/bin/forge-runner
+      - install -Dm644 dev.lukakuuhaku.ForgeRunner.desktop /app/share/applications/dev.lukakuuhaku.ForgeRunner.desktop
+      - install -Dm644 dev.lukakuuhaku.ForgeRunner.metainfo.xml /app/share/metainfo/dev.lukakuuhaku.ForgeRunner.metainfo.xml
+      - install -Dm644 dev.lukakuuhaku.ForgeRunner.svg /app/share/icons/hicolor/scalable/apps/dev.lukakuuhaku.ForgeRunner.svg
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: forge-runner.tar.gz
+        only-arches:
+          - x86_64
+        url: https://github.com/LLawli/forge-runner/releases/download/v0.1.0/forge-runner-0.1.0-x86_64.tar.gz
+        sha256: "e866c4fbf14d57fe18f58f4a176114d8fe412b04e3bf8b9d88cb7cef46b5f8b6"
+        size: 4025754
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: forge-runner-wrapper
+      - type: file
+        path: dev.lukakuuhaku.ForgeRunner.desktop
+      - type: file
+        path: dev.lukakuuhaku.ForgeRunner.metainfo.xml
+      - type: file
+        path: dev.lukakuuhaku.ForgeRunner.svg
