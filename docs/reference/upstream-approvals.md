@@ -27,6 +27,7 @@ Developers who said no to a listing are recorded in
 
 | App | ID | Approval | Date |
 |-----|----|----------|------|
+| ActionGrooveNC | `io.github.actionschnitzel.actiongroovenc` | [flatpark#2095](https://github.com/flatpark/flatpark/issues/2095) — actionschnitzel, the developer and repo owner, asked for the listing and publishes the release archive for packaging services like FlatPark | 2026-12 |
 | Rilfin | `io.github.robbsbro69.Rilfin` | [flatpark#2091](https://github.com/flatpark/flatpark/pull/2091) — the upstream developer opened the PR | 2026-12 |
 | Aerial Analytics Platform | `com.lambdasz.aerial-analytics-platform` | [flatpark#2040](https://github.com/flatpark/flatpark/pull/2040) — the upstream developer opened the PR | 2026-12 |
 | Stud | `io.github.catpieleaf.Stud` | [flatpark#1989](https://github.com/flatpark/flatpark/issues/1989) — the developer asked for the listing; they also publish Stud on Flathub (verified) | 2026-12 |
