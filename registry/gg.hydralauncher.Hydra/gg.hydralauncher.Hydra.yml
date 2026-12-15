@@ -1,21 +1,25 @@
 id: gg.hydralauncher.Hydra
-runtime: org.freedesktop.Platform
-runtime-version: "26.08"
-sdk: org.freedesktop.Sdk
-# Electron app: the Electron base app brings zypak, which redirects Chromium's
-# SUID sandbox onto the Flatpak sandbox, and the tray libraries.
-base: org.electronjs.Electron2.BaseApp
-base-version: "26.08"
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+# Hydra 5 (Hydra Neo) is a native Rust/GPUI app. Its launcher links
+# WebKitGTK 4.1, libsoup 3 and JavaScriptCore (sign-in and store pages), which
+# only the GNOME runtime has; umu-run is a Python zipapp, run by the runtime's
+# python3. FFmpeg comes with the .deb (lib/, through its RPATH).
 command: hydralauncher
 separate-locales: false
 build-options:
   no-debuginfo: true
 finish-args:
-  # Electron (Chromium) client; upstream's electron-builder .deb, unmodified.
-  # GTK3, NSS, libsecret, libnotify and the X11 libraries it links come from the
-  # runtime. The torrent addon and the bundled tools (umu-run, legendary,
-  # ludusavi, 7zzs) link only libc/libstdc++ or are static.
+  # Upstream's .deb, unmodified. GPUI draws through wgpu (Vulkan) on Wayland or
+  # X11. The bundled tools (7zzs, legendary with its own glibc and Python) are
+  # static or self-contained.
   - --share=ipc
+  # The bundled 7-Zip (7zzs, which extracts downloaded games, saves and
+  # emulator cores) is upstream's static 32-bit x86 build. Flatpak's default
+  # seccomp filter kills 32-bit processes with SIGSYS without this. Needs no
+  # 32-bit libraries. Declared in policy.dangerous_permissions.
+  - --allow=multiarch
   # Catalogue, accounts, cloud saves and downloads.
   - --share=network
   - --socket=wayland
@@ -23,32 +27,32 @@ finish-args:
   - --device=dri
   # Achievement and chat sounds, and the games Hydra launches.
   - --socket=pulseaudio
-  # Download-finished and achievement notifications.
+  # Download-finished and achievement notifications (notify-rust).
   - --talk-name=org.freedesktop.Notifications
-  # Tray icon (Electron Tray through the base app's libappindicator).
+  # Tray icon: ksni registers with the watcher and owns
+  # org.kde.StatusNotifierItem-<pid>-1; the wrapper execs, so the launcher is
+  # PID 2 (seen with --log-session-bus). Without the name there is no tray.
   - --talk-name=org.kde.StatusNotifierWatcher
-  # Electron safeStorage keeps the RetroAchievements token in the keyring.
-  - --talk-name=org.freedesktop.secrets
-  - --talk-name=org.kde.kwalletd5
-  - --talk-name=org.kde.kwalletd6
+  - --own-name=org.kde.StatusNotifierItem-2-1
   # Hydra's default download folder is Downloads; games are installed and
   # launched from there.
   - --filesystem=xdg-download
   # Gamepads for Big Picture mode and for the games Hydra launches, which run
-  # inside this sandbox. Big Picture reads them through Chromium's Gamepad API,
-  # which finds controllers through udev, whose database is read from
-  # /run/udev, and opens /dev/input/event*, and /dev/hidraw* for some
-  # controllers, which --device=input doesn't expose (flatpark#1641: no
-  # controller seen with --device=input). Declared in
-  # policy.dangerous_permissions.
+  # inside this sandbox. Hydra reads them through SDL3's joystick and HIDAPI
+  # drivers, which find controllers through udev, whose database is read from
+  # /run/udev, and open /dev/input/event* and /dev/hidraw*, which
+  # --device=input doesn't expose (flatpark#1641: no controller seen with
+  # --device=input under Hydra 4). Declared in policy.dangerous_permissions.
   - --device=all
   - --filesystem=/run/udev:ro
+  # Not granted: org.freedesktop.secrets. Hydra 5 keeps its RetroAchievements
+  # token with oo7, which in a sandbox uses the secret portal's file keyring
+  # and never the Secret Service.
   # Not granted: xdg-data/umu, which umu-run asks Flatpak packagers for. The
   # wrapper keeps umu's runtime and Proton in the app's own data folder instead.
   # Not granted; documented as overrides in the metainfo: game folders outside
   # Downloads, and Steam's own Proton builds under ~/.steam or
   # ~/.local/share/Steam.
-  - --unset-env=ELECTRON_RUN_AS_NODE
 modules:
   - name: hydra
     buildsystem: simple
@@ -64,9 +68,9 @@ modules:
         filename: hydra.deb
         only-arches:
           - x86_64
-        url: https://github.com/hydralauncher/hydra/releases/download/v4.4.3/hydralauncher_4.4.3_amd64.deb
-        sha256: 1091b3f2770b9f3669e57d6eba74a9aa226fb60852dbb9af8a848c7c3c86d458
-        size: 179481004
+        url: https://github.com/hydralauncher/hydra/releases/download/v5.0.2/Hydra-Neo-5.0.2-0439e44-amd64.deb
+        sha256: ee5c4b872791c106308fa27e09f8dc6e0fd6eb971daa1628bd189baedc63ede5
+        size: 103425232
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

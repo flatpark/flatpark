@@ -1,11 +1,11 @@
 #!/bin/sh
 set -eu
 
-# Runs offline at install time inside org.freedesktop.Platform. Upstream ships
-# Hydra's Linux build as an electron-builder .deb with the whole app under
-# /opt/Hydra: the Electron launcher, resources/app.asar, and the tools Hydra
-# runs itself (umu-run, legendary, ludusavi, 7zzs, the torrent addon). Keep that
-# directory, unmodified, at /app/extra/hydra.
+# Runs offline at install time inside org.gnome.Platform. Upstream ships Hydra's
+# Linux build as a .deb with the whole app under /opt/hydra-neo: the native
+# launcher (Rust and GPUI), its FFmpeg libraries in lib/, the torrent and Vulkan
+# overlay libraries, and the tools Hydra runs itself (umu-run, legendary, 7zzs,
+# the Wine helpers). Keep that directory, unmodified, at /app/extra/hydra.
 
 extra_root="${EXTRA_ROOT:-/app/extra}"
 cd "$extra_root"
@@ -18,7 +18,7 @@ mkdir stage
 # --no-same-owner: a system-wide install runs this as root with no capabilities.
 bsdtar -xOf hydra.deb 'data.tar*' | bsdtar --no-same-owner -xf - -C stage
 
-# The .deb's own desktop entry names the launcher (Exec=/opt/Hydra/hydralauncher
+# The .deb's own desktop entry names the launcher (Exec=/opt/hydra-neo/hydra
 # %U); read the app directory and the launcher name from it rather than
 # hardcoding either, so an upstream rename fails here instead of shipping an
 # app that can't start.
@@ -32,10 +32,12 @@ esac
 appdir="stage$(dirname "$exe")"
 launcher="$(basename "$exe")"
 [ -x "$appdir/$launcher" ] || { echo "launcher $exe not found in hydra.deb" >&2; exit 1; }
-[ -f "$appdir/resources/app.asar" ] || { echo "resources/app.asar missing in hydra.deb" >&2; exit 1; }
+# The launcher links the torrent library next to it; a .deb without it is a
+# layout this package doesn't know.
+[ -f "$appdir/libhydra_torrent_bridge.so" ] || { echo "libhydra_torrent_bridge.so missing in hydra.deb" >&2; exit 1; }
 
 mv "$appdir" hydra
-# chrome-sandbox is unused under zypak; make sure no setuid bit is written.
+# A system-wide install must never write a setuid bit.
 chmod -R a-s hydra
 printf '%s\n' "$launcher" > launcher
 rm -rf stage hydra.deb
