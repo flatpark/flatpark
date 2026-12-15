@@ -25,14 +25,20 @@ finish-args:
   - --filesystem=xdg-run/tray-icon:create
   # The account password is saved to the system keyring over Secret Service.
   - --talk-name=org.freedesktop.secrets
-  # Saving an attachment: the app writes the file itself to the path its save
-  # dialog returned, and its fs plugin allows writes only under $HOME. Downloads
-  # is where the dialog starts.
+  # FLATPARK_ADD: Saving an attachment: the app writes the file itself to the
+  # path its save dialog returned, and its fs plugin allows writes only under
+  # $HOME, so a portal path is refused. Downloads is where the dialog starts.
+  # Upstream's Flathub manifest (fluux-messenger#2296) dropped it without a
+  # code change and lists saving as still untested.
   - --filesystem=xdg-download
-  # Read-only access to the data of the Flatpak previously published as
-  # com.processone.fluux, which the app copies on first launch
-  # (src-tauri/src/identity_migration.rs). As upstream.
+  # FLATPARK_ADD: Read-only access to the data of the Flatpak previously
+  # published as com.processone.fluux, which the app copies on first launch
+  # (src-tauri/src/identity_migration.rs). Upstream's manifest is now for
+  # net.process_one.fluux and reads this package's id instead (below).
   - --filesystem=~/.var/app/com.processone.fluux:ro
+  # FLATPARK_DROP: This package is net.processone.fluux itself; upstream's
+  # Flathub id (fluux-messenger#2295) copies from it.
+  # - --filesystem=~/.var/app/net.processone.fluux:ro
 modules:
   # The tray-icon crate dlopen-s libayatana-appindicator and the GNOME runtime
   # does not ship it. Prebuilt ayatana tray stack (libdbusmenu, ayatana-ido,
