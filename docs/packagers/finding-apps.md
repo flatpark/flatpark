@@ -65,8 +65,11 @@ demand bar, more stars don't make a better candidate. What matters:
 - a reasonable download size.
 
 The best openings are developers who already want a Flatpak but haven't got
-there: they build a `.flatpak` bundle but have no repository users can update
-from, or they've said in an issue they'd like one and lack the time.
+there: besides a build FlatPark can pin (a tarball, `.deb`, AppImage and so on)
+they attach a `.flatpak` bundle but have no repository users can install and
+update from, or they've said in an issue they'd like one and lack the time. A
+release with only a `.flatpak` bundle can't be packaged: there's no file to
+pin as extra-data.
 
 ## For agents
 
@@ -197,8 +200,9 @@ decides whether it stays.
   OSTree repository itself can't be pinned).
   Ask upstream first and list it with their agreement. One FlatPark remote
   instead of a remote per app means fewer remotes for users to add. A `.flatpak`
-  bundle attached to releases with no repository behind it is the best opening
-  there is, because FlatPark supplies the missing updates.
+  bundle attached to releases with no repository behind it, next to a build
+  FlatPark can pin, is the best opening there is, because FlatPark supplies the
+  missing updates. A bundle alone isn't enough: it can't be pinned either.
 - **The developer's own plans:** an open Flathub PR by the maintainer, or a
   statement that they're working on an official Flatpak, means skip it. A
   manifest prepared in their repository but never submitted, or a "we'd take it
