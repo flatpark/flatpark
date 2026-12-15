@@ -13,9 +13,12 @@ compiling these from source, FlatPark builds each one once in
 a release archive. A package pins that archive by URL, SHA-256 and size, like
 any other download.
 
-Prebuilt holds only open-source libraries that may be redistributed, built by
-GitHub Actions from a manifest that pins every source and patch. It never holds
-an app.
+Prebuilt holds general-purpose support libraries that many apps can use: the
+tray library, OpenSSL, FFmpeg, mpv. Each is open source, may be redistributed,
+and is built by GitHub Actions from a manifest that pins every source and
+patch. It never holds an app, nor a component that belongs to one app, such as
+the backend or engine a single app's front end drives, even when that
+component is open source and runs as its own program.
 
 ## The stacks
 
@@ -64,10 +67,13 @@ Work down this list, and stop at the first that fits:
    extra-data download.
 4. **A distribution package works.** Pin the Debian package as extra-data in a
    managed block ([how](formats/deb.md#pinning-a-debian-package-for-a-missing-tool)).
-5. **A new prebuilt stack.** When no usable binary exists (the library has to
-   be built with a particular option, like `ffmpeg` with libass), or when
-   several apps need the same thing. Add it to the table, and list each new
-   consumer in its row.
+5. **A new prebuilt stack.** Only for a general-purpose library or tool that
+   other apps can use too, and only when no usable binary exists (it has to
+   be built with a particular option, like `ffmpeg` with libass) or several
+   apps need the same thing. Add it to the table, and list each new consumer
+   in its row. A component of one app (see [what doesn't
+   belong](#what-doesnt-belong-in-prebuilt)) never becomes a stack: the
+   package uses upstream's or a distribution's binary from steps 3 and 4.
 
 Never compile a dependency inside an app's own manifest. Its bytes would land in
 FlatPark's repository for that one app, and every package needing it would keep
@@ -221,6 +227,10 @@ tag, so the release and tag lists only show what is in use.
 ### What doesn't belong in prebuilt
 
 - An app, or anything closed-source.
+- A component of one app: the backend, daemon or engine that app starts and
+  depends on (a sync client behind its GUI, say), even if it is open source
+  and a separate program. Prebuilt is for libraries and tools many apps share,
+  like the tray library, OpenSSL, FFmpeg or mpv.
 - A library only one app needs when a usable upstream or distribution binary
   exists (see the order above).
 - Patches that change an app's behaviour. A stack supports apps from outside;
