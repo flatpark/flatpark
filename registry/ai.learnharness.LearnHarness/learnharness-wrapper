@@ -1,0 +1,18 @@
+#!/bin/sh
+set -eu
+
+# LearnHarness is the Electron AppDir apply_extra staged at
+# /app/extra/learnharness. It runs through zypak-wrapper (from the Electron
+# base app) so Chromium keeps its internal sandbox; --ozone-platform-hint=auto
+# picks Wayland when available.
+
+# A leaked ELECTRON_RUN_AS_NODE would start the GUI binary as plain Node.
+unset ELECTRON_RUN_AS_NODE
+
+# As the AppDir's own AppRun: the few libraries the AppImage carries for older
+# hosts (libnotify, libXss, libXtst, libappindicator) resolve from its usr/lib.
+export LD_LIBRARY_PATH="/app/extra/learnharness/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+
+launcher="$(cat /app/extra/launcher 2>/dev/null || true)"
+[ -n "$launcher" ] || launcher=learnharness
+exec zypak-wrapper "/app/extra/learnharness/$launcher" --ozone-platform-hint=auto "$@"

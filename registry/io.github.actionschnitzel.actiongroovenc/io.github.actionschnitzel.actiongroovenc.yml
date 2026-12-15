@@ -1,0 +1,59 @@
+id: io.github.actionschnitzel.actiongroovenc
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: actiongroovenc
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # A GTK 4 / libadwaita app, native on Wayland; fallback-x11 (with ipc) only
+  # for X11 sessions.
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # Streams and caches songs from the user's Nextcloud server.
+  - --share=network
+  # Playback through GStreamer.
+  - --socket=pulseaudio
+  # MPRIS: media keys and the desktop's media controls. Flatpak already lets
+  # an app own MPRIS names under its own id; listed so it shows.
+  - --own-name=org.mpris.MediaPlayer2.io.github.actionschnitzel.actiongroovenc
+  # The Nextcloud app password is stored with libsecret, which inside the
+  # sandbox goes through the Secret portal: no keyring bus name is granted.
+  # The song cache, settings and play statistics live in the per-app data
+  # directory: no filesystem grant.
+modules:
+  - name: actiongroovenc
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 actiongroovenc-wrapper /app/bin/actiongroovenc
+      - install -Dm644 io.github.actionschnitzel.actiongroovenc.desktop /app/share/applications/io.github.actionschnitzel.actiongroovenc.desktop
+      - install -Dm644 io.github.actionschnitzel.actiongroovenc.service /app/share/dbus-1/services/io.github.actionschnitzel.actiongroovenc.service
+      - install -Dm644 io.github.actionschnitzel.actiongroovenc.metainfo.xml /app/share/metainfo/io.github.actionschnitzel.actiongroovenc.metainfo.xml
+      - install -Dm644 io.github.actionschnitzel.actiongroovenc.svg /app/share/icons/hicolor/scalable/apps/io.github.actionschnitzel.actiongroovenc.svg
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: actiongroovenc.tar.gz
+        only-arches:
+          - x86_64
+          - aarch64
+        url: https://github.com/actionschnitzel/actiongroovenc/releases/download/0.6.5/actiongroovenc-0.6.5-linux-any.tar.gz
+        sha256: 95e30116cfd9d519344804df2744cee79b85a62da1789d0c854b46cb42f4326f
+        size: 558110
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: actiongroovenc-wrapper
+      - type: file
+        path: io.github.actionschnitzel.actiongroovenc.desktop
+      - type: file
+        path: io.github.actionschnitzel.actiongroovenc.service
+      - type: file
+        path: io.github.actionschnitzel.actiongroovenc.metainfo.xml
+      - type: file
+        path: io.github.actionschnitzel.actiongroovenc.svg
