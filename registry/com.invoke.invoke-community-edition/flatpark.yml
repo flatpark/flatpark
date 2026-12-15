@@ -1,0 +1,24 @@
+id: com.invoke.invoke-community-edition
+name: Invoke Community Edition
+summary: Install, update and launch Invoke for AI image creation
+website: https://invoke.ai/
+source_url: https://github.com/invoke-ai/launcher
+build:
+  manifest: com.invoke.invoke-community-edition.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64]
+catalog:
+  category: AI
+  stars_repo: invoke-ai/invokeai
+  tags: [Image generation, Image editing, Launcher]
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --device=all
+      reason: >-
+        CUDA and ROCm need NVIDIA or AMD compute device nodes beyond those
+        exposed by the DRI grant. This also exposes other devices, including
+        webcams and USB devices.
