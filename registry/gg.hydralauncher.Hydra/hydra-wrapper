@@ -9,6 +9,13 @@ set -eu
 # without it, it links to the release page. Updates come through Flatpak.
 unset APPIMAGE APPDIR
 
+# With the runtime's fontconfig configuration GPUI draws CJK text as boxes;
+# /app/etc/fonts/fonts.conf lists the font directories itself (see the comments
+# in it). This replaces a FONTCONFIG_FILE the user may have set for all apps,
+# since keeping theirs brings the boxes back. To use your own anyway:
+#   flatpak override --user --env=HYDRA_FONTCONFIG_FILE=/path/to/fonts.conf gg.hydralauncher.Hydra
+export FONTCONFIG_FILE="${HYDRA_FONTCONFIG_FILE:-/app/etc/fonts/fonts.conf}"
+
 # umu-run (Proton through UMU) puts the Steam Linux Runtime under the host's
 # ~/.local/share/umu when it detects Flatpak, and the UMU-Proton it downloads
 # under ~/.local/share/Steam/compatibilitytools.d. Neither is visible in this

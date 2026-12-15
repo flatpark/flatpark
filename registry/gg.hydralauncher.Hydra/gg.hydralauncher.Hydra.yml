@@ -59,10 +59,25 @@ modules:
     build-commands:
       - install -Dm755 apply_extra.sh /app/bin/apply_extra
       - install -Dm755 hydra-wrapper /app/bin/hydralauncher
+      - install -Dm644 fonts.conf /app/etc/fonts/fonts.conf
       - install -Dm644 gg.hydralauncher.Hydra.desktop /app/share/applications/gg.hydralauncher.Hydra.desktop
       - install -Dm644 gg.hydralauncher.Hydra.metainfo.xml /app/share/metainfo/gg.hydralauncher.Hydra.metainfo.xml
       - install -Dm644 gg.hydralauncher.Hydra.png /app/share/icons/hicolor/512x512/apps/gg.hydralauncher.Hydra.png
     sources:
+      # With the runtime's fontconfig configuration GPUI draws CJK as boxes
+      # (see fonts.conf), and the runtime has no CJK face of its own. The Noto
+      # Sans CJK fallback comes from the noto-fonts stack in flatpark/prebuilt
+      # (docs/packagers/prebuilt.md), as extra-data; apply_extra unpacks it to
+      # /app/extra/noto-fonts, listed last in fonts.conf behind the host's fonts.
+      #
+      # Deliberately OUTSIDE the managed block below: update-pins.mjs rebuilds
+      # that block from the resolver's sources and would drop anything else in
+      # it.
+      - type: extra-data
+        filename: noto-fonts.tar.xz
+        url: https://github.com/flatpark/prebuilt/releases/download/noto-fonts-v1/noto-fonts-noto-fonts-v1-noarch.tar.xz
+        sha256: b736ac362d9fad5c53f7d29aa3a868c53c610319a2aff5ece295449e53700259
+        size: 11197404
       # BEGIN MANAGED EXTRA-DATA
       - type: extra-data
         filename: hydra.deb
@@ -76,6 +91,8 @@ modules:
         path: apply_extra.sh
       - type: file
         path: hydra-wrapper
+      - type: file
+        path: fonts.conf
       - type: file
         path: gg.hydralauncher.Hydra.desktop
       - type: file

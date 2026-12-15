@@ -12,6 +12,14 @@ cd "$extra_root"
 
 [ -f hydra.deb ] || { echo "missing extra-data: hydra.deb" >&2; exit 1; }
 
+# The Noto Sans CJK fallback from the noto-fonts prebuilt stack, in
+# /app/extra/noto-fonts/share/fonts, which /app/etc/fonts/fonts.conf lists.
+[ -f noto-fonts.tar.xz ] || { echo "missing extra-data: noto-fonts.tar.xz" >&2; exit 1; }
+rm -rf noto-fonts
+bsdtar --no-same-owner -xf noto-fonts.tar.xz
+rm -f noto-fonts.tar.xz
+[ -s noto-fonts/share/fonts/NotoSansCJK-Regular.ttc ] || { echo "NotoSansCJK-Regular.ttc not found in noto-fonts.tar.xz" >&2; exit 1; }
+
 rm -rf stage hydra launcher
 mkdir stage
 # The runtime has no ar/dpkg; bsdtar reads the .deb's ar container directly.
