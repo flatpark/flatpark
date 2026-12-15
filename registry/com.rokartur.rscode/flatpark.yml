@@ -1,0 +1,27 @@
+id: com.rokartur.rscode
+name: RSCode
+summary: Visual Studio Code, rebuilt in Rust
+website: https://rscode.app
+source_url: https://github.com/rokartur/rscode
+build:
+  manifest: com.rokartur.rscode.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64, aarch64]
+catalog:
+  category: Development
+  tags:
+    - Development
+    - IDE
+    - Editor
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --filesystem=home
+      reason: >-
+        An editor opens your projects where they already live, and RSCode keeps
+        its settings and extensions in ~/.rscode and its shared state in
+        ~/.vscode-gpui-shared. The editor, its terminal and its extensions can
+        read and change any file in your home folder.

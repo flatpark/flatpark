@@ -1,0 +1,22 @@
+#!/bin/sh
+set -eu
+
+# RSCode's native binary, staged by apply_extra. It finds bun and
+# resources/app beside itself, and forwards a second start to the running
+# instance through its own socket in ~/.rscode. The tarball's bin/rscode
+# script is not used: it targets an Electron CLI entry the payload does not
+# ship. WEBKIT_DMABUF_RENDERER_FORCE_SHM is set in the manifest's
+# finish-args, so a user override wins.
+
+# Open the shared mise guide once, without changing the upstream editor.
+guide=/app/lib/flatpark-mise/share/doc/mise.md
+shown="$XDG_CONFIG_HOME/flatpark-mise-guide-shown"
+case "${FLATPARK_MISE:-on}" in off|0|false|no) guide= ;; esac
+if [ -n "$guide" ] && [ -r "$guide" ] && [ ! -e "$shown" ]; then
+    : > "$shown"
+    set -- "$@" "$guide"
+fi
+
+# Launch by absolute path and leave the working directory alone: it is
+# inherited by the processes the editor spawns.
+exec /app/bin/flatpark-sdk-extension-launcher /app/extra/rscode/rscode "$@"
