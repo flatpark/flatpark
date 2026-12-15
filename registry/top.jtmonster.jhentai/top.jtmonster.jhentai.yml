@@ -1,0 +1,63 @@
+id: top.jtmonster.jhentai
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: jhentai
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Flutter GTK3 window. Upstream's .deb is a GTK3 Flutter bundle; Wayland
+  # first, X11 when there is no Wayland session.
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  # GPU rendering for the Flutter engine (OpenGL via libepoxy).
+  - --device=dri
+  # The app is a client for e-hentai.org / exhentai.org: gallery lists, images
+  # and archive downloads all come over the network.
+  - --share=network
+  # No filesystem grant: on Linux the app keeps its database, settings and
+  # downloads under XDG_DATA_HOME (path_provider's application support
+  # directory), which Flatpak already maps to ~/.var/app/<id>/data. Exporting
+  # or choosing another download folder goes through the file chooser portal.
+  # Saving downloads straight into ~/Downloads is an opt-in override in the
+  # metainfo.
+modules:
+  - name: jhentai
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 jhentai-wrapper /app/bin/jhentai
+      - install -Dm644 top.jtmonster.jhentai.desktop /app/share/applications/top.jtmonster.jhentai.desktop
+      - install -Dm644 top.jtmonster.jhentai.metainfo.xml /app/share/metainfo/top.jtmonster.jhentai.metainfo.xml
+      - install -Dm644 top.jtmonster.jhentai.png /app/share/icons/hicolor/512x512/apps/top.jtmonster.jhentai.png
+    sources:
+      # Upstream's official .deb for each arch, under one filename so
+      # apply_extra.sh unpacks the same name on either.
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: jhentai.deb
+        only-arches:
+          - x86_64
+        url: https://github.com/jiangtian616/JHenTai/releases/download/v8.0.18/JHenTai-8.0.18%2B341-Linux-x64.deb
+        sha256: e2e73514cb6dc1811f7e03173681c5423f69405225dfed3d942fba1e162428e8
+        size: 12436586
+      - type: extra-data
+        filename: jhentai.deb
+        only-arches:
+          - aarch64
+        url: https://github.com/jiangtian616/JHenTai/releases/download/v8.0.18/JHenTai-8.0.18%2B341-Linux-arm64.deb
+        sha256: 57cfa91bc773653e0fc01d22b053d30116f83dc12ed70fc4e25590b25e150561
+        size: 12008162
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: jhentai-wrapper
+      - type: file
+        path: top.jtmonster.jhentai.desktop
+      - type: file
+        path: top.jtmonster.jhentai.metainfo.xml
+      - type: file
+        path: top.jtmonster.jhentai.png
