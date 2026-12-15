@@ -26,11 +26,11 @@ finish-args:
   - --filesystem=xdg-run/discord-ipc-0
   - --filesystem=xdg-run/app/com.discordapp.Discord:create
   # The vendor payload lives in /app/extra/polyphony; these point the app at
-  # its own data, locales, orchestrator assets and GSettings schemas there.
+  # its own data, locales and orchestrator assets there. The wrapper puts its
+  # share/ (GSettings schemas) in front of XDG_DATA_DIRS.
   - --env=POLYPHONY_DATADIR=/app/extra/polyphony/share/polyphony
   - --env=POLYPHONY_LOCALEDIR=/app/extra/polyphony/share/locale
   - --env=POLYPHONY_ORCHESTRATOR_ASSETS=/app/extra/polyphony/share/orchestrator
-  - --env=XDG_DATA_DIRS=/app/extra/polyphony/share:/app/share:/usr/share
 modules:
   - name: polyphony
     buildsystem: simple

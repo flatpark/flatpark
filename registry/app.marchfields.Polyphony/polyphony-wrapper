@@ -11,6 +11,10 @@ for site in /app/extra/polyphony/lib/python3*/site-packages; do
   export PYTHONPATH
 done
 
+# The payload's share/ holds its GSettings schemas and icons. Prepend it and
+# keep the sandbox's own entries (runtime and host share dirs).
+export XDG_DATA_DIRS="/app/extra/polyphony/share:${XDG_DATA_DIRS:-/app/share:/usr/share}"
+
 # Vendor launcher, unmodified, from the install-time extra-data tree. Its
 # data, locale and orchestrator paths are set in the manifest's finish-args.
 exec /app/extra/polyphony/bin/polyphony "$@"

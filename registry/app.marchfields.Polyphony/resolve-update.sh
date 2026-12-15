@@ -4,7 +4,8 @@
 # Upstream lives on GitLab (GNOME infrastructure) and its tag CI publishes
 # one payload tarball per architecture to the project's generic package
 # registry: .../packages/generic/polyphony/<version>/polyphony-<version>-<arch>.tar.xz
-# The newest version is the newest version-shaped tag, newest first. There
+# The newest version is the highest version-shaped tag (sorted numerically,
+# so a later maintenance tag on an older line can't win). There
 # is no GitLab Release object per tag, so tags are the source of truth; a
 # tag whose payload CI has not finished yet resolves to a URL that does not
 # exist yet and the pin refresh simply retries on the next run.
@@ -15,8 +16,9 @@ set -euo pipefail
 project="36388"
 api="https://gitlab.gnome.org/api/v4/projects/$project"
 
-tags="$(curl -fsSL "$api/repository/tags?order_by=updated&sort=desc&per_page=20")"
-version="$(jq -r '[.[] | .name | select(test("^[0-9]+(\\.[0-9]+)*$"))][0] // empty' <<<"$tags")"
+tags="$(curl -fsSL "$api/repository/tags?per_page=100")"
+version="$(jq -r '[.[] | .name | select(test("^[0-9]+(\\.[0-9]+)*$"))]
+  | sort_by(split(".") | map(tonumber)) | last // empty' <<<"$tags")"
 date="$(jq -r --arg v "$version" '[.[] | select(.name == $v) | .commit.committed_date][0] // empty' <<<"$tags" | cut -c1-10)"
 
 { [ -n "$version" ] && [ "$version" != "null" ]; } || { echo "failed to resolve Polyphony release" >&2; exit 1; }
