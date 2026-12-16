@@ -56,11 +56,6 @@ add-extensions:
   org.flatpark.Mise:
     directory: lib/flatpark-mise
     version: '1'
-  # Optional remote client; access to the host's rootless socket is opt-in.
-  org.flatpark.Podman:
-    directory: lib/flatpark-podman
-    version: '1'
-    no-autodownload: true
   com.visualstudio.code.tool:
     directory: tools
     subdirectories: true
@@ -73,9 +68,6 @@ modules:
     build-commands:
       - install -Dm755 apply_extra.sh /app/bin/apply_extra
       - mkdir -p /app/lib/flatpark-mise
-      - mkdir -p /app/lib/flatpark-podman
-      - install -Dm755 podman-launcher.sh /app/bin/podman
-      - install -Dm755 podman-launcher.sh /app/bin/podman-remote
       - install -Dm755 code.sh /app/bin/code
       - install -Dm644 vscode_64.png /app/share/icons/hicolor/64x64/apps/com.visualstudio.code.png
       - install -Dm644 vscode_128.png /app/share/icons/hicolor/128x128/apps/com.visualstudio.code.png
@@ -129,8 +121,6 @@ modules:
         path: apply_extra.sh
       - type: file
         path: code.sh
-      - type: file
-        path: podman-launcher.sh
       - type: file
         path: flatpak-warning.txt
       - type: file

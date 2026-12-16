@@ -30,20 +30,12 @@ add-extensions:
   org.flatpark.Mise:
     directory: lib/flatpark-mise
     version: '1'
-  # Optional remote client; access to the host's rootless socket is opt-in.
-  org.flatpark.Podman:
-    directory: lib/flatpark-podman
-    version: '1'
-    no-autodownload: true
 modules:
   - name: pycharm
     buildsystem: simple
     build-commands:
       - install -Dm755 apply_extra.sh /app/bin/apply_extra
       - mkdir -p /app/lib/flatpark-mise
-      - mkdir -p /app/lib/flatpark-podman
-      - install -Dm755 podman-launcher.sh /app/bin/podman
-      - install -Dm755 podman-launcher.sh /app/bin/podman-remote
       - install -Dm755 pycharm-wrapper /app/bin/pycharm
       - install -Dm755 sdk-extension-launcher.sh /app/bin/flatpark-sdk-extension-launcher
       - install -Dm644 pycharm.properties /app/etc/pycharm.properties
@@ -69,8 +61,6 @@ modules:
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh
-      - type: file
-        path: ../_shared/podman-launcher.sh
       - type: file
         path: pycharm-wrapper
       - type: file
