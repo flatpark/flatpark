@@ -170,7 +170,10 @@ would use:
   the real desktop, out of reach of `:99`. A fake portal on a private session bus
   can answer it, but a private bus can start a second document portal and,
   when closed, unmount `/run/user/$UID/doc`; check the mount afterwards and
-  `systemctl --user restart xdg-document-portal` if it's gone.
+  `systemctl --user restart xdg-document-portal` if it's gone. For an app that
+  downloads or saves files, save twice in a row on the real desktop: the second
+  dialog must open in a real folder, not a `/run/flatpak/doc/<id>` path the
+  host file chooser can't find.
 - **Sound, cameras and screen capture:** play and record through the
   PulseAudio socket (with no audio device, load the null sink above).
   Cameras and screen sharing go through portals whose dialogs open on the real
