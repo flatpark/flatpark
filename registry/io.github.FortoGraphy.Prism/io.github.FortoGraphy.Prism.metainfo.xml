@@ -10,7 +10,15 @@
   </developer>
   <description>
     <p>Prism downloads files using multiple connections, supports queues, and resumes interrupted downloads.</p>
-    <p>This community package repackages the official upstream build unmodified. Browser integration and media tools have not yet been verified in this package.</p>
+    <p>This community package repackages the official upstream build unmodified. Media tools have yet to be verified in this package.</p>
+    <p>To connect the Prism extension in a supported Chromium- or Firefox-based browser installed outside Flatpak or Snap, register the bundled native-messaging helper for your user account.</p>
+    <ol>
+      <li>Run <code>mkdir -p ~/.local/bin</code>. Create <code>~/.local/bin/prism-flatpark-native-host</code> with <code>#!/bin/sh</code> on the first line and <code>exec /usr/bin/flatpak run --command=/app/extra/prism/usr/bin/prism-native-host io.github.FortoGraphy.Prism "$@"</code> on the second line. Run <code>chmod +x ~/.local/bin/prism-flatpark-native-host</code>.</li>
+      <li>Save a file named <code>dev.prism.host.json</code> in your browser's native-messaging directory. For Chromium-based browsers, use the <code>NativeMessagingHosts</code> subdirectory of the browser's user data directory. Chrome, for example, uses <code>~/.config/google-chrome/NativeMessagingHosts/</code> by default. Firefox uses <code>~/.mozilla/native-messaging-hosts/</code>. Check your browser's documentation if it uses a different directory. Create the directory if needed and back up any existing Prism manifest before replacing it.</li>
+      <li>For Chromium-based browsers, use this JSON, replacing <code>/home/YOUR_USER/.local/bin/prism-flatpark-native-host</code> with the launcher's absolute path. <code>{"name":"dev.prism.host","description":"Prism Download Manager","path":"/home/YOUR_USER/.local/bin/prism-flatpark-native-host","type":"stdio","allowed_origins":["chrome-extension://mmcdeiglkbfbicdjboocmhehodogilfl/"]}</code>. For Firefox-based browsers, replace the <code>"allowed_origins":["chrome-extension://mmcdeiglkbfbicdjboocmhehodogilfl/"]</code> field with <code>"allowed_extensions":["prism@prismdl.site"]</code>.</li>
+      <li>Open Prism, restart the browser, and click the Prism extension icon to check for <em>Connected</em>.</li>
+    </ol>
+    <p>To undo the setup, remove the browser manifest or restore your backup. Remove the launcher once no browser uses it.</p>
   </description>
   <url type="homepage">https://prismdl.site/</url>
   <url type="bugtracker">https://github.com/flatpark/flatpark/issues</url>
