@@ -76,6 +76,7 @@ One feature or one piece of desktop integration.
 | Parkland | Disk → Open does not raise the file manager | FileManager1 bus access missing | #1819 | [Main feature](../reviewers/testing-playbook.md#the-main-feature) |
 | Metrolist | 14.1.0 update held back | Native image replaced the bundled JVM layout | #1771 | [Unpacks](../reviewers/testing-playbook.md#it-unpacks-as-a-system-install) |
 | iLoader | Stuck on 2.4.3 | Upstream did not mark 2.4.4 as latest | #1998 | [Stale check](../packagers/basics.md#resolve-updatesh) |
+| Claude | Downloading several files at once silently does nothing; the save dialog fails with "can't find `/run/flatpak/doc/…`" and the download runs twice | `xdg-download` not granted; the app reused the document-portal path as the next dialog's folder | #PR | [Main feature](../reviewers/testing-playbook.md#the-main-feature) |
 
 ## Adding a row
 

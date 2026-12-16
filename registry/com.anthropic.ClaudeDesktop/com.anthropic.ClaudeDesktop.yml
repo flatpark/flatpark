@@ -36,6 +36,12 @@ finish-args:
   - --talk-name=org.kde.StatusNotifierWatcher
   # Encrypt stored login credentials with the session keyring when present.
   - --talk-name=org.freedesktop.secrets
+  # Downloads, where the app saves without a dialog (several files at once go
+  # straight there). Without it those downloads silently do nothing, and a save
+  # through the dialog returns /run/flatpak/doc/<id>/<file>, which the app then
+  # offers as the next dialog's folder: the host file chooser can't find it and
+  # the download runs twice.
+  - --filesystem=xdg-download
   # git identity and settings for the Sdk's git. Read-only: `git config
   # --global` writes by rename, which a bind-mounted single file can't take
   # (EBUSY), and the sandbox shouldn't rewrite host config anyway.
