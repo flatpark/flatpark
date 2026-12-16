@@ -4,7 +4,9 @@ set -eu
 unset ELECTRON_RUN_AS_NODE ELECTRON_NO_ATTACH_CONSOLE
 export TMPDIR="$XDG_RUNTIME_DIR/app/$FLATPAK_ID"
 
-# Use the runtime C++ library and Debian libvips for sharp image processing.
+# Sending an image in the Flatpak triggered an assertion in bundled libvips.
+# Debian libvips 8.16.1 with the runtime C++ library sent the same image in
+# testing. Zypak requires ZYPAK_LD_PRELOAD to retain these preloaded libraries.
 export LD_LIBRARY_PATH="/app/extra/vips${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 export ZYPAK_LD_PRELOAD="/usr/lib/x86_64-linux-gnu/libstdc++.so.6:/app/extra/vips/libvips-cpp.so.42${ZYPAK_LD_PRELOAD:+:$ZYPAK_LD_PRELOAD}"
 

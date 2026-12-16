@@ -5,6 +5,8 @@ set -eu
 export LC_ALL=C.UTF-8
 
 cd "${EXTRA_ROOT:-/app/extra}"
+# libbsd0 and libmd0 support the Qt helper; the remaining Debian packages
+# provide the libvips replacement tested for the image-send assertion (8.16.1).
 debian_archives='libbsd0.deb libmd0.deb libvips42t64.deb
 libcfitsio10t64.deb libcgif0.deb libimagequant0.deb libmatio13.deb
 libopenexr-3-1-30.deb libspng0.deb libbz2-1.0.deb libcurl3t64-gnutls.deb
@@ -36,6 +38,7 @@ qt=xiezuo/resources/qt-tools
 meeting=xiezuo/resources/app.asar.unpacked/node_modules/@quanshi/sdk-linux/build/MeetingSDK/Meeting
 [ -d "$qt" ] && [ -d "$meeting" ] || { echo 'Expected helper directories not found' >&2; exit 1; }
 cp -a libs/usr/lib/x86_64-linux-gnu/libbsd.so.0* libs/usr/lib/x86_64-linux-gnu/libmd.so.0* "$qt/"
+# Keep the replacement and its dependencies separate from the Qt helper.
 mkdir vips
 for library in libs/usr/lib/x86_64-linux-gnu/*.so.*; do
   case "${library##*/}" in libbsd.so.*|libmd.so.*) continue ;; esac
