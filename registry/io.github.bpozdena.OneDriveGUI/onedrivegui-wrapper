@@ -4,4 +4,20 @@
 # onedrive.deb download, at /app/extra/onedrive/bin; with no client path set in
 # its settings the GUI calls `onedrive` from PATH, so that directory goes first.
 export PATH="/app/extra/onedrive/bin:$PATH"
+
+# The client's notifications name the themed icon "onedrive-notifications",
+# which the desktop's notification server looks up in the host's icon theme.
+# Flatpak only exports icons named after the app id, so the icon from the .deb
+# is copied into the user's own hicolor theme on the host ($HOME/.local/share,
+# or the host's XDG_DATA_HOME), where the lookup finds it. It is written only
+# when missing or different, and a failure never stops the app.
+icon=/app/extra/onedrive/share/icons/hicolor/scalable/apps/onedrive-notifications.svg
+if [ -f "$icon" ]; then
+    dest="${HOST_XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/scalable/apps"
+    if ! cmp -s "$icon" "$dest/onedrive-notifications.svg" 2>/dev/null; then
+        mkdir -p "$dest" 2>/dev/null \
+            && cp "$icon" "$dest/onedrive-notifications.svg" 2>/dev/null || true
+    fi
+fi
+
 exec /app/extra/onedrivegui/AppRun "$@"
