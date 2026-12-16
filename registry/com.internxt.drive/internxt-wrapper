@@ -1,0 +1,28 @@
+#!/bin/sh
+set -eu
+
+# Internxt Drive is an Electron app staged by apply_extra to
+# /app/extra/internxt from the upstream electron-builder .deb. Run it through
+# zypak-wrapper (from org.electronjs.Electron2.BaseApp), which redirects
+# Chromium's SUID sandbox onto the Flatpak sandbox, so the app keeps its own
+# sandbox instead of running with --no-sandbox. --ozone-platform-hint=auto
+# picks Wayland when available and falls back to X11.
+#
+# fusermount3 resolves to /app/bin/fusermount3 (first on PATH), which runs the
+# host's copy; see that script.
+
+# A value leaked from the launching environment (a terminal in VS Code or
+# another Electron app) would start the binary as plain Node instead of the GUI.
+unset ELECTRON_RUN_AS_NODE
+
+# Chromium writes the tray icon to a file in $TMPDIR and hands the desktop its
+# path; the sandbox's /tmp is private, so point TMPDIR at the per-app runtime
+# directory, which is the same path inside and outside. Built from another
+# variable, so it can't go in finish-args.
+export TMPDIR="${XDG_RUNTIME_DIR}/app/${FLATPAK_ID}"
+
+# apply_extra reads the launcher name from the .deb's desktop entry and records
+# it beside the app tree.
+launcher="$(cat /app/extra/launcher 2>/dev/null || true)"
+[ -n "$launcher" ] || launcher=internxt
+exec zypak-wrapper "/app/extra/internxt/$launcher" --ozone-platform-hint=auto "$@"
