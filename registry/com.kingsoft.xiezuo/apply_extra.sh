@@ -5,16 +5,7 @@ set -eu
 export LC_ALL=C.UTF-8
 
 cd "${EXTRA_ROOT:-/app/extra}"
-# libbsd0 and libmd0 support the Qt helper; the remaining Debian packages
-# provide the libvips replacement tested for the image-send assertion (8.16.1).
-debian_archives='libbsd0.deb libmd0.deb libvips42t64.deb
-libcfitsio10t64.deb libcgif0.deb libimagequant0.deb libmatio13.deb
-libopenexr-3-1-30.deb libspng0.deb libbz2-1.0.deb libcurl3t64-gnutls.deb
-libhdf5-310.deb libimath-3-1-29t64.deb libgssapi-krb5-2.deb libldap2.deb
-libnettle8t64.deb librtmp1.deb libssh2-1t64.deb libsz2.deb libaec0.deb
-libhogweed6t64.deb libk5crypto3.deb libkrb5-3.deb libkrb5support0.deb
-libsasl2-2.deb libkeyutils1.deb'
-for archive in xiezuo.deb $debian_archives; do
+for archive in xiezuo.deb libbsd0.deb libmd0.deb libvips.tar.xz; do
   [ -f "$archive" ] || { echo "Missing extra-data: $archive" >&2; exit 1; }
 done
 mkdir stage libs
@@ -27,7 +18,7 @@ bsdtar -xOf xiezuo.deb 'data.tar*' | bsdtar -xf - --no-same-owner --no-same-perm
   --exclude './opt/xiezuo/libsmime3.so' \
   --exclude './opt/xiezuo/nss' \
   './opt/xiezuo'
-for archive in $debian_archives; do
+for archive in libbsd0.deb libmd0.deb; do
   bsdtar -xOf "$archive" 'data.tar*' | bsdtar -xf - --no-same-owner --no-same-permissions -C libs
 done
 [ -x stage/opt/xiezuo/xiezuo ] && [ -f stage/opt/xiezuo/resources/app.asar ] || {
@@ -38,14 +29,22 @@ qt=xiezuo/resources/qt-tools
 meeting=xiezuo/resources/app.asar.unpacked/node_modules/@quanshi/sdk-linux/build/MeetingSDK/Meeting
 [ -d "$qt" ] && [ -d "$meeting" ] || { echo 'Expected helper directories not found' >&2; exit 1; }
 cp -a libs/usr/lib/x86_64-linux-gnu/libbsd.so.0* libs/usr/lib/x86_64-linux-gnu/libmd.so.0* "$qt/"
-# Keep the replacement and its dependencies separate from the Qt helper.
-mkdir vips
-for library in libs/usr/lib/x86_64-linux-gnu/*.so.*; do
-  case "${library##*/}" in libbsd.so.*|libmd.so.*) continue ;; esac
-  cp -a "$library" vips/
-done
-[ -e vips/libvips-cpp.so.42 ] && [ -e vips/libvips.so.42 ] || {
-  echo 'Expected libvips libraries not found' >&2; exit 1;
-}
 ln -s /usr/lib/x86_64-linux-gnu/libbz2.so.1 "$meeting/libbz2.so.1.0"
-rm -rf stage libs xiezuo.deb $debian_archives
+
+# sharp 0.32 bundles a libvips with its own exported copy of GLib. Beside the
+# runtime's GLib that GTK loads, it aborts on VIPS_IS_OBJECT when a picture is
+# sent. The libvips prebuilt stack links the runtime's GLib instead; sharp's
+# binding finds it through its DT_RPATH on the vendor directory, for both
+# libvips-cpp.so.42 and the libvips.so.42 it needs, so no preload is involved.
+mkdir libvips
+bsdtar -xf libvips.tar.xz --no-same-owner --no-same-permissions --strip-components 1 -C libvips
+[ -e libvips/lib/libvips-cpp.so.42 ] && [ -e libvips/lib/libvips.so.42 ] || {
+  echo 'libvips.tar.xz has no lib/libvips-cpp.so.42 and lib/libvips.so.42' >&2; exit 1;
+}
+set -- xiezuo/resources/app.asar.unpacked/node_modules/sharp/vendor/*/linux-x64/lib
+[ "$#" -eq 1 ] && [ -e "$1/libvips-cpp.so.42" ] || {
+  echo "Expected one sharp vendor libvips, found: $*" >&2; exit 1;
+}
+rm -f "$1"/libvips*.so*
+ln -s /app/extra/libvips/lib/libvips-cpp.so.42 /app/extra/libvips/lib/libvips.so.42 "$1/"
+rm -rf stage libs xiezuo.deb libbsd0.deb libmd0.deb libvips.tar.xz

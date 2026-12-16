@@ -28,12 +28,10 @@ policy:
     - permission: --talk-name=org.kde.kwalletd6
       reason: Chromium can store credentials in KWallet on KDE Plasma 6.
 packaging:
-  # The tested Debian libvips replaces the bundled image-processing library
-  # in the application process for features such as sending pictures.
-  - kind: injected-code
+  - kind: file-change
     detail:
-      en: The runtime C++ library and Debian libvips are preloaded for image processing when sending pictures.
-      zh-Hans: 预加载运行时的 C++ 库和 Debian 的 libvips，以处理发送的图片。
+      en: The libvips bundled with the sharp image library is replaced by FlatPark's libvips build, which uses the runtime's GLib, so sending a picture no longer crashes the app.
+      zh-Hans: 将 sharp 图像库自带的 libvips 替换为 FlatPark 构建的 libvips，它使用运行时的 GLib，发送图片时应用不再崩溃。
   - kind: file-change
     detail:
       en: The bundled NSS libraries are removed so the application uses the runtime certificate store.
