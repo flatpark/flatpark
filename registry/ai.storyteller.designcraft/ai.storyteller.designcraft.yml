@@ -15,6 +15,11 @@ finish-args:
   # Vulkan/EGL loaders are dlopen()ed from the runtime.
   - --socket=wayland
   - --socket=fallback-x11
+  # Cursor theme, as upstream: without the cursor-shape protocol (GNOME 46,
+  # for one) winit loads the pointer from an Xcursor theme itself. The sandbox
+  # sets no XCURSOR_PATH and the runtime ships no cursor themes, so the pointer
+  # is invisible over panels and menus. The host's themes are under /run/host.
+  - --env=XCURSOR_PATH=~/.icons:/run/host/user-share/icons:/run/host/share/icons:/app/share/icons:/usr/share/icons:/usr/share/runtime/share/icons:~/.cursors
   # X11 shared memory (MIT-SHM) for the X11 fallback.
   - --share=ipc
   # wgpu GPU compositor (Vulkan, or GL as a fallback).
