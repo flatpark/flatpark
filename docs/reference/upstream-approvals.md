@@ -27,7 +27,7 @@ Developers who said no to a listing are recorded in
 
 | App | ID | Approval | Date |
 |-----|----|----------|------|
-| PM Light | `io.github.koval01.pm-light` | Approved by construction — submitted and maintained by its own developer ([flatpark#0000](https://github.com/flatpark/flatpark/pull/0000)) | 2026-12-16 |
+| PM Light | `io.github.koval01.pm-light` | Approved by construction — submitted and maintained by its own developer ([flatpark#2170](https://github.com/flatpark/flatpark/pull/2170)) | 2026-12-16 |
 | Agents | `org.tunaos.Agents` | Approved by construction — submitted and maintained by its own developer ([flatpark#2152](https://github.com/flatpark/flatpark/pull/2152)) | 2026-12-16 |
 | Polyphony | `app.marchfields.Polyphony` | Approved by construction — submitted and maintained by its own developer ([flatpark#2128](https://github.com/flatpark/flatpark/pull/2128)) | 2026-12 |
 | Forge Runner | `dev.lukakuuhaku.ForgeRunner` | Approved by construction — submitted and maintained by its own developer ([flatpark#2144](https://github.com/flatpark/flatpark/pull/2144)) | 2026-12-15 |
