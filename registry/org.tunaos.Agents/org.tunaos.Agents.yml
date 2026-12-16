@@ -1,0 +1,63 @@
+id: org.tunaos.Agents
+# The GNOME runtime, as upstream's own Flatpak: Agents is a GTK 4 /
+# libadwaita app, and its release tarball is the /app tree upstream builds on
+# this runtime.
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: agents
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # A GTK app's display, as upstream's manifest.
+  - --share=ipc
+  - --socket=fallback-x11
+  - --socket=wayland
+  - --device=dri
+  # flatpak-spawn --host (crates/agents-host): the host's omp for sign-in,
+  # models and chat, the PATH probe for command-line agents, `flatpak list`,
+  # `gsettings` for TunaOS's org.tuna.shell default-agent, and the terminal
+  # for `omp login`. This lets the app run any command on the host; it is
+  # declared under policy.dangerous_permissions in flatpark.yml.
+  - --talk-name=org.freedesktop.Flatpak
+  # The chat's sidebar lists omp's saved sessions, read-only (omp's RPC mode
+  # has no command that lists them). As upstream's manifest.
+  - --filesystem=~/.omp/agent/sessions:ro
+  # The app's settings schema is compiled inside the tarball apply_extra
+  # unpacks, not under /app/share.
+  - --env=GSETTINGS_SCHEMA_DIR=/app/extra/agents/share/glib-2.0/schemas
+  # No network permission, as upstream: the app talks to nothing itself; omp on
+  # the host does. Links open through the OpenURI portal.
+modules:
+  - name: agents
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 agents-wrapper /app/bin/agents
+      - install -Dm644 org.tunaos.Agents.desktop /app/share/applications/org.tunaos.Agents.desktop
+      - install -Dm644 org.tunaos.Agents.metainfo.xml /app/share/metainfo/org.tunaos.Agents.metainfo.xml
+      - install -Dm644 org.tunaos.Agents.svg /app/share/icons/hicolor/scalable/apps/org.tunaos.Agents.svg
+      - install -Dm644 org.tunaos.Agents-symbolic.svg /app/share/icons/hicolor/symbolic/apps/org.tunaos.Agents-symbolic.svg
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: agents.tar.xz
+        only-arches:
+          - x86_64
+        url: https://github.com/tuna-os/agents/releases/download/v0.1.0/Agents-x86_64.tar.xz
+        sha256: 63731b2ea340dbd6611a8ed0e5f31c5cbb1d7500184fa8efe24fb13ea20ea62b
+        size: 873416
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: agents-wrapper
+      - type: file
+        path: org.tunaos.Agents.desktop
+      - type: file
+        path: org.tunaos.Agents.metainfo.xml
+      - type: file
+        path: org.tunaos.Agents.svg
+      - type: file
+        path: org.tunaos.Agents-symbolic.svg

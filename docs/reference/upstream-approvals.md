@@ -27,6 +27,7 @@ Developers who said no to a listing are recorded in
 
 | App | ID | Approval | Date |
 |-----|----|----------|------|
+| Agents | `org.tunaos.Agents` | Approved by construction — submitted and maintained by its own developer ([flatpark#2152](https://github.com/flatpark/flatpark/pull/2152)) | 2026-12-16 |
 | Polyphony | `app.marchfields.Polyphony` | Approved by construction — submitted and maintained by its own developer ([flatpark#2128](https://github.com/flatpark/flatpark/pull/2128)) | 2026-12 |
 | Forge Runner | `dev.lukakuuhaku.ForgeRunner` | Approved by construction — submitted and maintained by its own developer ([flatpark#2144](https://github.com/flatpark/flatpark/pull/2144)) | 2026-12-15 |
 | Cherry | `tools.inane.cherry.electron` | [flatpark#2061](https://github.com/flatpark/flatpark/issues/2061) — inane-tools, the developer and repo owner: "I am the developer of Cherry, I would love to have it available from FlatPark. This issue should be treated as my approval." | 2026-12 |
