@@ -42,10 +42,11 @@ finish-args:
   - --nofilesystem=xdg-config/autostart
   # The wrapper copies the client's notification icon (onedrive-notifications)
   # into the user's hicolor theme on the host, where the notification server
-  # looks it up. Home already covers the directory; granting it on its own
-  # keeps the icon working if a user narrows home with an override, and shows
-  # what the package writes outside its own data.
-  - --filesystem=xdg-data/icons/hicolor/scalable/apps:create
+  # looks it up, and touches the theme's top directory so GNOME Shell rescans
+  # it. Home already covers the directory; granting it on its own keeps the
+  # icon working if a user narrows home with an override, and shows what the
+  # package writes outside its own data.
+  - --filesystem=xdg-data/icons/hicolor:create
 modules:
   - name: onedrivegui
     buildsystem: simple
