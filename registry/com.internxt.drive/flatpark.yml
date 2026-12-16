@@ -1,0 +1,53 @@
+id: com.internxt.drive
+name: Internxt Drive
+summary: Encrypted cloud storage, mounted as a folder
+website: https://internxt.com/drive
+source_url: https://github.com/internxt/drive-desktop-linux
+build:
+  manifest: com.internxt.drive.yml
+  branch: stable
+  mode: extra-data
+catalog:
+  category: Network
+  tags:
+    - Cloud
+    - Storage
+    - Sync
+    - Backup
+    - Encryption
+    - Electron
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --talk-name=org.freedesktop.Flatpak
+      reason: >-
+        Internxt Drive shows your files as a folder, ~/Internxt Drive, which is
+        a FUSE mount that only your system's fusermount3 can set up; the
+        package runs fusermount3 there through flatpak-spawn. The permission
+        would let the app run any command on the host.
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        Internxt Drive is an Electron app: it encrypts your saved sign-in with
+        Electron's safeStorage, whose key is kept in the system keyring (GNOME
+        Keyring and other Secret Service keyrings). Without it, every restart
+        signs you out.
+    - permission: --talk-name=org.kde.kwalletd5
+      reason: >-
+        Internxt Drive is an Electron app: it encrypts your saved sign-in with
+        Electron's safeStorage, whose key is kept in the system keyring
+        (KWallet on KDE Plasma 5). Without it, every restart signs you out.
+    - permission: --talk-name=org.kde.kwalletd6
+      reason: >-
+        Internxt Drive is an Electron app: it encrypts your saved sign-in with
+        Electron's safeStorage, whose key is kept in the system keyring
+        (KWallet on KDE Plasma 6). Without it, every restart signs you out.
+
+# What this package does around the vendor's build; shown on the site as the
+# packaging level. See docs/packagers/permissions.md.
+packaging:
+  - kind: host-command
+    detail:
+      en: "fusermount3 runs on your system through flatpak-spawn to mount and unmount the ~/Internxt Drive folder. The permission this needs would let the app start any command on the host."
+      zh-Hans: "fusermount3 通过 flatpak-spawn 在你的系统上运行，用来挂载和卸载 ~/Internxt Drive 文件夹。这需要的权限本身允许应用在宿主机上启动任意命令。"
