@@ -1,0 +1,11 @@
+#!/bin/sh
+# The release tree was built for /app but lives one level deeper, so point
+# Python, GSettings and git at it.
+P=/app/extra
+export PYTHONPATH="$P/share/gnome-extensions-store${PYTHONPATH:+:$PYTHONPATH}"
+export EXTSTORE_DATADIR="$P/share"
+export XDG_DATA_DIRS="$P/share:${XDG_DATA_DIRS:-/app/share:/usr/share}"
+export PATH="$P/bin:$PATH"
+export LD_LIBRARY_PATH="$P/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export GIT_EXEC_PATH="$P/libexec/git-core"
+exec python3 -m extstore "$@"
