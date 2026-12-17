@@ -1,0 +1,85 @@
+id: io.github.shitan198u.immich-go-gui
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+command: immich-go-gui
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Your Immich server, GitHub downloads for the managed immich-go binary and
+  # the app's update check.
+  - --share=network
+  # Shared memory for X11 rendering when the app uses the X11 socket.
+  - --share=ipc
+  # Native Wayland when available. X11 is granted alongside it, not only as
+  # fallback-x11, so QT_QPA_PLATFORM=xcb can be forced on a Wayland session and
+  # X11-only sessions work.
+  - --socket=wayland
+  - --socket=x11
+  # Hardware-accelerated Qt and Alacritty rendering.
+  - --device=dri
+  # The app stores the downloaded immich-go binary in ~/.immich-go-gui, which
+  # Flatpak does not redirect; keep it under ~/.var/app/<id>/ across restarts.
+  - --persist=.immich-go-gui
+  # Store the Immich API keys in the system keyring. Declared under
+  # policy.dangerous_permissions in flatpark.yml.
+  - --talk-name=org.freedesktop.secrets
+  # Select the bundle's libqxdgdesktopportal.so so file dialogs use the portal
+  # and work without a home-directory grant.
+  - --env=QT_QPA_PLATFORMTHEME=xdgdesktopportal
+modules:
+  - name: immich-go-gui
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 immich-go-gui-wrapper /app/bin/immich-go-gui
+      - install -Dm755 alacritty-wrapper /app/bin/alacritty
+      - install -Dm644 io.github.shitan198u.immich-go-gui.desktop /app/share/applications/io.github.shitan198u.immich-go-gui.desktop
+      - install -Dm644 io.github.shitan198u.immich-go-gui.metainfo.xml /app/share/metainfo/io.github.shitan198u.immich-go-gui.metainfo.xml
+      - install -Dm644 io.github.shitan198u.immich-go-gui.png /app/share/icons/hicolor/512x512/apps/io.github.shitan198u.immich-go-gui.png
+    sources:
+      # appimage-offset and unsquashfs let apply_extra unpack the AppImage
+      # offline without FUSE. Kept OUTSIDE the managed block: update-pins.mjs
+      # rebuilds that block from the resolver output.
+      - type: extra-data
+        filename: appimage-tools.tar.xz
+        only-arches:
+          - x86_64
+        url: https://github.com/flatpark/prebuilt/releases/download/appimage-tools-v3/appimage-tools-appimage-tools-v3-fd-26.08-x86_64.tar.xz
+        sha256: 2ad7847e871c2f7f24506ecf202ea971ab684aaa457e2f6a594f6bfac96f1297
+        size: 57508
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: immich-go-gui.AppImage
+        only-arches:
+          - x86_64
+        url: https://github.com/shitan198u/immich-go-gui/releases/download/v1.6.0/Immich-Go-GUI-1.6.0-x86_64.AppImage
+        sha256: be9fe0684a18f6fa268c76119745bee2e174dd9654794e4e7c649934a6b42c06
+        size: 58325496
+      # END MANAGED EXTRA-DATA
+      # The app launches immich-go in an external terminal and the runtime
+      # ships no terminal emulator. Debian's alacritty is bundled as a support
+      # tool; scripts/update-debian-pins.mjs refreshes this block from the
+      # trixie index. filename minus .deb is the package name.
+      # BEGIN MANAGED DEBIAN trixie main
+      - type: extra-data
+        filename: alacritty.deb
+        only-arches:
+          - x86_64
+        url: https://deb.debian.org/debian/pool/main/r/rust-alacritty/alacritty_0.15.1-3_amd64.deb
+        sha256: 0566e9c94869c0adae79bb8968087f157ef6bd4166bb48be85cfbd4f2f1d5623
+        size: 2434848
+      # END MANAGED DEBIAN
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: immich-go-gui-wrapper
+      - type: file
+        path: alacritty-wrapper
+      - type: file
+        path: io.github.shitan198u.immich-go-gui.desktop
+      - type: file
+        path: io.github.shitan198u.immich-go-gui.metainfo.xml
+      - type: file
+        path: io.github.shitan198u.immich-go-gui.png
