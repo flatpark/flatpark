@@ -1,0 +1,34 @@
+id: org.tunaos.ExtensionsStore
+name: GNOME Extensions Store
+summary: Find, install and manage GNOME Shell extensions
+website: https://github.com/tuna-os/gnome-extensions-store
+source_url: https://github.com/tuna-os/gnome-extensions-store
+build:
+  manifest: org.tunaos.ExtensionsStore.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64, aarch64]
+catalog:
+  category: System
+  upstream_approved: true
+  tags:
+    - GNOME
+    - Extensions
+update:
+  command: ./resolve-update.sh
+upstream:
+  manifest: build-aux/org.tunaos.ExtensionsStore.json
+  accept_missing_modules:
+    # Upstream builds git from source; the release tarball already holds it.
+    - git
+    # Upstream builds dconf too; the release tarball already includes it.
+    - dconf
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --filesystem=host-os:ro
+      reason: >-
+        Read-only. It lists the extensions installed system-wide and, on Tuna
+        Desktop, reads their manifests and settings schemas under /usr/share.
+        Flatpak has no narrower grant, so it can read the rest of the host's
+        system files too.

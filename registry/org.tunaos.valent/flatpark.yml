@@ -1,0 +1,45 @@
+id: org.tunaos.valent
+name: Valent
+summary: Connect, control and sync devices
+website: https://github.com/tuna-os/valent
+source_url: https://github.com/tuna-os/valent
+build:
+  manifest: org.tunaos.valent.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64, aarch64]
+catalog:
+  category: Network
+  upstream_approved: true
+  tags:
+    - KDE Connect
+    - Phone
+    - GNOME
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --socket=session-bus
+      reason: >-
+        Valent forwards your desktop notifications to your phone, which means
+        watching every notification on the session bus; the sandbox's bus
+        filter cannot allow that on its own. It can talk to any service on
+        your session bus.
+    - permission: --talk-name=org.freedesktop.Flatpak
+      reason: >-
+        Commands you set up for a paired phone to run ("Run command") start on
+        the host through flatpak-spawn --host. The permission lets the app run
+        any command on the host.
+    - permission: --filesystem=xdg-run/pipewire-0:ro
+      reason: >-
+        Your phone sees and changes this computer's volume and audio devices
+        through PipeWire. It also gives access to other audio and video
+        streams, such as microphones and screen casts.
+# What the package does beyond copying the vendor's files, declared at the
+# packaging level. See docs/packagers/playbook.md (golden rule 1).
+packaging:
+  - kind: host-command
+    detail:
+      en: "Commands you set up for a paired phone to run start on the host through flatpak-spawn, outside the sandbox."
+      zh-Hans: "你为已配对手机设置的命令会通过 flatpak-spawn 在宿主系统上、沙盒之外运行。"

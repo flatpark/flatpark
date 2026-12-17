@@ -27,6 +27,7 @@ Developers who said no to a listing are recorded in
 
 | App | ID | Approval | Date |
 |-----|----|----------|------|
+| GNOME Extensions Store | `org.tunaos.ExtensionsStore` | Approved by construction — submitted and maintained by its own developer ([flatpark#2165](https://github.com/flatpark/flatpark/pull/2165)) | 2026-12-17 |
 | PM Light | `io.github.koval01.pm-light` | Approved by construction — submitted and maintained by its own developer ([flatpark#2170](https://github.com/flatpark/flatpark/pull/2170)) | 2026-12-16 |
 | Agents | `org.tunaos.Agents` | Approved by construction — submitted and maintained by its own developer ([flatpark#2152](https://github.com/flatpark/flatpark/pull/2152)) | 2026-12-16 |
 | Polyphony | `app.marchfields.Polyphony` | Approved by construction — submitted and maintained by its own developer ([flatpark#2128](https://github.com/flatpark/flatpark/pull/2128)) | 2026-12 |
@@ -146,6 +147,7 @@ Developers who said no to a listing are recorded in
 | TokenFlow | `io.github.siddheshgunjal.TokenFlow` | Repository owner Siddhesh Gunjal requested the FlatPark listing and badge in [flatpark#1760](https://github.com/flatpark/flatpark/issues/1760) | 2026-12-03 |
 | Boot Mate | `me.rueegger.bootmate` | Approved by construction — submitted and maintained by its own developer ([flatpark#1767](https://github.com/flatpark/flatpark/pull/1767)) | 2026-12 |
 | Parkland | `org.flatpark.Parkland` | Approved by construction — FlatPark's own app, developed in [flatpark/parkland](https://github.com/flatpark/parkland) by FlatPark's maintainer, who opened the PR adding it | 2026-12-04 |
+| Valent for TunaOS | `org.tunaos.valent` | Submitted and maintained by the fork's own developer, TunaOS ([flatpark#1852](https://github.com/flatpark/flatpark/pull/1852)); the fork's CI builds the FlatPark download itself ([tuna-os/valent `tuna-release.yml`](https://github.com/tuna-os/valent/blob/tuna/main/.github/workflows/tuna-release.yml)). Valent's original developer, Andy Holmes, has not been asked; the app id, metainfo and bug tracker are the fork's own, as with gnome-software-next | 2026-12-15 |
 | Belfalas | `io.github.Antux912012.Belfalas` | Approved by construction — submitted and maintained by its own developer ([flatpark#1778](https://github.com/flatpark/flatpark/pull/1778)) | 2026-12-04 |
 | Sundial | `app.sundial.Sundial` | Approved by construction — submitted and maintained by its own developer ([flatpark#1845](https://github.com/flatpark/flatpark/pull/1845)) | 2026-12-05 |
 | BedrockOnLinux | `io.github.wyze3306.BedrockOnLinux` | Approved by construction — submitted and maintained by its own developer ([flatpark#1867](https://github.com/flatpark/flatpark/pull/1867)) | 2026-12-06 |

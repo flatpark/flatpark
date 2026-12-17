@@ -61,6 +61,27 @@ finish-args:
   # File Search indexes the folders in its "Search paths" preference, home by
   # default. Read-only, as upstream.
   - --filesystem=home:ro
+  # GNOME search providers: Compass shows their results as the overview does
+  # (upstream #428), querying each one's SearchProvider2 on its own bus name
+  # and finding them from their .ini files (the system's come with host-os).
+  # Only the providers upstream lists, read-only folders, as upstream. From the
+  # release after v0.30.2.
+  - --talk-name=org.gnome.Nautilus
+  - --talk-name=org.gnome.Calculator.SearchProvider
+  - --talk-name=org.gnome.Settings.SearchProvider
+  - --talk-name=org.gnome.Characters.BackgroundService
+  - --talk-name=org.gnome.clocks
+  - --talk-name=org.gnome.Contacts.SearchProvider
+  - --talk-name=org.gnome.Software
+  - --talk-name=io.github.kolunmi.Bazaar
+  - --talk-name=org.tunaos.letters
+  - --talk-name=org.tunaos.tables
+  - --talk-name=org.tunaos.decks
+  - --talk-name=org.tunaos.lifafa
+  - --talk-name=org.tunaos.mandelbrot
+  - --filesystem=xdg-data/gnome-shell/search-providers:ro
+  - --filesystem=xdg-data/flatpak/exports/share/gnome-shell/search-providers:ro
+  - --filesystem=/var/lib/flatpak/exports/share/gnome-shell/search-providers:ro
 modules:
   - name: compass
     buildsystem: simple
