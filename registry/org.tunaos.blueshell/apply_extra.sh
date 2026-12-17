@@ -22,6 +22,10 @@ bsdtar --no-same-owner -xf blueshell.tar.gz -C blueshell
 [ -x blueshell/bin/ghostty ]                          || { echo "bin/ghostty missing after unpack" >&2; exit 1; }
 [ -x blueshell/libexec/ptyxis-agent ]                 || { echo "libexec/ptyxis-agent missing after unpack" >&2; exit 1; }
 [ -d blueshell/share/ghostty ]                        || { echo "share/ghostty missing after unpack" >&2; exit 1; }
-[ -f blueshell/share/applications/org.tunaos.BlueShell.desktop ] || { echo "desktop file missing after unpack" >&2; exit 1; }
+# Upstream's own desktop file, as a sign the tree is the Blueshell export.
+# v1.3.1.1 renamed it from org.tunaos.BlueShell to the lowercase app id.
+[ -f blueshell/share/applications/org.tunaos.blueshell.desktop ] \
+  || [ -f blueshell/share/applications/org.tunaos.BlueShell.desktop ] \
+  || { echo "desktop file missing after unpack" >&2; exit 1; }
 
 rm -f blueshell.tar.gz
