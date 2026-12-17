@@ -170,6 +170,11 @@ artifact provenance tier (1/2/3).
   installed, launched and used, and what they couldn't test
   ([testing playbook](testing-playbook.md)). Missing → warn (the reviewer never
   runs it; see Phase 0).
+- **Irreversible failure consequences:** for a new listing or significant
+  packaging change, check the PR's results against the relevant
+  [failure-scenario tests](testing-playbook.md#applications-with-irreversible-failure-consequences).
+  Required results missing → `needs-testers`; do not recommend merging until
+  confirmed. A failed test needs a fix and retest, not a warning alone.
 - **Screenshots** ([rules](../packagers/basics.md#the-metainfo-and-the-version)):
   a new app has one `default` screenshot whose URL loads and shows this app
   (an official image from any platform, promotional ones included). Open each
@@ -317,7 +322,8 @@ artifact before filing it, not from a reading of the diff.
 
 **NEEDS-HUMAN:** bundled runtimes that can't be matched to upstream · novel permission
 needing justification · borderline provenance · unknown source type · shell
-installer that can't be statically reviewed.
+installer that can't be statically reviewed · required failure-scenario tests
+failed or not yet confirmed (fix and retest, or wait for testers).
 
 **PASS:** clean + trusted + provenance verified for its tier.
 
@@ -353,6 +359,7 @@ open source · 2 = closed source · ★ = all.
 | 3.8 | Manifest | download host = official vendor domain / upstream, not submitter account | ★ | | |
 | 3.9 | Manifest | Optional caps not pre-granted: documented as `flatpak override` in metainfo; any broad grant kept in `finish-args` justified in the PR | ★ | | |
 | 3.10 | Manifest | PR body says honestly what was built, installed, launched and used, and what wasn't tested | ★ | | |
+| 3.10a | Manifest | New listing or significant packaging change with irreversible failure consequences: relevant [failure-scenario tests](testing-playbook.md#applications-with-irreversible-failure-consequences) confirmed on the packaged build | ★ | | |
 | 3.10b | Manifest | Support links: `bugtracker` passes the audit; `help` / `contact` don't send users to an upstream that hasn't approved the package (manual/docs OK) | ★ | | |
 | 3.11 | Manifest | Screenshot present (one `default`), loads, shows this app; official image (any platform, promotional OK) preferred, own test-run shot in `registry/<id>/screenshots/` only when upstream has none; or its absence justified in the PR body | ★ | | |
 | 4.1 | Runtime | Packaging adds no runtime fetch-and-exec of unpinned code (the unmodified app fetching its own updates/tools into its data dir = OK) | ★ | | |
