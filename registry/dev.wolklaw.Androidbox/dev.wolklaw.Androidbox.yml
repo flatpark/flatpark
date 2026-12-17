@@ -1,0 +1,112 @@
+id: dev.wolklaw.Androidbox
+# QtNetwork in the PySide6 wheel links GSSAPI, supplied by the GNOME runtime.
+runtime: org.gnome.Platform
+runtime-version: '51'
+sdk: org.gnome.Sdk
+command: androidbox
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Offline wheels and the upstream restart command for a package-managed install.
+  - --env=PYTHONPATH=/app/extra/site-packages
+  - --env=PYTHONDONTWRITEBYTECODE=1
+  - --env=ANDROIDBOX_COMMAND=/app/bin/androidbox
+  # PySDL2 cannot discover the versioned SDL2 soname through the runtime cache.
+  - --env=PYSDL2_DLL_PATH=/usr/lib/x86_64-linux-gnu
+  # X11 and Wayland display, including XWayland for the emulator.
+  - --share=ipc
+  - --socket=wayland
+  - --socket=x11
+  # The guest uses accelerated virtual CPUs and the host graphics driver.
+  - --device=kvm
+  - --device=dri
+  # The emulator opens ~/.android/adbkey during guest startup.
+  - --persist=.android
+  # Playback and microphone passthrough via PulseAudio.
+  - --socket=pulseaudio
+  # Initial SDK downloads, guest networking, and local emulator connections.
+  - --share=network
+  # Androidbox saves captures to Androidbox subdirectories of these folders.
+  - --filesystem=xdg-pictures/Androidbox:create
+  - --filesystem=xdg-videos/Androidbox:create
+modules:
+  - name: androidbox
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 androidbox-wrapper /app/bin/androidbox
+      - install -Dm644 dev.wolklaw.Androidbox.desktop /app/share/applications/dev.wolklaw.Androidbox.desktop
+      - install -Dm644 dev.wolklaw.Androidbox.metainfo.xml /app/share/metainfo/dev.wolklaw.Androidbox.metainfo.xml
+      - install -Dm644 dev.wolklaw.Androidbox.png /app/share/icons/hicolor/256x256/apps/dev.wolklaw.Androidbox.png
+    sources:
+      # Python wheels follow the release's Linux requirements and runtime ABI.
+      # Shiboken matches PySide6. The resolver also pins grpcio's typing-extensions.
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: androidbox.tar.gz
+        only-arches:
+          - x86_64
+        url: https://github.com/Wolklaw/AndroidBox/releases/download/v1.20.2/Androidbox-1.20.2-linux.tar.gz
+        sha256: 85ba3c25c49359a6bc75f4ed86f930dbd16a5a7565493e4230825882ef87ddd8
+        size: 1811495
+      - type: extra-data
+        filename: pyside6-essentials.whl
+        only-arches:
+          - x86_64
+        url: https://files.pythonhosted.org/packages/0e/1a/84a84bbc75835ee88abdcb66eb875b8e1a21834af9b833bc1893f2c1bfaf/pyside6_essentials-6.11.2-cp310-abi3-manylinux_2_34_x86_64.whl
+        sha256: aaf9f25f0f324874085fa5b26a610318db8a8e243cf85bb3e5400595191c7778
+        size: 80108947
+      - type: extra-data
+        filename: shiboken6.whl
+        only-arches:
+          - x86_64
+        url: https://files.pythonhosted.org/packages/a5/9a/f41bea4316d0c1bec4800842dcb4bd8fd3e29d6a79c496bc32e1aec42583/shiboken6-6.11.2-cp310-abi3-manylinux_2_34_x86_64.whl
+        sha256: 7a7a0a72a9ed26c9bf77d42246b1c736486befb8f31aa2fb29957ea4cdd1c1c2
+        size: 272435
+      - type: extra-data
+        filename: grpcio.whl
+        only-arches:
+          - x86_64
+        url: https://files.pythonhosted.org/packages/21/d7/94240c7fae121ff1f116dcf04a3b7ee0216a06832c704310363f72638d4c/grpcio-1.84.0-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.whl
+        sha256: 57dc36a5ab0e676f5f6e171de2917fd0aef73f32a9aaf23956bfe19997a30bd1
+        size: 7161480
+      - type: extra-data
+        filename: protobuf.whl
+        only-arches:
+          - x86_64
+        url: https://files.pythonhosted.org/packages/db/f3/3996583dd2906297a637af12114deddf7658af6e683fedb83be061983fb5/protobuf-7.36.2-cp310-abi3-manylinux2014_x86_64.whl
+        sha256: 89f23aa53c24553a2416fd4fd1ec06f74fa42b14b546d8883128813f775bbfd2
+        size: 343223
+      - type: extra-data
+        filename: pysdl2.whl
+        only-arches:
+          - x86_64
+        url: https://files.pythonhosted.org/packages/5d/e2/399ea7900e7510096aeb41439e6f1540bef0bdf7e15cc2d8464e4adb71e8/PySDL2-0.9.17-py3-none-any.whl
+        sha256: fe923dbf5c7b27bbc1eb2bf58abfa793f8f13fd7ae8b27b1bc2de49920bcbd41
+        size: 583137
+      - type: extra-data
+        filename: av.whl
+        only-arches:
+          - x86_64
+        url: https://files.pythonhosted.org/packages/e1/7f/9f1237feb894afa472ef834aa1fbfe4d6398f28dc7e86a1b418650204c36/av-19.0.2-cp312-abi3-manylinux_2_28_x86_64.whl
+        sha256: 9c1da7aad0fa6c13b4a5c1e7985be0d13f8526a96284573acaf3d55ead6d3fe8
+        size: 34990159
+      - type: extra-data
+        filename: typing-extensions.whl
+        only-arches:
+          - x86_64
+        url: https://files.pythonhosted.org/packages/18/67/36e9267722cc04a6b9f15c7f3441c2363321a3ea07da7ae0c0707beb2a9c/typing_extensions-4.15.0-py3-none-any.whl
+        sha256: f0fa19c6845758ab08074a0cfa8b7aecb71c999ca73d62883bc25cc018c4e548
+        size: 44614
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: androidbox-wrapper
+      - type: file
+        path: dev.wolklaw.Androidbox.desktop
+      - type: file
+        path: dev.wolklaw.Androidbox.metainfo.xml
+      - type: file
+        path: dev.wolklaw.Androidbox.png
