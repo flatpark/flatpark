@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>codes.muteki.Muteki</id>
+  <name>Muteki</name>
+  <summary>Control plane for teams of coding agents</summary>
+  <summary xml:lang="zh-Hans">多智能体编码协作控制平面</summary>
+
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>AGPL-3.0-only</project_license>
+
+  <developer id="codes.muteki">
+    <name>FishCodeTech</name>
+  </developer>
+
+  <description>
+    <p>
+      Muteki (無敵) runs coding agent CLIs as one team: a planner splits the
+      goal, workers such as Claude Code, Codex, Cursor, Pi, OpenCode, Kimi,
+      Grok or Droid carry it out, and shared evidence, budgets and live operator
+      control are kept in one place. Its workspaces are for CTF challenges and
+      authorized penetration testing; a single Pi session can also work a task
+      on its own.
+    </p>
+    <p>
+      This package runs the official Muteki Web build. It has no window of its
+      own: start Muteki from the menu or with <code>flatpak run codes.muteki.Muteki</code>, then
+      open <code>http://127.0.0.1:3101</code> in your browser. The server listens on
+      127.0.0.1 only. Keep its terminal open while you use it; Ctrl+C stops it.
+      Its data is kept in <code>~/.var/app/codes.muteki.Muteki/data/muteki</code>.
+    </p>
+    <p>
+      Agents run inside the Flatpak sandbox with the tools of the Freedesktop
+      SDK (git, ssh, python3, a compiler). Container mode, which starts agents
+      in Docker, is not available in this package: choose Local as the worker
+      location, in a workspace's Worker settings under Runtime or in the
+      advanced settings of a task.
+    </p>
+    <p>
+      Install the agent CLIs for this app with mise, for example
+      <code>flatpak run --command=mise codes.muteki.Muteki use -g pi codex claude</code>,
+      then enable them under Settings → Agents in Muteki. Sign in with the CLI
+      itself (for example <code>flatpak run --command=codex codes.muteki.Muteki login</code>)
+      or bind an API key or endpoint in Muteki. Sign-ins and tools stay in this
+      app's own data folder and run inside the sandbox. mise comes with the
+      package; to switch it off, run
+      <code>flatpak override --user --env=FLATPARK_MISE=off codes.muteki.Muteki</code> and
+      restart Muteki; to switch it back on, use <code>FLATPARK_MISE=on</code>.
+    </p>
+    <p>
+      To let agents work in a project on your disk, grant it and restart
+      Muteki: <code>flatpak override --user --filesystem="/absolute/path/to/project" codes.muteki.Muteki</code>.
+    </p>
+    <p>
+      Muteki runs real commands and reaches real targets. Upstream asks that
+      security work be done only with authorization, on a dedicated machine or
+      VM without sensitive data; see DISCLAIMER.md in the Muteki repository.
+    </p>
+  </description>
+
+  <launchable type="desktop-id">codes.muteki.Muteki.desktop</launchable>
+  <url type="homepage">https://muteki.codes/</url>
+  <url type="vcs-browser">https://github.com/FishCodeTech/muteki</url>
+  <url type="help">https://muteki.codes/docs/installation/</url>
+  <url type="bugtracker">https://github.com/flatpark/flatpark/issues</url>
+
+  <categories>
+    <category>Development</category>
+    <category>Security</category>
+  </categories>
+
+  <keywords>
+    <keyword>AI</keyword>
+    <keyword>Agent</keyword>
+    <keyword>CTF</keyword>
+    <keyword>Pentest</keyword>
+  </keywords>
+
+  <content_rating type="oars-1.1" />
+
+  <screenshots>
+    <screenshot type="default">
+      <caption>Workspaces: chat, single challenge and competition</caption>
+      <image>https://raw.githubusercontent.com/FishCodeTech/muteki/e5aee53cd49bae5a40281fe0374021afe56351d9/assets/readme-cn-workspaces.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Starting a task for the agent swarm</caption>
+      <image>https://raw.githubusercontent.com/FishCodeTech/muteki/e5aee53cd49bae5a40281fe0374021afe56351d9/assets/readme-cn-task-composer.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Worker roster and agent credentials</caption>
+      <image>https://raw.githubusercontent.com/FishCodeTech/muteki/e5aee53cd49bae5a40281fe0374021afe56351d9/assets/readme-cn-worker-settings.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Challenge workspace home</caption>
+      <image>https://raw.githubusercontent.com/FishCodeTech/muteki/e5aee53cd49bae5a40281fe0374021afe56351d9/assets/readme-cn-home.png</image>
+    </screenshot>
+  </screenshots>
+
+  <releases>
+    <release version="0.5.5" date="2026-12-05" />
+  </releases>
+</component>

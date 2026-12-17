@@ -1,0 +1,88 @@
+id: codes.muteki.Muteki
+# The Sdk gives the agents Muteki starts git, ssh, python3, make and a
+# compiler inside the sandbox; mise (below) adds node and the agent CLIs.
+runtime: org.freedesktop.Sdk
+runtime-version: '26.08'
+sdk: org.freedesktop.Sdk
+command: muteki
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Model and agent APIs, and the targets the agents work on. The web UI and
+  # API listen on loopback only (127.0.0.1:3101 and :8100, upstream defaults).
+  - --share=network
+  # git identity and settings for the Sdk's git, read-only.
+  - --filesystem=~/.gitconfig:ro
+  - --filesystem=xdg-config/git:ro
+  # git and ssh to remote hosts with the host's agent.
+  - --socket=ssh-auth
+  # Agent CLIs keep their sign-ins under these home directories. Keep them in
+  # the app's own data folder so a sign-in made for this app survives restarts.
+  - --persist=.claude
+  - --persist=.codex
+  - --persist=.pi
+  - --persist=.omp
+  - --persist=.kimi-code
+  - --persist=.grok
+  - --persist=.factory
+  - --persist=.cursor
+  # mise tools installed for this app take precedence over the SDK's tools.
+  - --env=PATH=/app/lib/flatpark-mise/bin:/var/data/mise/shims:/app/bin:/usr/bin
+add-extensions:
+  org.flatpark.Mise:
+    directory: lib/flatpark-mise
+    version: '1'
+modules:
+  - name: muteki
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - mkdir -p /app/lib/flatpark-mise
+      - install -Dm755 muteki-wrapper /app/bin/muteki
+      # TypeBox (MIT), the schema library Muteki's Pi planner extension imports.
+      # Muteki links it from the Pi installation; Pi builds that do not ship
+      # node_modules get this copy through the wrapper.
+      - mkdir -p /app/lib/muteki
+      - tar -xzf typebox-1.3.27.tgz -C /app/lib/muteki
+      - mv /app/lib/muteki/package /app/lib/muteki/typebox
+      - install -Dm755 sdk-extension-launcher.sh /app/bin/flatpark-sdk-extension-launcher
+      - install -Dm644 codes.muteki.Muteki.desktop /app/share/applications/codes.muteki.Muteki.desktop
+      - install -Dm644 codes.muteki.Muteki.metainfo.xml /app/share/metainfo/codes.muteki.Muteki.metainfo.xml
+      - install -Dm644 codes.muteki.Muteki.png /app/share/icons/hicolor/512x512/apps/codes.muteki.Muteki.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: muteki.tar.gz
+        only-arches:
+          - x86_64
+        url: https://github.com/FishCodeTech/muteki/releases/download/v0.5.5/Muteki-Web-0.5.5-linux-amd64.tar.gz
+        sha256: 589dab2dde0d32e5a46b7e693ab40b286b6de5a7fcba1b20b5c34cfd3afcbdbf
+        size: 93288969
+      - type: extra-data
+        filename: muteki.tar.gz
+        only-arches:
+          - aarch64
+        url: https://github.com/FishCodeTech/muteki/releases/download/v0.5.5/Muteki-Web-0.5.5-linux-arm64.tar.gz
+        sha256: 0e5da89ab2f09e62c342cb71645d7c6a46e442004d8e649f263ce4dddc59d7ab
+        size: 86605708
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: muteki-wrapper
+      # TypeBox is pinned separately from Muteki: resolve-update.sh only bumps
+      # the Muteki tarballs. Update this URL and sha256 by hand if the planner
+      # ever needs another TypeBox version.
+      - type: file
+        url: https://registry.npmjs.org/typebox/-/typebox-1.3.27.tgz
+        sha256: 5a288bcd3d68f44567de84b185e04d205ef7d5b53602846bc3db30fdd219dda3
+      - type: file
+        path: ../_shared/sdk-extension-launcher.sh
+      - type: file
+        path: codes.muteki.Muteki.desktop
+      - type: file
+        path: codes.muteki.Muteki.metainfo.xml
+      # Official icon: FishCodeTech/muteki assets/icon-512.png.
+      - type: file
+        path: codes.muteki.Muteki.png
