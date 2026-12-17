@@ -1,0 +1,30 @@
+id: io.github.shitan198u.immich-go-gui
+name: Immich-Go GUI
+summary: Desktop GUI for immich-go bulk media operations
+website: https://shitan198u.github.io/immich-go-gui/
+source_url: https://github.com/shitan198u/immich-go-gui
+build:
+  manifest: io.github.shitan198u.immich-go-gui.yml
+  branch: stable
+  mode: extra-data
+catalog:
+  category: Utility
+  upstream_approved: true
+  tags:
+    - Immich
+    - Photos
+    - Backup
+    - Uploader
+    - Google Photos
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        Stores the Immich API key and admin key in the system keyring (GNOME
+        Keyring, KWallet or another Secret Service). Without it the app warns
+        and falls back to a plain-text secrets.toml in its config folder; like
+        any Secret Service client, the grant also lets it read other items in
+        an unlocked keyring.

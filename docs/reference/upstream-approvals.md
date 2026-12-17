@@ -27,6 +27,7 @@ Developers who said no to a listing are recorded in
 
 | App | ID | Approval | Date |
 |-----|----|----------|------|
+| Immich-Go GUI | `io.github.shitan198u.immich-go-gui` | Approved by construction — submitted and maintained by its own developer ([flatpark#2217](https://github.com/flatpark/flatpark/pull/2217)) | 2026-12-17 |
 | Gitify | `io.gitify.Gitify` | [gitify-app/gitify#3374 (comment)](https://github.com/gitify-app/gitify/issues/3374#issuecomment-7808271313) — afonsojramos (Gitify maintainer): "We're happy to approve Gitify's distribution through FlatPark. Feel free to add the developer-approved badge and feature Gitify on the homepage."; packaging-specific support stays with FlatPark, upstream issues go upstream | 2026-12-17 |
 | GNOME Extensions Store | `org.tunaos.ExtensionsStore` | Approved by construction — submitted and maintained by its own developer ([flatpark#2165](https://github.com/flatpark/flatpark/pull/2165)) | 2026-12-17 |
 | PM Light | `io.github.koval01.pm-light` | Approved by construction — submitted and maintained by its own developer ([flatpark#2170](https://github.com/flatpark/flatpark/pull/2170)) | 2026-12-16 |
