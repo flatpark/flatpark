@@ -1,0 +1,51 @@
+id: com.mitchellh.ghostty
+name: Ghostty
+summary: Fast, feature-rich terminal emulator
+website: https://ghostty.org
+# The build repository that makes the release tarballs (TunaOS's Ghostty
+# Flatpak CI); the source is upstream Ghostty.
+source_url: https://github.com/tuna-os/blueshell
+build:
+  manifest: com.mitchellh.ghostty.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64, aarch64]
+catalog:
+  category: System
+  stars_repo: ghostty-org/ghostty
+  tags:
+    - Terminal
+    - Ghostty
+update:
+  command: ./resolve-update.sh
+# The update sweep fetches this file from source_url's default branch and opens
+# an issue when its finish-args or modules differ. It does not edit this package.
+upstream:
+  manifest: flatpak/ghostty-stock/com.mitchellh.ghostty.yml
+  accept_missing_modules:
+    # The build's dependencies (zig, oniguruma, ...) are in the tarball; this
+    # package builds nothing.
+    - dependencies-meta
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --talk-name=org.freedesktop.Flatpak
+      reason: >-
+        Every window, tab and pane runs your login shell on the host through
+        flatpak-spawn --host, as upstream's own Flatpak build does. The
+        permission lets the app run any command on the host.
+    - permission: --filesystem=home:ro
+      reason: >-
+        Read-only: Ghostty reads the host's config and themes in
+        ~/.config/ghostty and the files it includes from elsewhere in your
+        home. It can read your whole home folder but write nothing there.
+    - permission: --device=all
+      reason: >-
+        Gives the terminal the host's terminal devices (PTS), as upstream's
+        own Flatpak does. It also reaches every other device, such as webcams
+        and USB devices.
+packaging:
+  - kind: host-command
+    detail:
+      en: "Shells, tabs and panes run on the host through flatpak-spawn, with the same access as your login shell in any terminal."
+      zh-Hans: "Shell、标签页和窗格通过 flatpak-spawn 在宿主系统上运行，权限与在任何终端中使用登录 shell 相同。"
