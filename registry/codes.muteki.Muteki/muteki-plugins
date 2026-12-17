@@ -1,0 +1,21 @@
+#!/bin/sh
+# Runs a command with the installed Muteki plugins on its paths, as Muteki's
+# agents see them, for example:
+#   flatpak run --command=muteki-plugins codes.muteki.Muteki r2mcp -h
+# With no command, lists the installed plugins.
+set -eu
+# shellcheck source=muteki-plugins.sh
+. /app/lib/muteki/muteki-plugins.sh
+muteki_plugins_setup
+if [ "$#" -eq 0 ]; then
+    if [ -z "$MUTEKI_PLUGINS" ]; then
+        echo "No Muteki plugins are installed." >&2
+        echo "Install one with: flatpak install flatpark codes.muteki.Muteki.Plugin.<Name>" >&2
+    else
+        # One name per line: the list is split on purpose.
+        # shellcheck disable=SC2086
+        printf '%s\n' $MUTEKI_PLUGINS
+    fi
+    exit 0
+fi
+exec "$@"

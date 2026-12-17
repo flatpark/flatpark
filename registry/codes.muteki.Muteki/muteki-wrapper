@@ -6,6 +6,12 @@ MUTEKI_STATE_DIR="${MUTEKI_STATE_DIR:-${XDG_DATA_HOME}/muteki}"
 export MUTEKI_STATE_DIR
 mkdir -p "$MUTEKI_STATE_DIR"
 
+# Installed plugin extensions (codes.muteki.Muteki.Plugin.*) go on the paths
+# first, so the mise tools below still come before them.
+# shellcheck source=muteki-plugins.sh
+. /app/lib/muteki/muteki-plugins.sh
+muteki_plugins_setup
+
 # mise puts only its shims on PATH, and every shim is a symlink to the mise
 # binary itself. Muteki identifies a CLI by its canonical path, so with the
 # shims all agent CLIs look like the same file: their cached versions get

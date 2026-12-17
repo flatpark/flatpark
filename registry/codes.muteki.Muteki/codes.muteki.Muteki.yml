@@ -33,12 +33,24 @@ add-extensions:
   org.flatpark.Mise:
     directory: lib/flatpark-mise
     version: '1'
+  # Plugins published as extensions, e.g. codes.muteki.Muteki.Plugin.Foo, each
+  # mounted at /app/lib/muteki-plugins/Foo. muteki-wrapper puts the bin, lib,
+  # python and node_modules folders of every installed plugin on the agents'
+  # paths (see muteki-plugins.sh). Users install the plugins they want.
+  codes.muteki.Muteki.Plugin:
+    directory: lib/muteki-plugins
+    subdirectories: true
+    no-autodownload: true
+    autodelete: true
 modules:
   - name: muteki
     buildsystem: simple
     build-commands:
       - install -Dm755 apply_extra.sh /app/bin/apply_extra
       - mkdir -p /app/lib/flatpark-mise
+      - mkdir -p /app/lib/muteki-plugins
+      - install -Dm644 muteki-plugins.sh /app/lib/muteki/muteki-plugins.sh
+      - install -Dm755 muteki-plugins /app/bin/muteki-plugins
       - install -Dm755 muteki-wrapper /app/bin/muteki
       # TypeBox (MIT), the schema library Muteki's Pi planner extension imports.
       # Muteki links it from the Pi installation; Pi builds that do not ship
@@ -71,6 +83,10 @@ modules:
         path: apply_extra.sh
       - type: file
         path: muteki-wrapper
+      - type: file
+        path: muteki-plugins.sh
+      - type: file
+        path: muteki-plugins
       # TypeBox is pinned separately from Muteki: resolve-update.sh only bumps
       # the Muteki tarballs. Update this URL and sha256 by hand if the planner
       # ever needs another TypeBox version.
