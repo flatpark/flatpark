@@ -10,8 +10,10 @@ need() { command -v "$1" >/dev/null 2>&1 || { echo "missing command: $1" >&2; ex
 need curl; need jq
 
 # Upstream marks every 0.x release a pre-release, so /releases/latest finds none: take the newest that is not a draft.
+# Newest by published_at, not list position: the API orders by tag creation, so a re-cut can list after its successor.
 rel="$(curl -fsSL ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} \
-        "https://api.github.com/repos/$repo/releases?per_page=10" | jq 'map(select(.draft | not)) | first')"
+        "https://api.github.com/repos/$repo/releases?per_page=10" \
+  | jq 'map(select(.draft | not)) | sort_by(.published_at) | last')"
 
 version="$(jq -r '.tag_name | ltrimstr("v")' <<<"$rel")"
 date="$(jq -r '.published_at' <<<"$rel" | cut -c1-10)"
