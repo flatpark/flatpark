@@ -27,3 +27,15 @@ mv "$top" muteki
 [ -f muteki/frontend/index.html ] || { echo "web frontend not found in the tarball" >&2; exit 1; }
 
 rm -rf stage muteki.tar.gz
+
+# TypeBox (npm tarball, top directory "package"): the schema library Muteki's
+# Pi planner extension imports when the Pi build does not ship it. The wrapper
+# links /app/extra/typebox next to its Pi launcher.
+[ -f typebox.tgz ] || { echo "missing extra-data: typebox.tgz" >&2; exit 1; }
+rm -rf typebox stage-typebox
+mkdir stage-typebox
+tar --no-same-owner -xzf typebox.tgz -C stage-typebox
+[ -d stage-typebox/package ] || { echo "unexpected TypeBox tarball layout" >&2; exit 1; }
+mv stage-typebox/package typebox
+[ -f typebox/package.json ] || { echo "TypeBox package.json not found in the tarball" >&2; exit 1; }
+rm -rf stage-typebox typebox.tgz

@@ -6,17 +6,11 @@ MUTEKI_STATE_DIR="${MUTEKI_STATE_DIR:-${XDG_DATA_HOME}/muteki}"
 export MUTEKI_STATE_DIR
 mkdir -p "$MUTEKI_STATE_DIR"
 
-# Installed plugin extensions (codes.muteki.Muteki.Plugin.*) go on the paths
-# first, so the mise tools below still come before them.
-# shellcheck source=muteki-plugins.sh
-. /app/lib/muteki/muteki-plugins.sh
-muteki_plugins_setup
-
 # mise puts only its shims on PATH, and every shim is a symlink to the mise
 # binary itself. Muteki identifies a CLI by its canonical path, so with the
 # shims all agent CLIs look like the same file: their cached versions get
 # mixed up, and the planner cannot find the TypeBox library that ships next
-# to the npm install of Pi. Build a directory of links to the real binaries
+# to Pi installed with npm. Build a directory of links to the real binaries
 # that mise would run and put it before the shims. mise is asked which
 # binary each tool resolves to, so its own choice between two installs of
 # the same command (for example Pi from the registry and Pi from npm) is
@@ -47,7 +41,7 @@ if command -v mise >/dev/null 2>&1 && mkdir -p "$BIN_DIR" 2>/dev/null; then
                 continue
             fi
             if [ -e "$BIN_DIR/$name" ] || [ -L "$BIN_DIR/$name" ]; then continue; fi
-            if [ "$name" = pi ] && [ -f /app/lib/muteki/typebox/package.json ]; then
+            if [ "$name" = pi ] && [ -f /app/extra/typebox/package.json ]; then
                 # Muteki looks for TypeBox in the directories above the
                 # canonical path of the Pi binary. A link would resolve to the
                 # real file, which for the standalone Pi build has no
@@ -60,7 +54,7 @@ if command -v mise >/dev/null 2>&1 && mkdir -p "$BIN_DIR" 2>/dev/null; then
                 } > "$BIN_DIR/pi"
                 chmod 755 "$BIN_DIR/pi"
                 mkdir -p "$BIN_DIR/node_modules"
-                ln -sfn /app/lib/muteki/typebox "$BIN_DIR/node_modules/typebox"
+                ln -sfn /app/extra/typebox "$BIN_DIR/node_modules/typebox"
             else
                 ln -s "$target" "$BIN_DIR/$name"
             fi

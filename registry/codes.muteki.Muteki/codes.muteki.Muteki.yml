@@ -33,31 +33,13 @@ add-extensions:
   org.flatpark.Mise:
     directory: lib/flatpark-mise
     version: '1'
-  # Plugins published as extensions, e.g. codes.muteki.Muteki.Plugin.Foo, each
-  # mounted at /app/lib/muteki-plugins/Foo. muteki-wrapper puts the bin, lib,
-  # python and node_modules folders of every installed plugin on the agents'
-  # paths (see muteki-plugins.sh). Users install the plugins they want.
-  codes.muteki.Muteki.Plugin:
-    directory: lib/muteki-plugins
-    subdirectories: true
-    no-autodownload: true
-    autodelete: true
 modules:
   - name: muteki
     buildsystem: simple
     build-commands:
       - install -Dm755 apply_extra.sh /app/bin/apply_extra
       - mkdir -p /app/lib/flatpark-mise
-      - mkdir -p /app/lib/muteki-plugins
-      - install -Dm644 muteki-plugins.sh /app/lib/muteki/muteki-plugins.sh
-      - install -Dm755 muteki-plugins /app/bin/muteki-plugins
       - install -Dm755 muteki-wrapper /app/bin/muteki
-      # TypeBox (MIT), the schema library Muteki's Pi planner extension imports.
-      # Muteki links it from the Pi installation; Pi builds that do not ship
-      # node_modules get this copy through the wrapper.
-      - mkdir -p /app/lib/muteki
-      - tar -xzf typebox-1.3.27.tgz -C /app/lib/muteki
-      - mv /app/lib/muteki/package /app/lib/muteki/typebox
       - install -Dm755 sdk-extension-launcher.sh /app/bin/flatpark-sdk-extension-launcher
       - install -Dm644 codes.muteki.Muteki.desktop /app/share/applications/codes.muteki.Muteki.desktop
       - install -Dm644 codes.muteki.Muteki.metainfo.xml /app/share/metainfo/codes.muteki.Muteki.metainfo.xml
@@ -83,16 +65,22 @@ modules:
         path: apply_extra.sh
       - type: file
         path: muteki-wrapper
-      - type: file
-        path: muteki-plugins.sh
-      - type: file
-        path: muteki-plugins
-      # TypeBox is pinned separately from Muteki: resolve-update.sh only bumps
-      # the Muteki tarballs. Update this URL and sha256 by hand if the planner
-      # ever needs another TypeBox version.
-      - type: file
+      # TypeBox (MIT) 1.3.27, the schema library Muteki's Pi planner extension
+      # imports. Muteki links it from the Pi installation; Pi builds that do not
+      # ship node_modules get this copy through the wrapper. It is a single-app
+      # dependency, so it is extra-data that apply_extra unpacks to
+      # /app/extra/typebox, not built into /app.
+      #
+      # Held on purpose and kept OUTSIDE the managed block: update-pins.mjs
+      # rebuilds that block from the resolver output, which only lists the
+      # Muteki tarballs, and would drop anything else in it. Update this URL,
+      # sha256 and size by hand if the planner ever needs another TypeBox
+      # version.
+      - type: extra-data
+        filename: typebox.tgz
         url: https://registry.npmjs.org/typebox/-/typebox-1.3.27.tgz
         sha256: 5a288bcd3d68f44567de84b185e04d205ef7d5b53602846bc3db30fdd219dda3
+        size: 264178
       - type: file
         path: ../_shared/sdk-extension-launcher.sh
       - type: file
