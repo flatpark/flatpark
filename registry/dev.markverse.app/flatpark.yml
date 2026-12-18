@@ -1,0 +1,30 @@
+id: dev.markverse.app
+name: MarkVerse
+summary: Native WYSIWYG Markdown editor for local files
+website: https://markverse.cc
+source_url: https://github.com/markverse-app/markverse
+build:
+  manifest: dev.markverse.app.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64]
+catalog:
+  category: Office
+  upstream_approved: false
+  tags:
+    - Markdown
+    - Editor
+    - Writing
+    - GPUI
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        MarkVerse keeps the API keys of the AI providers you configure, and the
+        secret key for S3-compatible image upload, in the system keyring (GNOME
+        Keyring and other Secret Service keyrings). It talks to the Secret
+        Service directly, not through the portal, so without this name saving
+        a key fails and the AI assistant and image upload can't be set up.
