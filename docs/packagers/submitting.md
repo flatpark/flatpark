@@ -40,6 +40,53 @@ to prove the repo is installable, then removes both.
 `check-apply-extra.sh` unpacks the real download the way a system-wide install
 does, which a `--user` install never shows. Both must pass.
 
+### In the CI image
+
+With podman, you can build in the image CI builds with
+(`ghcr.io/flatpark/ci:build`) and use your own Flatpak only to install the
+result. Builds then match CI, and the SDKs and runtimes they pull go into a
+podman volume (`flatpark-ci-flatpak`), not into your installation.
+`scripts/ci-container.sh` runs any command in that image on this checkout,
+mounted at the same path:
+
+```sh
+./scripts/ci-container.sh node scripts/read-descriptor.mjs registry/com.example.App/flatpark.yml
+./scripts/ci-container.sh node scripts/audit-descriptor.mjs registry/com.example.App/flatpark.yml
+./scripts/ci-container.sh ./scripts/check-apply-extra.sh com.example.App
+./scripts/ci-container.sh ./scripts/publish.sh com.example.App
+./scripts/ci-container.sh bash tests/run-tests.sh   # the suite, build tests included
+```
+
+Leave `--verify` off in the container: it installs into the container's own
+Flatpak, which isn't where you test. `publish.sh` leaves a signed repo in
+`out/repo` and its key in `out/flatpark.pub.asc`. Install from it on the host
+the way `publish.sh --verify` does, with the same remote name:
+
+```sh
+flatpak --user remote-add --if-not-exists --gpg-import=out/flatpark.pub.asc \
+  flatpark-local "file://$PWD/out/repo"
+flatpak --user install -y flatpark-local com.example.App
+# after the next build in the container:
+flatpak --user update -y com.example.App
+```
+
+- **Already installed from another remote** (your real `flatpark`): use
+  `install --reinstall flatpark-local com.example.App`, and afterwards
+  `flatpak --user install --reinstall flatpark com.example.App` to put it back.
+- **Another checkout or worktree** has its own `out/` and signing key: point
+  the remote at it with
+  `flatpak --user remote-modify --url="file://$PWD/out/repo" --gpg-import=out/flatpark.pub.asc flatpark-local`,
+  or `update` fails on the signature.
+- The first build downloads its SDK into the volume and takes minutes; later
+  builds take seconds. `FLATPARK_CI_PULL=1` pulls the image first (CI rebuilds
+  it every month); `podman volume rm flatpark-ci-flatpak` drops the cache.
+- Files the container writes under the checkout are yours with rootless podman
+  and with a rootful podman connection (the script mounts the checkout
+  idmapped). With `CONTAINER_ENGINE=docker` they are root's.
+
+[Test](#test) and [cleaning up](cleanup.md) apply unchanged: the remote is
+`flatpark-local` either way.
+
 ## Test
 
 Before the first run, look at `~/.var/app/com.example.App`. Packages often
@@ -54,6 +101,7 @@ Keep the build installed and use it:
 ```sh
 ls ~/.var/app/com.example.App      # exists already? see above
 FLATPARK_VERIFY_KEEP=1 ./scripts/publish.sh --verify com.example.App
+# or, built in the CI image: the remote-add and install above
 flatpak --user run com.example.App
 # … use the app's main feature, quit, start it again: are settings still there?
 flatpak kill com.example.App
@@ -138,6 +186,11 @@ Flatpak and a headless runner has none. The sandboxed builder has its own
 under `$HOME` or the repo; the scripts stop with an explanation if it isn't.
 A host `flatpak-builder` needs `bsdunzip` (package `libarchive-tools`) to unpack
 a zip source; without it the build fails on the zip, not on your manifest.
+
+Where podman is available, build [in the CI image](#in-the-ci-image) instead:
+the toolchain is CI's, nothing lands in the user's installation but the app
+under test, and a failure there is one CI would have. Only the install and the
+run happen on the host.
 
 ### Keeping test installs apart
 
