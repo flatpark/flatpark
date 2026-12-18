@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Read the version, total size and Last-Modified date from the official rolling Debian download.
+# Read the download URL from the official page and inspect the Debian package.
 # The range is intentionally bounded; a changed archive layout fails closed.
 set -euo pipefail
 
@@ -11,15 +11,46 @@ import subprocess
 import sys
 import tarfile
 from email.utils import parsedate_to_datetime
+from html.parser import HTMLParser
+from urllib.parse import urljoin, urlsplit
 
-URL = "https://www.eudic.net/download/eudic.deb"
+PAGE_URL = "https://www.eudic.net/v4/en/app/download"
 LIMIT = 200001
 
+class DownloadLinks(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.urls = set()
+
+    def handle_starttag(self, tag, attrs):
+        if tag != "a":
+            return
+        for name, value in attrs:
+            if name != "href" or not value:
+                continue
+            url = urljoin(PAGE_URL, value)
+            parts = urlsplit(url)
+            if (parts.scheme == "https" and parts.netloc == "www.eudic.net"
+                    and parts.path == "/download/eudic.deb" and parts.query
+                    and not parts.fragment):
+                self.urls.add(url)
+
 def resolve():
+    page = subprocess.run(
+        ["curl", "-fsSL", "--max-time", "30", PAGE_URL],
+        stdout=subprocess.PIPE, check=True,
+    ).stdout.decode("utf-8")
+    links = DownloadLinks()
+    links.feed(page)
+    # Observed on 2026-12-18: the download URL without a query returns HTTP 410.
+    # Use the link from the official page as-is; its query is not a version number.
+    if len(links.urls) != 1:
+        raise ValueError("missing or ambiguous official Debian download link")
+    url = links.urls.pop()
     response = subprocess.run(
         ["curl", "-fsSL", "--max-time", "30", "--max-filesize", str(LIMIT),
          "-H", "Accept-Encoding: identity", "-r", f"0-{LIMIT - 1}",
-         "-w", "\n%{http_code} %header{content-range}\t%header{last-modified}\n", URL],
+         "-w", "\n%{http_code} %header{content-range}\t%header{last-modified}\n", url],
         stdout=subprocess.PIPE, check=True,
     ).stdout
     if len(response) <= LIMIT or response[LIMIT:LIMIT + 1] != b"\n":
@@ -74,7 +105,7 @@ def resolve():
         raise ValueError("unexpected Debian package or architecture")
     if not re.fullmatch(r"[0-9][A-Za-z0-9.+:~\-]*", version):
         raise ValueError("invalid or missing Debian version")
-    result = {"version": version, "sources": [{"filename": "eudic.deb", "url": URL, "size": total}]}
+    result = {"version": version, "sources": [{"filename": "eudic.deb", "url": url, "size": total}]}
     # Upstream publishes no release date; the rolling file's Last-Modified is the closest.
     try:
         result["releaseDate"] = parsedate_to_datetime(modified).date().isoformat()
