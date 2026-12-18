@@ -1,0 +1,44 @@
+# FlatPark catalog descriptor for Microsoft Edge Dev.
+#
+# This repackages Microsoft's official Linux .deb of the Edge Dev channel from
+# its apt repository. The browser payload is fetched as extra-data at install
+# time; the manifest and launcher keep the desktop integration and sandbox
+# policy reviewable here. The id is the one Flathub used before it marked
+# com.microsoft.EdgeDev end-of-life, so its users can install it again under
+# the same id and keep their ~/.var/app data.
+id: com.microsoft.EdgeDev
+name: Microsoft Edge Dev
+summary: The web browser from Microsoft, Dev channel
+website: https://www.microsoft.com/edge/download/insider
+source_url: https://www.microsoft.com/edge/download/insider
+build:
+  manifest: com.microsoft.EdgeDev.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64]
+catalog:
+  category: Network
+  tags:
+    - Web Browser
+    - Chromium
+    - Microsoft
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: true
+  dangerous_permissions:
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        Edge keeps the key that encrypts your saved passwords and cookies in
+        the system keyring (GNOME Keyring and other Secret Service keyrings). Without it, Edge falls back to a fixed key
+        anyone can read.
+    - permission: --talk-name=org.kde.kwalletd5
+      reason: >-
+        Edge keeps the key that encrypts your saved passwords and cookies in
+        the system keyring (KWallet on KDE Plasma 5). Without it, Edge falls back to a fixed key
+        anyone can read.
+    - permission: --talk-name=org.kde.kwalletd6
+      reason: >-
+        Edge keeps the key that encrypts your saved passwords and cookies in
+        the system keyring (KWallet on KDE Plasma 6). Without it, Edge falls back to a fixed key
+        anyone can read.

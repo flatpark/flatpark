@@ -1,0 +1,43 @@
+#!/bin/sh
+set -eu
+
+# Microsoft's official Edge Dev build is staged by apply_extra to
+# /app/extra/edge and run through zypak-wrapper, which comes from
+# org.electronjs.Electron2.BaseApp. Flatpak refuses the namespace syscalls
+# Chromium's own sandbox needs, so without zypak the only way to start the
+# browser is --no-sandbox — every renderer, which runs arbitrary web content,
+# would then be unconfined inside the app sandbox with the whole profile in
+# reach. zypak redirects Chromium's SUID sandbox onto the Flatpak sandbox
+# instead, so per-renderer isolation is kept.
+#
+# The binary is `msedge`; `microsoft-edge-dev` next to it is upstream's own
+# shell launcher, whose environment is set here instead.
+
+# Edge names its SUID sandbox helper msedge-sandbox, not Chromium's
+# chrome-sandbox; zypak only stands in for the helper whose name it is given.
+export ZYPAK_SANDBOX_FILENAME=msedge-sandbox
+
+config_dir="${XDG_CONFIG_HOME:-$HOME/.config}"
+
+# Edge ships a Widevine CDM next to the binary and may download a newer one
+# into the profile. zypak has to be told that path explicitly, or the
+# downloaded CDM never loads.
+export ZYPAK_EXPOSE_WIDEVINE_PATH="$config_dir/microsoft-edge-dev/WidevineCdm"
+
+# Chromium writes the tray icon and media cover art to files in $TMPDIR and
+# hands the desktop their paths; the sandbox's /tmp is private, so the host
+# can't read them. Point TMPDIR at the per-app runtime dir, which is the same
+# path inside and outside.
+export TMPDIR="${XDG_RUNTIME_DIR}/app/${FLATPAK_ID}"
+
+# Extra command-line flags, read from the file name the Chromium family uses
+# elsewhere — here ~/.var/app/com.microsoft.EdgeDev/config/microsoft-edge-dev-flags.conf.
+# One flag per line, # starts a comment.
+flags=""
+if [ -r "$config_dir/microsoft-edge-dev-flags.conf" ]; then
+    flags="$(sed -e 's/#.*//' "$config_dir/microsoft-edge-dev-flags.conf" | tr '\n' ' ')"
+fi
+
+# $flags is deliberately unquoted: it has to word-split into separate arguments.
+# shellcheck disable=SC2086
+exec zypak-wrapper /app/extra/edge/msedge --ozone-platform-hint=auto $flags "$@"
