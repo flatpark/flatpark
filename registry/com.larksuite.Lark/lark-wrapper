@@ -1,0 +1,23 @@
+#!/bin/sh
+set -eu
+
+# Lark is staged by apply_extra to /app/extra/lark. This does what the .deb's
+# own launcher script (bytedance-lark) does, then runs the binary through
+# zypak-wrapper from org.electronjs.Electron2.BaseApp so Chromium keeps its
+# sandbox inside Flatpak. It draws through X11 only (see the manifest's
+# finish-args).
+
+here=/app/extra/lark
+
+# The binary loads its own libraries (liblark.so, libframe.so and the meeting
+# SDKs) from its directory. Added to an existing list, so not in finish-args.
+LD_LIBRARY_PATH="$here:$here/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export LD_LIBRARY_PATH
+
+# Chromium writes the tray icon to a file in $TMPDIR and hands the desktop its
+# path; the sandbox's /tmp is private. The per-app runtime dir is the same path
+# inside and outside. Built from another variable, so not in finish-args.
+TMPDIR="${XDG_RUNTIME_DIR}/app/${FLATPAK_ID}"
+export TMPDIR
+
+exec zypak-wrapper "$here/lark" "$@"
