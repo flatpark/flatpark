@@ -20,11 +20,11 @@
     <p>Licensing: Cockpit Tools is published under CC BY-NC-SA 4.0. Personal, research and other non-commercial use is allowed; commercial use needs a separate written licence from the author.</p>
     <p>By default this package can access only its own data (~/.antigravity_cockpit, which also holds the profiles of every instance it manages) — the rest of your home stays private. Grant access for the tools you actually use, otherwise the changes Cockpit Tools writes for them are silently discarded by the sandbox:</p>
     <ul>
-      <li>Codex CLI: flatpak override --user --filesystem=~/.codex:create io.github.jlcodes99.CockpitTools</li>
-      <li>Grok CLI: flatpak override --user --filesystem=~/.grok:create io.github.jlcodes99.CockpitTools</li>
-      <li>Gemini CLI: flatpak override --user --filesystem=~/.gemini:create io.github.jlcodes99.CockpitTools</li>
-      <li>ZCode credentials: flatpak override --user --filesystem=~/.zcode:create io.github.jlcodes99.CockpitTools</li>
-      <li>An editor client, by its own configuration directory name — Cursor: flatpak override --user --filesystem=~/.config/Cursor:create io.github.jlcodes99.CockpitTools; Antigravity IDE: flatpak override --user "--filesystem=~/.config/Antigravity IDE:create" io.github.jlcodes99.CockpitTools; GitHub Copilot in VS Code: flatpak override --user --filesystem=~/.config/Code:create io.github.jlcodes99.CockpitTools. The same pattern covers Windsurf, Kiro, CodeBuddy, CodeBuddy CN, Qoder, Trae, TRAE SOLO, Trae CN, TRAE SOLO CN and ZCode. Kiro additionally keeps its token in ~/.aws/sso.</li>
+      <li>Codex CLI: <code>flatpak override --user --filesystem=~/.codex:create io.github.jlcodes99.CockpitTools</code></li>
+      <li>Grok CLI: <code>flatpak override --user --filesystem=~/.grok:create io.github.jlcodes99.CockpitTools</code></li>
+      <li>Gemini CLI: <code>flatpak override --user --filesystem=~/.gemini:create io.github.jlcodes99.CockpitTools</code></li>
+      <li>ZCode credentials: <code>flatpak override --user --filesystem=~/.zcode:create io.github.jlcodes99.CockpitTools</code></li>
+      <li>An editor client, by its own configuration directory name — Cursor: <code>flatpak override --user --filesystem=~/.config/Cursor:create io.github.jlcodes99.CockpitTools</code>; Antigravity IDE: <code>flatpak override --user "--filesystem=~/.config/Antigravity IDE:create" io.github.jlcodes99.CockpitTools</code>; GitHub Copilot in VS Code: <code>flatpak override --user --filesystem=~/.config/Code:create io.github.jlcodes99.CockpitTools</code>. The same pattern covers Windsurf, Kiro, CodeBuddy, CodeBuddy CN, Qoder, Trae, TRAE SOLO, Trae CN, TRAE SOLO CN and ZCode. Kiro additionally keeps its token in ~/.aws/sso.</li>
     </ul>
     <p>General rule for any other tool (or a custom configuration directory): if the tool's configuration lives in a directory, grant that directory; if it is a bare file, grant the file's parent directory, never the file itself — Cockpit Tools replaces configurations by writing a temporary file and renaming it over the original, and a single file exposed to the sandbox is a bind mount that rename cannot replace.</p>
     <p>What this package cannot do, because it runs in a sandbox:</p>
