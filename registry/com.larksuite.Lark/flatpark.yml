@@ -1,0 +1,26 @@
+id: com.larksuite.Lark
+name: Lark
+summary: Messaging, docs, calendar and video meetings in one workspace
+website: https://www.larksuite.com
+source_url: https://www.larksuite.com/download
+build:
+  manifest: com.larksuite.Lark.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64, aarch64]
+catalog:
+  category: Office
+  tags:
+    - Chat
+    - Meetings
+    - Documents
+    - Calendar
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: true
+  dangerous_permissions:
+    - permission: --device=all
+      reason: >-
+        Video meetings: Lark's Chromium opens webcams through /dev/video*,
+        which no narrower grant exposes. It also opens USB and other devices.

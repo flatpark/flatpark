@@ -1,0 +1,79 @@
+id: com.larksuite.Lark
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+# Lark is built on ByteDance's own Chromium. The Electron base app brings zypak,
+# which hands Chromium's sandbox to Flatpak's, so Lark keeps its internal
+# sandbox instead of running with --no-sandbox.
+base: org.electronjs.Electron2.BaseApp
+base-version: "26.08"
+command: lark
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # The .deb bundles Chromium, its ffmpeg, SwiftShader and the meeting SDKs;
+  # GTK3, NSS, CUPS, ALSA, PulseAudio, gbm and X11 come from the runtime.
+  - --share=ipc
+  # Messages, docs, sign-in and meetings all go through Lark's servers.
+  - --share=network
+  # X11 only (XWayland on Wayland desktops): with the Wayland socket granted,
+  # Lark 8.4.24 exited at start with status 34 and no window in testing.
+  - --socket=x11
+  - --device=dri
+  # Meetings and calls: microphone and playback, and the camera. Chromium opens
+  # webcams through /dev/video*, which only --device=all exposes. Declared in
+  # flatpark.yml policy.dangerous_permissions.
+  - --socket=pulseaudio
+  - --device=all
+  # Screen sharing goes through the ScreenCast portal and needs no grant.
+  # Where received files are saved by default.
+  - --filesystem=xdg-download
+  # Keep the screen awake during meetings.
+  - --talk-name=org.freedesktop.ScreenSaver
+  # Message notifications.
+  - --talk-name=org.freedesktop.Notifications
+  # Tray icon with the unread badge.
+  - --talk-name=org.kde.StatusNotifierWatcher
+  # The .deb's launcher sets this; Chromium uses it to name the desktop entry
+  # it belongs to.
+  - --env=CHROME_DESKTOP=com.larksuite.Lark.desktop
+  # Also set by the .deb's launcher: tells the binary it was started through a
+  # launcher, which here is /app/bin/lark.
+  - --env=LARK_WRAPPER=/app/bin/lark
+modules:
+  - name: lark
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 lark-wrapper /app/bin/lark
+      - install -Dm644 com.larksuite.Lark.desktop /app/share/applications/com.larksuite.Lark.desktop
+      - install -Dm644 com.larksuite.Lark.metainfo.xml /app/share/metainfo/com.larksuite.Lark.metainfo.xml
+      - install -Dm644 com.larksuite.Lark.png /app/share/icons/hicolor/256x256/apps/com.larksuite.Lark.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: lark.deb
+        only-arches:
+          - x86_64
+        url: https://lf16-larkversion.larksuitecdn.com/obj/lark-version-sg/8afab53b/Lark-linux_x64-8.4.24.deb
+        sha256: 294c2ddb57bb8f41dfb3900b56a249b7b9bae002e450e4a25f23af66e713a17d
+        size: 423323236
+      - type: extra-data
+        filename: lark.deb
+        only-arches:
+          - aarch64
+        url: https://lf16-larkversion.larksuitecdn.com/obj/lark-version-sg/d8dd10ff/Lark-linux_arm64-8.4.24.deb
+        sha256: 1b05244d4f0a0657845861fb108ad9c2f63ba8f388babcbae4895af95681e4f4
+        size: 436297896
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: lark-wrapper
+      - type: file
+        path: com.larksuite.Lark.desktop
+      - type: file
+        path: com.larksuite.Lark.metainfo.xml
+      - type: file
+        path: com.larksuite.Lark.png
