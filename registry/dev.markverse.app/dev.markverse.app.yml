@@ -1,0 +1,94 @@
+id: dev.markverse.app
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+command: markverse
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # MarkVerse is a native GPUI application: the binary links only libc, libgcc,
+  # libasound, libxcb and libxkbcommon, and loads Vulkan, Wayland and X11 at run
+  # time, all from the freedesktop runtime. It renders through Vulkan (wgpu), so
+  # it needs the GPU.
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # GPUI implements accessibility through AccessKit's AT-SPI adapter, which
+  # asks org.a11y.Bus where the accessibility bus lives.
+  - --talk-name=org.a11y.Bus
+  # The AI assistant (your own key for OpenAI, Anthropic, Gemini, DeepSeek,
+  # Qwen or a local Ollama), S3/R2/OSS image upload, remote images in
+  # documents and the release check. It also carries the single-instance
+  # hand-off: a second launch (opening a .md from the file manager) finds the
+  # running window over 127.0.0.1, which a separate network namespace per
+  # `flatpak run` would hide.
+  - --share=network
+  # The AI provider keys and the S3 secret are kept in the system keyring
+  # through the Secret Service API (keyring 4 with its zbus backend, which
+  # talks to org.freedesktop.secrets directly, not through the portal).
+  # Without it saving a key fails with an error and the AI features can't be
+  # configured. Declared in flatpark.yml.
+  - --talk-name=org.freedesktop.secrets
+  # GPUI's cosmic-text/fontdb finds the host's fonts through the runtime's
+  # configuration, but not the bundled CJK fallback under /app/extra. This file
+  # includes the runtime's configuration and adds that directory; see the
+  # comments in it.
+  - --env=FONTCONFIG_FILE=/app/etc/fonts/fonts.conf
+  # No filesystem grant. Documents and workspace folders are opened through the
+  # file chooser portal, files opened from the file manager arrive through the
+  # document portal, and settings, sessions and crash-recovery checkpoints live
+  # under the redirected XDG directories in ~/.var/app/dev.markverse.app.
+  #
+  # Optional, documented as `flatpak override` commands in the metainfo:
+  #   --filesystem=home      pictures referenced by relative path next to a
+  #                          single .md opened from the file manager
+  #   --socket=pulseaudio    voice input in the AI assistant (microphone)
+modules:
+  - name: markverse
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 markverse-wrapper /app/bin/markverse
+      - install -Dm644 fonts.conf /app/etc/fonts/fonts.conf
+      - install -Dm644 dev.markverse.app.desktop /app/share/applications/dev.markverse.app.desktop
+      - install -Dm644 dev.markverse.app.metainfo.xml /app/share/metainfo/dev.markverse.app.metainfo.xml
+      - install -Dm644 dev.markverse.app.png /app/share/icons/hicolor/512x512/apps/dev.markverse.app.png
+    sources:
+      # MarkVerse's CJK font fallbacks ask for Noto Sans CJK SC, Source Han Sans
+      # SC and similar, which the runtime doesn't ship and a non-CJK host often
+      # lacks; GPUI then draws Chinese, Japanese and Korean text as boxes. The
+      # face comes from the noto-fonts stack in flatpark/prebuilt
+      # (docs/packagers/prebuilt.md), as extra-data; apply_extra unpacks it to
+      # /app/extra/noto-fonts and fonts.conf lists it after the host's fonts.
+      #
+      # Deliberately OUTSIDE the managed block below: update-pins.mjs rebuilds
+      # that block from the resolver's sources and would drop anything else in
+      # it.
+      - type: extra-data
+        filename: noto-fonts.tar.xz
+        url: https://github.com/flatpark/prebuilt/releases/download/noto-fonts-v1/noto-fonts-noto-fonts-v1-noarch.tar.xz
+        sha256: b736ac362d9fad5c53f7d29aa3a868c53c610319a2aff5ece295449e53700259
+        size: 11197404
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: markverse.tar.gz
+        only-arches:
+          - x86_64
+        url: https://github.com/markverse-app/markverse/releases/download/v0.1.18/MarkVerse-v0.1.18-linux-x64.tar.gz
+        sha256: 936f3d52e2dd7812c99d65e848c0a0cb102f2ec82eac3a6a5c4f882a5f472f05
+        size: 32790722
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: markverse-wrapper
+      - type: file
+        path: fonts.conf
+      - type: file
+        path: dev.markverse.app.desktop
+      - type: file
+        path: dev.markverse.app.metainfo.xml
+      - type: file
+        path: dev.markverse.app.png
