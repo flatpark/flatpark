@@ -2,13 +2,14 @@
 set -eu
 
 # Runs offline at install time, as root with every capability dropped on a
-# system-wide install. Unpack the official Autopsy ZIP and the support downloads
-# its Linux installer expects, then run upstream's unix_setup.sh unmodified.
+# system-wide install. Unpack the official Autopsy ZIP, the support downloads
+# its Linux installer expects, and the bundled Noto CJK fallback, then run
+# upstream's unix_setup.sh unmodified.
 
 extra_root="${EXTRA_ROOT:-/app/extra}"
 cd "$extra_root"
 
-for file in autopsy.zip temurin-jdk.tar.gz sleuthkit-java.deb \
+for file in autopsy.zip temurin-jdk.tar.gz noto-fonts.tar.xz sleuthkit-java.deb \
             testdisk.tar.bz2 libafflib0t64.deb libbfio1.deb libewf2.deb \
             libvhdi1.deb libvmdk1.deb; do
     [ -f "$file" ] || { echo "missing extra-data: $file" >&2; exit 1; }
@@ -35,6 +36,16 @@ set -- jdk-stage/*
 mv "$1" jdk
 [ -x jdk/bin/java ] || { echo "java missing from the JDK" >&2; exit 1; }
 rm -rf jdk-stage
+
+# Autopsy 4.22.1 hardcodes the physical font "DejaVu Sans Condensed" on Unix.
+# That face has no CJK glyphs, so the package ships Noto Sans and Noto Sans CJK
+# from flatpark/prebuilt's noto-fonts stack and points its font list at them.
+rm -rf noto-fonts
+bsdtar --no-same-owner -xf noto-fonts.tar.xz
+for face in NotoSans-Regular.ttf NotoSansCJK-Regular.ttc; do
+    [ -s "noto-fonts/share/fonts/$face" ] || { echo "$face not found in noto-fonts.tar.xz" >&2; exit 1; }
+done
+rm -f noto-fonts.tar.xz
 
 # The official Sleuth Kit 4.14.0 Linux Java package: the jar upstream's installer
 # copies into Autopsy, and the native libraries it loads at runtime.
@@ -95,5 +106,6 @@ bsdtar -tf autopsy/autopsy/modules/ext/sleuthkit-4.14.0.jar \
 
 # Keep only the unpacked trees; the downloads and staging directories would
 # otherwise stay in the app's extra-data area.
-rm -rf stage autopsy.zip temurin-jdk.tar.gz sleuthkit-java.deb testdisk.tar.bz2 \
-    libafflib0t64.deb libbfio1.deb libewf2.deb libvhdi1.deb libvmdk1.deb
+rm -rf stage autopsy.zip temurin-jdk.tar.gz noto-fonts.tar.xz sleuthkit-java.deb \
+    testdisk.tar.bz2 libafflib0t64.deb libbfio1.deb libewf2.deb libvhdi1.deb \
+    libvmdk1.deb
