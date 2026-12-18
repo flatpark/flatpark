@@ -1,0 +1,68 @@
+id: in.ashuchoudhury.nvgram
+name: NVGram
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: nvgram
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Core function: Telegram TDLib networking.
+  - --share=network
+  # wxGTK / GTK3 GUI: Wayland by default with XWayland fallback, dri for GPU rendering.
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # Voice calls, voice notes, and earcon playback via PulseAudio / PipeWire-Pulse.
+  - --socket=pulseaudio
+  # Desktop notifications, keyring credential storage, system tray, screen-reader
+  # speech (Orca/Linda via AT-SPI and D-Bus), and MPRIS2 media controls.
+  - --talk-name=org.freedesktop.Notifications
+  - --talk-name=org.freedesktop.secrets
+  - --talk-name=org.kde.StatusNotifierWatcher
+  - --talk-name=org.a11y.Bus
+  - --talk-name=org.gnome.Orca.Service
+  - --own-name=org.mpris.MediaPlayer2.nvgram
+  # Avoid loading host GTK3 modules absent from the Flatpak runtime.
+  - --env=GTK3_MODULES=
+  # Public Telegram API client credentials for NVGram.
+  - --env=NVGRAM_API_ID=23541077
+  - --env=NVGRAM_API_HASH=5d672b8dd21f9f64b8b33c1eac24d157
+modules:
+  - name: nvgram
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 nvgram-wrapper /app/bin/nvgram
+      - install -Dm644 in.ashuchoudhury.nvgram.desktop /app/share/applications/in.ashuchoudhury.nvgram.desktop
+      - install -Dm644 in.ashuchoudhury.nvgram.metainfo.xml /app/share/metainfo/in.ashuchoudhury.nvgram.metainfo.xml
+      - install -Dm644 in.ashuchoudhury.nvgram.svg /app/share/icons/hicolor/scalable/apps/in.ashuchoudhury.nvgram.svg
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: nvgram.tar.gz
+        only-arches:
+          - x86_64
+        url: https://github.com/ashu-choudhury/NvGram/releases/download/v2.0.3/nvgram-linux-x86_64.tar.gz
+        sha256: deb53a688c3d547289124569310bee7d22cee7bb3e42d3b7272ef2ec13a1cf12
+        size: 115142066
+      - type: extra-data
+        filename: nvgram.tar.gz
+        only-arches:
+          - aarch64
+        url: https://github.com/ashu-choudhury/NvGram/releases/download/v2.0.3/nvgram-linux-aarch64.tar.gz
+        sha256: 64350f533b7912610a9bc2a1f10ea337d765504c7151cd6bdd685d94c5146919
+        size: 110531712
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: nvgram-wrapper
+      - type: file
+        path: in.ashuchoudhury.nvgram.desktop
+      - type: file
+        path: in.ashuchoudhury.nvgram.metainfo.xml
+      - type: file
+        path: in.ashuchoudhury.nvgram.svg
