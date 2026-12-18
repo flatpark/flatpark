@@ -1,5 +1,10 @@
 id: org.sleuthkit.Autopsy
-runtime: org.freedesktop.Platform
+# Sdk, not Platform: Autopsy's RegRipper module (RecentActivity/ExtractRegistry)
+# requires /usr/bin/perl. The Platform runtime has no Perl, /usr is read-only,
+# and the app checks that absolute path rather than PATH. The Sdk carries Perl
+# 5.44 and its modules there, the self-contained way to supply Perl without
+# modifying Autopsy.
+runtime: org.freedesktop.Sdk
 runtime-version: "26.08"
 sdk: org.freedesktop.Sdk
 command: autopsy
