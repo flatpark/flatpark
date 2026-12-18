@@ -166,7 +166,7 @@ function splitLeadSentence(runs) {
       restRuns.push(run);
       continue;
     }
-    if ('code' in run) {
+    if ('code' in run || 'href' in run) {
       leadRuns.push(run);
       continue;
     }
@@ -199,8 +199,8 @@ function clampLeadPreview(runs, maxChars = 175) {
   let bestSpace = null;
   for (let i = 0; i < runs.length; i++) {
     const run = runs[i];
-    if ('code' in run) {
-      acc += run.code.length;
+    if ('code' in run || 'href' in run) {
+      acc += 'code' in run ? run.code.length : run.text.length;
       if (acc >= maxChars) break;
       continue;
     }
@@ -725,6 +725,13 @@ const heroStats = [
                   <code class="rounded-md border border-line bg-surface px-1.5 py-0.5 font-mono text-[0.8em] text-ink break-words">
                     {run.code}
                   </code>
+                ) : 'href' in run ? (
+                  <a
+                    href={run.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="text-brand underline decoration-brand/40 underline-offset-4 break-words transition hover:decoration-brand"
+                  >{run.text}</a>
                 ) : (
                   run.text
                 ),
@@ -804,6 +811,13 @@ const heroStats = [
                           <code class="rounded-md border border-line bg-surface px-1.5 py-0.5 font-mono text-[0.82em] text-ink break-words">
                             {run.code}
                           </code>
+                        ) : 'href' in run ? (
+                          <a
+                            href={run.href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="text-brand underline decoration-brand/40 underline-offset-4 break-words transition hover:decoration-brand"
+                          >{run.text}</a>
                         ) : (
                           run.text
                         ),

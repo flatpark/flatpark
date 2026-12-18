@@ -38,13 +38,17 @@ cat > "$app/io.flatpark.TestOne.metainfo.xml" <<'EOF'
   <url type="homepage">https://example.org/</url>
   <description>
     <p>A test application for FlatPark.</p>
-    <p>Run <code>test-one --help</code> for usage.</p>
+    <p>Run <code>test-one --help</code> for usage. Report issues on the <a href="https://github.com/flatpark/flatpark/issues">FlatPark tracker</a> or see https://flatpark.org/docs/users/setup/.</p>
     <p>Features:</p>
     <ul>
       <li>Feature alpha</li>
       <li xml:lang="zh-Hans">特性 alpha 列表项</li>
       <li>Optional cap: <code>flatpak override --user --filesystem=home io.flatpark.TestOne</code></li>
     </ul>
+    <ol>
+      <li>Step one</li>
+      <li>Step two</li>
+    </ol>
   </description>
   <description xml:lang="zh-Hans">
     <p>一个用于 FlatPark 的测试应用。</p>
@@ -136,11 +140,15 @@ assert_contains "$out" "A test application for FlatPark."
 # description is parsed into ordered blocks: paragraphs + list items
 assert_contains "$out" "\"type\": \"list\""
 assert_contains "$out" "Feature alpha"
-# inline <code> inside <p> and <li> is kept as a distinct run (rendered as code),
-# with the surrounding prose preserved as its own text runs around it
+# inline <code> and <a href="..."> inside <p> and <li> are kept as distinct runs,
+# bare http(s) URLs become links without trailing punctuation, and <ol> keeps ordered: true
 assert_contains "$out" "\"code\": \"test-one --help\""
 assert_contains "$out" "\"text\": \"Run \""
-assert_contains "$out" "\"text\": \" for usage.\""
+assert_contains "$out" "\"text\": \" for usage. Report issues on the \""
+assert_contains "$out" "\"href\": \"https://github.com/flatpark/flatpark/issues\""
+assert_contains "$out" "\"text\": \"FlatPark tracker\""
+assert_contains "$out" "\"href\": \"https://flatpark.org/docs/users/setup/\""
+assert_contains "$out" "\"ordered\": true"
 assert_contains "$out" "\"code\": \"flatpak override --user --filesystem=home io.flatpark.TestOne\""
 assert_contains "$out" "\"text\": \"Optional cap: \""
 assert_contains "$out" "\"version\": \"1.0\""

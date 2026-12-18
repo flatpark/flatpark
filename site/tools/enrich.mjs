@@ -379,16 +379,74 @@ const orderedText = (nodes) =>
     .replace(/\s+/g, ' ')
     .trim();
 
-// Like orderedText, but keeps inline <code> segments as distinct runs so the
-// detail page can render commands (e.g. a flatpak-override) as code instead of
-// letting them blend into the prose. Returns an array of runs, each either
-// { text } or { code }; other inline tags (<em>, ...) flatten into the text.
+// Validate an http(s) URL before turning it into a clickable link run: rejects
+// non-http(s) schemes (javascript:, data:, ...) and malformed hosts like
+// "https://." or bare placeholder hostnames without a TLD (except localhost/IPs).
+function safeHref(raw) {
+  const s = String(raw ?? '').trim();
+  if (!/^https?:\/\//i.test(s)) return '';
+  try {
+    const u = new URL(s);
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') return '';
+    const host = u.hostname;
+    if (!host || host.startsWith('.') || host.endsWith('.')) return '';
+    const isLocalOrIp =
+      host === 'localhost' ||
+      /^\d{1,3}(?:\.\d{1,3}){3}$/.test(host) ||
+      host.startsWith('[');
+    if (!isLocalOrIp && !/\.[a-z0-9-]{2,}$/i.test(host)) return '';
+    return s;
+  } catch {
+    return '';
+  }
+}
+
+// Split a plain text run into text and clickable link runs for bare http(s)
+// URLs, keeping trailing sentence punctuation and unbalanced closing brackets
+// outside the link.
+const PLAIN_URL_RE = /https?:\/\/[^\s<>'"`]+/gi;
+function linkifyText(text) {
+  const out = [];
+  let lastIdx = 0;
+  for (const m of text.matchAll(PLAIN_URL_RE)) {
+    const start = m.index ?? 0;
+    let url = m[0];
+    while (url.length > 0) {
+      const ch = url[url.length - 1];
+      if (/[.,;:!?]/.test(ch)) {
+        url = url.slice(0, -1);
+      } else if (
+        (ch === ')' && (url.match(/\(/g)?.length ?? 0) < (url.match(/\)/g)?.length ?? 0)) ||
+        (ch === ']' && (url.match(/\[/g)?.length ?? 0) < (url.match(/\]/g)?.length ?? 0)) ||
+        (ch === '}' && (url.match(/\{/g)?.length ?? 0) < (url.match(/\}/g)?.length ?? 0))
+      ) {
+        url = url.slice(0, -1);
+      } else {
+        break;
+      }
+    }
+    const href = safeHref(url);
+    if (!href) continue;
+    if (start > lastIdx) out.push({ text: text.slice(lastIdx, start) });
+    out.push({ text: url, href });
+    lastIdx = start + url.length;
+  }
+  if (lastIdx === 0) return [{ text }];
+  if (lastIdx < text.length) out.push({ text: text.slice(lastIdx) });
+  return out;
+}
+
+// Like orderedText, but keeps inline <code> and <a href="..."> segments as
+// distinct runs so the detail page can render commands as code and preserve
+// explicit hyperlinks (plus bare http(s) URLs in prose). Returns an array of
+// runs, each { text }, { code }, or { text, href }; other inline tags
+// (<em>, ...) flatten into the text.
 const orderedRuns = (nodes) => {
-  const runs = [];
+  const raw = [];
   const pushText = (t) => {
-    const prev = runs[runs.length - 1];
-    if (prev && 'text' in prev) prev.text += t;
-    else runs.push({ text: t });
+    const prev = raw[raw.length - 1];
+    if (prev && 'text' in prev && !('href' in prev)) prev.text += t;
+    else raw.push({ text: t });
   };
   const walk = (list) => {
     for (const n of toArray(list)) {
@@ -397,25 +455,41 @@ const orderedRuns = (nodes) => {
       if ('#text' in n) { pushText(String(n['#text'] ?? '')); continue; }
       for (const k of Object.keys(n)) {
         if (k === ':@') continue;
-        if (k === 'code') runs.push({ code: orderedText(n[k]) });
-        else walk(n[k]);
+        if (k === 'code') {
+          raw.push({ code: orderedText(n[k]) });
+        } else if (k === 'a') {
+          const href = safeHref(n[':@']?.['@_href']);
+          const label = orderedText(n[k]);
+          if (href) raw.push({ text: label || href, href });
+          else walk(n[k]);
+        } else {
+          walk(n[k]);
+        }
       }
     }
   };
   walk(nodes);
   // Collapse the whitespace runs source indentation introduces, then trim the
   // outer edges — mirroring orderedText, but per run so inter-run spacing lives.
-  for (const r of runs) if ('text' in r) r.text = r.text.replace(/\s+/g, ' ');
-  if (runs[0] && 'text' in runs[0]) runs[0].text = runs[0].text.replace(/^\s+/, '');
-  const last = runs[runs.length - 1];
-  if (last && 'text' in last) last.text = last.text.replace(/\s+$/, '');
-  return runs.filter((r) => 'code' in r || r.text !== '');
+  for (const r of raw) if ('text' in r && !('href' in r)) r.text = r.text.replace(/\s+/g, ' ');
+  if (raw[0] && 'text' in raw[0] && !('href' in raw[0])) raw[0].text = raw[0].text.replace(/^\s+/, '');
+  const last = raw[raw.length - 1];
+  if (last && 'text' in last && !('href' in last)) last.text = last.text.replace(/\s+$/, '');
+  const out = [];
+  for (const r of raw) {
+    if ('code' in r || 'href' in r) {
+      out.push(r);
+    } else if (r.text !== '') {
+      out.push(...linkifyText(r.text));
+    }
+  }
+  return out;
 };
 
 // Turn the children of an AppStream <description> into ordered blocks the
 // detail page renders: { type: 'p', runs } for paragraphs and
-// { type: 'list', items } for <ul>/<ol>, where each item is itself an array of
-// runs. See orderedRuns for the run shape.
+// { type: 'list', items } (with ordered: true for <ol>) for <ul>/<ol>, where
+// each item is itself an array of runs. See orderedRuns for the run shape.
 function blocksFrom(descChildren) {
   const blocks = [];
   for (const node of toArray(descChildren)) {
@@ -425,11 +499,12 @@ function blocksFrom(descChildren) {
       const runs = orderedRuns(node.p);
       if (runs.length) blocks.push({ type: 'p', runs });
     } else if ('ul' in node || 'ol' in node) {
+      const ordered = 'ol' in node;
       const items = toArray(node.ul || node.ol)
         .filter((c) => c && 'li' in c && isSourceLang(c)) // gettext puts translated <li>s inside the source <ul>
         .map((c) => orderedRuns(c.li))
         .filter((runs) => runs.length);
-      if (items.length) blocks.push({ type: 'list', items });
+      if (items.length) blocks.push(ordered ? { type: 'list', ordered: true, items } : { type: 'list', items });
     }
   }
   return blocks;
