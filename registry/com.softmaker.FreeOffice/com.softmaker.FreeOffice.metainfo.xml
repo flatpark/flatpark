@@ -12,8 +12,6 @@
   <url type="bugtracker">https://github.com/flatpark/flatpark/issues</url>
   <url type="help">https://github.com/flatpark/flatpark/issues</url>
   <description>
-    <p>This is a community package of FreeOffice, maintained independently and unaffiliated with SoftMaker. It repackages the official upstream Linux .deb, downloaded from SoftMaker at install time, and follows upstream releases automatically.</p>
-    <p>One thing is added inside the app: a small preloaded library (LD_PRELOAD) that answers FreeOffice's screen-size query from the desktop's Xft.dpi setting. XWayland always reports 96 dpi, so on a HiDPI Wayland session the interface would otherwise come up at half size. Nothing else is changed.</p>
     <p>FreeOffice is a free office suite from SoftMaker that works with Microsoft Word, Excel and PowerPoint files. SoftMaker offers it free of charge for personal and business use.</p>
     <ul>
       <li>TextMaker: a word processor for DOCX, DOC, ODT and RTF documents.</li>
@@ -21,6 +19,8 @@
       <li>Presentations: create and show PPTX and PPT slide shows.</li>
       <li>PDF export from all three programs.</li>
     </ul>
+    <p>This is a community package of FreeOffice, maintained independently and unaffiliated with SoftMaker. It repackages the official upstream Linux .deb, downloaded from SoftMaker at install time, and follows upstream releases automatically.</p>
+    <p>One thing is added inside the app: a small preloaded library (LD_PRELOAD) that answers FreeOffice's screen-size query from the desktop's Xft.dpi setting. XWayland always reports 96 dpi, so on a HiDPI Wayland session the interface would otherwise come up at half size. Nothing else is changed.</p>
     <p>All three programs are installed together. TextMaker opens from the FreeOffice TextMaker launcher, and PlanMaker and Presentations have launchers of their own; from a terminal, use <code>flatpak run --command=planmaker com.softmaker.FreeOffice</code> or <code>--command=presentations</code>.</p>
     <p>Display scaling: FreeOffice sizes its interface from the screen's DPI. On a HiDPI Wayland session where the compositor leaves X11 apps unscaled (for example Hyprland with force_zero_scaling, or KDE Plasma set to let X11 apps scale themselves), this package takes the DPI from the Xft.dpi setting those sessions publish, so the suite opens at full size. To pick a size yourself, run <code>flatpak override --user --env=FREEOFFICE_DPI=192 com.softmaker.FreeOffice</code> (96 is 100%, 144 is 150%, 192 is 200%). The size of dialog text can also be adjusted in Options, Appearance, User interface size.</p>
     <p>Permissions: FreeOffice opens and saves files through its own file dialog, so this package grants the Documents, Downloads and Desktop folders, plus ~/SoftMaker, where FreeOffice keeps its settings, templates and dictionaries and first offers to save documents (the same folder a native install uses). A document opened from your file manager reaches FreeOffice wherever it is stored. To work anywhere in your home directory, run <code>flatpak override --user --filesystem=home com.softmaker.FreeOffice</code>.</p>
