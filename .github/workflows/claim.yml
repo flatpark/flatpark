@@ -9,8 +9,9 @@
 # scan issue ([App Discover] Scan ...) is a table of apps, so a claim there
 # names its row, by app or number (`/claim <App>`, `/claim 2`); several
 # people can hold rows at once, and a second claim on the same row gets the
-# reply instead. A maintainer releases a
-# stale claim by unassigning by hand. Nothing from the repository is checked out
+# reply instead. A scan issue is never assigned: the claim comments themselves
+# say who holds which row. A maintainer releases a stale claim by unassigning
+# by hand, or on a scan issue by deleting or editing the claim comment. Nothing from the repository is checked out
 # and the comment text only reaches the shell through env, so this is safe on
 # comments from anyone.
 #
@@ -63,7 +64,7 @@ jobs:
           fi
           claim='If you would like to package it yourself, comment `/claim` and the issue is assigned to you, so nobody else starts on the same app; `/unclaim` gives it back. If it is already assigned, ask that person here before starting.'
           if [ "$LABEL" = app-discover ]; then
-              claim='To package one of them, comment `/claim <App>` or `/claim <#>` with the name or row number from the table: you are added to the assignees and nobody else starts on the same app. `/unclaim` gives back every row you hold. If someone already claimed that app, ask them here before starting.'
+              claim='To package one of them, comment `/claim <App>` or `/claim <#>` with the name or row number from the table: the bot checks nobody holds that row yet, so nobody else starts on the same app. `/unclaim` gives back every row you hold, `/unclaim <App>` just that one. If someone already claimed that app, ask them here before starting.'
           fi
           agent='An AI agent can do most of the packaging: see [package an app with your agent](https://github.com/flatpark/flatpark#package-an-app-with-your-agent).'
           # A request comes from someone outside; a discover issue is one of
@@ -123,14 +124,15 @@ jobs:
           }
           reply() { gh issue comment "$ISSUE" --body "$1" >/dev/null; }
 
-          # Read fresh, not from the event: an earlier run in this
-          # concurrency group may have just assigned someone.
-          mapfile -t holders < <(gh issue view "$ISSUE" --json assignees -q '.assignees[].login')
-          mine=false
-          for h in "${holders[@]}"; do [ "$h" = "$ACTOR" ] && mine=true; done
-
-          if [ "$cmd" = /claim ] && [ "$DISCOVER" = true ]; then
-              if [ -z "$app" ]; then
+          # A scan issue is never assigned: with many rows the assignees
+          # can't say who holds which, and one person claiming row after row
+          # would just be assigned over and over. The claim comments are
+          # the record, replayed in order: a /claim takes a row nobody
+          # holds, `/unclaim` gives back all of the commenter's rows and
+          # `/unclaim <row>` one of them. A maintainer releases a stale claim
+          # by deleting or editing that comment.
+          if [ "$DISCOVER" = true ]; then
+              if [ "$cmd" = /claim ] && [ -z "$app" ]; then
                   reply "@$ACTOR Say which row you're taking: \`/claim <App>\` or \`/claim <#>\`, as the table gives it."
                   react "confused"
                   exit 0
@@ -143,35 +145,69 @@ jobs:
               row_of() {
                   awk -F'\t' -v a="$1" '$1 == a || $2 == a { print $1; exit }' <<<"$rows"
               }
-              want="$(row_of "$app")"
-              if [ -z "$want" ]; then
-                  reply "@$ACTOR There is no row \`$app\` in this scan's table. Use the app's name or its number, as the table gives it."
-                  react "confused"
-                  exit 0
+              want=""
+              if [ -n "$app" ]; then
+                  want="$(row_of "$app")"
+                  if [ -z "$want" ]; then
+                      reply "@$ACTOR There is no row \`$app\` in this scan's table. Use the app's name or its number, as the table gives it."
+                      react "confused"
+                      exit 0
+                  fi
               fi
-              # Who else holds this row: a current assignee whose own comment
-              # claimed it, by name or by number.
-              taken=""
-              while IFS=$'\t' read -r who body; do
-                  [ "$who" = "$ACTOR" ] && continue
-                  held=false
-                  for h in "${holders[@]}"; do [ "$h" = "$who" ] && held=true; done
-                  $held || continue
-                  theirs="$(first "$body")"
-                  case "$theirs" in "/claim "*) ;; *) continue ;; esac
-                  [ "$(row_of "${theirs#/claim }")" = "$want" ] && taken="$who"
+              # Who holds each row, from the comments before this one.
+              declare -A held=()
+              while IFS=$'\t' read -r id who body; do
+                  [ "$id" = "$COMMENT_ID" ] && break
+                  l="$(first "$body")"
+                  c="${l%% *}"
+                  a=""
+                  [ "$c" != "$l" ] && a="${l#* }"
+                  case "$c" in
+                      /claim)
+                          [ -n "$a" ] || continue
+                          r="$(row_of "$a")"
+                          [ -n "$r" ] && [ -z "${held[$r]:-}" ] && held[$r]="$who"
+                          ;;
+                      /unclaim)
+                          r=""
+                          [ -n "$a" ] && r="$(row_of "$a")"
+                          for k in "${!held[@]}"; do
+                              [ "${held[$k]}" = "$who" ] || continue
+                              [ -z "$a" ] || [ "$k" = "$r" ] || continue
+                              unset "held[$k]"
+                          done
+                          ;;
+                  esac
               done < <(gh api --paginate "repos/$GH_REPO/issues/$ISSUE/comments" \
-                          -q '.[] | [.user.login, (.body | split("\n")[0])] | @tsv')
-              if [ -n "$taken" ]; then
-                  reply "Row $want is already claimed by @$taken. Ask them here before starting, or a maintainer can release the claim if it has gone quiet."
-                  react "confused"
-              elif $mine || gh issue edit "$ISSUE" --add-assignee "$ACTOR" >/dev/null; then
-                  react "+1"
+                          -q '.[] | select(.user.type != "Bot") | [(.id | tostring), .user.login, (.body | split("\n")[0])] | @tsv')
+
+              if [ "$cmd" = /claim ]; then
+                  taken="${held[$want]:-}"
+                  if [ -z "$taken" ] || [ "$taken" = "$ACTOR" ]; then
+                      react "+1"
+                  else
+                      reply "Row $want is already claimed by @$taken. Ask them here before starting, or a maintainer can release the claim if it has gone quiet."
+                      react "confused"
+                  fi
               else
-                  reply "@$ACTOR GitHub refused to assign this issue to you. A maintainer will sort it out."
-                  react "confused"
+                  had=false
+                  for k in "${!held[@]}"; do
+                      [ "${held[$k]}" = "$ACTOR" ] || continue
+                      [ -z "$want" ] || [ "$k" = "$want" ] || continue
+                      had=true
+                  done
+                  if $had; then react "+1"; else react "confused"; fi
               fi
-          elif [ "$cmd" = /claim ]; then
+              exit 0
+          fi
+
+          # Read fresh, not from the event: an earlier run in this
+          # concurrency group may have just assigned someone.
+          mapfile -t holders < <(gh issue view "$ISSUE" --json assignees -q '.assignees[].login')
+          mine=false
+          for h in "${holders[@]}"; do [ "$h" = "$ACTOR" ] && mine=true; done
+
+          if [ "$cmd" = /claim ]; then
               if $mine; then
                   react "+1"
               elif [ "${#holders[@]}" -gt 0 ]; then
