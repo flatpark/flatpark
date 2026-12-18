@@ -1,0 +1,22 @@
+#!/bin/sh
+set -eu
+
+# Autopsy's launcher finds its JDK through jdkhome in etc/autopsy.conf, written
+# by upstream's unix_setup.sh. The JDK is also on PATH so Solr's helper scripts
+# resolve the same java.
+export PATH="/app/extra/testdisk:/app/extra/jdk/bin:$PATH"
+
+# libtsk.so.23 is loaded by the JNI library TSK's jar extracts at runtime; the
+# rest are the load-time dependencies of the official TSK package that the
+# runtime does not carry.
+export LD_LIBRARY_PATH="/app/extra/tsk/usr/lib/x86_64-linux-gnu:/app/extra/tsklib/usr/lib/x86_64-linux-gnu${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+
+# Solr's scripts default to writing their logs and PID files under the read-only
+# install tree. Point them at a writable directory in the app's home data area;
+# Autopsy sets SOLR_HOME itself.
+solr_logs="$HOME/.autopsy/dev/solr/logs"
+export SOLR_LOGS_DIR="$solr_logs"
+export SOLR_PID_DIR="$solr_logs"
+mkdir -p "$solr_logs"
+
+exec /app/extra/autopsy/bin/autopsy "$@"

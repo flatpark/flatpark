@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>org.sleuthkit.Autopsy</id>
+  <name>Autopsy</name>
+  <summary>Digital forensics platform for disk images and mobile data</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>Apache-2.0</project_license>
+  <developer id="org.sleuthkit">
+    <name>Sleuth Kit Labs</name>
+  </developer>
+  <description>
+    <p>Autopsy is a graphical digital forensics platform for examining disk images and other data sources. It provides case management, timeline and file views, keyword search, hash lookups, and ingest modules that extract and analyse artifacts.</p>
+    <p>This is a community package of Autopsy, not an official release supported by Sleuth Kit Labs. It installs the official upstream ZIP unmodified. The package also provides the matching official Sleuth Kit 4.14.0 Linux Java bindings, a Java 17 runtime (Eclipse Temurin JDK 17), and TestDisk's PhotoRec, which Autopsy's Linux setup expects. Autopsy 4.22.1 is the newest release with an official Linux package of the matching TSK bindings; later Autopsy releases require TSK 4.15, for which upstream publishes no Linux package. The package builds nothing from source.</p>
+    <p>Tested in a Flatpak sandbox: launching to the main window, creating and reopening a case, adding a disk image as a data source, and keeping configuration across restarts. Not tested: PDF parsing, raw disk access through /dev, JavaFX video playback, keyword search, and most optional ingest modules.</p>
+    <p>The package sets <code>LC_ALL=C.UTF-8</code> so Java uses UTF-8 even when the host locale is not installed in the runtime; without it, Java falls back to ASCII and Chinese text is garbled. Chinese glyphs still render through the host fonts. To let the app use your own locale if it is available, run <code>flatpak override --user --env=LC_ALL=zh_CN.UTF-8 org.sleuthkit.Autopsy</code>; undo it with <code>flatpak override --user --reset org.sleuthkit.Autopsy</code>.</p>
+    <p>The package has access to your home folder because Autopsy's Java file chooser does not use the desktop's file chooser portal, and cases and images are stored there. A few optional capabilities are not granted by default; enable the ones you need with <code>flatpak override</code>:</p>
+    <ul>
+      <li>Read raw disks and partitions: <code>flatpak override --user --device=all --filesystem=host-dev org.sleuthkit.Autopsy</code></li>
+      <li>Read images from removable media: <code>flatpak override --user --filesystem=/run/media:ro --filesystem=/media:ro org.sleuthkit.Autopsy</code></li>
+      <li>Play media with sound: <code>flatpak override --user --socket=pulseaudio org.sleuthkit.Autopsy</code></li>
+      <li>Undo all of these: <code>flatpak override --user --reset org.sleuthkit.Autopsy</code></li>
+    </ul>
+  </description>
+  <screenshots>
+    <screenshot type="default">
+      <caption>The Autopsy case interface with data sources, the file tree, and the content viewer</caption>
+      <image>https://sleuthkit.org/autopsy/docs/user-docs/4.22.1/screenshot.PNG</image>
+    </screenshot>
+    <screenshot>
+      <caption>Creating a new case</caption>
+      <image>https://sleuthkit.org/autopsy/docs/user-docs/4.22.1/case-newcase.PNG</image>
+    </screenshot>
+    <screenshot>
+      <caption>Adding a disk image as a data source</caption>
+      <image>https://sleuthkit.org/autopsy/docs/user-docs/4.22.1/data_source_disk_image.png</image>
+    </screenshot>
+  </screenshots>
+  <launchable type="desktop-id">org.sleuthkit.Autopsy.desktop</launchable>
+  <url type="homepage">https://www.autopsy.com/</url>
+  <url type="vcs-browser">https://github.com/sleuthkit/autopsy</url>
+  <url type="bugtracker">https://github.com/flatpark/flatpark/issues</url>
+  <url type="help">https://sleuthkit.org/autopsy/docs/user-docs/4.22.1/</url>
+  <content_rating type="oars-1.1"/>
+  <provides>
+    <binary>autopsy</binary>
+  </provides>
+  <categories>
+    <category>Utility</category>
+  </categories>
+  <releases>
+    <release version="4.22.1" date="2025-04-15">
+      <url type="details">https://github.com/sleuthkit/autopsy/releases/tag/autopsy-4.22.1</url>
+      <description></description>
+    </release>
+  </releases>
+</component>
