@@ -39,6 +39,7 @@ cat > "$app/io.flatpark.TestOne.metainfo.xml" <<'EOF'
   <description>
     <p>A test application for FlatPark.</p>
     <p>Run <code>test-one --help</code> for usage. Report issues on the <a href="https://github.com/flatpark/flatpark/issues">FlatPark tracker</a> or see https://flatpark.org/docs/users/setup/.</p>
+    <p>See https://example.org/docs。 Also https://example.org/O'Reilly and 'https://example.org/guide' and https://example.org/wiki/日本語（注）.</p>
     <p>Features:</p>
     <ul>
       <li>Feature alpha</li>
@@ -149,6 +150,27 @@ assert_contains "$out" "\"href\": \"https://github.com/flatpark/flatpark/issues\
 assert_contains "$out" "\"text\": \"FlatPark tracker\""
 assert_contains "$out" "\"href\": \"https://flatpark.org/docs/users/setup/\""
 assert_contains "$out" "\"ordered\": true"
+# CJK punctuation stops the URL, Unicode paths & internal apostrophes survive,
+# and surrounding single quotes stay outside the link.
+node -e '
+const a = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+const p = a.description.find((b) => b.type === "p" && (b.runs || []).some((r) => r.href === "https://example.org/docs"));
+if (!p) throw new Error("missing CJK/apostrophe linkify paragraph");
+const expected = [
+  { text: "See " },
+  { text: "https://example.org/docs", href: "https://example.org/docs" },
+  { text: "。 Also " },
+  { text: "https://example.org/O\x27Reilly", href: "https://example.org/O\x27Reilly" },
+  { text: " and \x27" },
+  { text: "https://example.org/guide", href: "https://example.org/guide" },
+  { text: "\x27 and " },
+  { text: "https://example.org/wiki/日本語", href: "https://example.org/wiki/日本語" },
+  { text: "（注）." },
+];
+if (JSON.stringify(p.runs) !== JSON.stringify(expected)) {
+  throw new Error("unexpected runs:\n" + JSON.stringify(p.runs, null, 2));
+}
+' "$out"
 assert_contains "$out" "\"code\": \"flatpak override --user --filesystem=home io.flatpark.TestOne\""
 assert_contains "$out" "\"text\": \"Optional cap: \""
 assert_contains "$out" "\"version\": \"1.0\""

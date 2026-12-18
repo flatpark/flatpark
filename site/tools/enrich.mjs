@@ -402,9 +402,11 @@ function safeHref(raw) {
 }
 
 // Split a plain text run into text and clickable link runs for bare http(s)
-// URLs, keeping trailing sentence punctuation and unbalanced closing brackets
-// outside the link.
-const PLAIN_URL_RE = /https?:\/\/[^\s<>'"`]+/gi;
+// URLs, keeping trailing sentence punctuation, CJK/full-width punctuation,
+// surrounding quotes, and unbalanced closing brackets outside the link while
+// preserving legitimate internal URL characters (e.g. apostrophes, Unicode paths).
+const PLAIN_URL_RE =
+  /https?:\/\/[^\s<>"`\u2018\u2019\u201C\u201D\u2026\u3000-\u303F\uFF01-\uFF0F\uFF1A-\uFF20\uFF3B-\uFF40\uFF5B-\uFF65]+/gi;
 function linkifyText(text) {
   const out = [];
   let lastIdx = 0;
@@ -413,7 +415,7 @@ function linkifyText(text) {
     let url = m[0];
     while (url.length > 0) {
       const ch = url[url.length - 1];
-      if (/[.,;:!?]/.test(ch)) {
+      if (/[.,;:!?']/.test(ch)) {
         url = url.slice(0, -1);
       } else if (
         (ch === ')' && (url.match(/\(/g)?.length ?? 0) < (url.match(/\)/g)?.length ?? 0)) ||
