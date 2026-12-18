@@ -161,3 +161,4 @@ Developers who said no to a listing are recorded in
 | Appseal | `io.github.tamikhui.Appseal` | Approved by construction — submitted and maintained by its own developer ([flatpark#1965](https://github.com/flatpark/flatpark/pull/1965)) | 2026-12-10 |
 | Depot | `io.github.jedace07.Depot` | Approved by construction — submitted and maintained by its own developer ([flatpark#1983](https://github.com/flatpark/flatpark/pull/1983)) | 2026-12-10 |
 | Stickler | `ng.tshia.Stickler` | Approved by construction — submitted and maintained by its own developer ([flatpark#1984](https://github.com/flatpark/flatpark/pull/1984)) | 2026-12-10 |
+| Bluefin Hardening | `io.github.d0s1s.BluefinHardening` | Approved by construction — submitted and maintained by its own developer ([flatpark#2249](https://github.com/flatpark/flatpark/pull/2249)) | 2026-12-18 |
