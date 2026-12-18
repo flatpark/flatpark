@@ -15,9 +15,13 @@ set -eu
 #                         wrapper puts that directory on PATH), and the
 #                         package's copyright file at
 #                         /app/extra/onedrive/share/doc/onedrive/copyright, so
-#                         the client's licence travels with it. The GUI starts
-#                         and stops the client itself, so the systemd units go,
-#                         as do the other docs and the shell completions.
+#                         the client's licence travels with it. The client's
+#                         notification icon (onedrive-notifications.svg) is
+#                         kept too, at /app/extra/onedrive/share/icons/...;
+#                         the wrapper hands it to the host's icon theme. The
+#                         GUI starts and stops the client itself, so the
+#                         systemd units go, as do the other docs and the shell
+#                         completions.
 
 extra_root="${EXTRA_ROOT:-/app/extra}"
 cd "$extra_root"
@@ -57,5 +61,37 @@ cp deb-unpack/usr/bin/onedrive onedrive/bin/onedrive
 chmod 755 onedrive/bin/onedrive
 cp deb-unpack/usr/share/doc/onedrive/copyright onedrive/share/doc/onedrive/copyright
 chmod 644 onedrive/share/doc/onedrive/copyright
+
+# The icon the client names in its notifications. Only cosmetic: a .deb without
+# it still installs, and the notifications show a placeholder icon.
+#
+# TEMPORARY. Copying this icon into the user's hicolor theme (onedrivegui-
+# wrapper) leaves a file on the host after the app is uninstalled. Upstream
+# agreed to a cleaner fix: the client will read the icon name from
+# ONEDRIVE_NOTIFICATION_ICON (abraunegg/onedrive#4016). Once a client with it
+# is pinned here, retire the copy in two steps:
+#
+#   1. Compatibility release. The wrapper exports
+#      ONEDRIVE_NOTIFICATION_ICON="$FLATPAK_ID" (Flatpak already exports the
+#      app-id icon to the host) and stops copying. Instead it deletes
+#      ~/.local/share/icons/hicolor/scalable/apps/onedrive-notifications.svg
+#      (or under $HOST_XDG_DATA_HOME), only when the file is byte-identical to
+#      the icon kept below, so an icon the user put there is never touched,
+#      and touches the theme directory. Keep extracting the icon here and keep
+#      --filesystem=xdg-data/icons/hicolor:create in the manifest for that
+#      comparison and deletion. Remove the seeded-config entry in flatpark.yml
+#      and the icon line in the metainfo, which no longer describe what the
+#      app does.
+#   2. One release later, drop the cleanup from the wrapper, this extraction,
+#      the hicolor:create permission and these comments.
+icon=usr/share/icons/hicolor/scalable/apps/onedrive-notifications.svg
+if bsdtar --no-same-owner -xf "$data" -C deb-unpack "./$icon" 2>/dev/null \
+        && [ -s "deb-unpack/$icon" ]; then
+    mkdir -p onedrive/share/icons/hicolor/scalable/apps
+    cp "deb-unpack/$icon" onedrive/share/icons/hicolor/scalable/apps/
+    chmod 644 onedrive/share/icons/hicolor/scalable/apps/onedrive-notifications.svg
+else
+    echo "onedrive.deb has no $icon; notifications will show no icon" >&2
+fi
 
 rm -rf deb-unpack appimage-tools onedrivegui.AppImage onedrive.deb appimage-tools.tar.xz
