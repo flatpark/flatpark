@@ -66,7 +66,8 @@ Downloads the real pinned files, checks `sha256` and `size`, and runs
 `apply_extra.sh` as root without capabilities, offline, with only the runtime
 and `/app/extra` visible: what a system-wide install does and a `--user`
 install never shows. CI runs it on every PR that changes a pin and before every
-automatic update. Then install with `publish.sh --verify`.
+automatic update. Then install with `publish.sh --verify`, or from a build
+[in the CI image](../packagers/submitting.md#in-the-ci-image).
 
 ### It starts and draws
 
