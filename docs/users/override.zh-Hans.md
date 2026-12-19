@@ -43,7 +43,7 @@ flatpak override --user --filesystem=/run/media com.foobar2000.Foobar2000     # 
 
 **SSH 密钥。**`--socket=ssh-auth` 让应用通过你的 SSH agent 使用密钥，但看不到密钥本身；应用支持 agent 时优先用它。`--filesystem=~/.ssh:ro` 让应用读取密钥文件。
 
-**设备。**Flatpak 1.16 或更新版本支持 `--device=usb`（原始 USB 设备）和 `--device=input`（输入设备）。支持 USB portal 的应用可以请求访问单个 USB 设备。串口、hidraw 或直接访问摄像头仍可能需要 `--device=all`，所以只给确实需要的应用：
+**设备。**Flatpak 1.16 或更新版本支持 `--device=usb`（原始 USB 设备）和 `--device=input`（输入设备）。支持 USB portal 的应用可以请求访问单个 USB 设备。串口、hidraw（安全密钥）或直接访问摄像头仍可能需要 `--device=all`，所以只给确实需要的应用：
 
 ```sh
 flatpak override --user --device=all io.github.binaricat.Netcatty

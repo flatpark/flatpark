@@ -60,9 +60,12 @@ and `--device=input` for input devices (`/dev/input`). Neither exposes serial
 ports, hidraw or video device nodes; use the USB or Camera portal when the app
 supports it. These grants still expose a whole class of devices.
 
-When `--device=all` is retained for compatibility, offer a narrower override
-in the metainfo where applicable. Retain `--device=dri` for GUI apps when
-narrowing device access. For example, on Flatpak 1.16+:
+To avoid installation failures on older Flatpak versions that do not
+recognize `usb` or `input`, keep `--device=all` without adding these newer
+device types to the manifest when broad access is retained for compatibility.
+Offer a narrower override in the metainfo where applicable. Retain
+`--device=dri` for GUI apps when narrowing device access. For example, on
+Flatpak 1.16+:
 
 ```sh
 flatpak override --user --nodevice=all --device=usb --device=dri <app-id>

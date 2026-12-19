@@ -62,9 +62,9 @@ lets it read the key files.
 
 **Devices.** On Flatpak 1.16 or later, `--device=usb` grants raw USB device
 access and `--device=input` grants input device access. Apps supporting the
-USB portal can ask for individual USB devices. Serial ports, hidraw or direct
-camera access may still require `--device=all`; grant it only to apps that need
-it:
+USB portal can ask for individual USB devices. Serial ports, hidraw (security
+keys) or direct camera access may still require `--device=all`; grant it only
+to apps that need it:
 
 ```sh
 flatpak override --user --device=all io.github.binaricat.Netcatty
