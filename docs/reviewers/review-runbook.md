@@ -63,6 +63,14 @@ Every acceptable submission meets the **base requirements**:
    adaptation: an open-source app that needs it is rejected (the fix belongs
    upstream), and a proprietary app may carry it only when its metainfo
    description says plainly what is injected and why (`com.schwab.thinkorswim`).
+   **Upstream's own install steps are not a modification**: when upstream
+   documents a manual Linux install (prerequisites, a second official package,
+   its setup script), `apply_extra` may automate those steps with official
+   downloads. Upstream's setup script run unmodified may replace or write files
+   in the vendor tree as its guide directs. That is Adapted, not a file change
+   ([permissions](../packagers/permissions.md#declaring-changes-to-how-the-app-runs);
+   Autopsy, flatpark#2243). Check each step against upstream's guide and
+   script at the release tag. Anything they don't direct is still a change.
 3. **Pinned bytes** — sha256 (+ size for extra-data).
 
 Then place it in a tier:
@@ -238,7 +246,10 @@ code. Note network endpoints and broad filesystem×network combos.
   (`appimage-offset` + `unsquashfs -o <offset>`) against the appended SquashFS, with
   **no libfuse and no `./*.AppImage` invocation**. Reject an AppImage recipe that
   runs the stub, wants FUSE, or `--extract`s by executing it.
-- **[Tier 1]** nothing injected, no vendor file changed.
+- **[Tier 1]** nothing injected, no vendor file changed. A file that upstream's
+  own setup script, run unmodified per its install guide, replaces or writes is
+  not a packaging change (base requirement 2). Confirm it against the guide and
+  the script at the release tag before filing it.
 - shipped artifact == official download (re-fetch + hash-compare);
   build did not alter the payload.
 - Any bundled third-party runtime (node, electron, a JRE, …) hash-verified
@@ -247,7 +258,13 @@ code. Note network endpoints and broad filesystem×network combos.
   NEEDS-HUMAN, not PASS.
 - IOC scan: persistence (autostart/cron/systemd/`.bashrc`), miners
   (`xmrig`/`stratum+`), reverse shells (`/dev/tcp`, `nc -e`), hardcoded IPs,
-  embedded second ELF, RPATH/RUNPATH injection.
+  embedded second ELF, RPATH/RUNPATH injection. An RPATH/RUNPATH already in a
+  library as upstream ships it (a build-host path such as `/home/<dev>/…/.libs`
+  left in the official binary) is not injection. Note it and confirm that the
+  wrapper's `LD_LIBRARY_PATH` or bundle-relative paths resolve every `NEEDED`
+  entry first. A user's own `--filesystem=home` can't reach another user's
+  home. The fix is a report upstream, not a rejection. Injection means the
+  packaging or a non-official artifact adds or rewrites the path.
 
 ### Phase 6 — Compliance & purpose
 Non-FOSS / proprietary is **allowed** — not a rejection reason. Reject only for
@@ -291,7 +308,8 @@ artifact before filing it, not from a reading of the diff.
 - A `git` source; an unpinned source (archive/extra-data without sha256;
   extra-data `size: 0`).
 - Tier 3 provenance (opaque third-party / submitter-built binary).
-- [Tier 1] code injected or a vendor file changed in an open-source app.
+- [Tier 1] code injected or a vendor file changed in an open-source app
+  (upstream's setup script run unmodified per its install guide is not a change).
 - Download source not official, OR packaging patches/recompiles the
   payload, OR shipped artifact ≠ official download. (External adaptation —
   wrapper env, extra library modules, `PATH` scripts — is not a modification;
@@ -310,7 +328,7 @@ artifact before filing it, not from a reading of the diff.
   downloads at run time into its data dir does not count (Phase 4).
 - `update.command` that is not a simple relative script path.
 - IOC found (traversal / setuid / persistence / miner / reverse-shell / embedded
-  payload / RPATH injection).
+  payload / RPATH injection; not an RPATH/RUNPATH upstream's official binary already carries).
 - Infra/workflow tampering from an external contributor, or an edit to an
   existing app's resolver (a resolver in a brand-new app dir is not tampering).
 - Throwaway account **+** Tier-3 binary (the PR #13 combination).
@@ -360,10 +378,10 @@ open source · 2 = closed source · ★ = all.
 | 4.3 | Runtime | Network endpoints noted; no broad filesystem×network combo | ★ | | |
 | 5.1 | Artifact | extra-data sha256 == manifest pin | ★ | | |
 | 5.2 | Artifact | Inspected per type (tar/zip/tgz/deb/rpm listed clean; AppImage cracked offline via `appimage-tools` `unsquashfs`, stub never run; .sh static-or-opaque); no traversal/symlink/setuid | ★ | | |
-| 5.3 | Artifact | open-source app: nothing injected, no vendor file changed | 1 | | |
+| 5.3 | Artifact | open-source app: nothing injected, no vendor file changed (upstream's setup script run unmodified per its install guide is not a change) | 1 | | |
 | 5.4 | Artifact | shipped artifact == official download (re-fetch & hash); build did not alter payload | ★ | | |
 | 5.5 | Artifact | bundled third-party runtimes hash-verified vs upstream where possible (unmatched → NEEDS-HUMAN) | ★ | | |
-| 5.6 | Artifact | IOC scan clean (persistence/miner/reverse-shell/hardcoded-IP/embedded-ELF/RPATH) | ★ | | |
+| 5.6 | Artifact | IOC scan clean (persistence/miner/reverse-shell/hardcoded-IP/embedded-ELF/RPATH injection; an upstream-built RUNPATH is noted, not an IOC) | ★ | | |
 | 6.1 | Compliance | Purpose legal & policy-compliant (not piracy/malware/trademark/illegal-to-distribute) | ★ | | |
 | 6.2 | Compliance | Non-FOSS is NOT a rejection reason | ★ | | |
 | 7.1 | Verdict | Overall: AUTO-REJECT / NEEDS-HUMAN / PASS | ★ | | |
