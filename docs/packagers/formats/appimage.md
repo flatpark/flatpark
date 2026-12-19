@@ -95,6 +95,20 @@ rm -rf appimage-tools app.AppImage appimage-tools.tar.xz
 - **Missing pieces go next to the tree, not into it.** Add a needed symlink
   beside the vendor's files rather than moving them.
 
+### DwarFS AppImages
+
+A uruntime AppImage may carry its AppDir as a DwarFS image instead of a
+SquashFS (sharun builds increasingly do). `unsquashfs` then unpacks only a
+placeholder whose `AppRun` prints "This is not the real AppImage payload, this
+is a DwarFS AppImage", and the layout check after it fails. `appimage-tools`
+can't open DwarFS: pin upstream DwarFS's static release tarball
+(`dwarfs-<version>-Linux-x86_64.tar.xz`) instead, outside the managed block,
+extract only `bin/dwarfsextract` from it, and unpack with
+`dwarfsextract --image-offset=auto -i app.AppImage -o app`. Not the
+single-file `dwarfs-fuse-extract` download: it is a self-extracting wrapper
+that re-reads `/proc/self/exe`, which `apply_extra` doesn't have.
+[Stud](../../../registry/io.github.catpieleaf.Stud/apply_extra.sh) does this.
+
 ### Starting the app
 
 Look at `AppRun` and the AppDir's `.desktop` file first; they show how upstream
