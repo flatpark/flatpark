@@ -1,0 +1,56 @@
+id: org.openpublisher.OpenPublisher
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+command: openpublisher
+separate-locales: false
+build-options:
+  no-debuginfo: true
+# Upstream's .deb is a self-contained NW.js (Chromium) build under
+# /opt/openpublisher. FlatPark mirrors upstream's app id and repackages the
+# official amd64 .deb; updates come from FlatPark, not the upstream .flatpak
+# bundle or in-app updater.
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  - --socket=pulseaudio
+  - --socket=cups
+  # Built-in AI helpers and online resources when you use them.
+  - --share=network
+  # Publications and exports are opened or saved where you keep documents.
+  - --filesystem=xdg-documents
+  - --filesystem=xdg-download
+  - --filesystem=xdg-pictures
+modules:
+  - name: openpublisher
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 openpublisher-wrapper /app/bin/openpublisher
+      - install -Dm644 org.openpublisher.OpenPublisher.desktop /app/share/applications/org.openpublisher.OpenPublisher.desktop
+      - install -Dm644 org.openpublisher.OpenPublisher.metainfo.xml /app/share/metainfo/org.openpublisher.OpenPublisher.metainfo.xml
+      - install -Dm644 org.openpublisher.OpenPublisher.png /app/share/icons/hicolor/256x256/apps/org.openpublisher.OpenPublisher.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: openpublisher.deb
+        only-arches:
+          - x86_64
+        url: https://github.com/rmellis/open-publisher/releases/download/5.24.20/openpublisher5_amd64-linux.deb
+        sha256: 2858e7d02cd90f67a37e5b33b248ca06c29a00a8d6e417e7cf76ca1046ee5490
+        size: 156203140
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: openpublisher-wrapper
+      - type: file
+        path: org.openpublisher.OpenPublisher.desktop
+      - type: file
+        path: org.openpublisher.OpenPublisher.metainfo.xml
+      - type: file
+        path: org.openpublisher.OpenPublisher.png
+      - type: file
+        path: org.openpublisher.OpenPublisher.svg
