@@ -1,0 +1,105 @@
+id: io.github.antux912012.PyMOLGTK
+runtime: org.gnome.Platform
+runtime-version: "50"
+sdk: org.gnome.Sdk
+command: pymol-gtk
+separate-locales: false
+
+finish-args:
+  - --device=dri
+  - --share=ipc
+  - --socket=fallback-x11
+  - --socket=wayland
+  - --share=network
+
+cleanup:
+  - /include
+  - /lib/pkgconfig
+  - /lib/cmake
+  - /share/man
+  - /share/doc
+  - "*.la"
+  - "*.a"
+
+modules:
+  - name: python3-deps
+    buildsystem: simple
+    build-commands:
+      - pip3 install --verbose --exists-action=i --no-index --find-links="file://${PWD}" --prefix=/app --no-build-isolation numpy setuptools wheel
+    sources:
+      - type: file
+        url: https://files.pythonhosted.org/packages/40/d6/68dd5a83914bbcaf32b3165993f7955979916708cb0156d1e28231e18803/numpy-2.5.5-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl
+        sha256: 824025655df929268bfe6b47ed91a00d14209a6f760847cf150be446829e1ce4
+      - type: file
+        url: https://files.pythonhosted.org/packages/ef/55/6dc6d6bb953bdfc52519a0059592c52b6e3b8ad51cf8256dffceb55b0610/setuptools-84.2.1-py3-none-any.whl
+        sha256: ca140b45d5325a9478f880e351484f62fef15f336462e449ca0c03c873d589c2
+      - type: file
+        url: https://files.pythonhosted.org/packages/2e/29/69cfbb602cd91690c55d38ba9fe53e6a7e76a6fa647bf38f19c138d25449/wheel-0.48.0-py3-none-any.whl
+        sha256: 3217dcc807155e45db462d7ef2431f5ddda0d7273b700d05a67b271ceb1287ab
+
+  - name: glm
+    buildsystem: cmake-ninja
+    config-opts:
+      - -DGLM_BUILD_TESTS=OFF
+    sources:
+      - type: archive
+        url: https://github.com/g-truc/glm/archive/refs/tags/1.0.1.tar.gz
+        sha256: 9f3174561fd26904b23f0db5e560971cbf9b3cbda0b280f04d5c379d03bf234c
+
+  - name: nlohmann-json
+    buildsystem: cmake-ninja
+    config-opts:
+      - -DJSON_BuildTests=OFF
+    sources:
+      - type: archive
+        url: https://github.com/nlohmann/json/archive/refs/tags/v3.11.3.tar.gz
+        sha256: 0d8ef5af7f9794e3263480193c491549b2ba6cc74bb018906202ada498a79406
+
+  - name: msgpack-cxx
+    buildsystem: cmake-ninja
+    config-opts:
+      - -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+      - -DMSGPACK_CXX17=ON
+      - -DMSGPACK_USE_BOOST=OFF
+      - -DMSGPACK_BUILD_TESTS=OFF
+      - -DMSGPACK_BUILD_EXAMPLES=OFF
+    sources:
+      - type: archive
+        url: https://github.com/msgpack/msgpack-c/releases/download/cpp-6.1.1/msgpack-cxx-6.1.1.tar.gz
+        sha256: 5fd555742e37bbd58d166199e669f01f743c7b3c6177191dd7b31fb0c37fa191
+
+  - name: mmtf-cpp
+    buildsystem: cmake-ninja
+    config-opts:
+      - -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+    sources:
+      - type: archive
+        url: https://github.com/rcsb/mmtf-cpp/archive/refs/tags/v1.1.0.tar.gz
+        sha256: 021173bdc1814b1d0541c4426277d39df2b629af53151999b137e015418f76c0
+
+  - name: glew
+    buildsystem: simple
+    build-commands:
+      - make -j${FLATPAK_BUILDER_N_JOBS} SYSTEM=linux glew.lib.shared
+      - make SYSTEM=linux GLEW_DEST=/app LIBDIR=/app/lib install
+    sources:
+      - type: archive
+        url: https://github.com/nigels-com/glew/releases/download/glew-2.2.0/glew-2.2.0.tgz
+        sha256: d4fc82893cfb00109578d0a1a2337fb8ca335b3ceccf97b97e5cc7f08e4353e1
+
+  - name: pymol-gtk
+    buildsystem: simple
+    build-commands:
+      - PYTHONPATH=/app/lib/python3.13/site-packages CPPFLAGS="-I/app/include" CXXFLAGS="-I/app/include" LDFLAGS="-L/app/lib -Wl,-rpath=/app/lib" CMAKE_PREFIX_PATH=/app PREFIX_PATH=/app pip3 install --verbose --no-build-isolation --no-deps --no-index --prefix=/app --config-settings json=True --config-settings vmd-plugins=False .
+      - install -Dm755 flatpak/pymol-gtk-launcher /app/bin/pymol-gtk
+      - install -Dm644 flatpak/io.github.antux912012.PyMOLGTK.desktop /app/share/applications/io.github.antux912012.PyMOLGTK.desktop
+      - install -Dm644 flatpak/io.github.antux912012.PyMOLGTK.metainfo.xml /app/share/metainfo/io.github.antux912012.PyMOLGTK.metainfo.xml
+      - for s in 16 24 32 48 64 128 256 512; do install -Dm644 "flatpak/icons/${s}x${s}/io.github.antux912012.PyMOLGTK.png" "/app/share/icons/hicolor/${s}x${s}/apps/io.github.antux912012.PyMOLGTK.png"; done
+      - install -Dm644 LICENSE /app/share/licenses/io.github.antux912012.PyMOLGTK/LICENSE
+      - install -Dm644 LICENSE.packaging /app/share/licenses/io.github.antux912012.PyMOLGTK/LICENSE.packaging
+      - install -Dm644 NOTICE /app/share/licenses/io.github.antux912012.PyMOLGTK/NOTICE
+    sources:
+      - type: git
+        url: https://github.com/Antux912012/Pymol-gtk.git
+        branch: gtk4
+        commit: 1993d4516a03a5da7d4f3db7a08c7770ea841acd
