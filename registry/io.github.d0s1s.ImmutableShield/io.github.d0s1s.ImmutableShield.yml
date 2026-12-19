@@ -1,0 +1,52 @@
+id: io.github.d0s1s.ImmutableShield
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: immutable-shield-gui
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # IPC and Wayland/X11 display sockets with DRI acceleration for the GTK4 / Libadwaita GUI
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # Required to execute harden.sh on the host system via flatpak-spawn --host and pkexec
+  - --talk-name=org.freedesktop.Flatpak
+  # Desktop portal access for system color-scheme detection and native notifications
+  - --talk-name=org.freedesktop.portal.Desktop
+modules:
+  - name: immutable-shield
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 immutable-shield-gui /app/bin/immutable-shield-gui
+      - install -Dm644 io.github.d0s1s.ImmutableShield.desktop /app/share/applications/io.github.d0s1s.ImmutableShield.desktop
+      - install -Dm644 io.github.d0s1s.ImmutableShield.metainfo.xml /app/share/metainfo/io.github.d0s1s.ImmutableShield.metainfo.xml
+      - install -Dm644 io.github.d0s1s.ImmutableShield.png /app/share/icons/hicolor/128x128/apps/io.github.d0s1s.ImmutableShield.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: immutable-shield.tar.gz
+        only-arches: [x86_64]
+        url: https://github.com/d0s1s/immutable-shield/releases/download/v0.9.0/immutable-shield-0.9.0.tar.gz
+        sha256: 570800be0b50428f721f35dbcc3b14d40dd52b8eeb5c353c8b98c56e4dfab4fe
+        size: 39478
+      - type: extra-data
+        filename: immutable-shield.tar.gz
+        only-arches: [aarch64]
+        url: https://github.com/d0s1s/immutable-shield/releases/download/v0.9.0/immutable-shield-0.9.0.tar.gz
+        sha256: 570800be0b50428f721f35dbcc3b14d40dd52b8eeb5c353c8b98c56e4dfab4fe
+        size: 39478
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: immutable-shield-gui
+      - type: file
+        path: io.github.d0s1s.ImmutableShield.desktop
+      - type: file
+        path: io.github.d0s1s.ImmutableShield.metainfo.xml
+      - type: file
+        path: io.github.d0s1s.ImmutableShield.png
