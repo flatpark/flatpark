@@ -1,0 +1,146 @@
+#!/usr/bin/python3 -Is
+"""Translate the Dangerzone Linux Podman calls across the Flatpak boundary."""
+
+import hashlib
+import json
+import os
+import stat
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+RESOURCES = Path("/app/extra/dangerzone/usr/share/dangerzone")
+POLICIES = {"seccomp.gvisor.json", "seccomp.gvisor.permissive.json"}
+# HostCommand starts with the host session environment. Keep the host's PATH,
+# HOME, XDG directories and registry proxy, and force the native local engine.
+HOST_PODMAN = [
+    "flatpak-spawn", "--host", "--watch-bus", "--directory=/",
+    "--unset-env=CONTAINER_HOST", "--unset-env=CONTAINER_CONNECTION",
+    "--unset-env=CONTAINER_SSHKEY", "--", "podman", "--remote=false",
+]
+
+
+def open_safe_directory(path, *, create=False):
+    """Open a shared directory without following symlinks."""
+    if not path.is_absolute() or ".." in path.parts:
+        raise ValueError(f"Expected an absolute app cache path: {path}")
+    flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+    fd = os.open("/", flags)
+    try:
+        for index, part in enumerate(path.parts[1:], 2):
+            if create and index == len(path.parts):
+                try:
+                    os.mkdir(part, mode=0o700, dir_fd=fd)
+                except FileExistsError:
+                    pass
+            child = os.open(part, flags, dir_fd=fd)
+            os.close(fd)
+            fd = child
+            info = os.fstat(fd)
+            if info.st_uid not in (0, os.getuid()) or info.st_mode & 0o022:
+                raise ValueError(f"Unsafe app cache path component: {part}")
+        info = os.fstat(fd)
+        if info.st_uid != os.getuid() or stat.S_IMODE(info.st_mode) != 0o700:
+            raise ValueError(f"Expected a private app directory (mode 0700): {path}")
+        return fd
+    except BaseException:
+        os.close(fd)
+        raise
+
+
+def stage_policy(cache, source):
+    src = Path(source)
+    if src.parent != RESOURCES or src.name not in POLICIES:
+        raise ValueError(f"Unexpected Dangerzone seccomp policy: {src}")
+    policy = src.read_bytes()
+    directory = cache / "dangerzone-seccomp"
+    fd = open_safe_directory(directory, create=True)
+    name = hashlib.sha256(policy).hexdigest() + ".json"
+    try:
+        with tempfile.NamedTemporaryFile(dir=f"/proc/self/fd/{fd}", delete=False) as tmp:
+            temporary_name = Path(tmp.name).name
+            try:
+                tmp.write(policy)
+                tmp.close()
+                os.replace(temporary_name, name, src_dir_fd=fd, dst_dir_fd=fd)
+            finally:
+                try:
+                    os.unlink(temporary_name, dir_fd=fd)
+                except FileNotFoundError:
+                    pass
+    finally:
+        os.close(fd)
+    return directory / name
+
+
+def require_rootless_seccomp():
+    output = subprocess.check_output(
+        HOST_PODMAN + ["info", "--format", "json"], stdin=subprocess.DEVNULL, timeout=10
+    )
+    security = json.loads(output)["host"]["security"]
+    if security["rootless"] is not True or security["seccompEnabled"] is not True:
+        raise ValueError("Dangerzone requires native rootless Podman with seccomp enabled.")
+
+
+def main(args):
+    cache = Path.home() / ".var/app/press.freedom.dangerzone/cache"
+    if not os.getuid() or Path(os.environ["XDG_CACHE_HOME"]) != cache:
+        raise ValueError("Expected the standard rootless Dangerzone Flatpak cache.")
+    command = args[0]
+    if command in {"run", "system", "pull", "load"}:
+        require_rootless_seccomp()
+
+    if command == "run":
+        # Dangerzone's converter options precede --name and the image.
+        name = args.index("--name")
+        policies = [
+            i for i in range(2, name)
+            if args[i - 1] == "--security-opt" and args[i].startswith("seccomp=")
+        ]
+        if len(policies) != 1:
+            raise ValueError("Expected exactly one Dangerzone seccomp policy.")
+        i = policies[0]
+        args[i] = f"seccomp={stage_policy(cache, args[i].removeprefix('seccomp='))}"
+        args[name:name] = [
+            "--http-proxy=false",
+            "--env-host=false",
+            "--mount=type=tmpfs,destination=/run/secrets,tmpfs-mode=0555",
+        ]
+    elif command == "system":
+        if len(args) != 3 or args[1] != "service" or not args[2].startswith("unix://"):
+            raise ValueError("Expected Dangerzone's private Podman service command.")
+        socket = Path(args[2].removeprefix("unix://"))
+        if (
+            socket.name != "podman.sock"
+            or socket.parent.parent != cache / "dangerzone"
+            or not socket.parent.name.startswith("dangerzone-")
+        ):
+            raise ValueError("Unexpected private Podman socket path.")
+        os.close(open_safe_directory(socket.parent))
+    elif command == "load":
+        if len(args) != 3 or args[1] != "-i":
+            raise ValueError("Expected a Dangerzone image archive path.")
+        # Podman reads fd 0 via flatpak-spawn. The archive stays in the Flatpak.
+        fd = os.open(args[2], os.O_RDONLY | os.O_NONBLOCK)
+        try:
+            if not stat.S_ISREG(os.fstat(fd).st_mode):
+                raise ValueError("Expected a regular Dangerzone image archive.")
+            if fd == 0:
+                os.set_inheritable(0, True)
+            else:
+                os.dup2(fd, 0)
+        finally:
+            if fd != 0:
+                os.close(fd)
+        args = ["load"]
+    # Upstream pulls via the CLI without a callback or if the private service fails to start.
+    elif command not in {"version", "image", "images", "ps", "kill", "rmi", "tag", "pull"}:
+        raise ValueError(f"Unsupported Dangerzone Podman command: {command}")
+    os.execvp(HOST_PODMAN[0], HOST_PODMAN + args)
+
+
+try:
+    main(sys.argv[1:])
+except (OSError, ValueError, KeyError, IndexError, TypeError, subprocess.SubprocessError) as error:
+    sys.exit(f"Dangerzone host Podman: {error}")
