@@ -18,7 +18,8 @@ policy:
   dangerous_permissions:
     - permission: --device=all
       reason: >-
-        GPU inference and training on AMD cards use ROCm's /dev/kfd, which only
-        this grant exposes. It also opens webcams, USB and other devices;
+        GPU inference and training on AMD cards use ROCm's /dev/kfd. Broad access
+        is retained for compatibility with Flatpak before 1.18, where the DRI
+        grant does not expose KFD. It also opens webcams, USB and other devices;
         CPU-only users can drop it with flatpak override --user --nodevice=all
         ai.unsloth.studio.

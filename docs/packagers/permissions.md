@@ -18,6 +18,9 @@ description, so each user decides. Permissions show on every app's page.
   *without* a dialog, too: a quick-save or export default (one screenshot tool
   writes to `~/Desktop`) needs that directory, or the file lands in the sandbox and is
   lost.
+- **GPU acceleration:** grant `--device=dri` by default for GUI apps (or a
+  justified broader device grant that already includes it). CLI tools need it
+  only when their features use the GPU.
 - **The app's own `~/.something`:** Flatpak only redirects the XDG directories.
   An app that writes a dotdir in your home loses it on every restart unless the
   package grants it.
@@ -49,6 +52,34 @@ that undoes them:
 Adapted from [Electerm](../../registry/org.electerm.Electerm/org.electerm.Electerm.metainfo.xml).
 That other apps on Flathub grant `home` makes a broad grant acceptable, not
 necessary; ship the narrow one.
+
+### USB and input devices
+
+Flatpak 1.16 or later supports `--device=usb` for raw USB (`/dev/bus/usb`)
+and `--device=input` for input devices (`/dev/input`). Neither exposes serial
+ports, hidraw or video device nodes; use the USB or Camera portal when the app
+supports it. These grants still expose a whole class of devices.
+
+To avoid installation failures on older Flatpak versions that do not
+recognize `usb` or `input`, keep `--device=all` without adding these newer
+device types to the manifest when broad access is retained for compatibility.
+Offer a narrower override in the metainfo where applicable. Retain
+`--device=dri` for GUI apps when narrowing device access. For example, on
+Flatpak 1.16+:
+
+```sh
+flatpak override --user --nodevice=all --device=usb --device=dri <app-id>
+flatpak override --user --nodevice=all --device=input --device=dri <app-id>
+flatpak override --user --device=all <app-id> # restore broad access if needed
+```
+
+Choose only the grants the app needs. Explain the version requirement and
+restoration command; describe untested alternatives as options to try, not
+as verified replacements. See the metainfo of Android Platform Tools,
+scrcpy, QtScrcpy, Universal Android Debloater NG, calibre, Dokument, HiresTI,
+SculptForge or PipeWire Soundpad (flatpark#2244). In `dangerous_permissions`,
+explain why broad access is retained rather than claiming no narrower grant
+exists when one does.
 
 ### GPU compute
 
