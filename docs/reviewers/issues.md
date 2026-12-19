@@ -38,7 +38,7 @@ What it is waiting for (add and remove as the issue moves):
 | Label | Means | Remove when |
 |---|---|---|
 | `needs-info` | The reporter has to add something: an output, a step, which app | They answer |
-| `needs-testers` | Needs hardware or a setup we don't have (a GPU vendor, aarch64, a desktop) | Someone has tested |
+| `needs-testers` | Needs an account, hardware or a setup we don't have (a GPU vendor, aarch64, a desktop) | Someone has tested |
 | `report-to-upstream` | The cause is in the app itself, not the package | Never; link the developer's issue in a comment once it is filed |
 | `help wanted` | Open for anyone to pick up | Someone takes it (`/claim` removes it) |
 

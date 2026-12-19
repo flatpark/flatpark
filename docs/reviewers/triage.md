@@ -59,7 +59,11 @@ closed, are in [testing a PR build](../users/testing.md).
 The test build is the real app, and it uses the same data folder
 (`~/.var/app/<app-id>/`) as the released one. If it's an app you use every
 day, it's worth backing that folder up first, or trying it with an account and
-files you don't mind losing.
+files you don't mind losing. For apps with
+[irreversible failure consequences](testing-playbook.md#applications-with-irreversible-failure-consequences),
+use an isolated test profile and disposable accounts and data, not your usual
+synced folders, credential store or real funds. A separate install alone does
+not isolate the app's data.
 
 **What to try.** The most useful thing is whatever the PR says is untested: the
 GPU feature, the arm build, the desktop, the device. If you have a few more
@@ -77,6 +81,7 @@ up there, which makes problems much easier to track down.
 
 **Sharing how it went.** A comment on the PR is all it takes. Short is fine,
 and "it works" counts: often that is exactly the answer the PR is waiting for.
+For failure-scenario tests, name each scenario tried and its result.
 For GPU compute, report the actual workload and evidence it ran on the GPU
 with the default permissions ([testing the main feature](testing-playbook.md#the-main-feature)).
 Something like this helps a maintainer see your setup at a glance:

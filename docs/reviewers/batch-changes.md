@@ -20,9 +20,16 @@ This worked when the catalog moved to GNOME 51: a transparent Tauri window drew
 wrong right after the upgrade, every Tauri app was checked, two more were found,
 and all three were fixed within hours.
 
-The catalog never splits across two versions of a runtime: every app moves, so
-users keep one copy on disk. An app that can't move is a question for the
-maintainer, not a quiet exception.
+File sync and backup apps and crypto wallets go at the end of the batch.
+Merge the changes for all other apps first. Merge each of these apps only
+after its relevant
+[failure-scenario tests](testing-playbook.md#applications-with-irreversible-failure-consequences)
+have passed on the new build, even if another app of its stack was tested.
+
+The catalog doesn't stay split across two versions of a runtime: every app
+moves, so users keep one copy on disk. A temporary split is allowed for the
+staged rollout above. An app that can't move is a question for the maintainer,
+not a quiet exception.
 
 ## For agents
 
@@ -115,6 +122,8 @@ fails every install and update with "Wrong size for extra data". See
    `tauri.conf.json`), test and fix them in the same batch.
 7. Record what was sampled and what was found in the PR; add any new problem to
    the [incident list](../reference/incidents.md).
+8. Merge the batch in stages as described above: leave file sync and backup
+   apps and crypto wallets for the final group of PRs.
 
 A batch PR is reviewed like any change we make to packages; it doesn't need a
 second reviewer unless it also changes a principle or the infrastructure.

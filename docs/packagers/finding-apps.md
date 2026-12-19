@@ -209,6 +209,11 @@ decides whether it stays.
   if someone did the work", means ask them first.
 - **Licence:** GitHub reports many licences as `NOASSERTION`; read the file
   (`gh api repos/<repo>/license`).
+- **Testing:** flag apps with
+  [irreversible failure consequences](../reviewers/testing-playbook.md#applications-with-irreversible-failure-consequences)
+  and note any account, service or hardware needed to test them safely. Look
+  for someone who can test the packaged app (a user, requester or upstream).
+  Lack of a test account is a testing caveat, not a reason to rule out a lead.
 - **Commonly out:** VPN and proxy clients that need a TUN device, apps whose main
   job is to change the host (hosts files, system settings), apps that drive a
   host toolchain or daemon (Docker, KVM, a host CLI), and apps with no licence
@@ -232,7 +237,8 @@ or already proposed or requested.
 | 1 | [<Name>](https://github.com/owner/repo) | <one line> | <stars> | <SPDX id> | <the signal, linked: request #n with its reaction count and the maintainer's words / stars only / left-behind Flathub package> | <kinds and sizes> |
 
 <Caveats that apply to some rows: a maintainer working on their own Flatpak,
-upstream preferring other channels, a self-hosted remote. Name the rows.>
+upstream preferring other channels, a self-hosted remote, accounts or testers
+needed for failure-scenario testing. Name the rows.>
 
 ## Held off
 
@@ -302,7 +308,10 @@ asks for nothing else on purpose. Fill in the rest yourself:
    ```
 
    Anything the requester wrote (what they use it for, the download, a Flathub
-   package) goes in with credit.
+   package) goes in with credit. For apps with irreversible failure consequences
+   or those needing an account or setup we lack, ask if the requester can test
+   a PR build safely and is willing to be pinged for testing. Never ask them
+   to share credentials. Record any volunteers on the issue or PR.
 4. Don't edit the requester's text, and don't rename the issue beyond
    `[App Request] <Name>`.
 

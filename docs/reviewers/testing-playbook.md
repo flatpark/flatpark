@@ -11,7 +11,7 @@ instead. Every **new listing**, and every **change we make to a package**
 checks below before its PR merges. A version bump from upstream only goes
 through the first one, automatically.
 
-Each check exists because something shipped broken without it; the
+Most checks come from past failures; the
 [incident list](../reference/incidents.md) names which. The record shows that
 fixing is fast and finding is slow: data loss appears only after a restart, a
 crash only after pressing play. So the checks are about doing those things
@@ -30,6 +30,12 @@ before users do.
 If the main feature can't be tested here (it needs an account, a login or
 hardware we don't have), the app isn't listed until someone who can has tested
 it, or its developer confirms it works.
+
+For apps where a packaging failure could cause irreversible data loss, loss
+of access to credentials or financial loss, run the additional
+[failure-scenario tests](#applications-with-irreversible-failure-consequences)
+on new listings and significant packaging changes (including submissions
+from upstream).
 
 **Batch changes** (a runtime upgrade, a prebuilt re-cut) run the first check on
 every affected app and the whole list on one app of each stack; see
@@ -215,6 +221,38 @@ would use:
   Don't hand a tester a `.flatpak` bundle: installing an extra-data app from a
   bundle always fails with "Extra data missing in detached metadata", because
   only a repository pull fetches extra-data.
+
+### Applications with irreversible failure consequences
+
+Test the failure paths that matter to the app, not just its normal operation.
+This includes file sync and backup, credential and key management, wallets,
+trading and digital signatures. Significant packaging changes include changes
+to permissions, persistent data paths, wrappers, runtimes or dependencies that
+could affect those functions. Use an isolated profile, disposable accounts
+and test data only (a demo account or testnet for financial apps); never use
+real funds, production credentials or files the tester cannot afford to lose.
+
+- **File sync and backup:** with the package's actual permissions, sync or
+  back up test files (including changes and deliberate deletions where
+  supported), and verify their contents on both sides; test restore where
+  applicable. Then make part of the tree and, separately, the whole
+  sync folder inaccessible from the sandbox (e.g. revoke the relevant
+  filesystem grant or make a mount unavailable). Verify that the files still
+  exist on the host but are inaccessible to the app. Check that the app does
+  not treat them as deletions or propagate unintended deletes or overwrites.
+  Check the remote contents and any trash or pending deletion queue, not just
+  the app's status. Restore access and check again after sync completes.
+- **Interrupted operation and existing data:** where relevant, interrupt the
+  operation (restart or lose the network) and check recovery. For a packaging
+  change, check that an existing test profile, its data and sync state survive
+  the upgrade. For credential or key management, verify that test credentials
+  remain usable and test recovery or restore where supported.
+
+Record the scenarios and results, including what could not be tested, in the
+PR. If a necessary test needs an account or setup the packager lacks, use
+`needs-testers` as above; wait for someone (including upstream) to confirm the
+relevant tests on the packaged build before merging. A successful launch or
+upstream approval alone is not that confirmation.
 
 ### What CI does and doesn't
 
