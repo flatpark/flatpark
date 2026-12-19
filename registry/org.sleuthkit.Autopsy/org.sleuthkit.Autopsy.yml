@@ -1,0 +1,153 @@
+id: org.sleuthkit.Autopsy
+# Sdk, not Platform: Autopsy's RegRipper module (RecentActivity/ExtractRegistry)
+# requires /usr/bin/perl. The Platform runtime has no Perl, /usr is read-only,
+# and the app checks that absolute path rather than PATH. The Sdk carries Perl
+# 5.44 and its modules there, the self-contained way to supply Perl without
+# modifying Autopsy.
+runtime: org.freedesktop.Sdk
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+command: autopsy
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Java Swing/AWT runs on X11 only in this x86_64 build, and PRISM uses the
+  # sandbox's DRI device for its software-compatible rendering path.
+  - --socket=x11
+  - --share=ipc
+  - --device=dri
+  # Autopsy's built-in Solr participates in keyword search on a local socket,
+  # and some ingest and lookup features use the network.
+  - --share=network
+  # Java's file chooser does not use the document portal. Cases and disk images
+  # live in the user's home folder, so the app must see and write them there.
+  - --filesystem=home
+  # Java derives its default charset from the locale. The runtime does not carry
+  # every host locale (for example zh_CN.UTF-8), and Java then falls back to
+  # ASCII and mangles Chinese text. C.UTF-8 is present and forces UTF-8; glyph
+  # fallback is handled separately by the curated font list below. Pinned here
+  # so users can override it; the metainfo explains the trade-off.
+  - --env=LC_ALL=C.UTF-8
+  # Autopsy 4.22.1's Unix setup hardcodes the physical family "DejaVu Sans
+  # Condensed", which has no CJK glyphs; Java does not use fontconfig fallback
+  # for a physical font. The wrapper builds a curated font directory without
+  # that family, and this config maps the resulting logical fonts to Noto and
+  # appends the bundled Noto Sans CJK fallback. Pinned here so users can
+  # override it; the metainfo explains the trade-off.
+  - --env=FONTCONFIG_FILE=/app/share/fonts/fonts.conf
+  # The launcher and its Solr scripts use this Java runtime; a fixed value
+  # belongs in finish-args so "flatpak override --env" stays able to change it.
+  - --env=JAVA_HOME=/app/extra/jdk
+modules:
+  - name: autopsy
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 autopsy-wrapper /app/bin/autopsy
+      - install -Dm644 org.sleuthkit.Autopsy.desktop /app/share/applications/org.sleuthkit.Autopsy.desktop
+      - install -Dm644 org.sleuthkit.Autopsy.metainfo.xml /app/share/metainfo/org.sleuthkit.Autopsy.metainfo.xml
+      - install -Dm644 org.sleuthkit.Autopsy.png /app/share/icons/hicolor/256x256/apps/org.sleuthkit.Autopsy.png
+      - install -Dm644 fonts.conf /app/share/fonts/fonts.conf
+    sources:
+      # The Sleuth Kit's own Linux Java package for the version Autopsy 4.22.1
+      # requires. It supplies the sleuthkit-4.14.0.jar that upstream's
+      # unix_setup.sh installs and the Linux native libraries. Kept fixed: the
+      # matching version is part of Autopsy's compatibility, and TSK 4.15 has no
+      # official Linux package yet.
+      - type: extra-data
+        filename: sleuthkit-java.deb
+        only-arches:
+          - x86_64
+        url: https://github.com/sleuthkit/sleuthkit/releases/download/sleuthkit-4.14.0/sleuthkit-java_4.14.0-1_amd64.deb
+        sha256: c4c42482a0b37453a4b6b14e203e717c133c54e317b548a32a54b4f562d1a7f8
+        size: 16170256
+      # The upstream installer checks for PhotoRec on PATH and Autopsy's PhotoRec
+      # carver runs it. TestDisk's official static Linux build provides it.
+      - type: extra-data
+        filename: testdisk.tar.bz2
+        only-arches:
+          - x86_64
+        url: https://www.cgsecurity.org/testdisk-7.2.linux26-x86_64.tar.bz2
+        sha256: 19669b6d36314d6e531efdf836c768574e8a556d1e9db3c8f3c4e93a5092cb1c
+        size: 3105736
+      # Shared libraries the official TSK package declares as dependencies and
+      # the runtime does not carry. They are Debian's unmodified binary packages,
+      # re-pinned separately as Debian removes superseded files from its pool.
+      # BEGIN MANAGED DEBIAN trixie main
+      - type: extra-data
+        filename: libafflib0t64.deb
+        only-arches:
+          - x86_64
+        url: https://deb.debian.org/debian/pool/main/a/afflib/libafflib0t64_3.7.21-1_amd64.deb
+        sha256: ffff5d1ed5f8e402f8201b95674d8f9dfb118c00da849e06a2fea8ac762d899b
+        size: 239560
+      - type: extra-data
+        filename: libbfio1.deb
+        only-arches:
+          - x86_64
+        url: https://deb.debian.org/debian/pool/main/libb/libbfio/libbfio1_20170123-6+b2_amd64.deb
+        sha256: c64c853f42df88409c54d08b8b43d631fbb25264eee17dc92042538ca73b0715
+        size: 310324
+      - type: extra-data
+        filename: libewf2.deb
+        only-arches:
+          - x86_64
+        url: https://deb.debian.org/debian/pool/main/libe/libewf/libewf2_20140816-1+b1_amd64.deb
+        sha256: e7c64171e71cf1226b7918cfcb84eb3c64819e5833af1770c6510799e90320da
+        size: 558480
+      - type: extra-data
+        filename: libvhdi1.deb
+        only-arches:
+          - x86_64
+        url: https://deb.debian.org/debian/pool/main/libv/libvhdi/libvhdi1_20240509-2+b1_amd64.deb
+        sha256: e98ad0aa3f084d525b4c1059660e79d47d8ea88e705bfed0e92f6d3a6f955a0a
+        size: 391136
+      - type: extra-data
+        filename: libvmdk1.deb
+        only-arches:
+          - x86_64
+        url: https://deb.debian.org/debian/pool/main/libv/libvmdk/libvmdk1_20240510-1+b1_amd64.deb
+        sha256: 59de59843ef26310a3c9b2bde1c409d4d07dbd89841f42d36ba7fb8b6890c6e3
+        size: 433676
+      # END MANAGED DEBIAN
+      # Noto Sans and Noto Sans CJK, the CJK fallback the app's font list points
+      # at. Pinned as the noarch prebuilt stack, not a build module, so no font
+      # goes into the FlatPark repository.
+      - type: extra-data
+        filename: noto-fonts.tar.xz
+        url: https://github.com/flatpark/prebuilt/releases/download/noto-fonts-v1/noto-fonts-noto-fonts-v1-noarch.tar.xz
+        sha256: b736ac362d9fad5c53f7d29aa3a868c53c610319a2aff5ece295449e53700259
+        size: 11197404
+      # Autopsy is the official ZIP, and Temurin is the Java 17 runtime the
+      # application and its Solr use. The resolver follows both independently.
+      # The JDK variant is used because Autopsy's JavaFX Swing viewers need the
+      # jdk.unsupported.desktop module, which Adoptium's JRE image omits.
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: autopsy.zip
+        only-arches:
+          - x86_64
+        url: https://github.com/sleuthkit/autopsy/releases/download/autopsy-4.22.1/autopsy-4.22.1_v2.zip
+        sha256: 31e9c6df3111feeef1a734dad4c140eec81abb8788b5e3c988c0bf36b04f20a2
+        size: 1276604697
+      - type: extra-data
+        filename: temurin-jdk.tar.gz
+        only-arches:
+          - x86_64
+        url: https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.21.1%2B2/OpenJDK17U-jdk_x64_linux_hotspot_17.0.21.1_2.tar.gz
+        sha256: 0b0ac5eab6db6abaec68c9913bcddb31321e5da411c45073d520d9c125e6f7b4
+        size: 193630735
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: autopsy-wrapper
+      - type: file
+        path: fonts.conf
+      - type: file
+        path: org.sleuthkit.Autopsy.desktop
+      - type: file
+        path: org.sleuthkit.Autopsy.metainfo.xml
+      - type: file
+        path: org.sleuthkit.Autopsy.png
