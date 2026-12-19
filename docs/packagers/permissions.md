@@ -234,6 +234,29 @@ Unmodified and declares nothing. Leaving out parts of the vendor package that
 can't work in Flatpak (a setuid `chrome-sandbox`, a `pkexec` updater, a
 file-manager extension) is not a change.
 
+**Automating upstream's documented install steps is not a change either.** Some
+upstreams ship no ready-to-run Linux package, only a guide of manual steps:
+install prerequisites, install a second official package, run the setup script
+inside the download. `apply_extra` may carry out those steps with official
+downloads. Running the vendor's own setup script unmodified is not a
+`file-change`, even when it replaces or writes files in the vendor's tree,
+because the guide tells every user to run it. The extra downloads count as
+`support-files` (derived from the manifest; declare the entry too when a
+sentence saying what they are helps), and what the setup records (a Java path,
+a config line) as `seeded-config`. The package is Adapted, also for an
+open-source app. Autopsy
+(flatpark#2243) does this: upstream's `unix_setup.sh` replaces the ZIP's
+Windows-only Sleuth Kit jar with the one from Sleuth Kit's Linux `.deb` and writes
+`jdkhome`.
+
+The limit is what the guide says. Getting a prerequisite from another official
+source (a vendor JDK instead of the distribution's, a Debian package instead of
+`apt install`) is fine, since it is a support file chosen in
+[the usual order](prebuilt.md#when-to-use-one). Editing a file the guide doesn't
+tell you to change, patching the setup script, or changing what it produces is
+`file-change` (or `runtime-install`) as before. Name the guide and script in a
+comment next to `packaging:` so a reviewer can check each step against it.
+
 An open-source app that can't work without injected code or changed files is not
 listed; the fix belongs upstream.
 
