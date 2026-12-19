@@ -50,6 +50,21 @@ Adapted from [Electerm](../../registry/org.electerm.Electerm/org.electerm.Electe
 That other apps on Flathub grant `home` makes a broad grant acceptable, not
 necessary; ship the narrow one.
 
+### GPU compute
+
+CUDA-only packages use `--device=dri`: it exposes the NVIDIA compute device
+nodes as well as the graphics devices. Document
+`flatpak override --user --device=all <app-id>` in the metainfo as an opt-in
+compatibility fallback, explaining the extra device access and how to undo it.
+For ROCm and mixed CUDA/ROCm packages, keep `--device=all` where needed for
+older Flatpak versions: only since Flatpak 1.18 does `--device=dri` also expose
+`/dev/kfd`. Declare the broad grant as a high-risk permission as usual.
+
+For a new CUDA package, follow the manifest and metainfo of any of these
+existing packages in `registry/`: `io.github.ggml_org.LlamaCpp.CUDA13`,
+`io.github._0xShug0.AudioCpp.CUDA`, `io.github.LostRuins.koboldcpp.CUDA`,
+`com.ollama.Ollama` or `org.comfy.ComfyDesktop`.
+
 ### Home-directory dotdirs
 
 Inside the sandbox `$HOME` is still `/home/<user>`, an almost empty overlay;

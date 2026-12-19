@@ -154,6 +154,11 @@ artifact provenance tier (1/2/3).
   justification**; declared ones go to a maintainer (NEEDS-HUMAN), who grants
   them when the app's feature needs them. Warn on `--device=all`,
   `--filesystem=home`, needless `--share=network`.
+  For CUDA-only packages, flag `--device=all` unless a separate device or
+  compatibility need is justified; CUDA compute itself uses `--device=dri`.
+  Check the metainfo for the opt-in fallback. ROCm and mixed CUDA/ROCm
+  packages may still need the broad grant on older Flatpak versions
+  ([GPU compute](../packagers/permissions.md#gpu-compute)).
 - **Development tools on the Sdk:** an IDE, editor or coding agent whose
   features run git or a toolchain should be on the Sdk matching its Platform,
   with read-only git config and `--socket=ssh-auth`, not bundling git and not
