@@ -183,6 +183,10 @@ artifact provenance tier (1/2/3).
   installed, launched and used, and what they couldn't test
   ([testing playbook](testing-playbook.md)). Missing → warn (the reviewer never
   runs it; see Phase 0).
+- **Metainfo description** ([rules](../packagers/basics.md#the-metainfo-and-the-version)):
+  the first sentence explains what the app does, packaging disclosures are
+  retained after it, and each complete command example is wrapped in `<code>`.
+  Wrong → request changes.
 - **Screenshots** ([rules](../packagers/basics.md#the-metainfo-and-the-version)):
   a new app has one `default` screenshot whose URL loads and shows this app
   (an official image from any platform, promotional ones included). Open each
@@ -377,6 +381,7 @@ open source · 2 = closed source · ★ = all.
 | 3.9 | Manifest | Optional caps not pre-granted: documented as `flatpak override` in metainfo; any broad grant kept in `finish-args` justified in the PR | ★ | | |
 | 3.10 | Manifest | PR body says honestly what was built, installed, launched and used, and what wasn't tested | ★ | | |
 | 3.10b | Manifest | Support links: `bugtracker` passes the audit; `help` / `contact` don't send users to an upstream that hasn't approved the package (manual/docs OK) | ★ | | |
+| 3.10c | Metainfo | Description leads with app functionality, retains packaging disclosures, and wraps complete commands in `<code>` tags | ★ | | |
 | 3.11 | Manifest | Screenshot present (one `default`), loads, shows this app; official image (any platform, promotional OK) preferred, own test-run shot in `registry/<id>/screenshots/` only when upstream has none; or its absence justified in the PR body | ★ | | |
 | 4.1 | Runtime | Packaging adds no runtime fetch-and-exec of unpinned code (the unmodified app fetching its own updates/tools into its data dir = OK) | ★ | | |
 | 4.2 | Runtime | `update.command` / resolve script reviewed as code (runs on CI, repo-write) | ★ | | |
