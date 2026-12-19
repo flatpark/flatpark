@@ -36,3 +36,20 @@ policy:
         portal. Creating a case and adding a disk image or other data source
         require reading and writing files in your home folder, and Autopsy can
         consequently read and change anything there, including hidden files.
+
+# What this package does around the vendor's build; shown on the site as the
+# packaging level. See docs/packagers/playbook.md (golden rule 1).
+# Autopsy's own Linux install (Running_Linux_OSX.md at the tag) is a list of
+# manual steps: install prerequisites, apt-install the Sleuth Kit .deb, then run
+# unix_setup.sh. apply_extra.sh automates those steps with official downloads
+# and runs unix_setup.sh unmodified; that script is what swaps in the Linux TSK
+# jar and writes jdkhome, so no Autopsy file is changed by the packaging.
+packaging:
+  - kind: support-files
+    detail:
+      en: "Adds what Autopsy's Linux install guide has you install separately: the official Sleuth Kit 4.14.0 Linux Java package, the Debian libraries it depends on, an Eclipse Temurin 17 JDK, TestDisk's PhotoRec, and Noto Sans / Noto Sans CJK as a fallback font."
+      zh-Hans: "补上 Autopsy 的 Linux 安装指南要求另外安装的组件：官方 Sleuth Kit 4.14.0 Linux Java 包及其依赖的 Debian 库、Eclipse Temurin 17 JDK、TestDisk 的 PhotoRec，以及作为后备字体的 Noto Sans / Noto Sans CJK。"
+  - kind: seeded-config
+    detail:
+      en: "At install time, runs Autopsy's own Linux setup script unmodified, as its install guide directs: it puts the Sleuth Kit Linux Java library in place of the ZIP's Windows-only copy and records the bundled Java runtime in Autopsy's configuration."
+      zh-Hans: "安装时按 Autopsy 安装指南原样运行其自带的 Linux 配置脚本：用 Sleuth Kit 的 Linux Java 库替换 ZIP 中仅含 Windows 版本的那份，并在 Autopsy 的配置中记录随包提供的 Java 运行时。"
