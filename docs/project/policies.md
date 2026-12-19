@@ -75,11 +75,10 @@ do, how well they do it, whether people want them (requests, bug reports,
 users) and whether they are developed and released normally. Star counts and
 the project's age don't matter.
 
-We see working software dismissed as "AI slop" in Flathub PRs, on Reddit and
-elsewhere online without anyone building it, running it or even reading the
-diff. Calling that quality control is misleading. It is the laziest form of
-review and tells us nothing about the software. If anything here deserves to
-be called slop, it is that kind of labeling.
+Working software is sometimes dismissed as "AI slop" in Flathub PRs, on
+Reddit and elsewhere online without anyone building it, running it or even
+reading the diff. Such labeling is not a substitute for assessing software
+quality.
 
 At FlatPark, every submission is built, installed, launched and reviewed
 against the requirements above. We judge the package itself, regardless of
