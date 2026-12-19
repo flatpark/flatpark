@@ -29,17 +29,27 @@ export function siteOrigin(repo, site) {
 }
 
 // The ordered blocks enrich.mjs parses out of an AppStream <description>
-// ({ type: 'p', runs } / { type: 'list', items }), as ProseBlocks.astro renders
-// them on the page.
+// ({ type: 'p', runs } / { type: 'list', ordered?, items }), as
+// ProseBlocks.astro renders them on the page.
 const runsHtml = (runs = []) =>
-  runs.map((r) => ('code' in r ? `<code>${esc(r.code)}</code>` : esc(r.text))).join('');
+  runs
+    .map((r) =>
+      'code' in r
+        ? `<code>${esc(r.code)}</code>`
+        : 'href' in r
+          ? `<a href="${esc(r.href)}">${esc(r.text)}</a>`
+          : esc(r.text),
+    )
+    .join('');
 export function blocksHtml(blocks = []) {
   return blocks
-    .map((b) =>
-      b.type === 'list'
-        ? `<ul>${(b.items || []).map((it) => `<li>${runsHtml(it)}</li>`).join('')}</ul>`
-        : `<p>${runsHtml(b.runs)}</p>`,
-    )
+    .map((b) => {
+      if (b.type === 'list') {
+        const tag = b.ordered ? 'ol' : 'ul';
+        return `<${tag}>${(b.items || []).map((it) => `<li>${runsHtml(it)}</li>`).join('')}</${tag}>`;
+      }
+      return `<p>${runsHtml(b.runs)}</p>`;
+    })
     .join('');
 }
 
