@@ -1,0 +1,81 @@
+id: si.winc.Winc
+# Sdk, not Platform: Winc's Git panel, history, rebase and worktrees run the
+# git command, which only the SDK has. The integrated terminal gets the SDK's
+# shell and tools too. The binary itself links only glibc.
+runtime: org.freedesktop.Sdk
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+command: winc
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Winc draws in software (softbuffer) on Wayland, with X11 as the fallback,
+  # so no GPU device is needed.
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  # A code editor opens projects and files anywhere in the user's home: the
+  # workspace tree, `winc <path>` and recent projects use plain paths, not the
+  # file chooser portal. Declared in flatpark.yml policy.dangerous_permissions.
+  - --filesystem=home
+  # Git push and pull, remote development over SSH, the AI assistant's
+  # providers and the update feed.
+  - --share=network
+  # git and ssh authenticate with the host's SSH agent.
+  - --socket=ssh-auth
+  # Saved credentials (AI provider keys, Git and SSH passwords) go to the
+  # Secret Service keyring.
+  - --talk-name=org.freedesktop.secrets
+  # mise tools installed for this app take precedence over the SDK's tools.
+  - --env=PATH=/app/lib/flatpark-mise/bin:/var/data/mise/shims:/app/bin:/usr/bin
+add-extensions:
+  org.flatpark.Mise:
+    directory: lib/flatpark-mise
+    version: '1'
+modules:
+  - name: winc
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - mkdir -p /app/lib/flatpark-mise
+      - install -Dm755 winc-wrapper /app/bin/winc
+      - install -Dm755 sdk-extension-launcher.sh /app/bin/flatpark-sdk-extension-launcher
+      - install -Dm644 si.winc.Winc.desktop /app/share/applications/si.winc.Winc.desktop
+      - install -Dm644 si.winc.Winc.url-handler.desktop /app/share/applications/si.winc.Winc.url-handler.desktop
+      - install -Dm644 si.winc.Winc.mime.xml /app/share/mime/packages/si.winc.Winc.xml
+      - install -Dm644 si.winc.Winc.metainfo.xml /app/share/metainfo/si.winc.Winc.metainfo.xml
+      - install -Dm644 si.winc.Winc.svg /app/share/icons/hicolor/scalable/apps/si.winc.Winc.svg
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: winc.deb
+        only-arches:
+          - x86_64
+        url: https://github.com/DEEIX-AI/Winc/releases/download/v0.3.798/Winc-0.3.798-linux-x64.deb
+        sha256: c6a6d2e6e1fac682a907f16e91a567707456ed7965d967c2a866a4c3eeb5fb76
+        size: 11422796
+      - type: extra-data
+        filename: winc.deb
+        only-arches:
+          - aarch64
+        url: https://github.com/DEEIX-AI/Winc/releases/download/v0.3.798/Winc-0.3.798-linux-arm64.deb
+        sha256: eafaf1d2cd82de57fbf2361523e04418e1d157e4fa8db5cb96bdacbd84dd876c
+        size: 10571834
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: winc-wrapper
+      - type: file
+        path: ../_shared/sdk-extension-launcher.sh
+      - type: file
+        path: si.winc.Winc.desktop
+      - type: file
+        path: si.winc.Winc.url-handler.desktop
+      - type: file
+        path: si.winc.Winc.mime.xml
+      - type: file
+        path: si.winc.Winc.metainfo.xml
+      - type: file
+        path: si.winc.Winc.svg

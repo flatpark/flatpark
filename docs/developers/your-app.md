@@ -12,8 +12,7 @@ Users get the binary you shipped, with your checksum, and updates as soon as
 you release.
 
 Most apps here were packaged by FlatPark, often before their developers heard
-of it. If that is how you found your app here: it's yours to decide what
-happens to it.
+of it. If you found your app here this way, you decide what happens to it.
 
 ## What you decide
 
@@ -82,8 +81,8 @@ version stays available, and we fix the package by hand.
 ## Flathub
 
 If you start publishing your app on Flathub yourself, the FlatPark package
-stays unless you ask us to remove it; tell us and it goes. An app you already
-publish on Flathub isn't packaged here again, unless you ask for it. When
+stays unless you ask us to remove it. An app you already publish on Flathub
+isn't packaged here again, unless you ask for it. When
 someone else maintains your app's Flathub package and it is missing a feature,
 has fallen behind or has stopped working, FlatPark may offer the app too, and
 its description says how the two differ.
@@ -114,7 +113,7 @@ the app itself we pass on to you, with what we found.
   download) is applied as asked, in its own PR, declaring what needs declaring
   ([permissions](../packagers/permissions.md#when-the-developer-has-asked)).
 - **Removal on request:** delete `registry/<id>/` in a PR that links the
-  request. Publishing drops the app from the catalog; the weekly `delist-prune`
+  request. Publishing drops the app from the catalog; the weekly `cleanup`
   removes its refs from the repository. Installed copies keep working until
   users uninstall them.
 - **The badge** is served from `site/public/badges/get-it-on-flatpark.svg`.

@@ -36,6 +36,10 @@ finish-args:
   - --socket=cups
   - --system-talk-name=org.freedesktop.Avahi
   - --filesystem=~/.cups:ro
+  # Upstream's switch for the in-app update check. Updates come from FlatPark
+  # through flatpak update; the app's own Flatpak update path needs
+  # flatpak-spawn --host, which this package does not grant.
+  - --env=BRAMBLE_NO_UPDATE_CHECK=1
   # Files: no filesystem grant, as upstream ships it. Open, Save and Insert go
   # through the file-chooser portal, and a file opened from the file manager
   # is handed over through the document portal.
@@ -81,9 +85,9 @@ modules:
         filename: values.AppImage
         only-arches:
           - x86_64
-        url: https://github.com/bramble-apps/bramble-office/releases/download/v0.5.2/Values-x86_64.AppImage
-        sha256: 2b8a54861f1fd792433e548c10714ebeae578f1dd2a7d8fe4471af80eb4f5964
-        size: 46643704
+        url: https://github.com/bramble-apps/bramble-office/releases/download/v0.6.7/Values-x86_64.AppImage
+        sha256: 8e484c824fb070b8b464f3694423ff3bbe6231930c6fe84e2ace3323095af541
+        size: 48093688
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

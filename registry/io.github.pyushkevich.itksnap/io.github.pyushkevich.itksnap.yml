@@ -11,7 +11,6 @@ finish-args:
   # The bundled Qt platform plugin is xcb, including on Wayland desktops.
   - --socket=x11
   - --share=ipc
-  - --unset-env=QT_QPA_PLATFORM
   # Slice views and 3D surfaces use OpenGL.
   - --device=dri
   # Qt's bundled file chooser accesses these dataset folders directly.
@@ -19,6 +18,8 @@ finish-args:
   - --filesystem=xdg-download
   # Upstream stores its preferences here rather than in the XDG directories.
   - --persist=.itksnap.org
+  # The portable release supplies xcb only; retain an explicit user override.
+  - --env=QT_QPA_PLATFORM=xcb
 modules:
   - name: itksnap
     buildsystem: simple
@@ -51,10 +52,11 @@ modules:
       # BEGIN MANAGED EXTRA-DATA
       - type: extra-data
         filename: itksnap.tar.gz
-        only-arches: [x86_64]
-        url: https://downloads.sourceforge.net/project/itk-snap/itk-snap/4.4.0/itksnap-4.4.0-20250909-Linux-x86_64.tar.gz
-        sha256: 10524c143d329c197a6ce05ac112dcd5686f9c0d4b3b985c2287c02de923948c
-        size: 229324815
+        only-arches:
+          - x86_64
+        url: https://downloads.sourceforge.net/project/itk-snap/itk-snap/4.6.0/itksnap-4.6.0-linux-x64.tar.gz
+        sha256: eae220d843cdaf0217ce1a2386de1d058b7636f7e7c529e5563b3552e8b59f27
+        size: 222453845
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

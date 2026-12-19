@@ -9,11 +9,10 @@
     <name>Aleksey Hoffman</name>
   </developer>
   <url type="homepage">https://github.com/aleksey-hoffman/sigma-file-manager</url>
-  <url type="bugtracker">https://github.com/aleksey-hoffman/sigma-file-manager/issues</url>
+  <url type="bugtracker">https://github.com/flatpark/flatpark/issues</url>
   <url type="vcs-browser">https://github.com/aleksey-hoffman/sigma-file-manager</url>
   <url type="donation">https://www.patreon.com/sigma_file_manager</url>
   <description>
-    <p>This is a community package of Sigma File Manager, maintained independently and unaffiliated with the Sigma File Manager project. It repackages the official upstream Linux build unmodified.</p>
     <p>Sigma File Manager is a file manager for Linux and Windows with a fast global search index, tabs and split view, an address bar with autocomplete, filters, a command palette, tags, file previews and a heavily customizable interface.</p>
     <ul>
       <li>Global search over an index, with typo correction and property filters.</li>
@@ -22,7 +21,8 @@
       <li>Share files over the local network to a browser on another device.</li>
       <li>ZIP archive support, tags, bookmarks and an extension store.</li>
     </ul>
-    <p>Permissions: this package can read and write your home directory and the usual removable-media mount points (/media, /run/media, /mnt) — a file manager cannot browse a directory tree through the file-chooser portal, so this is the grant that makes it work. The rest of the host filesystem is not exposed, so /etc, /opt, /srv and the host's own /usr are out of reach by default. Its own settings, search index and installed extensions stay inside the sandbox under ~/.var/app/com.sigmafilemanager.app.</p>
+    <p>This is a community package of Sigma File Manager, maintained independently and unaffiliated with the Sigma File Manager project. It repackages the official upstream Linux build unmodified.</p>
+    <p>Permissions: this package can read and write your home directory and the usual removable-media mount points (/media, /run/media, /mnt) — a file manager cannot browse a directory tree through the file-chooser portal, so this is the grant that makes it work. The rest of the host filesystem is not exposed, so /etc, /opt, /srv and the host's own /usr are out of reach by default. Like upstream's own build, it can talk to the system's UDisks2 service. Its own settings, search index and installed extensions stay inside the sandbox under ~/.var/app/com.sigmafilemanager.app.</p>
     <p>A few optional capabilities are not granted by default; enable the ones you need with "flatpak override":</p>
     <ul>
       <li>Browse the whole filesystem, the way upstream's own build does: <code>flatpak override --user --filesystem=host com.sigmafilemanager.app</code></li>
@@ -30,6 +30,7 @@
     </ul>
     <p>A few features need programs that are not part of the Flatpak runtime, so they do not work here: mounting a drive or a network share (udisksctl, sshfs and mount are not inside the sandbox), opening a terminal in a folder, and the "Open with" list of applications installed on your system. Opening a file with your desktop's default application does work — it goes through the desktop portal. Mount drives and shares from your desktop session first; they then show up in the file manager like any other directory.</p>
     <p>The "launch at startup" setting writes its entry into the sandbox's own configuration directory, which your desktop session does not read. To start the app with your session, add an autostart entry that runs <code>flatpak run com.sigmafilemanager.app</code>.</p>
+    <p>If the window stays blank or black on your GPU, turn off WebKit's GPU renderer: <code>flatpak override --user --env=WEBKIT_DISABLE_DMABUF_RENDERER=1 com.sigmafilemanager.app</code>. To go back: <code>flatpak override --user --reset com.sigmafilemanager.app</code>.</p>
   </description>
   <content_rating type="oars-1.1"/>
   <categories>
@@ -60,6 +61,9 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="2.3.0" date="2026-11-25">
+      <description></description>
+    </release>
     <release version="2.2.0" date="2026-07-17">
       <description>
         <p>System clipboard integration with other apps, box selection, linked split view, link handling, password-protected ZIP archives, extension API expansions, Hebrew language support and navigator polish.</p>

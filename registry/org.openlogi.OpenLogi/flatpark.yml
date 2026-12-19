@@ -1,0 +1,36 @@
+id: org.openlogi.OpenLogi
+name: OpenLogi
+summary: Control Logitech mice and keyboards
+website: https://openlogi.org
+source_url: https://github.com/AprilNEA/OpenLogi
+build:
+  manifest: org.openlogi.OpenLogi.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64, aarch64]
+catalog:
+  category: System
+  tags:
+    - Logitech
+    - Mouse
+    - Keyboard
+    - HID++
+    - Button Remapping
+    - Logitech Options+ Alternative
+    - DPI
+update:
+  command: ./resolve-update.sh
+upstream:
+  # Upstream builds its own .flatpak bundle from this manifest (same app id).
+  # We pin their .deb as extra-data instead, so the build modules differ on
+  # purpose; the diff keeps the finish-args in step.
+  manifest: packaging/linux/flatpak/org.openlogi.OpenLogi.yml
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --device=all
+      reason: >-
+        OpenLogi configures Logitech mice and keyboards over /dev/hidraw*
+        (HID++) and remaps their buttons through /dev/input and /dev/uinput,
+        but the input grant does not expose hidraw or uinput. Broad access
+        reaches every device; upstream's own Flatpak grants the same.

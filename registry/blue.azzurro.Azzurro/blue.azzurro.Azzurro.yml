@@ -1,0 +1,56 @@
+id: blue.azzurro.Azzurro
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+command: azzurro
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Wayland first, X11 as the fallback; shared IPC is what the X11 path needs.
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --share=ipc
+  # The GUI renders through wgpu (Vulkan) with a software fallback.
+  - --device=dri
+  # LAN player discovery (LSDP UDP 11430), HTTP player control, and album art.
+  - --share=network
+modules:
+  - name: azzurro
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 azzurro-wrapper /app/bin/azzurro
+      - install -Dm644 blue.azzurro.Azzurro.desktop /app/share/applications/blue.azzurro.Azzurro.desktop
+      - install -Dm644 blue.azzurro.Azzurro.metainfo.xml /app/share/metainfo/blue.azzurro.Azzurro.metainfo.xml
+      - install -Dm644 blue.azzurro.Azzurro.png /app/share/icons/hicolor/256x256/apps/blue.azzurro.Azzurro.png
+      - install -Dm644 blue.azzurro.Azzurro.svg /app/share/icons/hicolor/scalable/apps/blue.azzurro.Azzurro.svg
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: azzurro.tar.gz
+        only-arches:
+          - x86_64
+        url: https://github.com/jzbz/azzurro/releases/download/v0.4.1/azzurro-v0.4.1-linux-x86_64.tar.gz
+        sha256: d37e8fb91253fd8ce2e09c7a129bcdfcdd3aba9cf91b7f4e27067df493e6018c
+        size: 15991650
+      - type: extra-data
+        filename: azzurro.tar.gz
+        only-arches:
+          - aarch64
+        url: https://github.com/jzbz/azzurro/releases/download/v0.4.1/azzurro-v0.4.1-linux-aarch64.tar.gz
+        sha256: 1177e18d6a00c308a04cf1ad2d33797ff671fd3715f7741fbf4144f3ac58ed55
+        size: 15135906
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: azzurro-wrapper
+      - type: file
+        path: blue.azzurro.Azzurro.desktop
+      - type: file
+        path: blue.azzurro.Azzurro.metainfo.xml
+      - type: file
+        path: blue.azzurro.Azzurro.png
+      - type: file
+        path: blue.azzurro.Azzurro.svg

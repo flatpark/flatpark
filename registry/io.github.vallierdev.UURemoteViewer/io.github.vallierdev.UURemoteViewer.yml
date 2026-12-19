@@ -42,6 +42,14 @@ finish-args:
   # persistent folder it can see without an override — uploads come from there,
   # and received files are saved to whatever folder the pane is showing.
   - --filesystem=xdg-download
+  # The viewer decodes video and audio by running FFmpeg as a child process, and
+  # reads the binary from UU_VIEWER_FFMPEG (upstream src/viewer/decoder_cli.rs and
+  # src/viewer/audio.rs). The runtime's FFmpeg is built without the H.264 and
+  # H.265 decoders, so use the ffmpeg-full stack instead. The small launcher
+  # beside the wrapper keeps that stack's LD_LIBRARY_PATH inside the FFmpeg child
+  # process rather than in the viewer, where it could shadow the runtime's
+  # libraries for GTK and SDL.
+  - --env=UU_VIEWER_FFMPEG=/app/bin/uu-viewer-ffmpeg
 modules:
   - name: uu-remote-viewer
     buildsystem: simple
@@ -77,9 +85,9 @@ modules:
         filename: uu-remote-linux.tar.gz
         only-arches:
           - x86_64
-        url: https://github.com/VallierDev/uu-remote-linux/releases/download/v0.2.61/uu-remote-linux-v0.2.61-x86_64-linux.tar.gz
-        sha256: 54072ab7f2f351678d0406c148dc63e763c2aba91641f56f756509408534e984
-        size: 16936568
+        url: https://github.com/VallierDev/uu-remote-linux/releases/download/v0.2.85/uu-remote-linux-v0.2.85-x86_64-linux.tar.gz
+        sha256: 073a0b183b43a0b1e157cb4d6fa0e2d7d0ffd7bba4c4b7aa80c469e9cd08b986
+        size: 16710063
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

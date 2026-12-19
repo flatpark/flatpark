@@ -31,17 +31,19 @@ doesn't know about these builds, so the package's support links point at the
 build repository, or at least at FlatPark, never at upstream.
 
 **Open-source apps run exactly as upstream ships them.** Nothing is injected into
-the app's process — no `LD_PRELOAD` shim, no patched or replaced files. A wrapper
-may set environment variables or launch flags, and missing libraries may be
-added, but if an open-source app can't work in the sandbox without injected
-code, the fix belongs upstream and the app isn't listed until then. Bugs go to
-upstream, except for apps from a build repository, whose bugs go to that
-repository. **Closed-source apps** may carry an adaptation when there is no other
+the app's process, including through `LD_PRELOAD` shims. No files are patched
+or replaced. A wrapper may set environment variables or launch flags, and
+missing libraries may be added, but if an open-source app can't work in the
+sandbox without injected
+code, the fix belongs upstream and the app isn't listed until then. Reports go
+to FlatPark, which passes the app's own bugs on to upstream; an app whose
+upstream approved the package takes them directly, and an app from a build
+repository sends them to that repository. **Closed-source apps** may carry an adaptation when there is no other
 way to make a feature work; it is reviewed, the app's page shows it, and the
 description says plainly what it is and why.
 
-Toolkit and license don't gate a listing. **Electron and Tauri apps are welcome**
-— the registry already ships both — and so are **closed-source apps**. If
+Neither toolkit nor license is a barrier to listing. **Electron and Tauri apps
+are welcome** (both are already in the registry), as are **closed-source apps**. If
 upstream publishes a `.deb`, `.rpm`, tarball, zip, or official installer, it can
 be packaged here.
 
@@ -73,21 +75,19 @@ do, how well they do it, whether people want them (requests, bug reports,
 users) and whether they are developed and released normally. Star counts and
 the project's age don't matter.
 
-We take a side here. The "AI slop" label is everywhere now — Flathub's PR
-queue, Reddit threads, all over the internet — slapped onto working software
-with no review behind it: nobody built it, nobody ran it, nobody read a line of
-the diff. That reflex is not quality control. It is the laziest possible
-review, and it tells you nothing about the software. If anything deserves the
-name, the drive-by label is the slop.
+Working software is sometimes dismissed as "AI slop" in Flathub PRs, on
+Reddit and elsewhere online without anyone building it, running it or even
+reading the diff. Such labeling is not a substitute for assessing software
+quality.
 
-FlatPark's answer is to do the work the label skips: every submission is built,
-installed, launched, and reviewed against the published bar above. Judge the
-package, not the tooling that wrote it.
+At FlatPark, every submission is built, installed, launched and reviewed
+against the requirements above. We judge the package itself, regardless of
+which tools were used to write it.
 
-And we use the tools ourselves, openly. AI agents are welcome — encouraged —
-for rigorous testing, thorough documentation, and automated maintenance
-pipelines; FlatPark's own review and update pipeline is AI-assisted. What
-matters is the bar the result clears, not the hands on the keyboard.
+We openly use these tools ourselves. We encourage the use of AI agents for
+rigorous testing, thorough documentation and automated maintenance. FlatPark
+already uses AI in its own review and update pipeline. The same quality
+standards apply regardless of who or what did the work.
 
 ## Review
 
@@ -108,11 +108,18 @@ The trust question is **where the bytes you run come from**, not the license:
   reviews them. They are granted only when the app's feature needs them, and
   the app page marks them with a warning.
 - Review looks for obvious malicious behaviour in what is shipped: persistence,
-  miners, reverse shells, downloading and running unpinned code. It doesn't
-  audit the app's source.
-- **Non-FOSS is allowed** — openness is not the bar. We reject on purpose, not
-  license: piracy, malware, trademark impersonation, or anything illegal to
-  distribute.
+  miners, reverse shells, packaging that downloads and runs unpinned code
+  (what the unmodified app downloads for itself, such as updates, game files or
+  the tools it needs, is the app's own behavior). It doesn't audit the app's
+  source.
+- **Non-FOSS is allowed.** Openness is not a requirement. We reject apps based
+  on their purpose, not their license: piracy, malware, trademark impersonation,
+  or anything illegal to distribute.
+- **Security testing tools are allowed.** Scanners, proxies, exploit frameworks,
+  web-shell managers and similar tools are listed like any other app; how they
+  are used is up to the user. What is never listed is malware: an app with
+  hidden behavior that can harm the person who installs it, such as a backdoor,
+  data theft or a miner, whatever the app claims to be for.
 
 ## De-listing
 
@@ -132,7 +139,8 @@ An app is **never** de-listed for how it was written, what toolkit it uses, or
 because someone on the internet called it slop. It isn't removed because its
 developer later publishes it on Flathub either, unless the developer asks.
 
-To remove an app, a PR deletes its directory from the registry and says why,
-linking the request or issue. Once it is merged, the app is gone from the
-catalog, and the weekly `delist-prune` job drops its refs from the repository.
+To remove an app, a PR deletes its directory from the registry, says why,
+linking the request or issue, and adds the app's row to
+[de-listed apps](../reference/delisted.md). Once it is merged, the app is gone from the
+catalog, and the weekly `cleanup` job drops its refs from the repository.
 Already-installed copies keep working until the user uninstalls them.

@@ -1,0 +1,55 @@
+id: io.github.schollz.Croc
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+command: croc
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Connect to peers and relays.
+  - --share=network
+  # Send files by path and receive them into the working directory.
+  - --filesystem=home
+modules:
+  - name: croc
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 croc-wrapper /app/bin/croc
+      - install -Dm755 croc-update-wrapper /app/bin/croc-update
+      - install -Dm755 croc-desktop /app/bin/croc-desktop
+      - install -Dm644 io.github.schollz.Croc.desktop /app/share/applications/io.github.schollz.Croc.desktop
+      - install -Dm644 io.github.schollz.Croc.metainfo.xml /app/share/metainfo/io.github.schollz.Croc.metainfo.xml
+      - install -Dm644 io.github.schollz.Croc.svg /app/share/icons/hicolor/scalable/apps/io.github.schollz.Croc.svg
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: croc.tar.gz
+        only-arches:
+          - x86_64
+        url: https://github.com/schollz/croc/releases/download/v11.7.4/croc_v11.7.4_Linux-64bit.tar.gz
+        sha256: 087d794d48d69056a7e9e7103fa1e3fcb14a49380ba9a8825d5a68ed0bde5230
+        size: 13136091
+      - type: extra-data
+        filename: croc.tar.gz
+        only-arches:
+          - aarch64
+        url: https://github.com/schollz/croc/releases/download/v11.7.4/croc_v11.7.4_Linux-ARM64.tar.gz
+        sha256: 822ceb691a3563f82506f7ad62875687d3d1feb786abff26e09d74fda72cd421
+        size: 11850827
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: croc-wrapper
+      - type: file
+        path: croc-update-wrapper
+      - type: file
+        path: croc-desktop
+      - type: file
+        path: io.github.schollz.Croc.desktop
+      - type: file
+        path: io.github.schollz.Croc.metainfo.xml
+      - type: file
+        path: io.github.schollz.Croc.svg

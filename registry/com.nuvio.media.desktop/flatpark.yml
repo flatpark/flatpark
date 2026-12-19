@@ -20,6 +20,24 @@ catalog:
     - Compose
 update:
   command: ./resolve-update.sh
+# The update sweep fetches this file from source_url's default branch and opens
+# an issue when its finish-args or modules differ. It does not edit this package.
+upstream:
+  manifest: scripts/linux/nuvio-flatpak.yml
+  accept_extra_modules:
+    # libmpv from FlatPark's prebuilt mpv stack; the .deb leaves it to the
+    # system.
+    - mpv-stack
 policy:
   proprietary: false
-  dangerous_permissions: []
+  dangerous_permissions:
+    - permission: --device=all
+      reason: >-
+        GPU rendering and mpv's hardware video decoding. It also exposes every
+        other device node, cameras and USB devices included; upstream's own
+        Flatpak grants the same.
+    - permission: --filesystem=xdg-run/pipewire-0
+      reason: >-
+        Granted because upstream's own Flatpak grants it; playback itself goes
+        through the PulseAudio socket. PipeWire's own socket also reaches every
+        camera and other apps' audio and video streams without asking.

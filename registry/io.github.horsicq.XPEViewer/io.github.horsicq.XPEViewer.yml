@@ -1,0 +1,84 @@
+id: io.github.horsicq.XPEViewer
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+command: xpeviewer
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # GUI. Upstream's AppImage bundles its own Qt 5 (Core/Gui/Widgets/Network/
+  # Script/Sql/DBus/PrintSupport) and only the xcb platform plugin, so it runs
+  # on X11 (via XWayland on Wayland sessions) rather than on the runtime's Qt.
+  # Nothing Qt comes from org.freedesktop.Platform 26.08; the runtime supplies
+  # only the display, GL, font and audio stacks the AppImage leaves to the host.
+  - --share=ipc
+  - --socket=x11
+  # The bundled Qt ships only libqxcb, so pin the platform explicitly; a
+  # session-wide QT_QPA_PLATFORM=wayland must not reach this app. A user
+  # override still wins over this default.
+  - --env=QT_QPA_PLATFORM=xcb
+  - --device=dri
+  # No network: XPEViewer works on local files. Its built-in VirusTotal
+  # lookups are therefore unavailable by default (documented in the metainfo).
+  # Home, read-write: the bundled Qt is 5.2.1, which predates Qt's file chooser
+  # portal support (5.10), and the AppImage ships no portal platform theme, so
+  # File > Open is Qt's own dialog and drag and drop hands over plain paths.
+  # Without a grant both see only the sandbox. Read-write because the app edits
+  # and saves executables in place. Declared in flatpark.yml
+  # policy.dangerous_permissions.
+  - --filesystem=home
+modules:
+  - name: xpeviewer
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 xpeviewer-wrapper /app/bin/xpeviewer
+      - install -Dm644 io.github.horsicq.XPEViewer.desktop /app/share/applications/io.github.horsicq.XPEViewer.desktop
+      - install -Dm644 io.github.horsicq.XPEViewer.metainfo.xml /app/share/metainfo/io.github.horsicq.XPEViewer.metainfo.xml
+      - install -Dm644 io.github.horsicq.XPEViewer.png /app/share/icons/hicolor/256x256/apps/io.github.horsicq.XPEViewer.png
+    sources:
+      # The offline AppImage extractor (appimage-offset + unsquashfs) from
+      # https://github.com/flatpark/prebuilt. A second extra-data source rather
+      # than an archive module, because apply_extra runs in a sandbox that binds
+      # only the runtime /usr and /app/extra (scripts/check-apply-extra.sh
+      # reproduces this). Kept OUTSIDE the managed block: update-pins.mjs
+      # rebuilds that block from the resolver output and would drop anything
+      # else in it.
+      - type: extra-data
+        filename: appimage-tools.tar.xz
+        only-arches:
+          - x86_64
+        url: https://github.com/flatpark/prebuilt/releases/download/appimage-tools-v3/appimage-tools-appimage-tools-v3-fd-26.08-x86_64.tar.xz
+        sha256: 2ad7847e871c2f7f24506ecf202ea971ab684aaa457e2f6a594f6bfac96f1297
+        size: 57508
+      # BEGIN MANAGED EXTRA-DATA
+      # The AppImage carries the binary and its bundled Qt 5. The .deb of the
+      # same release carries the interface translations (lang/*.qm) that the
+      # AppImage build omits; apply_extra copies those data files next to the
+      # unmodified AppImage tree. See apply_extra.sh.
+      - type: extra-data
+        filename: xpeviewer.AppImage
+        only-arches:
+          - x86_64
+        url: https://github.com/horsicq/XPEViewer/releases/download/0.05/XPEViewer-0.05-x86_64.AppImage
+        sha256: ca88cbfced07d847820cd6981103cd8b8d811c29f45b018ec9d5e4e5b73ee28d
+        size: 28278472
+      - type: extra-data
+        filename: xpeviewer.deb
+        only-arches:
+          - x86_64
+        url: https://github.com/horsicq/XPEViewer/releases/download/0.05/xpeviewer_0.05_Debian_12_amd64.deb
+        sha256: 5ef37ba453cb8c783555b578ebeacd66141c47fff49cedc61935b1db9c13a41f
+        size: 5150300
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: xpeviewer-wrapper
+      - type: file
+        path: io.github.horsicq.XPEViewer.desktop
+      - type: file
+        path: io.github.horsicq.XPEViewer.metainfo.xml
+      - type: file
+        path: io.github.horsicq.XPEViewer.png

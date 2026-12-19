@@ -25,10 +25,20 @@ finish-args:
   - --filesystem=xdg-run/tray-icon:create
   # The account password is saved to the system keyring over Secret Service.
   - --talk-name=org.freedesktop.secrets
-  # Saving an attachment: the app writes the file itself to the path its save
-  # dialog returned, and its fs plugin allows writes only under $HOME. Downloads
-  # is where the dialog starts.
+  # FLATPARK_ADD: Saving an attachment: the app writes the file itself to the
+  # path its save dialog returned, and its fs plugin allows writes only under
+  # $HOME, so a portal path is refused. Downloads is where the dialog starts.
+  # Upstream's Flathub manifest (fluux-messenger#2296) dropped it without a
+  # code change and lists saving as still untested.
   - --filesystem=xdg-download
+  # FLATPARK_ADD: Read-only access to the data of the Flatpak previously
+  # published as com.processone.fluux, which the app copies on first launch
+  # (src-tauri/src/identity_migration.rs). Upstream's manifest is now for
+  # net.process_one.fluux and reads this package's id instead (below).
+  - --filesystem=~/.var/app/com.processone.fluux:ro
+  # FLATPARK_DROP: This package is net.processone.fluux itself; upstream's
+  # Flathub id (fluux-messenger#2295) copies from it.
+  # - --filesystem=~/.var/app/net.processone.fluux:ro
 modules:
   # The tray-icon crate dlopen-s libayatana-appindicator and the GNOME runtime
   # does not ship it. Prebuilt ayatana tray stack (libdbusmenu, ayatana-ido,
@@ -41,8 +51,8 @@ modules:
       - cp -a ./. /app/
     sources:
       - type: archive
-        url: https://github.com/flatpark/prebuilt/releases/download/ayatana-v2/ayatana-stack-ayatana-v2-gnome-51-x86_64.tar.xz
-        sha256: 1051a537f22d335eb79557b8c5a610a12c326712dac74032de8e76e78b876fdc
+        url: https://github.com/flatpark/prebuilt/releases/download/ayatana-v3/ayatana-stack-ayatana-v3-gnome-51-x86_64.tar.xz
+        sha256: 21b02738793af6cd8d3355a1c5008697096b3000c9d2a4d7dfdbc43375a70056
   - name: fluux-messenger
     buildsystem: simple
     build-commands:
@@ -57,9 +67,9 @@ modules:
         filename: fluux.tar.gz
         only-arches:
           - x86_64
-        url: https://github.com/processone/fluux-messenger/releases/download/v0.18.3/Fluux-Messenger_0.18.3_Linux_x64.tar.gz
-        sha256: 75a170df587189b8d45a2ceade92366fd0e7630f32fee9846cedb015d0a0435a
-        size: 11755597
+        url: https://github.com/processone/fluux-messenger/releases/download/v0.19.1/Fluux-Messenger_0.19.1_Linux_x64.tar.gz
+        sha256: 4d44a28a48e60b9f9dedb2908b51f74dd9e01b26cb6ad049392fb550ce9d5047
+        size: 14899839
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

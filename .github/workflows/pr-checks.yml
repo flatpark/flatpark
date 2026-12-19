@@ -18,15 +18,25 @@ jobs:
     # 68 分钟。26.04 不走那个源。它目前是 public preview,只当作绕开手段,
     # 那边的源恢复之后换回 ubuntu-latest。
     runs-on: ubuntu-26.04
+    # node, ostree and rclone come with the image. The base target has no
+    # flatpak-builder, so the build tests self-skip here as they always did.
+    container: ghcr.io/flatpark/ci:base
+    # A container job's run steps default to sh; these scripts are bash.
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0   # the dead-link check diffs against the PR base
-      - uses: actions/setup-node@v6
+      # What setup-node's `cache: npm` did; node itself is in the image.
+      - name: Restore npm cache
+        uses: actions/cache@v6
         with:
-          node-version: 24
-          cache: npm
-          cache-dependency-path: site/package-lock.json
+          path: ~/.npm
+          key: npm-${{ hashFiles('site/package-lock.json') }}
+          restore-keys: |
+            npm-
       - name: Validate every registry descriptor
         run: |
           set -e
@@ -48,7 +58,9 @@ jobs:
           shopt -s nullglob
           base="$(git rev-parse HEAD^1)"
           strict_all=0
-          git diff --quiet "$base" HEAD -- scripts/audit-descriptor.mjs scripts/read-descriptor.mjs scripts/catalog-sections.mjs || strict_all=1
+          # The audit's own modules count as the auditor.
+          git diff --quiet "$base" HEAD -- scripts/audit-descriptor.mjs scripts/read-descriptor.mjs scripts/catalog-sections.mjs \
+            scripts/read-extension-points.mjs || strict_all=1
           changed=" $(./scripts/changed-apps.sh --any-change "$base" HEAD | tr '\n' ' ') "
           rc=0
           log="$(mktemp)"
@@ -76,12 +88,6 @@ jobs:
       - name: Install site deps
         working-directory: site
         run: npm ci || npm install --no-audit --no-fund
-      # The test-repo unit tests run real ostree and rclone (local backend)
-      # and stub flatpak, so these two are all they need beyond the image.
-      - name: Install ostree and rclone for the test-repo tests
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y ostree rclone
       - name: Shell test suite (build steps self-skip without flatpak-builder)
         run: bash tests/run-tests.sh
       # Scoped to the apps this PR touches (any file, not just build inputs):
@@ -99,8 +105,9 @@ jobs:
   #       token (update-check.yml) and governs every app. A new-app submission
   #       never needs to touch it.
   #   (b) A single app's resolver / update.command. Also CI-executed, but its
-  #       blast radius is that one app's pin, it only runs post-merge on main,
-  #       and *every* new-app PR must add one. Gating (b) unconditionally fires
+  #       blast radius is that one app's pin: before merge it runs only in
+  #       resolver-check below (read-only token), the repo-write run comes
+  #       post-merge on main, and *every* new-app PR must add one. Gating (b) unconditionally fires
   #       on 100% of the normal submission flow, which trains the maintainer to
   #       click through the very alarm that (a) depends on.
   #
@@ -171,6 +178,60 @@ jobs:
               exit 1 ;;
           esac
 
+  # Run the resolver of each app whose resolve-update.sh or flatpark.yml this PR
+  # touches (a new app touches both), and check its pick against upstream with
+  # check-stale.mjs: a resolver that already lands on an old release, or one
+  # that fails, is cheaper to fix here than as a sweep alert after merge. Only
+  # those apps run; a pin refresh (manifest + metainfo only) runs none.
+  # Untrusted code, same footing as build-changed: no secrets, read-only token,
+  # fork runs gated by the approval setting.
+  resolver-check:
+    # 24.04 镜像默认的 apt 源 azure.archive.ubuntu.com 挂了, 见上面 lint-and-test。
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Run the resolvers this PR touches and check their picks
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # HEAD^1 is the base this run merged onto, as in the audit step above.
+          base="$(git rev-parse HEAD^1)"
+          ids="$(git diff --name-only "$base" HEAD -- 'registry/*/resolve-update.sh' 'registry/*/flatpark.yml' \
+                   | cut -d/ -f2 | sort -u)"
+          resolved="$RUNNER_TEMP/resolved.tsv"; : > "$resolved"
+          rc=0; n=0
+          for id in $ids; do
+            [ -f "registry/$id/flatpark.yml" ] || continue   # app removed
+            cmd="$(node scripts/read-descriptor.mjs "registry/$id/flatpark.yml" | sed -n "s/^_FP_UPDATE_COMMAND='\(.*\)'$/\1/p")"
+            [ -n "$cmd" ] || { echo "$id: no update command"; continue; }
+            n=$((n+1))
+            echo "::group::resolve $id"
+            if out="$(cd "registry/$id" && timeout 180 "$cmd")"; then
+              printf '%s\n' "$out"
+              printf '%s\t%s\n' "$id" "$(printf '%s' "$out" | tr '\t\n' '  ')" >> "$resolved"
+            else
+              echo "::error file=registry/$id/resolve-update.sh,title=Resolver failed: $id::the resolver exited non-zero; run it in registry/$id/ with GITHUB_TOKEN set"
+              rc=1
+            fi
+            echo "::endgroup::"
+          done
+          [ "$n" -gt 0 ] || { echo "No resolver touched by this PR."; exit 0; }
+          node scripts/check-stale.mjs "$resolved" > "$RUNNER_TEMP/stale.tsv"
+          while IFS=$'\t' read -r id picked newer; do
+            echo "::error file=registry/$id/resolve-update.sh,title=Resolver picked an old release: $id::picked $picked, but upstream has $newer with a Linux build. Match the new naming, or set update.stale_ignore with a reason (docs/packagers/basics.md#resolve-updatesh)"
+            rc=1
+          done < "$RUNNER_TEMP/stale.tsv"
+          [ "$rc" = 0 ] && echo "$n resolver(s) picked upstream's newest release."
+          exit $rc
+
   # Build the changed apps to catch manifest breakage BEFORE merge, and upload
   # the OSTree repo they were exported to (flatpak-repo-<arch>-pr<N>, 7 days).
   # A PR labeled needs-testers gets a test repository made from it by
@@ -202,16 +263,21 @@ jobs:
             runner: ubuntu-24.04-arm
     name: build-changed (${{ matrix.arch }})
     runs-on: ${{ matrix.runner }}
+    # The flatpak toolchain comes with the image, the distro flatpak-builder
+    # rather than the Flathub app (.github/ci-image/Dockerfile). Privileged for
+    # bwrap and rofiles-fuse; untrusted build-commands get no more than they
+    # had on the bare runner, which has passwordless sudo.
+    container:
+      image: ghcr.io/flatpark/ci:build
+      options: --privileged
+    # A container job's run steps default to sh; these scripts are bash.
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      # Decide first, install after: a PR with no build-relevant app changes
-      # skips the whole toolchain setup. Node is the exception: scan-registry.sh
-      # reads the descriptors with it to pick this arch's share.
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 24
       - name: Determine changed apps
         id: changed
         env:
@@ -248,10 +314,13 @@ jobs:
             # An app newly opted into an arch has pins this arch never unpacked.
             arch_diff="$(git diff -U0 "$base" HEAD -- "registry/$id/flatpark.yml" \
                           | grep -E '^[+-][[:space:]]*arches:' || true)"
-            # An extension unpacks on its parent's runtime, which this PR may move.
+            # An extension unpacks on its parent's runtime, which this PR may move;
+            # a shared extension on its stand-in's (registry/<id>/<id>.BuildParent.yml).
             parent_moved=""
             if ( . scripts/lib/common.sh; load_config "$PWD"; load_app "$id"
-                 [ -n "$APP_EXTENDS" ] && runtime_moved "$APP_EXTENDS" "$base" HEAD ); then
+                 { [ -n "$APP_EXTENDS" ] && runtime_moved "$APP_EXTENDS" "$base" HEAD; } ||
+                 { [ -n "$APP_SHARED" ] && [ -n "$(git diff -U0 "$base" HEAD -- "$APP_BUILD_PARENT" \
+                       | grep -E '^[+-](runtime|runtime-version):' || true)" ]; } ); then
               parent_moved=1
             fi
             if [ -n "$pin_diff" ] || [ -n "$app_diff" ] || [ -n "$arch_diff" ] || [ -n "$parent_moved" ]; then
@@ -260,21 +329,9 @@ jobs:
           done
           echo "payload_ids=${payload_ids# }" >> "$GITHUB_OUTPUT"
           echo "apps needing an apply_extra run: ${payload_ids:-<none>}"
-      - name: Install the Flatpak build toolchain
+      - name: Add the Flathub remote
         if: steps.changed.outputs.ids != ''
-        run: |
-          # ubuntu-24.04-arm ships flatpak 1.14, which rejects finish-args added
-          # since (--device=input, used by OpenTubeX). The x86 runner is 26.04.
-          if [ "$(uname -m)" = aarch64 ]; then
-            sudo add-apt-repository -y ppa:flatpak/stable
-          fi
-          sudo apt-get update
-          # The distro package, not the Flathub app a developer machine uses:
-          # the sandboxed builder reaches the host's flatpak over the session
-          # bus, and this runner has none it can use. build-app.sh picks
-          # whichever is present.
-          sudo apt-get install -y flatpak flatpak-builder ostree
-          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+        run: flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
       - name: Build changed apps (throwaway signing key, no publish)
         if: steps.changed.outputs.ids != ''
         run: |

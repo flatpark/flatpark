@@ -37,6 +37,9 @@ finish-args:
   # certificates or tokens (k3s, kind, minikube, self-managed, service-account
   # tokens), and nothing else. See host-shim for what is forwarded and why.
   - --talk-name=org.freedesktop.Flatpak
+  # WebKitGTK's DMABUF renderer paints a blank window under many drivers inside
+  # the Flatpak sandbox; the compositing path is the reliable default here.
+  - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
 modules:
   - name: aptakube
     buildsystem: simple
@@ -69,9 +72,9 @@ modules:
         filename: aptakube.deb
         only-arches:
           - x86_64
-        url: https://github.com/aptakube/aptakube/releases/download/1.23.0/aptakube_1.23.0_amd64.deb
-        sha256: a7f5caf3d7fdeca50ceae6c8a44a075f0bfa99698aeab51c1aec4f349ed85917
-        size: 12849250
+        url: https://github.com/aptakube/aptakube/releases/download/1.23.2/aptakube_1.23.2_amd64.deb
+        sha256: ed07820f0471e676ad4ae61000bfbe6df65994f36b1ba3ba8e75dd0afa958fa7
+        size: 12988056
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

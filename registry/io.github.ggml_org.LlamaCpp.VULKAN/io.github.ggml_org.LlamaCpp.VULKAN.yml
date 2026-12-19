@@ -11,6 +11,10 @@ finish-args:
   - --share=network
   # Vulkan compute accesses the GPU through its render device.
   - --device=dri
+  # Upstream honors XDG_CACHE_HOME; Flatpak makes this private and persistent.
+  # Keep the server local; flags and explicit environment settings still win.
+  - --env=LLAMA_ARG_HOST=127.0.0.1
+  - --env=LLAMA_ARG_PORT=8081
 modules:
   - name: llama
     buildsystem: simple
@@ -31,9 +35,9 @@ modules:
         filename: llama.tar.gz
         only-arches:
           - x86_64
-        url: https://github.com/ggml-org/llama.cpp/releases/download/b12359/llama-b12359-bin-ubuntu-vulkan-x64.tar.gz
-        sha256: 19b60f00395a3f4954e46a5037695bc1d843404fc9d3124f82a612ecd8fbe9f0
-        size: 36153377
+        url: https://github.com/ggml-org/llama.cpp/releases/download/b13368/llama-b13368-bin-ubuntu-vulkan-x64.tar.gz
+        sha256: cf3808175fe69d93f2b5283a9585638603cb61a7b4e6bb7e03fc2f8994ebddd5
+        size: 29003767
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

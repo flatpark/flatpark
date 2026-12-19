@@ -22,8 +22,31 @@ update:
 policy:
   proprietary: false
   dangerous_permissions:
-    - --filesystem=host
-    - --talk-name=org.freedesktop.Flatpak
+    - permission: --filesystem=host
+      reason: >-
+        Sele and its agents open, read and edit your repositories wherever they
+        are. It can read and write every file you can, outside the sandbox
+        included. Upstream's own Flatpak grants the same.
+    - permission: --talk-name=org.freedesktop.Flatpak
+      reason: >-
+        The agents, Git and the terminal run the coding-agent CLIs and
+        toolchains you installed and signed in to on the host, through
+        flatpak-spawn. The permission lets the app run any command on the host.
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        Sele is an Electron app: it keeps your provider tokens and its
+        safeStorage encryption key in the system keyring (GNOME Keyring and
+        other Secret Service keyrings).
+    - permission: --talk-name=org.kde.kwalletd5
+      reason: >-
+        Sele is an Electron app: it keeps your provider tokens and its
+        safeStorage encryption key in the system keyring (KWallet on KDE
+        Plasma 5).
+    - permission: --talk-name=org.kde.kwalletd6
+      reason: >-
+        Sele is an Electron app: it keeps your provider tokens and its
+        safeStorage encryption key in the system keyring (KWallet on KDE
+        Plasma 6).
 packaging:
   - kind: host-command
     detail:

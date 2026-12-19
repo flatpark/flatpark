@@ -38,7 +38,9 @@ cat > "$one_dir/io.flatpark.TestOne.metainfo.xml" <<'EOF'
   <developer id="io.flatpark"><name>FlatPark Test Dev</name></developer>
   <description>
     <p>A test application for FlatPark.</p>
+    <p>See the <a href="https://github.com/flatpark/flatpark/issues">issue tracker</a> or https://flatpark.org/docs/users/setup/.</p>
     <ul><li>Bullet feature one</li><li>Bullet feature two</li></ul>
+    <ol><li>First ordered step</li><li>Second ordered step</li></ol>
   </description>
 </component>
 EOF
@@ -85,6 +87,21 @@ cat > "$tmp/stars.json" <<'EOF'
 EOF
 env -u GH_TOKEN -u GITHUB_TOKEN FLATPARK_DATA_DIR="$data" FLATPARK_STATS_URL="$tmp/totals.json" \
     FLATPARK_STARS_FILE="$tmp/stars.json" node "$ROOT/site/tools/enrich.mjs" >/dev/null 2>&1 || true
+# The fixture registry is no git checkout, so enrich found no listing dates;
+# give TestOne one, plus a past and a future release, for the Atom feeds.
+node -e '
+const fs = require("fs"), f = process.argv[1];
+const a = JSON.parse(fs.readFileSync(f, "utf8"));
+a.added = "2026-10-02T12:00:00+00:00";
+a.screenshots = [
+  { url: "/screenshots/io.flatpark.TestOne-main.webp", caption: "Main <window>" },
+];
+a.releases = [
+  { version: "9.9", date: "2999-01-01", url: "", notes: [] },
+  { version: "1.2", date: "2026-10-05", url: "", notes: [] },
+];
+fs.writeFileSync(f, JSON.stringify(a));
+' "$data/apps/io.flatpark.TestOne.json"
 # One collection over both fixtures, plus an unknown id that must be skipped.
 cat > "$tmp/collections.yml" <<'EOF'
 collections:
@@ -126,9 +143,8 @@ assert_contains "$index" "Test One"
 assert_contains "$index" "Test Two"
 assert_contains "$index" "Search apps"
 assert_contains "$index" "data-app-card"
-# Install counts and upstream stars: a badge each in the detail page's chip
-# row, two orders on the browse page's dropdown, and on the home page a switch
-# between them beside the scope tabs (Popular is the default scope).
+# Install counts and upstream stars on detail pages, install/star sorting on the
+# browse page, and the metric toggle beside Popular on the home page.
 assert_contains "$detail" ">56</span>"
 assert_contains "$detail" "new installs in 30 days"
 assert_contains "$detail" ">4,321</span>"
@@ -153,9 +169,8 @@ assert_contains "$index" 'data-metric="stars"'
 [ "$(grep -o 'data-sort-tab="[a-z]*"' "$index" | sed -n 2p)" = 'data-sort-tab="approved"' ] \
     || { echo "FAIL: Approved is not the second tab"; exit 1; }
 assert_contains "$site_out/zh-Hans/apps/io.flatpark.TestOne/index.html" "近 30 天新装"
-# The first row needs enough clearance to lift beneath the sticky controls.
-assert_contains "$index" "pt-0.5"
-assert_contains "$index" "hover:-translate-y-0.5"
+assert_contains "$index" "bento-card"
+assert_contains "$index" "data-home-grid"
 assert_contains "$index" "Finance"
 assert_contains "$index" "/apps/io.flatpark.TestOne/"
 
@@ -178,16 +193,23 @@ assert_contains "$detail" "Permissions"
 assert_contains "$detail" "Network access"
 assert_contains "$detail" "FlatPark Test Dev"
 assert_contains "$detail" "A test application for FlatPark."
-# description <ul> list items render as <li> in the About section
+# description <ul>/<ol> lists and explicit/plain links render cleanly in the About section
 assert_contains "$detail" "<li>Bullet feature one</li>"
+assert_contains "$detail" "<ol class=\"list-decimal"
+assert_contains "$detail" "<li>First ordered step</li>"
+assert_contains "$detail" 'href="https://github.com/flatpark/flatpark/issues"'
+assert_contains "$detail" 'href="https://flatpark.org/docs/users/setup/"'
+# Install menu exposes a manual View install command modal alongside .flatpakref
+assert_contains "$detail" "data-install-cmd-open"
+assert_contains "$detail" "data-install-cmd-modal"
+assert_contains "$detail" "View install command"
 assert_contains "$detail" "io.flatpark.TestOne.flatpakref"
 assert_contains "$detail" "/docs/users/setup/"
-# Category chip links into the browse page with that section preselected, and
-# the back link lands on the browse page rather than the home grid.
-assert_contains "$detail" "/apps/?section=utilities"
-# ...and is tinted as a link so it reads as clickable beside the inert chips.
-assert_contains "$detail" "chip chip-link"
-assert_contains "$detail" '<a href="/apps/" class="hover:text-ink">'
+# Category tiles on home link into the browse page with that section preselected,
+# and the detail page renders the Sandbox & Packaging Bento plus context-aware back link.
+assert_contains "$index" "/apps/?section=utilities"
+assert_contains "$detail" 'data-safety-section'
+assert_contains "$detail" 'href="/apps/" data-back-link'
 
 # Setup is a docs page and carries the remote-add command.
 assert_file "$site_out/docs/users/setup/index.html"
@@ -236,6 +258,9 @@ assert_contains "$site_out/zh-Hans/docs/users/setup/index.html" "配置 FlatPark
 assert_contains "$site_out/zh-Hans/docs/users/setup/index.html" 'href="/zh-Hans/docs/project/trust/"'
 # Markdown sources for agents, and the old content-page URLs redirect.
 assert_file "$docs/users/setup.md"
+assert_contains "$docs/users/setup/index.html" 'href="/docs/users/setup.md"'
+assert_contains "$docs/users/setup/index.html" 'href="/llms.txt"'
+assert_contains "$index" 'href="/llms.txt"'
 assert_contains "$site_out/llms-full.txt" "# Setting up FlatPark"
 assert_contains "$site_out/llms.txt" "/docs/users/setup.md"
 assert_contains "$site_out/_redirects" "/setup/ /docs/users/setup/ 301"
@@ -249,6 +274,39 @@ assert_contains "$detail" "data-search-meta"
 assert_file "$site_out/search-index.json"
 assert_contains "$site_out/search-index.json" '"id":"io.flatpark.TestOne"'
 assert_contains "$site_out/search-index.json" '"section":"utilities"'
+assert_file "$site_out/docs-index.json"
+assert_contains "$site_out/docs-index.json" '"slug":"users/setup"'
+assert_file "$site_out/zh-Hans/docs-index.json"
+# Icon thumbnails: cards and search index serve the 128px webp, while the 96px
+# detail hero and OG card keep the original icon.
+assert_contains "$index" "/icons/io.flatpark.TestOne-128-"
+assert_contains "$site_out/search-index.json" "/icons/io.flatpark.TestOne-128-"
+assert_contains "$detail" 'src="/icons/io.flatpark.TestOne.svg"'
+assert_file "$site_out/og/io.flatpark.TestOne.png"
+
+# Atom feeds: new listings and upstream releases, linked from every page's
+# head; markup in upstream text is escaped, and a future release is left out.
+assert_contains "$index" 'type="application/atom+xml"'
+assert_contains "$index" 'href="/feed.xml"'
+assert_file "$site_out/feed.xml"
+assert_contains "$site_out/feed.xml" '<feed xmlns="http://www.w3.org/2005/Atom">'
+assert_contains "$site_out/feed.xml" '<title>Test One</title>'
+assert_contains "$site_out/feed.xml" '<published>2026-10-02T12:00:00Z</published>'
+assert_contains "$site_out/feed.xml" '/apps/io.flatpark.TestOne/</id>'
+# Image URLs are absolute, since readers have no base URL.
+assert_contains "$site_out/feed.xml" 'https://flatpark.org/screenshots/io.flatpark.TestOne-main.webp'
+assert_contains "$site_out/feed.xml" 'Main &amp;lt;window&amp;gt;'
+assert_file "$site_out/updates.xml"
+assert_contains "$site_out/updates.xml" '<title>Test One 1.2</title>'
+if grep -q 'Test One 9.9' "$site_out/updates.xml"; then
+    echo "FAIL: a future-dated release reached updates.xml"; exit 1
+fi
+for f in feed.xml updates.xml; do
+    ( cd "$ROOT/site" && node -e '
+const v = require("fast-xml-parser").XMLValidator.validate(require("fs").readFileSync(process.argv[1], "utf8"));
+if (v !== true) { console.error("FAIL: invalid XML", process.argv[1], JSON.stringify(v)); process.exit(1); }
+' "$site_out/$f" )
+done
 
 # Collections: a page per collection (both locales), members in config order
 # with unknown ids dropped, one install-all line, the homepage carousel slide, and the

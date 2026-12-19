@@ -17,8 +17,8 @@ which toolkit the app uses before copying a fix from another one.
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| The window opens blank or white on some GPUs | WebKitGTK's DMABUF renderer fails in the sandbox with many drivers | `export WEBKIT_DISABLE_DMABUF_RENDERER=1` in the wrapper ([Tabularis](../../../registry/dev.tabularis.Tabularis/tabularis-wrapper)) |
-| On GNOME 51 a `transparent: true` window shows the desktop through it, all of it or only the parts that haven't changed; content only flashes while scrolling | Most likely WebKitGTK 2.54's compositor, which redraws only each frame's damaged regions: a transparent window shows the desktop wherever nothing was redrawn (Rayburst's upstream traced it there). How often depends on the app and on the acceleration setting; see below | Lowers the odds, doesn't fix it: keep acceleration on, `WEBKIT_DISABLE_DMABUF_RENDERER="${WEBKIT_DISABLE_DMABUF_RENDERER:-0}"` and the same for `WEBKIT_DISABLE_COMPOSITING_MODE` ([ArtCraft](../../../registry/ai.artcraft.app/artcraft-wrapper)) |
+| The window opens blank or white on some GPUs | WebKitGTK's DMABUF renderer fails in the sandbox with many drivers | `--env=WEBKIT_DISABLE_DMABUF_RENDERER=1` in `finish-args`, explained in the metainfo ([workaround variables](../basics.md#workaround-variables-are-explained-in-the-metainfo)) |
+| On GNOME 51 a `transparent: true` window shows the desktop through it, all of it or only the parts that haven't changed; content only flashes while scrolling | Most likely WebKitGTK 2.54's compositor, which redraws only each frame's damaged regions: a transparent window shows the desktop wherever nothing was redrawn (Rayburst's upstream traced it there). How often depends on the app and on the acceleration setting; see below | Lowers the odds, doesn't fix it: keep acceleration on by setting neither `WEBKIT_DISABLE_DMABUF_RENDERER` nor `WEBKIT_DISABLE_COMPOSITING_MODE` |
 | On GNOME 51 an opaque window's web content dies when switching views; afterwards every start shows an empty window | The same unaccelerated path crashes `WebKitWebProcess`; the crash leaves IndexedDB in a state that kills it on every start | Same fix. To recover a user, delete `~/.var/app/<id>/data/<tauri identifier>/databases` |
 
 - Check the app's `src-tauri/tauri.conf.json` for `transparent` before choosing
@@ -39,8 +39,9 @@ which toolkit the app uses before copying a fix from another one.
   `UseDamagingInformationForCompositing` feature through `WebKitSettings`, as
   Rayburst does (`src-tauri/src/webkit.rs`; rayburst#650, #705), or use an
   opaque window. Point upstream at that.
-- WebKit reads these variables by value, so `0` means "don't disable". Writing
-  them as `${VAR:-0}` leaves `flatpak override --env=VAR=1` to the user.
+- WebKit reads these variables by value, so `0` means "don't disable". A
+  value in `finish-args` still leaves `flatpak override --env=VAR=…` to the
+  user; an `export` in the wrapper does not.
 - To see whether the web process is alive: `cat /proc/<app pid>/task/*/children`.
   Only a `WebKitNetworkProcess` left means the content process died.
 - Forcing X11 (`GDK_BACKEND=x11`) doesn't help with any of these; they are not
@@ -50,7 +51,7 @@ which toolkit the app uses before copying a fix from another one.
   `WEBKIT_DISABLE_DMABUF_RENDERER`, forces DMA-BUF in shared-memory mode and
   paints on the CPU unless its own "hardware rendering" setting is on
   (`src-tauri/src/webkit.rs`). Grep the app's startup code for `WEBKIT_`
-  before adding a wrapper variable, and test with none set
+  before setting a variable, and test with none set
   (`flatpak run --command=<binary>`) as well.
 
 ### The interface is tiny on a HiDPI screen
@@ -72,27 +73,67 @@ which toolkit the app uses before copying a fix from another one.
 
 The runtime has no CJK fonts. The host's fonts reach the sandbox under
 `/run/host/fonts`, and the runtime's `/etc/fonts/fonts.conf` points there
-through `conf.d/50-flatpak.conf`. Toolkits that use libfontconfig find them;
-toolkits that read font directories themselves don't.
+through `conf.d/50-flatpak.conf`. Libfontconfig follows that, and so does
+fontdb's own parser (0.16 and 0.23 tested on GNOME 51: both find the host's
+CJK faces with the runtime's configuration alone). A shipped `fonts.conf` is
+needed for three things: a font the package bundles under `/app/extra`, a
+toolkit with a font database of its own (Slint), and an app that a user's own
+fontconfig rules break (fontique).
+
+Find the text stack first. Rust binaries keep their crates' source paths:
+
+```sh
+grep -a -o -E '(fontique|parley|cosmic-text|fontdb|slint|swash|font-kit)-[0-9]+\.[0-9]+\.[0-9]+' <binary> | sort -u
+```
+
+"GPUI" alone doesn't settle it: Zed's GPUI draws with cosmic-text, gpui-ce
+with parley and fontique.
 
 | Toolkit | Behaviour | Fix |
 |---|---|---|
 | GTK, Qt, Electron, Flutter | Real fontconfig, follows includes | Nothing; host fonts work |
-| GPUI (Zed-style) and other cosmic-text / fontdb apps (iced, winit) | Parses **one** fontconfig file and only its `<dir>` entries, no includes | Ship a `fonts.conf` listing every directory: `/usr/share/fonts`, `/run/host/fonts`, `/run/host/local-fonts`, `/run/host/user-fonts`, `<dir prefix="xdg">fonts</dir>`, `~/.fonts`, and any font shipped as extra-data; `export FONTCONFIG_FILE` to it unconditionally ([Navop](../../../registry/dev.navop.Navop/navop-wrapper)) |
+| cosmic-text / fontdb: GPUI (Zed, Longbridge), iced, winit apps | fontdb reads `FONTCONFIG_FILE`, or the user's `fonts.conf` and then `/etc/fonts/fonts.conf`, follows includes, and takes the `<dir>` entries; it ignores `<match>` rules | Only for a bundled font: a `fonts.conf` with `<include ignore_missing="yes">/etc/fonts/fonts.conf</include>` and the bundled directory, `export FONTCONFIG_FILE` to it unconditionally ([Navop](../../../registry/dev.navop.Navop/navop-wrapper)). Listing the host's directories as well, as the existing packages do, is harmless |
+| parley / fontique: GPUI on gpui-ce (Hydra 5) | Real fontconfig, but a fallback family is looked up by name and only fonts whose first family is that name are kept. A rule that prepends another family to a CJK family (the common "Latin letters from Noto Sans" recipe in a user's `~/.config/fontconfig/fonts.conf`) returns Noto Sans for "Noto Sans CJK SC", and every CJK glyph is a box | A `fonts.conf` that lists the directories itself and does **not** include `/etc/fonts/fonts.conf` (its `conf.d/50-user.conf` loads the user's rules), plus `<cachedir prefix="xdg">fontconfig</cachedir>`, strong aliases for `sans-serif`, `serif`, `monospace` and `system-ui`, and language rules for the CJK face; in the wrapper, `FC_LANG` from the interface language ([Hydra](../../../registry/gg.hydralauncher.Hydra/fonts.conf), [wrapper](../../../registry/gg.hydralauncher.Hydra/hydra-wrapper)) |
 | Slint up to 1.16 | Two font databases: the app's fontdb (as above) and Slint's own, which scans only `/usr/share/fonts` and `~/.fonts` | Both: the `fonts.conf` above, and `SLINT_DEFAULT_FONT=<directory with a CJK font>` ([meatshell](../../../registry/io.github.yituorou.meatshell/meatshell-wrapper)) |
 | Slint 1.17 and later | Uses real fontconfig, but its fallback chain needs a directory | `SLINT_FONT_PATH=<directory>`; `SLINT_DEFAULT_FONT` now takes a single file and silently ignores a directory |
 
+- **The tester's own fontconfig is part of the test.** The user's
+  `~/.config/fontconfig` reaches a sandbox only when it is shared
+  (`flatpak override --user --show` lists `xdg-config/fontconfig:ro`), and then
+  the runtime's configuration loads it. A package that works on one machine
+  and draws boxes on another often differs only there. Test both:
+  `XDG_CONFIG_HOME=/nonexistent` in front of a command inside the sandbox
+  leaves the user's rules out.
+- **For real-fontconfig toolkits, `fc-match` in the sandbox predicts the
+  result**, with the app's `FONTCONFIG_FILE` and `FC_LANG` set:
+  `fc-match "Noto Sans CJK SC"` must answer with that family (fontique), and
+  `fc-match ':charset=4e2d'` shows the Han fallback. For fontdb and Slint,
+  `fc-list` proves nothing; look at the rendered window.
+- **A `fonts.conf` without the runtime's include starts from nothing.**
+  Without aliases fontconfig answers `sans-serif` and `monospace` with an
+  arbitrary font (FreeMono). Make the aliases `binding="strong"`: a weak
+  family loses to the language, and in a CJK locale `monospace` becomes
+  Noto Sans CJK. Every rule there should only append families, so that a
+  lookup by name still answers with that name.
+- **Chinese in Japanese glyph forms.** Every Noto Sans CJK face covers Han,
+  and with no language preference fontconfig picks the JP face. Append the
+  locale's face per language (`zh-cn`/`zh-sg` SC, `zh-tw` TC, `zh-hk`/`zh-mo`
+  HK, `ja` JP, `ko` KR). fontconfig takes the language from `FC_LANG`,
+  `LC_ALL`, `LC_CTYPE` and `LANG`, in that order, and `LC_CTYPE=C.UTF-8` is
+  common, which means `en`; the wrapper sets `FC_LANG` from `LC_ALL`,
+  `LC_MESSAGES` or `LANG` when the user hasn't.
 - If a CJK font must ship with the package, pin the `noto-fonts`
   [prebuilt stack](../prebuilt.md) as extra-data, never a font CDN (a jsDelivr
   pin went 404 and broke every app using it, [#1316](https://github.com/flatpark/flatpark/issues/1316)). `apply_extra.sh` unpacks
   it with `bsdtar --no-same-owner -xf noto-fonts.tar.xz`, and `fonts.conf` or
   the Slint variable names `/app/extra/noto-fonts/share/fonts`
-  ([FluxDown](../../../registry/com.fluxdown.app/apply_extra.sh)). A face it
-  lacks is added to the stack under a new tag.
+  ([FluxDown](../../../registry/com.fluxdown.app/apply_extra.sh)). List it last
+  so it is only a fallback behind the host's fonts. A `fonts.conf` that lists
+  only the bundled directory ([Longbridge](../../../registry/com.longbridge.Longbridge/fonts.conf))
+  gives the app the same fonts on every machine and none of the user's. A face
+  the stack lacks is added to it under a new tag.
 - Override `FONTCONFIG_FILE` unconditionally: a user's own value is exactly what
   breaks it. Offer an app-specific escape (`NAVOP_FONTCONFIG_FILE`).
-- `fc-list` inside the sandbox listing the font proves nothing for these
-  toolkits; look at the rendered window.
 - The app's log often says which font it chose (`RUST_LOG=<crate>=debug`);
   a correct family name with boxes on screen means the second database (Slint)
   is the problem.
@@ -105,8 +146,15 @@ A SIGSEGV before any window, with `FT_Set_Var_Design_Coordinates` and
 runtime's fontconfig ends up mixing two FreeTypes. Ordinary fonts work;
 variable fonts crash.
 
-Ship a `fonts.conf` that includes `/etc/fonts/fonts.conf` and rejects variable
-fonts (`<rejectfont>` with globs `*-VF.*`, `*_VF.*`, `*[*]*`, `*Variable*`),
-point `FONTCONFIG_FILE` at it, and run `fc-cache` before the app starts:
-`<rejectfont>` only applies when fonts are added to the set, and the sandbox
-rescans host fonts whose cache it can't use.
+The same mix can also crash later, inside cairo or pango while the window
+draws text, once the desktop's font is variable.
+
+Give the app only static fonts: pin the `noto-fonts` [prebuilt stack](../prebuilt.md),
+ship a `fonts.conf` that lists only `/app/extra/noto-fonts/share/fonts` (no
+include of `/etc/fonts/fonts.conf`), with `<cachedir prefix="xdg">fontconfig</cachedir>`
+and strong generic aliases, point `FONTCONFIG_FILE` at it, and run the
+runtime's `fc-cache` before the app starts so the app never scans a font file
+itself ([CrealityPrint](../../../registry/io.github.crealityofficial.CrealityPrint/fonts.conf)).
+Rejecting variable fonts by file name (`<rejectfont>` globs such as `*-VF.*`)
+is not enough: GNOME's default Adwaita Sans is variable with a plain file name
+([CrealityPrint#629](https://github.com/CrealityOfficial/CrealityPrint/issues/629)).

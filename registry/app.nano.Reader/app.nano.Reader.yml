@@ -1,0 +1,64 @@
+id: app.nano.Reader
+runtime: org.gnome.Platform
+runtime-version: '51'
+sdk: org.gnome.Sdk
+command: nano-reader
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Extension repositories, manga sources and optional tracking services.
+  - --share=network
+  # GPUI display and GPU rendering.
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # FLATPARK_ADD: Accessibility for the GPUI interface; upstream's manifest
+  # leaves it out.
+  - --talk-name=org.a11y.Bus
+  # GPUI's font database reads the directories in this file directly.
+  - --env=FONTCONFIG_FILE=/app/etc/nano/fonts.conf
+  # FLATPARK_DROP: Broad home access and audio are not needed for the core
+  # reader.
+  # - --filesystem=home
+  # - --socket=pulseaudio
+modules:
+  - name: nano
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 nano-wrapper /app/bin/nano-reader
+      - install -Dm644 fonts.conf /app/etc/nano/fonts.conf
+      - install -Dm644 app.nano.Reader.desktop /app/share/applications/app.nano.Reader.desktop
+      - install -Dm644 app.nano.Reader.metainfo.xml /app/share/metainfo/app.nano.Reader.metainfo.xml
+      - install -Dm644 app.nano.Reader.svg /app/share/icons/hicolor/scalable/apps/app.nano.Reader.svg
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: nano.tar.gz
+        only-arches:
+          - x86_64
+        url: https://github.com/SELECT-stupidity-FROM-discord/NanoYomi/releases/download/v0.3.1/nano-linux-x64-portable.tar.gz
+        sha256: a09c2cc9f0a3da097c8caffcc6fe56907c331c5f46a300e4cffe14b32aabd879
+        size: 65475188
+      - type: extra-data
+        filename: nano.tar.gz
+        only-arches:
+          - aarch64
+        url: https://github.com/SELECT-stupidity-FROM-discord/NanoYomi/releases/download/v0.3.1/nano-linux-arm64-portable.tar.gz
+        sha256: 324e38ab498312a9b48f9f0ca39af2dd65f60ceeda8f173b0e1cbc091fa9c2ae
+        size: 63995305
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: nano-wrapper
+      - type: file
+        path: fonts.conf
+      - type: file
+        path: app.nano.Reader.desktop
+      - type: file
+        path: app.nano.Reader.metainfo.xml
+      - type: file
+        path: app.nano.Reader.svg

@@ -1,0 +1,109 @@
+id: com.insynchq.Insync
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+command: insync
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Insync's .deb carries a PyInstaller bundle with its own Python 3.9 and
+  # PySide2/Qt 5.15, Qt WebEngine included, and every library it links beside
+  # them; the freedesktop runtime supplies only the display, GL and font
+  # stacks. Same id as Insync's own beta Flatpak, so the two are one app.
+  #
+  # The whole app: it syncs with Google Drive, OneDrive and Dropbox. Sign-in
+  # opens the provider's page in the browser through the OpenURI portal.
+  - --share=network
+  - --share=ipc
+  # The bundled Qt 5 has both platform plugins; the wrapper picks Wayland when
+  # there is a Wayland display. A QT_QPA_PLATFORM leaked from the host session
+  # is dropped so the wrapper decides; a user override still wins.
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --unset-env=QT_QPA_PLATFORM
+  # Qt Quick and the Wayland EGL integration render with OpenGL. (Insync turns
+  # off the GPU for its web views itself.)
+  - --device=dri
+  # Sync folders. Insync asks for a base folder for each account and lets the
+  # user put it, and any extra folder synced to the cloud, anywhere in the home
+  # directory; a sync folder has to be a real directory the client can watch,
+  # not a document-portal path. Its settings and databases are also kept at a
+  # fixed ~/.config/Insync (from the home directory, not XDG_CONFIG_HOME), which
+  # without this grant would be lost on every restart. Declared in flatpark.yml.
+  # Removable drives are an override documented in the metainfo.
+  - --filesystem=home
+  # Insync's "start at login" switch writes ~/.config/autostart/insync.desktop
+  # with Exec=insync, a command the host doesn't have; with home granted it
+  # would land in the real autostart folder and never run. Kept out
+  # (docs/packagers/solutions/desktop-integration.md); the metainfo says how to
+  # start the Flatpak at login from the desktop's own settings.
+  - --nofilesystem=xdg-config/autostart
+  # Tray icon: Insync lives in the tray, and its menu opens the window. Qt 5
+  # owns org.kde.StatusNotifierItem-<applicationPid>-<n> and registers it with
+  # the watcher. Every Flatpak app is PID 2, so another sandboxed tray app may
+  # already hold ...-2-1; the preloaded library makes applicationPid() return
+  # 4679 (in this Qt only the tray item's constructor uses it), and this is the
+  # one name the tray needs.
+  - --talk-name=org.kde.StatusNotifierWatcher
+  - --own-name=org.kde.StatusNotifierItem-4679-1
+  # Sync notifications.
+  - --talk-name=org.freedesktop.Notifications
+  # The .deb's own launcher, usr/bin/insync, sets LC_TIME=C before it execs
+  # the bundle.
+  - --env=LC_TIME=C
+  # The next three are what Insync's own beta Flatpak (Insync-beta-1.flatpak,
+  # August 2026) sets in its launcher and metadata. The bundle carries its own
+  # GLib, so it is kept away from the runtime's GIO modules, which are built
+  # for the runtime's GLib (an empty module directory installed below); its gi
+  # gets no runtime typelibs; and there is no AT-SPI bridge, as the package
+  # grants no accessibility bus.
+  - --env=GIO_MODULE_DIR=/app/lib/empty-gio-modules
+  - --env=GI_TYPELIB_PATH=
+  - --env=NO_AT_BRIDGE=1
+modules:
+  # Declared as injected-code in flatpark.yml: a two-function library the
+  # wrapper preloads so Insync's tray icon is found and gets a bus name of its
+  # own in the sandbox. The source says why.
+  - name: insync-tray
+    buildsystem: simple
+    build-commands:
+      - cc -shared -fPIC -O2 -Wall -Wl,--version-script=insync-tray.map insync-tray.c -o libinsync-tray.so
+      - install -Dm755 libinsync-tray.so /app/lib/insync/libinsync-tray.so
+    sources:
+      - type: file
+        path: insync-tray.c
+      - type: file
+        path: insync-tray.map
+
+  - name: insync
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 insync-wrapper /app/bin/insync
+      # Kept empty: the wrapper points GIO_MODULE_DIR here so the bundle's own
+      # GLib doesn't load the runtime's GIO modules.
+      - install -d /app/lib/empty-gio-modules
+      - install -Dm644 com.insynchq.Insync.desktop /app/share/applications/com.insynchq.Insync.desktop
+      - install -Dm644 com.insynchq.Insync.metainfo.xml /app/share/metainfo/com.insynchq.Insync.metainfo.xml
+      - install -Dm644 com.insynchq.Insync.svg /app/share/icons/hicolor/scalable/apps/com.insynchq.Insync.svg
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: insync.deb
+        only-arches:
+          - x86_64
+        url: https://cdn.insynchq.com/builds/linux/3.9.11.60043/insync_3.9.11.60043-noble_amd64.deb
+        sha256: 7adca8fe8b9c76250e4687a70b028e5902b9f444a7cb260c87734a14c9ae1ff0
+        size: 162744844
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: insync-wrapper
+      - type: file
+        path: com.insynchq.Insync.desktop
+      - type: file
+        path: com.insynchq.Insync.metainfo.xml
+      - type: file
+        path: com.insynchq.Insync.svg

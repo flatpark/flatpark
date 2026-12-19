@@ -1,5 +1,6 @@
 id: ai.cchaha.ClaudeCodeHaha
-runtime: org.freedesktop.Platform
+# The SDK provides Git and development tools to agent sessions in the sandbox.
+runtime: org.freedesktop.Sdk
 runtime-version: "26.08"
 sdk: org.freedesktop.Sdk
 # Electron app: use the Electron base app, which ships zypak. zypak redirects
@@ -17,7 +18,7 @@ finish-args:
   # Electron (Chromium) agent workbench. The prebuilt build bundles Chromium,
   # its own ffmpeg/ANGLE/Vulkan, the agent CLI engine and a ripgrep binary; the
   # GTK3, NSS, CUPS, ATK, ALSA, dbus, gbm and X11 stacks it links come from
-  # org.freedesktop.Platform 26.08 — verified against the binary's NEEDED set,
+  # org.freedesktop.Sdk 26.08 — verified against the binary's NEEDED set,
   # 0 missing.
   - --share=ipc
   # Talks to the model providers over HTTPS, and to a local endpoint over the
@@ -50,12 +51,20 @@ finish-args:
   # the exact `flatpak override` commands, including the pair that puts the
   # config directory back on a shared ~/.claude. No host command access is
   # granted either: the bundled engine and ripgrep run inside the sandbox.
+  # mise tools installed for this app take precedence over the SDK's tools.
+  - --env=PATH=/app/lib/flatpark-mise/bin:/var/data/mise/shims:/app/bin:/usr/bin
+add-extensions:
+  org.flatpark.Mise:
+    directory: lib/flatpark-mise
+    version: '1'
 modules:
   - name: cchaha
     buildsystem: simple
     build-commands:
       - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - mkdir -p /app/lib/flatpark-mise
       - install -Dm755 cchaha-wrapper /app/bin/cchaha
+      - install -Dm755 sdk-extension-launcher.sh /app/bin/flatpark-sdk-extension-launcher
       - install -Dm644 ai.cchaha.ClaudeCodeHaha.desktop /app/share/applications/ai.cchaha.ClaudeCodeHaha.desktop
       - install -Dm644 ai.cchaha.ClaudeCodeHaha.metainfo.xml /app/share/metainfo/ai.cchaha.ClaudeCodeHaha.metainfo.xml
       - install -Dm644 ai.cchaha.ClaudeCodeHaha.png /app/share/icons/hicolor/512x512/apps/ai.cchaha.ClaudeCodeHaha.png
@@ -65,21 +74,23 @@ modules:
         filename: cc-haha.deb
         only-arches:
           - x86_64
-        url: https://github.com/NanmiCoder/cc-haha/releases/download/v0.7.8/Claude-Code-Haha-0.7.8-Linux-x64.deb
-        sha256: a8e6c4100e3db17f1262e06fa0dc743bf211157e875aebaba546a1d98a62daad
-        size: 254289636
+        url: https://github.com/NanmiCoder/cc-haha/releases/download/v0.9.6/Claude-Code-Haha-0.9.6-Linux-x64.deb
+        sha256: c6c8b562fea15724b0a8218b33abd783a31e75bfca190361de926112f140511d
+        size: 256074884
       - type: extra-data
         filename: cc-haha.deb
         only-arches:
           - aarch64
-        url: https://github.com/NanmiCoder/cc-haha/releases/download/v0.7.8/Claude-Code-Haha-0.7.8-Linux-arm64.deb
-        sha256: acf821242f01262107f4cc6d041921149cd453d9a07ebfe51c8df3e75cfb204d
-        size: 242930396
+        url: https://github.com/NanmiCoder/cc-haha/releases/download/v0.9.6/Claude-Code-Haha-0.9.6-Linux-arm64.deb
+        sha256: ac81bada646ced6074e8e5638a0f12f963731530874977a7b5f1678b0abc4262
+        size: 244914984
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh
       - type: file
         path: cchaha-wrapper
+      - type: file
+        path: ../_shared/sdk-extension-launcher.sh
       - type: file
         path: ai.cchaha.ClaudeCodeHaha.desktop
       - type: file

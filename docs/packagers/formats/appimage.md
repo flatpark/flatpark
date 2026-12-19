@@ -23,8 +23,8 @@ of the same release is simpler.
 
 Start from one of these:
 
-- [Mark Shot](../../../registry/io.github.jswysnemc.MarkShot/apply_extra.sh):
-  Qt 6 with its own Qt, freedesktop runtime, plus Debian-pinned clipboard tools.
+- [Decodium](../../../registry/io.github.iu8lmc.Decodium/apply_extra.sh):
+  Qt 6 with its own Qt, freedesktop runtime, keeping the whole AppDir.
 - [Compass](../../../registry/org.tunaos.compass/compass-wrapper): a
   self-contained app started through the AppDir's own `AppRun`.
 - [AlterSend](../../../registry/com.altersend.AlterSend/apply_extra.sh): an
@@ -42,9 +42,9 @@ sources:
   - type: extra-data
     filename: appimage-tools.tar.xz
     only-arches: [x86_64]
-    url: https://github.com/flatpark/prebuilt/releases/download/appimage-tools-v2/appimage-tools-appimage-tools-v2-fd-26.08-x86_64.tar.xz
-    sha256: 01ff0b363031060c3d9877bc61b026a1a7422308fd9e5cfda53cc24971b12304
-    size: 57220
+    url: https://github.com/flatpark/prebuilt/releases/download/appimage-tools-v3/appimage-tools-appimage-tools-v3-fd-26.08-x86_64.tar.xz
+    sha256: 2ad7847e871c2f7f24506ecf202ea971ab684aaa457e2f6a594f6bfac96f1297
+    size: 57508
   # BEGIN MANAGED EXTRA-DATA
   - type: extra-data
     filename: app.AppImage
@@ -92,9 +92,26 @@ rm -rf appimage-tools app.AppImage appimage-tools.tar.xz
   another way. Bundled binaries usually locate their libraries through an
   `$ORIGIN/../lib` RUNPATH and their plugins through a `qt.conf` next to them,
   which only work while `usr/bin`, `usr/lib` and `usr/plugins` stay siblings.
-- **Missing pieces go next to the tree, not into it.** Mark Shot's app looks for
-  plugins at a path the bundle doesn't use, so `apply_extra.sh` adds a symlink
+- **Missing pieces go next to the tree, not into it.** Add a needed symlink
   beside the vendor's files rather than moving them.
+
+### DwarFS AppImages
+
+A uruntime AppImage may carry its AppDir as a DwarFS image instead of a
+SquashFS (sharun builds increasingly do). `unsquashfs` then finds no
+superblock, or, where a small placeholder SquashFS comes first, unpacks only
+that: its `AppRun` prints "This is not the real AppImage payload, this is a
+DwarFS AppImage", and the layout check after it fails. `appimage-tools`
+can't open DwarFS: pin upstream DwarFS's static release tarball
+(`dwarfs-<version>-Linux-x86_64.tar.xz`) instead, outside the managed block,
+extract only `bin/dwarfsextract` from it, and unpack with
+`dwarfsextract --image-offset=auto -i app.AppImage -o app --log-level=error`
+(at the default level it warns once per file that it can't restore the
+recorded owner, which a `--user` install never can). Not the
+single-file `dwarfs-fuse-extract` download: it is a self-extracting wrapper
+that re-reads `/proc/self/exe`, which `apply_extra` doesn't have.
+[Stud](../../../registry/io.github.catpieleaf.Stud/apply_extra.sh) and
+[Quiver Launcher](../../../registry/com.quiverlauncher.QuiverLauncher/apply_extra.sh) do this.
 
 ### Starting the app
 
@@ -106,8 +123,7 @@ starts it.
   resolves the name through the link, so a renamed binary still works).
 - **`AppRun` is a script that only sets variables and starts the app:**
   `exec` it ([Compass](../../../registry/org.tunaos.compass/compass-wrapper)),
-  or set the same variables in the wrapper and run the binary
-  ([Mark Shot](../../../registry/io.github.jswysnemc.MarkShot/mark-shot-wrapper)).
+  or set the same variables in the wrapper and run the binary.
 - **A linuxdeploy AppDir with `apprun-hooks/`:** the GTK hook points GTK,
   GdkPixbuf, GSettings and GObject introspection at the bundled GTK, and forces
   `GDK_BACKEND=x11`. If the app runs on the runtime's GTK, put it on the GNOME

@@ -13,18 +13,18 @@
   <url type="help">https://github.com/flatpark/flatpark/issues</url>
   <url type="vcs-browser">https://github.com/jlcodes99/cockpit-tools</url>
   <description>
-    <p>This is a community package of Cockpit Tools, maintained independently.</p>
     <p>Cockpit Tools keeps the accounts you use with AI coding assistants in one place: it stores several accounts per platform, shows each one's plan and remaining quota, and writes the one you pick back into the tool's own live configuration. It also runs a local Codex API service from a bundled sidecar.</p>
+    <p>This is a community package of Cockpit Tools, maintained independently.</p>
     <p>Note on the plugin WebSocket service: it is enabled on first run and listens on port 19528 on every interface, so other machines on your network can reach it, not just this one. Turn it off or change the port under Settings if you do not use the editor plugins.</p>
     <p>Supported platforms include Antigravity IDE, Codex, GitHub Copilot, Windsurf, Kiro, Cursor, Grok CLI, CodeBuddy, Qoder, the Trae suite, Zed and ZCode.</p>
     <p>Licensing: Cockpit Tools is published under CC BY-NC-SA 4.0. Personal, research and other non-commercial use is allowed; commercial use needs a separate written licence from the author.</p>
     <p>By default this package can access only its own data (~/.antigravity_cockpit, which also holds the profiles of every instance it manages) — the rest of your home stays private. Grant access for the tools you actually use, otherwise the changes Cockpit Tools writes for them are silently discarded by the sandbox:</p>
     <ul>
-      <li>Codex CLI: flatpak override --user --filesystem=~/.codex:create io.github.jlcodes99.CockpitTools</li>
-      <li>Grok CLI: flatpak override --user --filesystem=~/.grok:create io.github.jlcodes99.CockpitTools</li>
-      <li>Gemini CLI: flatpak override --user --filesystem=~/.gemini:create io.github.jlcodes99.CockpitTools</li>
-      <li>ZCode credentials: flatpak override --user --filesystem=~/.zcode:create io.github.jlcodes99.CockpitTools</li>
-      <li>An editor client, by its own configuration directory name — Cursor: flatpak override --user --filesystem=~/.config/Cursor:create io.github.jlcodes99.CockpitTools; Antigravity IDE: flatpak override --user "--filesystem=~/.config/Antigravity IDE:create" io.github.jlcodes99.CockpitTools; GitHub Copilot in VS Code: flatpak override --user --filesystem=~/.config/Code:create io.github.jlcodes99.CockpitTools. The same pattern covers Windsurf, Kiro, CodeBuddy, CodeBuddy CN, Qoder, Trae, TRAE SOLO, Trae CN, TRAE SOLO CN and ZCode. Kiro additionally keeps its token in ~/.aws/sso.</li>
+      <li>Codex CLI: <code>flatpak override --user --filesystem=~/.codex:create io.github.jlcodes99.CockpitTools</code></li>
+      <li>Grok CLI: <code>flatpak override --user --filesystem=~/.grok:create io.github.jlcodes99.CockpitTools</code></li>
+      <li>Gemini CLI: <code>flatpak override --user --filesystem=~/.gemini:create io.github.jlcodes99.CockpitTools</code></li>
+      <li>ZCode credentials: <code>flatpak override --user --filesystem=~/.zcode:create io.github.jlcodes99.CockpitTools</code></li>
+      <li>An editor client, by its own configuration directory name — Cursor: <code>flatpak override --user --filesystem=~/.config/Cursor:create io.github.jlcodes99.CockpitTools</code>; Antigravity IDE: <code>flatpak override --user "--filesystem=~/.config/Antigravity IDE:create" io.github.jlcodes99.CockpitTools</code>; GitHub Copilot in VS Code: <code>flatpak override --user --filesystem=~/.config/Code:create io.github.jlcodes99.CockpitTools</code>. The same pattern covers Windsurf, Kiro, CodeBuddy, CodeBuddy CN, Qoder, Trae, TRAE SOLO, Trae CN, TRAE SOLO CN and ZCode. Kiro additionally keeps its token in ~/.aws/sso.</li>
     </ul>
     <p>General rule for any other tool (or a custom configuration directory): if the tool's configuration lives in a directory, grant that directory; if it is a bare file, grant the file's parent directory, never the file itself — Cockpit Tools replaces configurations by writing a temporary file and renaming it over the original, and a single file exposed to the sandbox is a bind mount that rename cannot replace.</p>
     <p>What this package cannot do, because it runs in a sandbox:</p>
@@ -35,6 +35,7 @@
     </ul>
     <p>This package also becomes the handler for the zcode: URL scheme, which Cockpit Tools uses to capture the ZCode sign-in callback, as upstream's own builds do.</p>
     <p>Warning: even after granting other directories, do not remove the default ~/.antigravity_cockpit permission (for example by toggling it off in Flatseal). Removing a directory permission records an explicit deny, and the sandbox masks a denied directory with an empty one, so Cockpit Tools would lose its own accounts on every restart.</p>
+    <p>If the window stays blank or black on your GPU, turn off WebKit's GPU renderer: <code>flatpak override --user --env=WEBKIT_DISABLE_DMABUF_RENDERER=1 io.github.jlcodes99.CockpitTools</code>. To go back: <code>flatpak override --user --reset io.github.jlcodes99.CockpitTools</code>.</p>
   </description>
   <launchable type="desktop-id">io.github.jlcodes99.CockpitTools.desktop</launchable>
   <categories>
@@ -77,6 +78,42 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="1.6.3" date="2026-12-19">
+      <description></description>
+    </release>
+    <release version="1.6.2" date="2026-12-15">
+      <description></description>
+    </release>
+    <release version="1.6.1" date="2026-12-14">
+      <description></description>
+    </release>
+    <release version="1.6.0" date="2026-12-13">
+      <description></description>
+    </release>
+    <release version="1.5.10" date="2026-12-09">
+      <description></description>
+    </release>
+    <release version="1.5.9" date="2026-12-05">
+      <description></description>
+    </release>
+    <release version="1.5.7" date="2026-12-03">
+      <description></description>
+    </release>
+    <release version="1.5.5" date="2026-11-29">
+      <description></description>
+    </release>
+    <release version="1.5.3" date="2026-11-27">
+      <description></description>
+    </release>
+    <release version="1.5.2" date="2026-11-26">
+      <description></description>
+    </release>
+    <release version="1.5.1" date="2026-11-25">
+      <description></description>
+    </release>
+    <release version="1.5.0" date="2026-11-25">
+      <description></description>
+    </release>
     <release version="1.4.2" date="2026-11-18">
       <description></description>
     </release>

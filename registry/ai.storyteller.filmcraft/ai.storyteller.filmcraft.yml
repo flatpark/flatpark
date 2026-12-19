@@ -22,19 +22,33 @@ finish-args:
   - --socket=pulseaudio
   # wgpu GPU compositor (Vulkan, or GL as a fallback).
   - --device=dri
+  # FLATPARK_DROP: Write access to all of home can change shell startup files,
+  # a way out of the sandbox. Pictures, Videos and Music are granted instead;
+  # the metainfo documents the home override.
+  # - --filesystem=home
   # Open/Save go through the file-chooser portal. Projects reference their
   # media by absolute path, and the portal exposes only the project file, so
   # the usual media folders are granted for footage and audio to resolve
   # (upstream's xdg-pictures-only grant reports them missing: filmcraft#107).
+  # FLATPARK_ADD: The narrow replacement for upstream's home grant: project
+  # media stored in the usual media folders resolves by absolute path (#107).
   - --filesystem=xdg-pictures
+  # FLATPARK_ADD: Part of the narrow replacement for upstream's home grant.
   - --filesystem=xdg-videos
+  # FLATPARK_ADD: Part of the narrow replacement for upstream's home grant.
   - --filesystem=xdg-music
+  # The usual mount points of external drives, where footage often lives, as
+  # upstream (#107): a project refers to its media by absolute path.
+  - --filesystem=/media
+  - --filesystem=/run/media
+  - --filesystem=/mnt
+  # The optional Whisper speech-to-text model downloads, update checks and
+  # the --control automation server, as upstream.
+  - --share=network
+  # Reads fonts kept "in Craft apps only" from the shared Craft font store
+  # (storytold/fontcraft#66). Read-only, only this folder, as upstream.
+  - --filesystem=xdg-data/craft-fonts:ro
   # Deliberately not granted:
-  #   --share=network          -> needed only to download the optional Whisper
-  #                               speech-to-text models (off by default); the
-  #                               metainfo documents the override. The optional
-  #                               --control automation server listens on
-  #                               127.0.0.1 inside the sandbox either way
   #   --filesystem=home / host -> everything else goes through the portals
 modules:
   - name: filmcraft
@@ -52,16 +66,16 @@ modules:
         filename: filmcraft.tar.gz
         only-arches:
           - x86_64
-        url: https://github.com/storytold/filmcraft/releases/download/v0.20.1/filmcraft-0.20.1-linux-x86_64.tar.gz
-        sha256: 3e4fea3cb8d473e68f189a0a8792ba46160fab507adab3ab8920073fd41f24fa
-        size: 112162847
+        url: https://github.com/storytold/filmcraft/releases/download/v0.21.1/filmcraft-0.21.1-linux-x86_64.tar.gz
+        sha256: 899e882e0b09ecbb7f3903b3babc61e774fb9c517074e3f0c47afb1b91b9a172
+        size: 121412589
       - type: extra-data
         filename: filmcraft.tar.gz
         only-arches:
           - aarch64
-        url: https://github.com/storytold/filmcraft/releases/download/v0.20.1/filmcraft-0.20.1-linux-aarch64.tar.gz
-        sha256: cdce3d832620c7cf7150e6609fd98ad9702e7d4c57f827aab562e87d816ea13f
-        size: 108309163
+        url: https://github.com/storytold/filmcraft/releases/download/v0.21.1/filmcraft-0.21.1-linux-aarch64.tar.gz
+        sha256: 1d4904136260dc566dc7335a7d7f2c101ba52f455aca1e43f45c2651dc296432
+        size: 117026703
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

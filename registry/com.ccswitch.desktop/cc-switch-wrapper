@@ -8,9 +8,8 @@ set -eu
 # (the GNOME runtime does not ship it). Home is granted so every managed
 # tool's config is reachable (see the manifest note).
 
-# WebKitGTK's DMABUF renderer paints a blank window under many drivers inside the
-# Flatpak sandbox — this is the same blank-screen failure some users hit running
-# the upstream .deb/AppImage directly. Disabling it is the reliable default.
-export WEBKIT_DISABLE_DMABUF_RENDERER=1
+# No WEBKIT_* variable here: cc-switch sets WEBKIT_DISABLE_DMABUF_RENDERER=1
+# and WEBKIT_DISABLE_COMPOSITING_MODE=1 itself when they are unset
+# (src-tauri/src/main.rs, v4.0.47), so a value the user sets still wins.
 
 exec /app/extra/cc-switch "$@"

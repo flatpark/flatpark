@@ -1,5 +1,5 @@
 ---
-description: Where each upstream maintainer approved their app's listing, and which developers declined one.
+description: Where each upstream maintainer approved their app's listing.
 order: 1
 ---
 
@@ -20,10 +20,26 @@ maintainer to confirm somewhere public and linkable first. When the upstream
 developer publishes the app themselves, have them open the PR first, then put
 that PR link in the table — the PR itself is the evidence.
 
+Developers who said no to a listing are recorded in
+[de-listed apps](delisted.md#declined), with every app that has left FlatPark.
+
 ## Approved
 
 | App | ID | Approval | Date |
 |-----|----|----------|------|
+| Gitify | `io.gitify.Gitify` | [gitify-app/gitify#3374 (comment)](https://github.com/gitify-app/gitify/issues/3374#issuecomment-7808271313) — afonsojramos (Gitify maintainer): "We're happy to approve Gitify's distribution through FlatPark. Feel free to add the developer-approved badge and feature Gitify on the homepage."; packaging-specific support stays with FlatPark, upstream issues go upstream | 2026-12-17 |
+| NVGram | `in.ashuchoudhury.nvgram` | Approved by construction — submitted and maintained by its own developer ([flatpark#2272](https://github.com/flatpark/flatpark/pull/2272)) | 2026-12-18 |
+| GNOME Extensions Store | `org.tunaos.ExtensionsStore` | Approved by construction — submitted and maintained by its own developer ([flatpark#2165](https://github.com/flatpark/flatpark/pull/2165)) | 2026-12-17 |
+| PM Light | `io.github.koval01.pm-light` | Approved by construction — submitted and maintained by its own developer ([flatpark#2170](https://github.com/flatpark/flatpark/pull/2170)) | 2026-12-16 |
+| Agents | `org.tunaos.Agents` | Approved by construction — submitted and maintained by its own developer ([flatpark#2152](https://github.com/flatpark/flatpark/pull/2152)) | 2026-12-16 |
+| Polyphony | `app.marchfields.Polyphony` | Approved by construction — submitted and maintained by its own developer ([flatpark#2128](https://github.com/flatpark/flatpark/pull/2128)) | 2026-12 |
+| Forge Runner | `dev.lukakuuhaku.ForgeRunner` | Approved by construction — submitted and maintained by its own developer ([flatpark#2144](https://github.com/flatpark/flatpark/pull/2144)) | 2026-12-15 |
+| Cherry | `tools.inane.cherry.electron` | [flatpark#2061](https://github.com/flatpark/flatpark/issues/2061) — inane-tools, the developer and repo owner: "I am the developer of Cherry, I would love to have it available from FlatPark. This issue should be treated as my approval." | 2026-12 |
+| ActionGrooveNC | `io.github.actionschnitzel.actiongroovenc` | [flatpark#2095](https://github.com/flatpark/flatpark/issues/2095) — actionschnitzel, the developer and repo owner, asked for the listing and publishes the release archive for packaging services like FlatPark | 2026-12 |
+| Rilfin | `io.github.robbsbro69.Rilfin` | [flatpark#2091](https://github.com/flatpark/flatpark/pull/2091) — the upstream developer opened the PR | 2026-12 |
+| Aerial Analytics Platform | `com.lambdasz.aerial-analytics-platform` | [flatpark#2040](https://github.com/flatpark/flatpark/pull/2040) — the upstream developer opened the PR | 2026-12 |
+| Stud | `io.github.catpieleaf.Stud` | [flatpark#1989](https://github.com/flatpark/flatpark/issues/1989) — the developer asked for the listing; they also publish Stud on Flathub (verified) | 2026-12 |
+| Bipe | `io.github.ricardo_pompeu.Bipe` | [ricardo-pompeu/bipe#6](https://github.com/ricardo-pompeu/bipe/pull/6) | 2026-12 |
 | GeoLibre | `app.geolibre.GeoLibre` | [opengeos/GeoLibre#696](https://github.com/opengeos/GeoLibre/issues/696) | 2026-06 |
 | Tabularis | `dev.tabularis.Tabularis` | [TabularisDB/tabularis#326](https://github.com/TabularisDB/tabularis/issues/326); upstream also merged FlatPark install docs ([tabularis#341](https://github.com/TabularisDB/tabularis/pull/341), [website#7](https://github.com/TabularisDB/website/pull/7)) | 2026-06 |
 | DiscordChatExporter | `me.tyrrrz.DiscordChatExporter` | [Tyrrrz/DiscordChatExporter#1562 (comment)](https://github.com/Tyrrrz/DiscordChatExporter/discussions/1562#discussioncomment-17532679) | 2026-06 |
@@ -41,7 +57,7 @@ that PR link in the table — the PR itself is the evidence.
 | mDNS Browser | `io.github.hrzlgnm.mdns-browser` | [hrzlgnm/mdns-browser#2447 (comment)](https://github.com/hrzlgnm/mdns-browser/discussions/2447#discussioncomment-17951526) — "I'll add it to the readme as an official install method"; done in [mdns-browser#2449](https://github.com/hrzlgnm/mdns-browser/pull/2449), and the maintainer opened [flatpark#197](https://github.com/flatpark/flatpark/pull/197) himself | 2026-08-09 |
 | MarkFlowy | `io.github.drl990114.MarkFlowy` | [drl990114/MarkFlowy#867 (comment)](https://github.com/drl990114/MarkFlowy/issues/867#issuecomment-5230396784) — "I also agree with releasing Markflowy on Flatpark … I will then include the installation instructions in the readme" | 2026-08-09 |
 | zux | `io.github.hrzlgnm.zux` | Approved by construction — submitted and maintained by its own developer ([flatpark#199](https://github.com/flatpark/flatpark/pull/199)) | 2026-08 |
-| Impasto | `com.github.zbcoding.Impasto` | Approved by construction — submitted and maintained by its own developer ([flatpark#200](https://github.com/flatpark/flatpark/pull/200)) | 2026-08 |
+| Impasto | `io.github.zbcoding.Impasto` | Approved by construction — submitted and maintained by its own developer ([flatpark#200](https://github.com/flatpark/flatpark/pull/200)); carried across the developer's rename from `com.github.zbcoding.Impasto` | 2026-08 |
 | Pi Agent | `io.github.abcwyc.pi-agent-desktop` | [abcwyc/pi-agent-desktop#21 (comment)](https://github.com/abcwyc/pi-agent-desktop/issues/21#issuecomment-5305086844); upstream also added FlatPark install docs ([README.md](https://github.com/abcwyc/pi-agent-desktop/blob/main/README.md), [README.zh-CN.md](https://github.com/abcwyc/pi-agent-desktop/blob/main/README.zh-CN.md)) | 2026-08-16 |
 | Rayburst | `dev.aninsomniacy.rayburst` | Approval given for Motrix Next (`com.motrix.next`, de-listed once 4.x went stable), carried across upstream's own rename: [AnInsomniacy/motrix-next#522 (comment)](https://github.com/AnInsomniacy/motrix-next/issues/522#issuecomment-5322927943) — "没问题的，我后续会在 readme 添加为官方安装办法". Same maintainer and same repository (renamed to [AnInsomniacy/rayburst](https://github.com/AnInsomniacy/rayburst)); the project was renamed from Motrix Next in v4.0.0-beta.1, and this row covers the 4.x line packaged under the new id | 2026-08-18 |
 | Subtitle Edit | `dk.nikse.subtitleedit` | [SubtitleEdit/subtitleedit#13889](https://github.com/SubtitleEdit/subtitleedit/issues/13889) — the author answered the FlatPark listing with "FlatPark is fine too, thx :)" | 2026-08-20 |
@@ -87,13 +103,7 @@ that PR link in the table — the PR itself is the evidence.
 | Flux | `io.github.killown.flux` | [killown/flux#34 (comment)](https://github.com/killown/flux/issues/34#issuecomment-6269642819) — killown, Flux's author and repo owner, added release tarballs for FlatPark: "Feel free to package it with the full permissions you mentioned (host filesystem, flatpak-spawn). Happy to have it on FlatPark"; they offered to add FlatPark to the README as an install option | 2026-10-19 |
 | Shutter Encoder | `com.shutterencoder.ShutterEncoder` | [paulpacifico/shutter-encoder#461 (comment)](https://github.com/paulpacifico/shutter-encoder/issues/461#issuecomment-6272395119) — paulpacifico, Shutter Encoder's author and repo owner: "Making this FlatPak is fantastic and help me so much!"; they will add a FlatPark backlink to the download section | 2026-10-20 |
 | Decodium | `io.github.iu8lmc.Decodium` | [iu8lmc/Decodium-4.0-Core-Shannon#89 (comment)](https://github.com/iu8lmc/Decodium-4.0-Core-Shannon/issues/89#issuecomment-6241594420) — elisir80, a repository collaborator: "We are happy for you to list it as a community-maintained installation method"; it is to be described as community-supported, not an official Decodium package, until CAT, PTT, CW transmit and RTL-SDR are tested in the sandbox, after which they will consider adding it to the README | 2026-10-20 |
-| ElyDoc | `ely.zacharyzhang.office.doc` | [ELY-Open-Source/ElyOffice#5 (comment)](https://github.com/ELY-Open-Source/ElyOffice/issues/5#issuecomment-6282624807) — Raiden-MeixElysia, Ely Office's author and release publisher: "没问题。可以发布" ("No problem. You can publish it"); one approval covers the whole suite | 2026-10-20 |
-| ElyTable | `ely.zacharyzhang.office.table` | [ELY-Open-Source/ElyOffice#5 (comment)](https://github.com/ELY-Open-Source/ElyOffice/issues/5#issuecomment-6282624807) — Raiden-MeixElysia, Ely Office's author and release publisher: "没问题。可以发布" ("No problem. You can publish it"); one approval covers the whole suite | 2026-10-20 |
-| ElyShow | `ely.zacharyzhang.office.show` | [ELY-Open-Source/ElyOffice#5 (comment)](https://github.com/ELY-Open-Source/ElyOffice/issues/5#issuecomment-6282624807) — Raiden-MeixElysia, Ely Office's author and release publisher: "没问题。可以发布" ("No problem. You can publish it"); one approval covers the whole suite | 2026-10-20 |
-| ElyPDF | `ely.zacharyzhang.office.pdf` | [ELY-Open-Source/ElyOffice#5 (comment)](https://github.com/ELY-Open-Source/ElyOffice/issues/5#issuecomment-6282624807) — Raiden-MeixElysia, Ely Office's author and release publisher: "没问题。可以发布" ("No problem. You can publish it"); one approval covers the whole suite | 2026-10-20 |
-| ElyTree | `ely.zacharyzhang.office.tree` | [ELY-Open-Source/ElyOffice#5 (comment)](https://github.com/ELY-Open-Source/ElyOffice/issues/5#issuecomment-6282624807) — Raiden-MeixElysia, Ely Office's author and release publisher: "没问题。可以发布" ("No problem. You can publish it"); one approval covers the whole suite | 2026-10-20 |
-| ElyMark | `ely.zacharyzhang.office.mark` | [ELY-Open-Source/ElyOffice#5 (comment)](https://github.com/ELY-Open-Source/ElyOffice/issues/5#issuecomment-6282624807) — Raiden-MeixElysia, Ely Office's author and release publisher: "没问题。可以发布" ("No problem. You can publish it"); one approval covers the whole suite | 2026-10-20 |
-| ElyMail | `ely.zacharyzhang.office.mail` | [ELY-Open-Source/ElyOffice#5 (comment)](https://github.com/ELY-Open-Source/ElyOffice/issues/5#issuecomment-6282624807) — Raiden-MeixElysia, Ely Office's author and release publisher: "没问题。可以发布" ("No problem. You can publish it"); one approval covers the whole suite | 2026-10-22 |
+| Ely Office | `ely.zacharyzhang.office` | [ELY-Open-Source/ElyOffice#5 (comment)](https://github.com/ELY-Open-Source/ElyOffice/issues/5#issuecomment-6282624807) — Raiden-MeixElysia, Ely Office's author and release publisher: "没问题。可以发布" ("No problem. You can publish it"); one approval covers the whole suite | 2026-10-20 |
 | FerrisPad | `com.ferrispad.FerrisPad` | Approved by construction — submitted and maintained by its own developer ([flatpark#773](https://github.com/flatpark/flatpark/pull/773)) | 2026-10-20 |
 | SolidCraft | `io.github.bherbruck.SolidCraft` | [tangency-labs/solidcraft#2311 (comment)](https://github.com/tangency-labs/solidcraft/issues/2311#issuecomment-6375043417) — jyviko, FieldCraft's author and a SolidCraft collaborator, for Tangency Labs: "Both app ids are fine as they are … Happy for both listings to stay, and to be marked developer-approved"; they will link FlatPark from the README as an install option | 2026-10-23 |
 | FieldCraft | `io.github.jyviko.fieldcraft` | [tangency-labs/solidcraft#2311 (comment)](https://github.com/tangency-labs/solidcraft/issues/2311#issuecomment-6375043417) — jyviko, FieldCraft's author and a SolidCraft collaborator, for Tangency Labs: "Both app ids are fine as they are … Happy for both listings to stay, and to be marked developer-approved"; they will link FlatPark from the README as an install option | 2026-10-23 |
@@ -126,23 +136,30 @@ that PR link in the table — the PR itself is the evidence.
 | Corvus | `io.github.ada_h00k.Corvus` | Requested by its developer, who asked for the listing and publishes the archive we pin: [flatpark#1361](https://github.com/flatpark/flatpark/issues/1361); asked for the badge in [flatpark#1361 (comment)](https://github.com/flatpark/flatpark/issues/1361#issuecomment-7008376622) — "It would be nice if the Developer-approved badge were added" | 2026-11-19 |
 | Dailies | `io.github.tim_van_oudheusden.Dailies` | Approved by construction — submitted and maintained by its own developer ([flatpark#1397](https://github.com/flatpark/flatpark/pull/1397)) | 2026-11-19 |
 | Steuererklärung | `eu.jumplink.Steuererklaerung` | Approved by construction — submitted and maintained by its own developer ([flatpark#1425](https://github.com/flatpark/flatpark/pull/1425)) | 2026-11 |
-
-## Declined
-
-Apps whose developer said no to a FlatPark listing. Don't package them again and
-don't ask again; the only way back is a new, public yes from the developer. A
-refusal counts however it arrives: unlike an approval, a private email is enough,
-and the listing comes down without argument.
-
-Only explicit refusals go here. A thread that went quiet or was closed without a
-word, a "fine, but it won't be official", or a de-list for some other reason
-(upstream moved to Flathub, renamed the app, or the package stopped working)
-does not make an app Declined.
-
-| App | ID | Refusal | Date |
-|-----|----|---------|------|
-| RichEZFast | `com.gtht.RichEZFast` | Guotai Haitong Securities (formerly Guotai Junan), the publisher, emailed the FlatPark maintainer through its legal team and asked FlatPark to stop distributing the app; de-listed in [flatpark#258](https://github.com/flatpark/flatpark/pull/258) | 2026-08 |
-| LeePanel | `com.leepanel.desktop` | [gna1280072/LeePanel#14 (comment)](https://github.com/gna1280072/LeePanel/issues/14#issuecomment-5372419342): the app's current and planned features need direct access to the local machine, so a sandboxed build doesn't suit it; de-listed in [flatpark#251](https://github.com/flatpark/flatpark/pull/251) | 2026-08-21 |
-| Titanium Inspector | `io.github.justcoding121.TitaniumInspector` | [justcoding121/titanium-web-proxy#1051 (comment)](https://github.com/justcoding121/titanium-web-proxy/issues/1051#issuecomment-5842744780): "we are not going to support a Flatpak install. Please remove the FlatPark listing"; system proxy and root CA trust need the host session; de-listed in [flatpark#448](https://github.com/flatpark/flatpark/pull/448) | 2026-09-26 |
-| Avash | `io.github.AdrienAvalon.avash` | [AdrienAvalon/avash#42 (comment)](https://github.com/AdrienAvalon/avash/issues/42#issuecomment-6013722734): "I'd prefer the listing be removed"; upstream is going to Flathub under the same id and won't vouch for a build pipeline it doesn't run; de-listed in [flatpark#547](https://github.com/flatpark/flatpark/pull/547) | 2026-10-06 |
-| En Croissant | `org.encroissant.app` | [franciscoBSalgueiro/en-croissant#924 (comment)](https://github.com/franciscoBSalgueiro/en-croissant/issues/924#issuecomment-6389505639): "I'm not going to endorse third party builds of En Croissant for safety reasons"; de-listed in [flatpark#839](https://github.com/flatpark/flatpark/pull/839) | 2026-10-24 |
+| Metrolist | `com.metrolist.desktop` | [MetrolistGroup/Metrolist#4723 (comment)](https://github.com/MetrolistGroup/Metrolist/issues/4723#issuecomment-7080340667) — nyxiereal, a MetrolistGroup member and the repo's top contributor, answered the blue-shield ask with "you can do that, i approve!"; upstream already lists FlatPark in its README. Listing requested in [flatpark#1267](https://github.com/flatpark/flatpark/issues/1267) | 2026-11-22 |
+| MyMusik | `app.mymusik.MyMusik` | [flatpark#1434](https://github.com/flatpark/flatpark/issues/1434) | 2026-11-20 |
+| Bloom | `io.github.oatbiscuit.bloom` | [Developer's FlatPark request](https://github.com/flatpark/flatpark/issues/1456) | 2026-11-21 |
+| OpenXplorer | `io.winspace.Development` | Submitted by its developer in [flatpark#1548](https://github.com/flatpark/flatpark/pull/1548) | 2026-11-24 |
+| HikLens | `io.github.rwnicholas.HikLens` | Submitted by its developer in [flatpark#1552](https://github.com/flatpark/flatpark/pull/1552) | 2026-11-24 |
+| Handset | `io.github.kennyporto.Handset` | Submitted by its developer in [flatpark#1556](https://github.com/flatpark/flatpark/pull/1556) | 2026-11-26 |
+| MSGA | `com.nisdos.msga` | Submitted by its developer in [flatpark#1651](https://github.com/flatpark/flatpark/pull/1651) | 2026-11-28 |
+| Wickline | `io.github.keptaduona.Wickline` | [keptaduona/wickline#24](https://github.com/keptaduona/wickline/issues/24/) — keptaduona, Wickline's repo owner, approved the listing and added FlatPark to the README as a community-maintained install option | 2026-11-29 |
+| Rollcopy | `io.github.ankurk91.rollcopy-desktop-app` | Submitted by its developer in [flatpark#1665](https://github.com/flatpark/flatpark/pull/1665) | 2026-11-29 |
+| Cargo | `me.rueegger.cargo` | Approved by construction — submitted and maintained by its own developer ([flatpark#1708](https://github.com/flatpark/flatpark/pull/1708)) | 2026-12 |
+| TokenFlow | `io.github.siddheshgunjal.TokenFlow` | Repository owner Siddhesh Gunjal requested the FlatPark listing and badge in [flatpark#1760](https://github.com/flatpark/flatpark/issues/1760) | 2026-12-03 |
+| Boot Mate | `me.rueegger.bootmate` | Approved by construction — submitted and maintained by its own developer ([flatpark#1767](https://github.com/flatpark/flatpark/pull/1767)) | 2026-12 |
+| Parkland | `org.flatpark.Parkland` | Approved by construction — FlatPark's own app, developed in [flatpark/parkland](https://github.com/flatpark/parkland) by FlatPark's maintainer, who opened the PR adding it | 2026-12-04 |
+| Valent for TunaOS | `org.tunaos.valent` | Submitted and maintained by the fork's own developer, TunaOS ([flatpark#1852](https://github.com/flatpark/flatpark/pull/1852)); the fork's CI builds the FlatPark download itself ([tuna-os/valent `tuna-release.yml`](https://github.com/tuna-os/valent/blob/tuna/main/.github/workflows/tuna-release.yml)). Valent's original developer, Andy Holmes, has not been asked; the app id, metainfo and bug tracker are the fork's own, as with gnome-software-next | 2026-12-15 |
+| Belfalas | `io.github.Antux912012.Belfalas` | Approved by construction — submitted and maintained by its own developer ([flatpark#1778](https://github.com/flatpark/flatpark/pull/1778)) | 2026-12-04 |
+| Sundial | `app.sundial.Sundial` | Approved by construction — submitted and maintained by its own developer ([flatpark#1845](https://github.com/flatpark/flatpark/pull/1845)) | 2026-12-05 |
+| BedrockOnLinux | `io.github.wyze3306.BedrockOnLinux` | Approved by construction — submitted and maintained by its own developer ([flatpark#1867](https://github.com/flatpark/flatpark/pull/1867)) | 2026-12-06 |
+| Patina | `video.patina.Patina` | Approved by construction — submitted and maintained by its own developer ([flatpark#1892](https://github.com/flatpark/flatpark/pull/1892)) | 2026-12-07 |
+| rPGP | `app.rpgp.rPGP` | Approved by construction — submitted and maintained by its own developer ([flatpark#1891](https://github.com/flatpark/flatpark/pull/1891)) | 2026-12-07 |
+| Azzurro | `blue.azzurro.Azzurro` | Approved by construction — submitted and maintained by its own developer ([flatpark#1890](https://github.com/flatpark/flatpark/pull/1890)) | 2026-12-07 |
+| Scribe | `io.github.tduarte.Scribe` | Approved by construction — submitted and maintained by its own developer ([flatpark#1939](https://github.com/flatpark/flatpark/pull/1939)) | 2026-12-08 |
+| njMule | `io.github.njmule.njMule` | Approved by construction — submitted and maintained by its own developer ([flatpark#1978](https://github.com/flatpark/flatpark/pull/1978)) | 2026-12-10 |
+| FoxTerminal | `tech.orangefox.FoxTerminal` | Submitted and approved by its developer in [flatpark#1968](https://github.com/flatpark/flatpark/pull/1968) | 2026-12-10 |
+| Appseal | `io.github.tamikhui.Appseal` | Approved by construction — submitted and maintained by its own developer ([flatpark#1965](https://github.com/flatpark/flatpark/pull/1965)) | 2026-12-10 |
+| Depot | `io.github.jedace07.Depot` | Approved by construction — submitted and maintained by its own developer ([flatpark#1983](https://github.com/flatpark/flatpark/pull/1983)) | 2026-12-10 |
+| Stickler | `ng.tshia.Stickler` | Approved by construction — submitted and maintained by its own developer ([flatpark#1984](https://github.com/flatpark/flatpark/pull/1984)) | 2026-12-10 |
+| Bluefin Hardening | `io.github.d0s1s.BluefinHardening` | Approved by construction — submitted and maintained by its own developer ([flatpark#2249](https://github.com/flatpark/flatpark/pull/2249)) | 2026-12-18 |

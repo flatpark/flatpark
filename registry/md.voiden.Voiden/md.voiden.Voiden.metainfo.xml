@@ -14,7 +14,6 @@
   <url type="help">https://docs.voiden.md/</url>
   <url type="vcs-browser">https://github.com/VoidenHQ/voiden</url>
   <description>
-    <p>This is a community package of Voiden, maintained independently and unaffiliated with the Voiden project. It repackages the official upstream .deb unmodified and follows upstream releases automatically.</p>
     <p>Voiden is a local-first API client. Instead of collections locked inside an app, every request lives in a <code>.void</code> file — Markdown with structured blocks for the endpoint, auth, params and body — so requests, tests and documentation sit together in plain text you can diff, grep and review like code.</p>
     <ul>
       <li>REST, GraphQL (schema import, query builder, subscriptions), WebSocket and gRPC, each as an installable plugin.</li>
@@ -24,12 +23,13 @@
       <li>Import from Postman, Insomnia and OpenAPI; cURL import and export.</li>
       <li>No account and no required cloud sync.</li>
     </ul>
+    <p>This is a community package of Voiden, maintained independently and unaffiliated with the Voiden project. It repackages the official upstream .deb unmodified and follows upstream releases automatically.</p>
     <p>Permissions: this package grants network access, the GPU, notifications and the Secret Service for stored secrets. On the filesystem it grants only <code>~/Voiden</code>, the app&apos;s default project directory, so projects created there are the same folder on your host. Projects anywhere else can be opened through the file chooser, or made reachable with an override:</p>
     <ul>
       <li>Open project folders anywhere in your home directory: <code>flatpak override --user --filesystem=home md.voiden.Voiden</code></li>
     </ul>
     <p>Settings, installed plugins and MCP login tokens live in the app&apos;s private <code>~/.voiden</code> directory inside the sandbox, not in your host home.</p>
-    <p>Scope: the built-in terminal panel and shell scripts run inside the sandbox, on the shells the Flatpak runtime provides — not on your host system. Git is not part of the Flatpak runtime, so Voiden&apos;s built-in Git features (status, branches, clone) are unavailable in this package; commit your <code>.void</code> files from a host Git client or editor instead. Requests, scripts, tests and imports are unaffected.</p>
+    <p>The built-in terminal, Git and Python scripts run inside the sandbox using the Freedesktop SDK. For Node.js scripts, install <code>org.freedesktop.Sdk.Extension.node26//26.08</code> in the same Flatpak installation as Voiden and run <code>flatpak override --user --env=FLATPAK_ENABLE_SDK_EXT=node26 md.voiden.Voiden</code>.</p>
   </description>
   <screenshots>
     <screenshot type="default">
@@ -51,6 +51,9 @@
     <keyword>postman</keyword>
   </keywords>
   <releases>
+    <release version="2.5.0" date="2026-12-07">
+      <description></description>
+    </release>
     <release version="2.4.1" date="2026-11-16">
       <description></description>
     </release>

@@ -20,7 +20,24 @@ update:
 policy:
   proprietary: false
   dangerous_permissions:
-    - --filesystem=home
+    - permission: --filesystem=home
+      reason: >-
+        Your sync folders, which the client has to watch as real folders; the
+        setup wizard proposes ~/OpenCloud. It can read, change and delete any
+        file in your home folder.
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        OpenCloud keeps your server login tokens in the system keyring (GNOME
+        Keyring and other Secret Service keyrings); without it every start asks
+        you to log in again.
+    - permission: --talk-name=org.kde.kwalletd5
+      reason: >-
+        OpenCloud keeps your server login tokens in the system keyring (KWallet
+        on KDE Plasma 5); without it every start asks you to log in again.
+    - permission: --talk-name=org.kde.kwalletd6
+      reason: >-
+        OpenCloud keeps your server login tokens in the system keyring (KWallet
+        on KDE Plasma 6); without it every start asks you to log in again.
 # Testing sync without an account: run the `opencloud` server binary locally
 # and mark the `OpenCloudDesktop` client `trusted: true` in
 # $OC_CONFIG_DIR/idp.yaml, which skips the consent screen. Copy the auth URL

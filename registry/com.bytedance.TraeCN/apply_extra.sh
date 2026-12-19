@@ -6,12 +6,12 @@ set -eu
 # second stage a truncated stream, which can still exit 0 and leave a partial
 # tree. Flatpak verifies the extra-data digest before this script runs, so a
 # corrupt download cannot get here, but a full disk mid-unpack can. /bin/sh is
-# bash in org.freedesktop.Platform; the subshell probe keeps this a no-op rather
+# bash in org.freedesktop.Sdk; the subshell probe keeps this a no-op rather
 # than a hard failure on a shell without pipefail.
 # shellcheck disable=SC3040
 (set -o pipefail) 2> /dev/null && set -o pipefail || true
 
-# Runs offline at install time inside org.freedesktop.Platform. Upstream ships
+# Runs offline at install time inside org.freedesktop.Sdk. Upstream ships
 # Trae CN as a plain FHS .deb: the whole Electron application tree lives under
 # /usr/share/trae-cn (Chromium, the VS Code-derived app resources, the bundled
 # extensions and the `trae-cn` CLI), plus desktop entries, a MIME definition and
@@ -33,8 +33,8 @@ cd "$extra_root"
 deb="trae-cn.deb"
 [ -f "$deb" ] || { echo "missing extra-data: $deb" >&2; exit 1; }
 
-# The Platform runtime has no ar/dpkg, but bsdtar (libarchive) reads the .deb ar
-# container directly; pipe its data member into a second bsdtar to unpack the
+# bsdtar (libarchive) reads the .deb ar container directly; pipe its data
+# member into a second bsdtar to unpack the
 # tree (the inner data.tar compression is auto-detected).
 rm -rf stage trae-cn
 mkdir stage
@@ -63,6 +63,12 @@ app_dir="$(dirname "$app_path")"
 launcher="$(basename "$app_path")"
 
 [ -n "$app_path" ] && [ -x "stage$app_dir/$launcher" ] || { echo "Trae CN binary not found in .deb: $app_path" >&2; exit 1; }
+# The desktop entry can point to the VS Code-style CLI in the app's bin/
+# directory. That script is not the Electron binary and depends on its parent
+# tree; zypak must launch the actual executable in that parent directory.
+if [ "$(basename "$app_dir")" = bin ] && [ -x "stage$(dirname "$app_dir")/$launcher" ]; then
+  app_dir="$(dirname "$app_dir")"
+fi
 # The Electron app resolves its resources next to the executable, so the whole
 # application directory moves as one.
 mv "stage$app_dir" trae-cn

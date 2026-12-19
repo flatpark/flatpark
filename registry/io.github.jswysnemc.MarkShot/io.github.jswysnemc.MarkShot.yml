@@ -52,11 +52,12 @@ finish-args:
   # X-KDE-DBUS-Restricted-Interfaces=org.kde.KWin.ScreenShot2 declaration.
   # Deliberately NOT granted: org.kde.KWin itself, which Mark Shot uses to load
   # a KWin script for window geometry (hover-to-select on Plasma); that would
-  # let the sandbox run code inside the compositor. Upstream's manifest also
-  # lists com.canonical.AppMenu.Registrar (no global menu here) and
-  # org.freedesktop.portal.Desktop (always reachable), neither of which is
-  # needed.
+  # let the sandbox run code inside the compositor.
   - --talk-name=org.kde.KWin.ScreenShot2
+  # Listed as upstream's manifest does; harmless (no global menu here, and
+  # portals are always reachable).
+  - --talk-name=com.canonical.AppMenu.Registrar
+  - --talk-name=org.freedesktop.portal.Desktop
 modules:
   - name: mark-shot
     buildsystem: simple
@@ -72,16 +73,16 @@ modules:
         filename: mark-shot.tar.gz
         only-arches:
           - x86_64
-        url: https://github.com/jswysnemc/mark-shot/releases/download/v0.2.3/mark-shot-native-0.2.3-linux-x86_64.tar.gz
-        sha256: d93788c3623820baa3ebad62357b1cee83db14d0456017a276aaf1a597c7a3b3
-        size: 30215587
+        url: https://github.com/jswysnemc/mark-shot/releases/download/v0.2.9/mark-shot-native-0.2.9-linux-x86_64.tar.gz
+        sha256: cd091dc05ab044b0ca82c857d51d4377233e806fccf33232bb555e0e6bbaf44a
+        size: 31618391
       - type: extra-data
         filename: mark-shot.tar.gz
         only-arches:
           - aarch64
-        url: https://github.com/jswysnemc/mark-shot/releases/download/v0.2.3/mark-shot-native-0.2.3-linux-aarch64.tar.gz
-        sha256: 0643b41dd128fbce47f1efb8993e8fadb443202789cae13a5602bdaece7160fe
-        size: 29296151
+        url: https://github.com/jswysnemc/mark-shot/releases/download/v0.2.9/mark-shot-native-0.2.9-linux-aarch64.tar.gz
+        sha256: 09dd4bc3765981f4e414d6be13001d6e22e3293a567f708c56d163ede7f599c7
+        size: 30660907
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

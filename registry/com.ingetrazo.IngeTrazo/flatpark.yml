@@ -16,8 +16,17 @@ catalog:
     - Architecture
     - BIM
     - Engineering
+    - IFC
 update:
   command: ./resolve-update.sh
+# The update sweep fetches this file from source_url's default branch and opens
+# an issue when its finish-args or modules differ. It does not edit this package.
+upstream:
+  manifest: packaging/flatpak/com.ingetrazo.IngeTrazo.yml
+  accept_missing_modules:
+    # Upstream builds it from source; the pinned release archive bundles
+    # libkrb5/libgssapi_krb5 in _internal/.
+    - krb5
 policy:
   proprietary: false
   dangerous_permissions: []

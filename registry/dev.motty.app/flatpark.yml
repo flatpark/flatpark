@@ -1,0 +1,28 @@
+id: dev.motty.app
+name: Motty
+summary: SSH client with terminal, SFTP, port forwarding, VNC/RDP and an AI assistant
+website: https://motty.page
+source_url: https://github.com/t8y2/motty
+build:
+  manifest: dev.motty.app.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64, aarch64]
+catalog:
+  category: Network
+  tags:
+    - SSH
+    - SFTP
+    - Terminal
+    - VNC
+    - RDP
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        Motty encrypts the passwords it saves for your hosts in an AES-256-GCM
+        vault, and keeps the vault's key in the system keyring (GNOME Keyring
+        and other Secret Service keyrings).

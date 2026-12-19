@@ -19,12 +19,53 @@ catalog:
     - VFX
     - Audio
     - Studio
+    - Fusion
+    - Fairlight
 update:
   command: ./resolve-update.sh
+# The update sweep fetches this file from source_url's default branch and opens
+# an issue when its finish-args or modules differ. It does not edit this package.
+upstream:
+  manifest: com.blackmagic.ResolveStudio.yaml
+  accept_missing_modules:
+    # libGLU comes from a pinned Debian .deb as extra-data.
+    - glu-9
+    # Shipped inside the pinned resolve-flatpak archive (libcrypt/,
+    # installer/, vendor/requests).
+    - libxcrypt
+    - installer
+    - python3-requests
+    # unsquashfs comes from FlatPark's prebuilt appimage-tools as extra-data.
+    - squashfs-tools
+    # Disabled in upstream's manifest; nothing is built.
+    - onetbb
+  accept_extra_modules:
+    # The app module: wrapper plus the extra-data payload.
+    - resolve-studio
 policy:
   proprietary: true
   extra_data_first: true
-  dangerous_permissions: []
+  dangerous_permissions:
+    - permission: --filesystem=/media
+      reason: >-
+        Read-write access to external drives mounted under /media: a Resolve
+        project refers to its media by path, and footage often lives on an
+        external drive. Upstream's resolve-flatpak manifest grants the same.
+    - permission: --filesystem=/run/media
+      reason: >-
+        Read-write access to external drives mounted under /run/media: a Resolve
+        project refers to its media by path, and footage often lives on an
+        external drive. Upstream's resolve-flatpak manifest grants the same.
+    - permission: --filesystem=/mnt
+      reason: >-
+        Read-write access to drives mounted under /mnt: a Resolve project refers
+        to its media by path, and footage often lives on a second or external
+        drive. Upstream's resolve-flatpak manifest grants the same.
+    - permission: --filesystem=xdg-run/gvfs
+      reason: >-
+        Read-write access to network shares (SMB and others) mounted through
+        GVfs, so projects can use footage stored on them. Upstream's
+        resolve-flatpak manifest grants the same.
 
 # What this package does around the vendor's build; shown on the site as the
 # packaging level. See docs/packaging-playbook.md (golden rule 1).

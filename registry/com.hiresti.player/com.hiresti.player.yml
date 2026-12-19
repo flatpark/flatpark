@@ -12,19 +12,30 @@ finish-args:
   # usr/share/hiresti/libs and ships two prebuilt Rust .so (audio/viz core);
   # everything else — python3.14, PyGObject, GTK4, libadwaita, WebKitGTK 6,
   # GStreamer, libusb, libasound — is resolved from org.gnome.Platform//51.
+  # FLATPARK_ADD: X11 shared memory for the X11 fallback; upstream's manifest
+  # leaves it out.
   - --share=ipc
   # Streaming from TIDAL.
   - --share=network
   - --socket=wayland
   - --socket=fallback-x11
-  # Audio out via PipeWire/PulseAudio. NOTE: bit-perfect / exclusive playback to
-  # a USB DAC needs raw device access (the Rust audio core links libusb). That is
-  # NOT granted by default to keep the sandbox tight; enable it per-user with
-  #   flatpak override --user --device=all com.hiresti.player
-  # (documented in the metainfo). Normal playback works without it.
+  # Audio out via PipeWire/PulseAudio.
   - --socket=pulseaudio
-  # libGL for WebKit rendering and the GL spectrum visualizer.
-  - --device=dri
+  # PipeWire's own socket, as upstream's manifest grants it for the audio
+  # pipeline.
+  - --filesystem=xdg-run/pipewire-0
+  # Bit-perfect, exclusive playback to a USB DAC (the Rust audio core links
+  # libusb), and the GPU for WebKit and the GL spectrum visualizer. As
+  # upstream's manifest.
+  - --device=all
+  # The keyring, as upstream's manifest grants it.
+  - --talk-name=org.freedesktop.secrets
+  # WebKitGTK's DMABUF renderer paints a blank web view under many drivers inside
+  # the Flatpak sandbox; disabling it is the reliable default.
+  - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
+  # FLATPARK_DROP: Runs any command on the host. FlatPark ships updates
+  # itself.
+  # - --talk-name=org.freedesktop.Flatpak
 modules:
   - name: hiresti
     buildsystem: simple

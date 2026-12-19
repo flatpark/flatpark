@@ -10,10 +10,14 @@
   <url type="bugtracker">https://github.com/flatpark/flatpark/issues</url>
   <url type="vcs-browser">https://github.com/l0ng-ai/openidea</url>
   <description>
-    <p>This community-maintained Flatpak package runs the official OpenIDEA Linux release unmodified, with separate Git and uv support tools for development inside the sandbox.</p>
     <p>OpenIDEA is a Rust-based IDE with an IntelliJ IDEA-style keymap, code insight, a debugger, Git integration, a terminal, and database and HTTP clients.</p>
-    <p>Projects in your Documents folder are accessible by default. Toolchains and terminals run inside the Flatpak sandbox: host-installed SDKs and host container engines are not available. Select sandbox SDKs in OpenIDEA's settings; supported SDK downloads are available through the IDE. Git and uv are supplied as separate pinned support downloads.</p>
-    <p>Native debugging is enabled through Flatpak development syscall access (including ptrace). Debug targets and toolchains run inside the sandbox.</p>
+    <p>This community-maintained Flatpak package runs the official OpenIDEA Linux release unmodified, with Git from the GNOME SDK. uv, which OpenIDEA uses to install Python language servers, comes through mise: run <code>mise install</code> once in the integrated terminal to get it.</p>
+    <p>Projects in your Documents folder are accessible by default. OpenIDEA uses the development tools inside the Flatpak sandbox. Select sandbox SDKs in OpenIDEA’s settings or use its SDK downloads.</p>
+    <p>mise comes with the package: in the integrated terminal, run <code>mise use -g node@24</code> to install a tool for OpenIDEA, or <code>mise use python@3.13</code> in a project to pin it in <code>mise.toml</code>. Tools stay inside OpenIDEA’s sandbox and its own data folder. To switch mise off, run <code>flatpak override --user --env=FLATPARK_MISE=off ai.l0ng.openidea</code> and restart OpenIDEA; to switch it back on, use <code>FLATPARK_MISE=on</code>. With mise off there is no uv, so OpenIDEA can’t install Python language servers.</p>
+    <p>The shared SDK extension launcher can enable compatible Flatpak toolchains, but does not install them. Install extensions for the matching Freedesktop SDK branch (26.08 for GNOME SDK 51) in the same Flatpak installation as OpenIDEA. For a per-user installation, for example, run <code>flatpak install --user flathub org.freedesktop.Sdk.Extension.vala//26.08</code>, then run <code>flatpak run --env=FLATPAK_ENABLE_SDK_EXT=vala ai.l0ng.openidea</code> to enable Vala. Use a comma-separated list to enable several extensions, or use <code>*</code> to enable all compatible installed extensions.</p>
+    <p>To enable Vala for future launches, including from the desktop menu, run <code>flatpak override --user --env=FLATPAK_ENABLE_SDK_EXT=vala ai.l0ng.openidea</code>. To disable extension activation again, run <code>flatpak override --user --unset-env=FLATPAK_ENABLE_SDK_EXT ai.l0ng.openidea</code>.</p>
+    <p>Native debugging inside the sandbox uses Flatpak development syscall access, including ptrace.</p>
+    <p>fish is available as an optional shell for the integrated terminal. Install it with <code>flatpak install --no-auto-pin flatpark org.flatpark.Fish//1</code>, then type <code>fish</code> in a new terminal, or set Shell path to <code>/app/bin/fish</code> in Settings → Tools → Terminal to make it the default. Its settings and history stay in OpenIDEA’s own data folder. To remove it, run <code>flatpak uninstall org.flatpark.Fish//1</code>.</p>
     <p>For Python debugging, select an interpreter with pip installed. You can create one in the integrated terminal with <code>uv venv --seed .venv</code>, select <code>.venv/bin/python</code> in the Python interpreter settings, then use Install and Debug.</p>
     <p>Optional permissions can be enabled for your workflow:</p>
     <ul>
@@ -22,12 +26,52 @@
       <li>Undo overrides: <code>flatpak override --user --reset ai.l0ng.openidea</code></li>
     </ul>
   </description>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Editing a Python example</caption>
+      <!-- Captured on the host from upstream release 0.1.55 with a generated example file. -->
+      <image>https://raw.githubusercontent.com/flatpark/flatpark/main/registry/ai.l0ng.openidea/screenshots/editor.png</image>
+    </screenshot>
+  </screenshots>
   <launchable type="desktop-id">ai.l0ng.openidea.desktop</launchable>
   <categories><category>Development</category><category>IDE</category></categories>
   <content_rating type="oars-1.1" />
   <recommends><control>keyboard</control><control>pointing</control></recommends>
   <provides><binary>openidea</binary></provides>
   <releases>
+    <release version="0.1.61" date="2026-12-17">
+      <description></description>
+    </release>
+    <release version="0.1.60" date="2026-12-13">
+      <description></description>
+    </release>
+    <release version="0.1.59" date="2026-12-09">
+      <description></description>
+    </release>
+    <release version="0.1.58" date="2026-12-06">
+      <description></description>
+    </release>
+    <release version="0.1.57" date="2026-12-03">
+      <description></description>
+    </release>
+    <release version="0.1.56" date="2026-11-30">
+      <description></description>
+    </release>
+    <release version="0.1.55" date="2026-11-28">
+      <description></description>
+    </release>
+    <release version="0.1.54" date="2026-11-27">
+      <description></description>
+    </release>
+    <release version="0.1.53" date="2026-11-26">
+      <description></description>
+    </release>
+    <release version="0.1.51" date="2026-11-24">
+      <description></description>
+    </release>
+    <release version="0.1.50" date="2026-11-21">
+      <description></description>
+    </release>
     <release version="0.1.49" date="2026-11-19">
       <description></description>
     </release>

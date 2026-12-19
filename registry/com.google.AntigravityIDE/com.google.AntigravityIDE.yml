@@ -1,5 +1,6 @@
 id: com.google.AntigravityIDE
-runtime: org.freedesktop.Platform
+# The SDK provides Git and development tools inside the IDE sandbox.
+runtime: org.freedesktop.Sdk
 runtime-version: "26.08"
 sdk: org.freedesktop.Sdk
 base: org.electronjs.Electron2.BaseApp
@@ -18,12 +19,20 @@ finish-args:
   - --talk-name=org.freedesktop.secrets
   - --unset-env=ELECTRON_RUN_AS_NODE
   - --filesystem=home
+  # mise tools installed for this app take precedence over the SDK's tools.
+  - --env=PATH=/app/lib/flatpark-mise/bin:/var/data/mise/shims:/app/bin:/usr/bin
+add-extensions:
+  org.flatpark.Mise:
+    directory: lib/flatpark-mise
+    version: '1'
 modules:
   - name: antigravity
     buildsystem: simple
     build-commands:
       - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - mkdir -p /app/lib/flatpark-mise
       - install -Dm755 antigravity-wrapper /app/bin/antigravity
+      - install -Dm755 sdk-extension-launcher.sh /app/bin/flatpark-sdk-extension-launcher
       - install -Dm644 com.google.AntigravityIDE.desktop /app/share/applications/com.google.AntigravityIDE.desktop
       - install -Dm644 com.google.AntigravityIDE.metainfo.xml /app/share/metainfo/com.google.AntigravityIDE.metainfo.xml
       - install -Dm644 com.google.AntigravityIDE.png /app/share/icons/hicolor/512x512/apps/com.google.AntigravityIDE.png
@@ -33,21 +42,23 @@ modules:
         filename: Antigravity IDE.tar.gz
         only-arches:
           - x86_64
-        url: https://edgedl.me.gvt1.com/edgedl/release2/j0qc3/antigravity/stable/2.8.0-6733682917113856/linux-x64/Antigravity%20IDE.tar.gz
-        sha256: 7baa36baab285cb46101af958b8f7be6305458db9a44d8b3d0938d61f38597d7
-        size: 195291447
+        url: https://edgedl.me.gvt1.com/edgedl/release2/j0qc3/antigravity/stable/2.10.0-5643617398816768/linux-x64/Antigravity%20IDE.tar.gz
+        sha256: f95d60362a342e7a19186825b4dde57d5031eb9d1c820519a967ed2fc824d09d
+        size: 195536567
       - type: extra-data
         filename: Antigravity IDE.tar.gz
         only-arches:
           - aarch64
-        url: https://edgedl.me.gvt1.com/edgedl/release2/j0qc3/antigravity/stable/2.8.0-6733682917113856/linux-arm/Antigravity%20IDE.tar.gz
-        sha256: d8f85ce40306587a80a7478af4de85cb10b83cf26dd9179b902afa9933fcf9f2
-        size: 193704263
+        url: https://edgedl.me.gvt1.com/edgedl/release2/j0qc3/antigravity/stable/2.10.0-5643617398816768/linux-arm/Antigravity%20IDE.tar.gz
+        sha256: 78502e6ee178a341126d0836f0b7a1db8c1dbd61428ab80fdee56f48a06066a3
+        size: 193884820
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh
       - type: file
         path: antigravity-wrapper
+      - type: file
+        path: ../_shared/sdk-extension-launcher.sh
       - type: file
         path: com.google.AntigravityIDE.desktop
       - type: file

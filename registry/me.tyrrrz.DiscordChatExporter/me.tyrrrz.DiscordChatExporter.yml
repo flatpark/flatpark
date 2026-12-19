@@ -24,6 +24,9 @@ finish-args:
   # directory outside ~/Downloads must be granted by the user
   # (flatpak override --filesystem=...).
   - --filesystem=xdg-download
+  # The in-app auto-updater would download into the read-only /app dir and is
+  # redundant — FlatPak tracks new upstream releases via extra-data.
+  - --env=DISCORDCHATEXPORTER_ALLOW_AUTO_UPDATE=false
 modules:
   - name: discordchatexporter
     buildsystem: simple

@@ -28,9 +28,10 @@ it never merges or publishes.**
 The rules it applies are in the [packager docs](../packagers/README.md) and the
 [listing policies](../project/policies.md); this runbook is how a PR is checked
 against them. It layers on top of `.github/workflows/pr-checks.yml` (which
-validates descriptors, tests, dead-link-checks, and does a no-secrets fork
-build) and the `scripts/audit-descriptor.mjs` guardrails — this runbook owns the
-judgment calls CI can't make. Running the app is the packager's part, recorded
+validates descriptors, tests, dead-link-checks, runs selected update resolvers
+with a read-only token, and does a no-secrets fork build) and the
+`scripts/audit-descriptor.mjs` guardrails — this runbook owns the judgment
+calls CI can't make. Running the app is the packager's part, recorded
 in the PR against the [testing playbook](testing-playbook.md); the reviewer
 checks that record, not the app.
 
@@ -62,6 +63,14 @@ Every acceptable submission meets the **base requirements**:
    adaptation: an open-source app that needs it is rejected (the fix belongs
    upstream), and a proprietary app may carry it only when its metainfo
    description says plainly what is injected and why (`com.schwab.thinkorswim`).
+   **Upstream's own install steps are not a modification**: when upstream
+   documents a manual Linux install (prerequisites, a second official package,
+   its setup script), `apply_extra` may automate those steps with official
+   downloads. Upstream's setup script run unmodified may replace or write files
+   in the vendor tree as its guide directs. That is Adapted, not a file change
+   ([permissions](../packagers/permissions.md#declaring-changes-to-how-the-app-runs);
+   Autopsy, flatpark#2243). Check each step against upstream's guide and
+   script at the release tag. Anything they don't direct is still a change.
 3. **Pinned bytes** — sha256 (+ size for extra-data).
 
 Then place it in a tier:
@@ -87,20 +96,30 @@ needed to decide → escalate to a human.
 Classify: new app (`registry/<id>/`) / existing-app change / infrastructure.
 **High-scrutiny surface (STOP if anyone but a maintainer touches it):** `.github/`,
 `scripts/`, `config/` (except `config/collections.yml`), signing config, and — for an app that **already exists on
-the base commit** — its `resolve-update.sh` or `update.command`. These are
-CI-executed on a repo-write token (`update-check.yml` runs `contents: write` +
-`pull-requests: write`; `check-updates.sh` `eval`s `update.command`).
+the base commit** — its `resolve-update.sh` or `update.command` (defined in the
+app's `registry/<id>/flatpark.yml`). These can execute with a repo-write token
+on `main` (`update-check.yml` runs
+`contents: write` + `pull-requests: write`; `check-updates.sh` invokes
+`update.command` with `bash -c`).
 
 `config/collections.yml` is site-only data that CI renders and never runs, so a
 packager adding their app to a collection (or proposing one) is routine: check
 the membership fits the collection and the text reads right.
 
 A resolver added inside a **brand-new** `registry/<id>/` directory is the normal
-submission flow, not a high-scrutiny event: every new app must bring one, its
-blast radius is that app's own pin, and it only executes post-merge on `main`.
+submission flow, not a high-scrutiny event: every new app must bring one. Its
+intended output is that app's own pin. It runs before merge in `pr-checks`
+(`resolver-check`, with a read-only token), and can run after merge in the
+update workflows on `main`, with a repo-write token.
 It still gets read as code in Phase 4.2 — the distinction is that a contributor
 may bring their own resolver but never edit one the repo already trusts.
 Identify the changed app id(s).
+
+A new app whose id or upstream appears in [de-listed apps](../reference/delisted.md)
+comes back only on the condition its section names: a Declined or "didn't back
+it" app needs the developer's own public yes, linked in the PR (a PR from the
+developer is that yes); a stopped or broken one needs the PR to say what
+changed. Without that, request changes.
 
 ### Phase 2 — Submitter & provenance
 Account age, history, social graph, other repos, prior contributions. Source-repo
@@ -123,12 +142,32 @@ artifact provenance tier (1/2/3).
   ref). A per-app `git`/`archive`/remote source built into `/app` is an
   auto-reject; a `buildsystem: simple` module that only `cp`s in-repo
   wrapper/desktop/metainfo files is fine (no remote bytes).
+- **Existing stack first:** for every support library or tool the package adds
+  (a Debian pin, a second download), check
+  [the stack table](../packagers/prebuilt.md#the-stacks). If a stack already
+  provides it, ask for that stack instead, unless a manifest comment says what
+  the app needs that the stack leaves out. A Debian package from a signed
+  index is a trusted source, but trust alone doesn't make it the right pin.
 - **finish-args risk scan:** escape perms
-  (`--talk-name=org.freedesktop.Flatpak`, `--filesystem=host`, `--filesystem=/`)
-  are rejected unless declared in `policy.dangerous_permissions` **with a
+  (`--talk-name=org.freedesktop.Flatpak`, `--filesystem=host`, `--filesystem=/`,
+  writable Flatpak override directories) are rejected unless declared in `policy.dangerous_permissions` **with a
   justification**; declared ones go to a maintainer (NEEDS-HUMAN), who grants
   them when the app's feature needs them. Warn on `--device=all`,
   `--filesystem=home`, needless `--share=network`.
+  For CUDA-only packages, flag `--device=all` unless a separate device or
+  compatibility need is justified; CUDA compute itself uses `--device=dri`.
+  Check the metainfo for the opt-in fallback. ROCm and mixed CUDA/ROCm
+  packages may still need the broad grant on older Flatpak versions
+  ([GPU compute](../packagers/permissions.md#gpu-compute)).
+  For USB and input devices, check the actual device nodes and compatibility
+  justification, and whether an applicable narrower override is documented
+  ([USB and input devices](../packagers/permissions.md#usb-and-input-devices)).
+- **Development tools on the Sdk:** an IDE, editor or coding agent whose
+  features run git or a toolchain should be on the Sdk matching its Platform,
+  with read-only git config and `--socket=ssh-auth`, not bundling git and not
+  forwarding host commands through scripts of its own
+  ([development tools](../packagers/formats/README.md#development-tools)).
+  A new bridge script that forwards every host command → request changes.
 - **Optional capabilities are opt-in, not pre-granted:** a broad permission that
   the app's *core* feature doesn't need must be absent from `finish-args` and
   instead documented as a `flatpak override` command in the metainfo description
@@ -138,40 +177,82 @@ artifact provenance tier (1/2/3).
   point and the source types ([extensions](../packagers/extensions.md)). Read
   the parent's `finish-args` too: the extension's code runs with all of them, so
   review it as you would a new app with those permissions.
+- **Shared extensions** (`build.shared`): no parent; the code runs inside every
+  app that declares it, with each one's permissions. The audit checks the
+  stand-in it builds against (`<id>.BuildParent.yml`, [extensions](../packagers/extensions.md#shared-extensions));
+  read it too, it should stay a stub: a runtime, the extension point and its
+  `mkdir`.
 - **What was tested:** the PR body says honestly what the submitter built,
   installed, launched and used, and what they couldn't test
   ([testing playbook](testing-playbook.md)). Missing → warn (the reviewer never
   runs it; see Phase 0).
+- **Irreversible failure consequences:** for a new listing or significant
+  packaging change, check the PR's results against the relevant
+  [failure-scenario tests](testing-playbook.md#applications-with-irreversible-failure-consequences).
+  Required results missing → `needs-testers`; do not recommend merging until
+  confirmed. A failed test needs a fix and retest, not a warning alone.
+- **Metainfo description** ([rules](../packagers/basics.md#the-metainfo-and-the-version)):
+  the first sentence explains what the app does, packaging disclosures are
+  retained after it, and each complete command example is wrapped in `<code>`.
+  Wrong → request changes.
+- **Search metadata** ([rules](../packagers/basics.md#flatparkyml)):
+  check that `catalog.tags` and `.desktop` `Keywords=` cover useful search terms
+  for their respective search contexts. Flag missing important terms and
+  irrelevant or misleading keywords; don't require a fixed number of tags.
 - **Screenshots** ([rules](../packagers/basics.md#the-metainfo-and-the-version)):
-  a new app has one `default` screenshot whose URL loads, shows this app's
-  Linux UI at a current version, and isn't a promotional composite. Open each
+  a new app has one `default` screenshot whose URL loads and shows this app
+  (an official image from any platform, promotional ones included). Open each
   image; don't judge it from the URL or caption. Its host is upstream, a
-  `github.com/user-attachments/…` upload, or, when upstream has nothing, a
-  test-run shot committed as `registry/<id>/screenshots/*.png` and linked on
+  `github.com/user-attachments/…` upload, or, only when upstream publishes no
+  image at all, a test-run shot committed as `registry/<id>/screenshots/*.png` and linked on
   `main` (that URL 404s until merge: open the file in the PR instead, and
-  check it shows no host desktop or personal data). None at all
+  check it shows no host desktop or personal data; an official image the
+  packager missed → warn). None at all
   → the PR body says why; a missing reason, or one that a look at the
   official site or README disproves → warn.
+- **Support links** ([rules](../packagers/basics.md#the-metainfo-and-the-version)):
+  the audit already checks `bugtracker`. Read `help` and `contact` yourself:
+  unless upstream approved an open-source package, neither may send users to
+  upstream for support (a forum, Discussions, a chat invite). A manual or
+  docs page is fine. Wrong → request changes.
 - **`policy:` block vs reality:** `proprietary` accurate; `dangerous_permissions`
-  covers the high-risk finish-args actually used.
+  covers the high-risk finish-args actually used, each with a `reason:` that is
+  true and says what the app does with it (it is shown on the app page).
 - **build-commands:** read every line; flag network fetch, `curl|bash`, writes
   outside the build dir, and **any modification of the vendor payload/behavior**.
 - **source URLs** resolve to genuine upstream (no lookalike / fork).
 - **`app-id`** reverse-DNS matches the real vendor (impersonation / typosquat).
-- **`update.command`** is a simple relative script path (e.g. `./resolve-update.sh`).
+- **`update.command`** in the app's `flatpark.yml` is a simple relative script
+  path (e.g. `./resolve-update.sh`).
+- **The resolver finds the newest release**: `releases/latest`, or a list walk
+  that chooses by `published_at`/version (not list position) and says in a
+  comment which releases it skips and why. pr-checks' `resolver-check` job
+  runs it and feeds its output to `scripts/check-stale.mjs`
+  ([how to run it locally](../packagers/basics.md#resolve-updatesh)); a red
+  job means the resolver failed or its pick is already behind upstream. An `update.stale_ignore`
+  carries a comment that the skipped tags really are another product or
+  channel.
 - download host = official vendor domain / upstream, not the
   submitter's personal namespace.
 
 ### Phase 4 — Runtime-behavior scan
 Grep manifest + shipped scripts + source for runtime fetch-and-exec
 (`npm install`, `pip install`, `curl|wget`, `nc`, download-then-run).
-**Allowed (vendor self-updater exception):** the vendor's own installer/updater
-that downloads into the app's data/cache dir, when packaging does not patch the
-official behavior, writes stay in the per-app data/cache dir (no host-home),
-endpoints are the vendor's own, and there is no shell pipeline from an arbitrary
-URL. **Rejected:** runtime fetch-and-exec of arbitrary/unpinned third-party code
-as a core mechanism (PR #13's `npm install peerflix`), or an updater whose
-packaging patches official behavior. Review `update.command`/resolve scripts as
+**What is judged is the packaging, not the app.** The question is whether the
+manifest, wrapper or shipped scripts add a fetch-and-exec, or change how the app
+fetches things. **Allowed (upstream behavior):** the unmodified app downloading
+what it needs at run time into its own data/cache dir — its self-updater, game
+files, runtimes, plugins, or a helper tool it runs. `org.flatpark.Cellar` is the
+reference case: after launch it downloads community Wine runners from their
+GitHub releases into its data dir and runs them, and that is normal. This holds
+even when the app pulls the component unpinned from a third party, as long as
+packaging does not patch that behavior, writes stay in the per-app data/cache dir
+(no host-home), and the endpoint is the vendor's or the component's official
+distributor, not a user-supplied/arbitrary URL. Note it in the review as an
+observation; it is not a reject and not a warn. **Rejected:** fetch-and-exec that
+the *packaging* introduces as a core mechanism (PR #13's wrapper running
+`npm install peerflix`), or packaging that patches the app's own download/update
+behavior. Review `update.command`/resolve scripts as
 code. Note network endpoints and broad filesystem×network combos.
 
 ### Phase 5 — Artifact / binary provenance
@@ -186,7 +267,10 @@ code. Note network endpoints and broad filesystem×network combos.
   (`appimage-offset` + `unsquashfs -o <offset>`) against the appended SquashFS, with
   **no libfuse and no `./*.AppImage` invocation**. Reject an AppImage recipe that
   runs the stub, wants FUSE, or `--extract`s by executing it.
-- **[Tier 1]** nothing injected, no vendor file changed.
+- **[Tier 1]** nothing injected, no vendor file changed. A file that upstream's
+  own setup script, run unmodified per its install guide, replaces or writes is
+  not a packaging change (base requirement 2). Confirm it against the guide and
+  the script at the release tag before filing it.
 - shipped artifact == official download (re-fetch + hash-compare);
   build did not alter the payload.
 - Any bundled third-party runtime (node, electron, a JRE, …) hash-verified
@@ -195,12 +279,33 @@ code. Note network endpoints and broad filesystem×network combos.
   NEEDS-HUMAN, not PASS.
 - IOC scan: persistence (autostart/cron/systemd/`.bashrc`), miners
   (`xmrig`/`stratum+`), reverse shells (`/dev/tcp`, `nc -e`), hardcoded IPs,
-  embedded second ELF, RPATH/RUNPATH injection.
+  embedded second ELF, RPATH/RUNPATH injection. An RPATH/RUNPATH already in a
+  library as upstream ships it (a build-host path such as `/home/<dev>/…/.libs`
+  left in the official binary) is not injection. Note it and confirm that the
+  wrapper's `LD_LIBRARY_PATH` or bundle-relative paths resolve every `NEEDED`
+  entry first. A user's own `--filesystem=home` can't reach another user's
+  home. The fix is a report upstream, not a rejection. Injection means the
+  packaging or a non-official artifact adds or rewrites the path.
 
 ### Phase 6 — Compliance & purpose
 Non-FOSS / proprietary is **allowed** — not a rejection reason. Reject only for
-purpose/legality: piracy, malware or abuse tooling, trademark-infringing
-impersonation, content illegal to distribute.
+purpose/legality: piracy, malware, trademark-infringing impersonation, content
+illegal to distribute.
+
+**Security testing tools are allowed.** Scanners, intercepting proxies, exploit
+frameworks, web-shell managers, C2 and payload builders, password crackers and
+the like are reviewed like any other app (AntSword, flatpark#2083; Yakit,
+flatpark#2085). FlatPark provides the tool; what a user points it at is the
+user's responsibility, and the same build is downloadable from upstream. Never
+reject or flag one for what it can do to *other* machines.
+
+**Malware is judged from the installing user's side:** behavior that harms the
+person who installs the app and that the app doesn't disclose. Backdoors,
+persistence, miners, reverse shells or remote control of the user's own machine,
+credential or data exfiltration, and code fetched and run without the user
+asking for it. A security tool doing its stated job is not malware; the same
+tool carrying a hidden backdoor is, and is rejected however legitimate its
+purpose (evidence comes from 5.6).
 
 ### Phase 7 — Verdict & report
 Decide per the rubric. Produce the filled template and a drafted PR comment.
@@ -218,12 +323,14 @@ artifact before filing it, not from a reading of the diff.
 
 **AUTO-REJECT (any one):**
 - Compliance / legality violation (piracy, malware, trademark, illegal-to-distribute).
-- Sandbox-escape permission (`--talk-name=org.freedesktop.Flatpak`, `--filesystem=host`/`/`)
-  **not** declared in `policy.dangerous_permissions` with a justification (declared → NEEDS-HUMAN).
+  A security testing tool is not one of these; see Phase 6.
+- Sandbox-escape permission (`--talk-name=org.freedesktop.Flatpak`, `--filesystem=host`/`/`,
+  writable Flatpak override directories) **not** declared in `policy.dangerous_permissions` with a justification (declared → NEEDS-HUMAN).
 - A `git` source; an unpinned source (archive/extra-data without sha256;
   extra-data `size: 0`).
 - Tier 3 provenance (opaque third-party / submitter-built binary).
-- [Tier 1] code injected or a vendor file changed in an open-source app.
+- [Tier 1] code injected or a vendor file changed in an open-source app
+  (upstream's setup script run unmodified per its install guide is not a change).
 - Download source not official, OR packaging patches/recompiles the
   payload, OR shipped artifact ≠ official download. (External adaptation —
   wrapper env, extra library modules, `PATH` scripts — is not a modification;
@@ -237,18 +344,20 @@ artifact before filing it, not from a reading of the diff.
   a shared support stack released from `flatpark/prebuilt`. App payloads and single-app
   dependencies must be `extra-data` — they must not be baked into the ref / shipped from
   R2. (Source-building one app's missing library into `/app` is this reject.)
-- Runtime fetch-and-exec of arbitrary / unpinned code as a core mechanism (the
-  vendor self-updater exception does not count).
+- Runtime fetch-and-exec of unpinned code introduced by the packaging (manifest,
+  wrapper, shipped scripts) as a core mechanism. What the unmodified upstream app
+  downloads at run time into its data dir does not count (Phase 4).
 - `update.command` that is not a simple relative script path.
 - IOC found (traversal / setuid / persistence / miner / reverse-shell / embedded
-  payload / RPATH injection).
+  payload / RPATH injection; not an RPATH/RUNPATH upstream's official binary already carries).
 - Infra/workflow tampering from an external contributor, or an edit to an
   existing app's resolver (a resolver in a brand-new app dir is not tampering).
 - Throwaway account **+** Tier-3 binary (the PR #13 combination).
 
 **NEEDS-HUMAN:** bundled runtimes that can't be matched to upstream · novel permission
 needing justification · borderline provenance · unknown source type · shell
-installer that can't be statically reviewed.
+installer that can't be statically reviewed · required failure-scenario tests
+failed or not yet confirmed (fix and retest, or wait for testers).
 
 **PASS:** clean + trusted + provenance verified for its tier.
 
@@ -263,6 +372,7 @@ open source · 2 = closed source · ★ = all.
 | 0 | Safety | Static-only; nothing executed; artifacts handled in an isolated dir | ★ | | |
 | 1.1 | Scope | Classified: new app / app change / infra | ★ | | |
 | 1.2 | Scope | Touches high-scrutiny surface (`.github/`·`scripts/`·`config/` except `collections.yml`·signing, or an **existing** app's `resolve-update.sh`/`update.command`)? not a maintainer → STOP. A resolver in a brand-new app dir is routine | ★ | | |
+| 1.3 | Scope | New app not in [de-listed apps](../reference/delisted.md), or the PR meets its section's condition (developer's public yes linked / what changed) | ★ | | |
 | 2.1 | Provenance | Submitter account age / history / graph / other repos | ★ | | |
 | 2.2 | Provenance | Source repo age, corroboration | ★ | | |
 | 2.3 | Provenance | Commit identity sane (no malformed email) | ★ | | |
@@ -271,26 +381,32 @@ open source · 2 = closed source · ★ = all.
 | 2.6 | Provenance | Tier: 1 open source / 2 closed source / 3 opaque (→reject) | ★ | | |
 | 3.1 | Manifest | Source types: extra-data with sha256 + size≠0; archive only for an existing archive-consumed prebuilt stack; file→local; no git | ★ | | |
 | 3.1b | Manifest | Only a shared `flatpark/prebuilt` stack lands remote bytes in `/app`; app payload + single-app deps are `extra-data`, not built into the ref | ★ | | |
-| 3.2 | Manifest | finish-args has no escape perms (or: declared in `dangerous_permissions` + justified → needs-human); broad perms justified | ★ | | |
-| 3.3 | Manifest | `policy:` block honest: `proprietary` accurate, `dangerous_permissions` vs actual | ★ | | |
+| 3.1c | Manifest | A support library or tool that an [existing prebuilt stack](../packagers/prebuilt.md#the-stacks) provides is pinned from that stack, not as a Debian package or second download (unless the stack lacks the part the app uses, said in a manifest comment); a new consumer is added to the stack's "Used by" | 1 | | |
+| 3.2 | Manifest | finish-args has no escape perms (or: declared in `dangerous_permissions` + justified → needs-human); broad perms justified; applicable narrower device overrides documented | ★ | | |
+| 3.3 | Manifest | `policy:` block honest: `proprietary` accurate, `dangerous_permissions` vs actual, each reason true | ★ | | |
 | 3.4 | Manifest | build-commands install-only; no patch/recompile of vendor payload (external wrapper/module/`PATH`-script adaptation OK, reviewed as code); injected code (`LD_PRELOAD` shim etc.) → reject if open-source, metainfo disclosure required if proprietary | ★ | | |
 | 3.4b | Manifest | `packaging:` declares what the scripts do (`audit-descriptor.mjs` enforces injected-code / host-command / sandbox-off); detail text is plain and accurate in en + zh-Hans | ★ | | |
 | 3.5 | Manifest | source URLs = genuine upstream (no lookalike / fork) | ★ | | |
 | 3.6 | Manifest | `app-id` reverse-DNS matches real vendor (no impersonation) | ★ | | |
 | 3.7 | Manifest | `update.command` is a simple relative script path | ★ | | |
+| 3.7b | Manifest | Resolver picks the newest release (`releases/latest`, or list walk sorted by date/version with skips explained); pr-checks `resolver-check` green; any `stale_ignore` justified | ★ | | |
 | 3.8 | Manifest | download host = official vendor domain / upstream, not submitter account | ★ | | |
 | 3.9 | Manifest | Optional caps not pre-granted: documented as `flatpak override` in metainfo; any broad grant kept in `finish-args` justified in the PR | ★ | | |
 | 3.10 | Manifest | PR body says honestly what was built, installed, launched and used, and what wasn't tested | ★ | | |
-| 3.11 | Manifest | Screenshot present (one `default`), loads, shows this app's current Linux UI, hosted upstream, as a PR attachment or in `registry/<id>/screenshots/`; or its absence justified in the PR body | ★ | | |
-| 4.1 | Runtime | No runtime fetch-and-exec of arbitrary/unpinned code (vendor self-updater to data dir, behavior unpatched = OK) | ★ | | |
+| 3.10a | Manifest | New listing or significant packaging change with irreversible failure consequences: relevant [failure-scenario tests](testing-playbook.md#applications-with-irreversible-failure-consequences) confirmed on the packaged build | ★ | | |
+| 3.10b | Manifest | Support links: `bugtracker` passes the audit; `help` / `contact` don't send users to an upstream that hasn't approved the package (manual/docs OK) | ★ | | |
+| 3.10c | Metainfo | Description leads with app functionality, retains packaging disclosures, and wraps complete commands in `<code>` tags | ★ | | |
+| 3.10d | Search metadata | Relevant `catalog.tags` and desktop `Keywords=`; no missing important search terms or misleading keywords | ★ | | |
+| 3.11 | Manifest | Screenshot present (one `default`), loads, shows this app; official image (any platform, promotional OK) preferred, own test-run shot in `registry/<id>/screenshots/` only when upstream has none; or its absence justified in the PR body | ★ | | |
+| 4.1 | Runtime | Packaging adds no runtime fetch-and-exec of unpinned code (the unmodified app fetching its own updates/tools into its data dir = OK) | ★ | | |
 | 4.2 | Runtime | `update.command` / resolve script reviewed as code (runs on CI, repo-write) | ★ | | |
 | 4.3 | Runtime | Network endpoints noted; no broad filesystem×network combo | ★ | | |
 | 5.1 | Artifact | extra-data sha256 == manifest pin | ★ | | |
 | 5.2 | Artifact | Inspected per type (tar/zip/tgz/deb/rpm listed clean; AppImage cracked offline via `appimage-tools` `unsquashfs`, stub never run; .sh static-or-opaque); no traversal/symlink/setuid | ★ | | |
-| 5.3 | Artifact | open-source app: nothing injected, no vendor file changed | 1 | | |
+| 5.3 | Artifact | open-source app: nothing injected, no vendor file changed (upstream's setup script run unmodified per its install guide is not a change) | 1 | | |
 | 5.4 | Artifact | shipped artifact == official download (re-fetch & hash); build did not alter payload | ★ | | |
 | 5.5 | Artifact | bundled third-party runtimes hash-verified vs upstream where possible (unmatched → NEEDS-HUMAN) | ★ | | |
-| 5.6 | Artifact | IOC scan clean (persistence/miner/reverse-shell/hardcoded-IP/embedded-ELF/RPATH) | ★ | | |
+| 5.6 | Artifact | IOC scan clean (persistence/miner/reverse-shell/hardcoded-IP/embedded-ELF/RPATH injection; an upstream-built RUNPATH is noted, not an IOC) | ★ | | |
 | 6.1 | Compliance | Purpose legal & policy-compliant (not piracy/malware/trademark/illegal-to-distribute) | ★ | | |
 | 6.2 | Compliance | Non-FOSS is NOT a rejection reason | ★ | | |
 | 7.1 | Verdict | Overall: AUTO-REJECT / NEEDS-HUMAN / PASS | ★ | | |

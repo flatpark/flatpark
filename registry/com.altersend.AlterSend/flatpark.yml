@@ -18,6 +18,15 @@ catalog:
     - Electron
 update:
   command: ./resolve-update.sh
+# The update sweep fetches this file from source_url's default branch and opens
+# an issue when its finish-args or modules differ. It does not edit this package.
+upstream:
+  manifest: flatpak/com.altersend.AlterSend.yaml
 policy:
   proprietary: false
-  dangerous_permissions: []
+  dangerous_permissions:
+    - permission: --device=all
+      reason: >-
+        Opens the webcam to scan another device's QR code when pairing. The
+        broad grant allows direct camera access and also opens USB and other devices.
+        Upstream's own Flatpak grants the same.

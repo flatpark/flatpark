@@ -17,6 +17,20 @@ catalog:
     - GTK
 update:
   command: ./resolve-update.sh
+# The update sweep fetches this file from source_url's default branch and opens
+# an issue when its finish-args or modules differ. It does not edit this package.
+upstream:
+  manifest: io.github.grigio.carosello.yml
 policy:
   proprietary: false
-  dangerous_permissions: []
+  dangerous_permissions:
+    - permission: --filesystem=xdg-run/gvfs
+      reason: >-
+        Opens images and videos on network and virtual mounts (SFTP, SMB and
+        others) that your desktop has mounted, as upstream's own Flatpak does.
+        It reaches every file on those mounts.
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        Granted because upstream's own Flatpak grants it; Carosello's source has
+        no code that uses the system keyring (GNOME Keyring and other Secret
+        Service keyrings). It can reach the secrets kept there.

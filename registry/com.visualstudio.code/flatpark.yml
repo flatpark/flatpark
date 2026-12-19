@@ -15,19 +15,42 @@ catalog:
     - IDE
     - Microsoft
     - Electron
+    - VS Code
 update:
   command: ./resolve-update.sh
 policy:
   proprietary: true
   dangerous_permissions:
-    # Projects open at their real host paths, so terminals, build output and
-    # tool configs agree with the host.
-    - --filesystem=host
-    # Serial ports, USB debuggers and other devices extensions talk to.
-    - --device=all
-    # host-spawn: the integrated terminal and host toolchains run outside the
-    # sandbox.
-    - --talk-name=org.freedesktop.Flatpak
+    - permission: --filesystem=home
+      reason: >-
+        Opens your projects in your home folder at their real paths, so paths in
+        terminals, build output and tool configs agree with the system. VS Code
+        and its extensions can read and change every file in your home folder.
+    - permission: --device=all
+      reason: >-
+        Serial ports, USB debuggers and other devices that extensions talk to,
+        such as microcontroller boards. It also exposes cameras and every other
+        device node.
+    - permission: --talk-name=org.freedesktop.Flatpak
+      reason: >-
+        The integrated terminal and your system's toolchains run outside the
+        sandbox through host-spawn. The permission lets the app run any command
+        on the host.
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        VS Code keeps sign-in tokens and extensions' secrets with Electron's
+        safeStorage, whose key is kept in the system keyring (GNOME Keyring and
+        other Secret Service keyrings).
+    - permission: --talk-name=org.kde.kwalletd5
+      reason: >-
+        VS Code keeps sign-in tokens and extensions' secrets with Electron's
+        safeStorage, whose key is kept in the system keyring (KWallet on KDE
+        Plasma 5).
+    - permission: --talk-name=org.kde.kwalletd6
+      reason: >-
+        VS Code keeps sign-in tokens and extensions' secrets with Electron's
+        safeStorage, whose key is kept in the system keyring (KWallet on KDE
+        Plasma 6).
 
 packaging:
   - kind: host-command
@@ -36,5 +59,5 @@ packaging:
       zh-Hans: "随附的 host-spawn 通过 flatpak-spawn 在你的系统上运行命令，在沙箱之外、拥有你这个用户的权限。可以将集成终端设置为使用它，以便使用宿主机的 shell 和工具链。"
   - kind: seeded-config
     detail:
-      en: "The launcher opens a note about the sandbox on first start, reads extra Electron flags from code-flags.conf, keeps extensions in the app's data directory, points TMPDIR at the per-app runtime directory, and links the host's /etc/shells into the sandbox so the terminal finds host shells."
-      zh-Hans: "启动器在首次运行时打开一份沙箱说明，从 code-flags.conf 读取额外的 Electron 参数，把扩展放在应用的数据目录中，将 TMPDIR 指向应用专属的运行时目录，并把宿主机的 /etc/shells 链接进沙箱，使终端能找到宿主机的 shell。"
+      en: "The launcher opens a note about the sandbox on first start, reads extra Electron flags from code-flags.conf, keeps extensions in the app's data directory, and points TMPDIR at the per-app runtime directory."
+      zh-Hans: "启动器在首次运行时打开一份沙箱说明，从 code-flags.conf 读取额外的 Electron 参数，把扩展放在应用的数据目录中，并将 TMPDIR 指向应用专属的运行时目录。"

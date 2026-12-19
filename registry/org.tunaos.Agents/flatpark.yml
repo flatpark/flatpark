@@ -1,0 +1,41 @@
+id: org.tunaos.Agents
+name: Agents
+summary: Chat with an AI assistant and choose the desktop's default agent
+website: https://github.com/tuna-os/agents
+source_url: https://github.com/tuna-os/agents
+build:
+  manifest: org.tunaos.Agents.yml
+  branch: stable
+  mode: extra-data
+catalog:
+  category: AI
+  upstream_approved: true
+  tags:
+    - AI
+    - Coding Agent
+    - GNOME
+update:
+  command: ./resolve-update.sh
+# The update sweep fetches this file from source_url's default branch and opens
+# an issue when its finish-args or modules differ. It does not edit this package.
+upstream:
+  manifest: packaging/flatpak/org.tunaos.Agents.yml
+policy:
+  proprietary: false
+  dangerous_permissions:
+    # crates/agents-host: every host command is a fixed program with arguments.
+    - permission: --talk-name=org.freedesktop.Flatpak
+      reason: >-
+        Agents runs Oh My Pi (omp) installed on your computer through
+        flatpak-spawn --host, for provider sign-in, the model list and chat, so
+        your sign-ins are the same ones omp uses in a terminal. It also looks
+        for command-line agents on the host's PATH, runs flatpak list and
+        gsettings, and opens a terminal for omp login. The permission would let
+        it run any command on the host: the app is effectively unsandboxed.
+# What the package does beyond copying the vendor's files, declared at the
+# packaging level. See docs/packagers/permissions.md.
+packaging:
+  - kind: host-command
+    detail:
+      en: "omp, the agents you start and the terminal for sign-in run on the host through flatpak-spawn, outside the sandbox."
+      zh-Hans: "omp、你启动的代理以及用于登录的终端会通过 flatpak-spawn 在宿主系统上、沙盒之外运行。"

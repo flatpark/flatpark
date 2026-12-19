@@ -1,0 +1,25 @@
+id: ai.unsloth.studio
+name: Unsloth Studio
+summary: Run and train local language and diffusion models
+website: https://unsloth.ai/
+source_url: https://github.com/unslothai/unsloth
+build:
+  manifest: ai.unsloth.studio.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64]
+catalog:
+  category: AI
+  tags: [AI, LLM, Training, Diffusion, Fine-tuning]
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --device=all
+      reason: >-
+        GPU inference and training on AMD cards use ROCm's /dev/kfd. Broad access
+        is retained for compatibility with Flatpak before 1.18, where the DRI
+        grant does not expose KFD. It also opens webcams, USB and other devices;
+        CPU-only users can drop it with flatpak override --user --nodevice=all
+        ai.unsloth.studio.

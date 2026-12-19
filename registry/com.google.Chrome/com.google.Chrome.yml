@@ -44,6 +44,15 @@ finish-args:
   - --own-name=org.mpris.MediaPlayer2.chromium.*
   - --filesystem=xdg-download
   - --persist=.pki
+  # chrome://restart and the post-update "Relaunch" button re-exec the browser.
+  # CHROME_WRAPPER has to name the wrapper or the re-exec would bypass it and
+  # come back up without any of the environment set here (zypak README,
+  # "Usage with a wrapper script").
+  - --env=CHROME_WRAPPER=/app/bin/chrome
+  - --env=ZYPAK_SPAWN_LATEST_ON_REEXEC=1
+  # What upstream's google-chrome launcher sets.
+  - --env=CHROME_VERSION_EXTRA=stable
+  - --env=GNOME_DISABLE_CRASH_DIALOG=SET_BY_GOOGLE_CHROME
   # No GSettings backend is shipped, so proxy settings configured on the host
   # desktop are not read. A proxy is configured with --proxy-server in
   # ~/.var/app/com.google.Chrome/config/chrome-flags.conf, which the launcher
@@ -66,16 +75,16 @@ modules:
         filename: chrome.deb
         only-arches:
           - x86_64
-        url: https://dl.google.com/linux/chrome/deb/pool/main/g/google-chrome-stable/google-chrome-stable_158.0.8127.36-1_amd64.deb
-        sha256: 4696bce00b128f385a870ba2eb6eede61698f22374ea0d8e09af8a1c6543d397
-        size: 152702276
+        url: https://dl.google.com/linux/chrome/deb/pool/main/g/google-chrome-stable/google-chrome-stable_159.0.8154.112-1_amd64.deb
+        sha256: 41145cd1d7b45a1e6138cb5dd57af3ceadd500693c011638c9befc8be8cede84
+        size: 151773312
       - type: extra-data
         filename: chrome.deb
         only-arches:
           - aarch64
-        url: https://dl.google.com/linux/chrome/deb/pool/main/g/google-chrome-stable/google-chrome-stable_158.0.8127.36-1_arm64.deb
-        sha256: e06dc16ee0150d9e2decd709dfa5c4d75c6958b6e359474d6eeadb484349129d
-        size: 142048460
+        url: https://dl.google.com/linux/chrome/deb/pool/main/g/google-chrome-stable/google-chrome-stable_159.0.8154.112-1_arm64.deb
+        sha256: 532edb79c34742f2c1a474581ac519c0bcb9fa0a9428e69aa581334e52646d5b
+        size: 141972020
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

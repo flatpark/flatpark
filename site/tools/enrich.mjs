@@ -5,13 +5,14 @@
 import { readFileSync, writeFileSync, readdirSync, existsSync, mkdirSync, rmSync } from 'node:fs';
 import { execSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { join } from 'node:path';
+import { basename, extname, join } from 'node:path';
 import YAML from 'yaml';
 import { XMLParser } from 'fast-xml-parser';
 import sharp from 'sharp';
 import { requiresOf, installWith } from '../src/lib/requires.mjs';
 import { starsRepoOf, fetchStars } from '../src/lib/stars.mjs';
 import { sectionFor } from '../../scripts/catalog-sections.mjs';
+import { baseFs, describePermission } from '../../scripts/permission-levels.mjs';
 
 
 // How a terminal launcher is used is a property of how the app runs, not what
@@ -60,7 +61,7 @@ function gitAdded(srcDir) {
 // A shallow checkout reports every app as added by the single grafted commit,
 // so gitAdded() above hands back one identical timestamp for the whole catalog
 // and "Recently added" silently degenerates into registry scan order (i.e.
-// alphabetical). That shipped once from delist-prune's default-depth checkout.
+// alphabetical). That shipped once from delist-prune's (now cleanup.yml) default-depth checkout.
 // Any workflow that builds the site needs fetch-depth: 0; refuse to build
 // rather than publish a wrong order. FLATPARK_ALLOW_SHALLOW=1 opts out for a
 // local shallow clone that does not care about listing dates.
@@ -87,6 +88,7 @@ if (process.env.FLATPARK_ALLOW_SHALLOW !== '1') {
 
 const dataDir = process.env.FLATPARK_DATA_DIR || 'public';
 const appsDir = join(dataDir, 'apps');
+const iconsDir = join(dataDir, 'icons');
 const shotsDir = join(dataDir, 'screenshots');
 
 // Homepage "Editor's pick" — a site-level curated, ordered id list, decoupled
@@ -168,12 +170,98 @@ const starsByApp = await (async () => {
   }
 })();
 
+// Shared extensions (build.shared) and the apps that mount them. A shared
+// extension has no parent: any app that declares its extension point under
+// add-extensions gets it. Its page lists those apps, and theirs link back.
+const isSharedDescriptor = (fy) => fy?.build?.shared === true || fy?.build?.shared === 'true';
+const sharedLinks = (() => {
+  const users = new Map(); // shared extension id -> [{ id, name }]
+  const uses = new Map(); // app id -> [{ id, name }]
+  if (!existsSync(appsDir)) return { users, uses };
+  const shared = new Map();
+  const points = [];
+  for (const f of readdirSync(appsDir).filter((x) => x.endsWith('.json'))) {
+    try {
+      const base = JSON.parse(readFileSync(join(appsDir, f), 'utf8'));
+      if (isSharedDescriptor(readDescriptor(base._srcDir))) shared.set(base.id, base.name);
+      if (base._manifest && existsSync(base._manifest)) {
+        const declared = parseManifest(base._manifest)?.['add-extensions'];
+        if (declared && typeof declared === 'object') points.push([base.id, base.name, Object.keys(declared)]);
+      }
+    } catch {
+      // the per-app pass reports a broken file
+    }
+  }
+  for (const [id, name, names] of points) {
+    for (const ext of names) {
+      if (!shared.has(ext) || ext === id) continue;
+      users.set(ext, [...(users.get(ext) ?? []), { id, name }]);
+      uses.set(id, [...(uses.get(id) ?? []), { id: ext, name: shared.get(ext) }]);
+    }
+  }
+  const byName = (a, b) => a.name.localeCompare(b.name);
+  for (const list of users.values()) list.sort(byName);
+  return { users, uses };
+})();
+
 // Ids seen during enrichment, to flag stale picks (removed/renamed apps).
 const enrichedIds = new Set();
 
 // Every cache filename produced this run, so orphans from removed/changed
-// screenshots can be pruned once all apps enrich cleanly (keeps R2 lean).
+// screenshots or icons can be pruned once all apps enrich cleanly (keeps R2 lean).
 const keptShots = new Set();
+const keptIconThumbs = new Set();
+
+// App icons in the registry can be 512px PNGs or multi-hundred-KB SVGs, while
+// cards, search rows, collection strips and feeds render them at 32–64 px.
+// Emit a 128 px webp (2x Retina for <= 64 px placements) beside each original
+// and keep the original untouched for OG cards, JSON-LD, catalog.json and
+// larger (>= 80 px) placements. Content-hashed like screenshots so an updated
+// icon replaces its thumb cleanly and stale ones are pruned below.
+const ICON_THUMB_SIZE = 128;
+const ICON_THUMB_RE = new RegExp(`-${ICON_THUMB_SIZE}-[0-9a-f]{10}\\.webp$`);
+
+async function cacheIconThumb(id, iconUrl) {
+  if (!iconUrl) return null;
+  const srcPath = join(dataDir, iconUrl.replace(/^\/+/, ''));
+  if (!existsSync(srcPath)) return null;
+  let bytes;
+  try {
+    bytes = readFileSync(srcPath);
+  } catch (e) {
+    console.warn(`[enrich] ${id}: icon read failed (${e.message}); using original`);
+    return null;
+  }
+  const h = createHash('sha1').update(bytes).digest('hex').slice(0, 10);
+  const stem = basename(iconUrl, extname(iconUrl));
+  const name = `${stem}-${ICON_THUMB_SIZE}-${h}.webp`;
+  const dest = join(iconsDir, name);
+  const localUrl = `/icons/${name}`;
+  keptIconThumbs.add(name);
+  if (existsSync(dest)) return localUrl;
+  try {
+    mkdirSync(iconsDir, { recursive: true });
+    const meta = await sharp(bytes).metadata();
+    const native = Math.max(meta.width ?? ICON_THUMB_SIZE, meta.height ?? ICON_THUMB_SIZE);
+    const svg = meta.format === 'svg';
+    // Rasterise small-viewBox SVGs straight at ICON_THUMB_SIZE (72 DPI = 1:1)
+    // so 24–64 px viewBoxes stay sharp; cap density so malformed tiny viewBoxes
+    // cannot blow memory.
+    const inputOpts =
+      svg && native > 0 && native < ICON_THUMB_SIZE
+        ? { density: Math.min(1200, Math.ceil((72 * ICON_THUMB_SIZE) / native)) }
+        : {};
+    await sharp(bytes, inputOpts)
+      .resize(ICON_THUMB_SIZE, ICON_THUMB_SIZE, { fit: 'inside', withoutEnlargement: !svg })
+      .webp({ quality: 82, alphaQuality: 90 })
+      .toFile(dest);
+    return localUrl;
+  } catch (e) {
+    keptIconThumbs.delete(name);
+    console.warn(`[enrich] ${id}: icon thumb failed (${e.message}); using original`);
+    return null;
+  }
+}
 
 // Hotlinked upstream screenshots are slow and frequently time out. Download
 // each once, downscale + recompress to webp, and serve locally. The cache
@@ -291,16 +379,76 @@ const orderedText = (nodes) =>
     .replace(/\s+/g, ' ')
     .trim();
 
-// Like orderedText, but keeps inline <code> segments as distinct runs so the
-// detail page can render commands (e.g. a flatpak-override) as code instead of
-// letting them blend into the prose. Returns an array of runs, each either
-// { text } or { code }; other inline tags (<em>, ...) flatten into the text.
+// Validate an http(s) URL before turning it into a clickable link run: rejects
+// non-http(s) schemes (javascript:, data:, ...) and malformed hosts like
+// "https://." or bare placeholder hostnames without a TLD (except localhost/IPs).
+function safeHref(raw) {
+  const s = String(raw ?? '').trim();
+  if (!/^https?:\/\//i.test(s)) return '';
+  try {
+    const u = new URL(s);
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') return '';
+    const host = u.hostname;
+    if (!host || host.startsWith('.') || host.endsWith('.')) return '';
+    const isLocalOrIp =
+      host === 'localhost' ||
+      /^\d{1,3}(?:\.\d{1,3}){3}$/.test(host) ||
+      host.startsWith('[');
+    if (!isLocalOrIp && !/\.[a-z0-9-]{2,}$/i.test(host)) return '';
+    return s;
+  } catch {
+    return '';
+  }
+}
+
+// Split a plain text run into text and clickable link runs for bare http(s)
+// URLs, keeping trailing sentence punctuation, CJK/full-width punctuation,
+// surrounding quotes, and unbalanced closing brackets outside the link while
+// preserving legitimate internal URL characters (e.g. apostrophes, Unicode paths).
+const PLAIN_URL_RE =
+  /https?:\/\/[^\s<>"`\u2018\u2019\u201C\u201D\u2026\u3000-\u303F\uFF01-\uFF0F\uFF1A-\uFF20\uFF3B-\uFF40\uFF5B-\uFF65]+/gi;
+function linkifyText(text) {
+  const out = [];
+  let lastIdx = 0;
+  for (const m of text.matchAll(PLAIN_URL_RE)) {
+    const start = m.index ?? 0;
+    let url = m[0];
+    while (url.length > 0) {
+      const ch = url[url.length - 1];
+      if (/[.,;:!?']/.test(ch)) {
+        url = url.slice(0, -1);
+      } else if (
+        (ch === ')' && (url.match(/\(/g)?.length ?? 0) < (url.match(/\)/g)?.length ?? 0)) ||
+        (ch === ']' && (url.match(/\[/g)?.length ?? 0) < (url.match(/\]/g)?.length ?? 0)) ||
+        (ch === '}' && (url.match(/\{/g)?.length ?? 0) < (url.match(/\}/g)?.length ?? 0))
+      ) {
+        url = url.slice(0, -1);
+      } else {
+        break;
+      }
+    }
+    const href = safeHref(url);
+    if (!href) continue;
+    if (start > lastIdx) out.push({ text: text.slice(lastIdx, start) });
+    out.push({ text: url, href });
+    lastIdx = start + url.length;
+  }
+  if (lastIdx === 0) return [{ text }];
+  if (lastIdx < text.length) out.push({ text: text.slice(lastIdx) });
+  return out;
+}
+
+// Like orderedText, but keeps inline <code> and <a href="..."> segments as
+// distinct runs so the detail page can render commands as code and preserve
+// explicit hyperlinks (plus bare http(s) URLs in prose). Returns an array of
+// runs, each { text }, { code }, or { text, href }; other inline tags
+// (<em>, ...) flatten into the text.
 const orderedRuns = (nodes) => {
-  const runs = [];
+  const raw = [];
   const pushText = (t) => {
-    const prev = runs[runs.length - 1];
-    if (prev && 'text' in prev) prev.text += t;
-    else runs.push({ text: t });
+    const prev = raw[raw.length - 1];
+    if (prev && 'text' in prev && !('href' in prev)) prev.text += t;
+    else raw.push({ text: t });
   };
   const walk = (list) => {
     for (const n of toArray(list)) {
@@ -309,25 +457,41 @@ const orderedRuns = (nodes) => {
       if ('#text' in n) { pushText(String(n['#text'] ?? '')); continue; }
       for (const k of Object.keys(n)) {
         if (k === ':@') continue;
-        if (k === 'code') runs.push({ code: orderedText(n[k]) });
-        else walk(n[k]);
+        if (k === 'code') {
+          raw.push({ code: orderedText(n[k]) });
+        } else if (k === 'a') {
+          const href = safeHref(n[':@']?.['@_href']);
+          const label = orderedText(n[k]);
+          if (href) raw.push({ text: label || href, href });
+          else walk(n[k]);
+        } else {
+          walk(n[k]);
+        }
       }
     }
   };
   walk(nodes);
   // Collapse the whitespace runs source indentation introduces, then trim the
   // outer edges — mirroring orderedText, but per run so inter-run spacing lives.
-  for (const r of runs) if ('text' in r) r.text = r.text.replace(/\s+/g, ' ');
-  if (runs[0] && 'text' in runs[0]) runs[0].text = runs[0].text.replace(/^\s+/, '');
-  const last = runs[runs.length - 1];
-  if (last && 'text' in last) last.text = last.text.replace(/\s+$/, '');
-  return runs.filter((r) => 'code' in r || r.text !== '');
+  for (const r of raw) if ('text' in r && !('href' in r)) r.text = r.text.replace(/\s+/g, ' ');
+  if (raw[0] && 'text' in raw[0] && !('href' in raw[0])) raw[0].text = raw[0].text.replace(/^\s+/, '');
+  const last = raw[raw.length - 1];
+  if (last && 'text' in last && !('href' in last)) last.text = last.text.replace(/\s+$/, '');
+  const out = [];
+  for (const r of raw) {
+    if ('code' in r || 'href' in r) {
+      out.push(r);
+    } else if (r.text !== '') {
+      out.push(...linkifyText(r.text));
+    }
+  }
+  return out;
 };
 
 // Turn the children of an AppStream <description> into ordered blocks the
 // detail page renders: { type: 'p', runs } for paragraphs and
-// { type: 'list', items } for <ul>/<ol>, where each item is itself an array of
-// runs. See orderedRuns for the run shape.
+// { type: 'list', items } (with ordered: true for <ol>) for <ul>/<ol>, where
+// each item is itself an array of runs. See orderedRuns for the run shape.
 function blocksFrom(descChildren) {
   const blocks = [];
   for (const node of toArray(descChildren)) {
@@ -337,11 +501,12 @@ function blocksFrom(descChildren) {
       const runs = orderedRuns(node.p);
       if (runs.length) blocks.push({ type: 'p', runs });
     } else if ('ul' in node || 'ol' in node) {
+      const ordered = 'ol' in node;
       const items = toArray(node.ul || node.ol)
         .filter((c) => c && 'li' in c && isSourceLang(c)) // gettext puts translated <li>s inside the source <ul>
         .map((c) => orderedRuns(c.li))
         .filter((runs) => runs.length);
-      if (items.length) blocks.push({ type: 'list', items });
+      if (items.length) blocks.push(ordered ? { type: 'list', ordered: true, items } : { type: 'list', items });
     }
   }
   return blocks;
@@ -417,7 +582,18 @@ function parentOf(srcDir, id) {
     console.error(`[enrich] the parent ${id} of ${srcDir} is not in the registry`);
     process.exit(1);
   }
-  return { name: fy.name || id, manifest: parseManifest(manifest) };
+  return { name: fy.name || id, manifest: parseManifest(manifest), descriptor: fy };
+}
+
+// policy.dangerous_permissions -> Map(finish-arg without its :ro/:rw mode ->
+// reason). An entry still written as a bare string has no reason yet.
+function reasonsOf(fy) {
+  const out = new Map();
+  for (const e of toArray(fy?.policy?.dangerous_permissions)) {
+    const reason = typeof e?.reason === 'string' ? e.reason.trim().replace(/\s+/g, ' ') : '';
+    if (e?.permission && reason) out.set(baseFs(e.permission), reason);
+  }
+  return out;
 }
 
 function parseManifest(path) {
@@ -539,149 +715,6 @@ export function packagingOf(declared, derivedSupport) {
   return { level, items };
 }
 
-// Map a single Flatpak finish-arg to a human label + risk level + group.
-const NON_PERMISSION_FLAGS = new Set([
-  'require-version', 'env', 'extra-languages', 'cwd', 'metadata', 'sdk', 'command', 'runtime', 'version',
-]);
-
-// Bus names that serve the host keyring. GNOME Keyring hands any client every
-// item in an unlocked collection, other apps' included; KWallet's ACLs go by
-// application name, which a sandboxed app picks itself. The Secret portal
-// (org.freedesktop.portal.Secret) is the per-app alternative and needs no grant.
-const SECRET_SERVICE_NAMES = new Set([
-  'org.freedesktop.secrets', 'org.gnome.keyring',
-  'org.kde.kwalletd', 'org.kde.kwalletd5', 'org.kde.kwalletd6',
-]);
-
-// Home-relative places that hold private keys, saved passwords or login
-// sessions. A grant on one of them, or on anything inside it, can read them;
-// :ro doesn't help, since reading is the risk. ~/.var/app is other Flatpak
-// apps' data (`home` doesn't include it), browser profiles among it.
-const SECRET_PATHS = [
-  '.ssh', '.gnupg', '.password-store', '.pki', '.netrc', '.git-credentials',
-  '.aws', '.kube', '.docker', '.config/gh',
-  '.mozilla', '.config/mozilla', '.thunderbird', '.config/thunderbird', '.local/share/pki',
-  '.config/google-chrome', '.config/chromium',
-  '.config/BraveSoftware', '.config/microsoft-edge', '.config/vivaldi', '.config/opera',
-  '.local/share/keyrings', '.local/share/kwalletd',
-  '.var/app',
-];
-
-function homeRelative(path) {
-  const p = path.replace(/\/+$/, '');
-  for (const [prefix, to] of [['~/', ''], ['home/', ''], ['xdg-config/', '.config/'], ['xdg-data/', '.local/share/']]) {
-    if (p.startsWith(prefix)) return to + p.slice(prefix.length);
-  }
-  return null;
-}
-
-function isSecretPath(path) {
-  const rel = homeRelative(path);
-  return rel !== null && SECRET_PATHS.some((s) => rel === s || rel.startsWith(s + '/'));
-}
-
-function describePermission(arg) {
-  const eq = arg.indexOf('=');
-  const flag = (eq === -1 ? arg : arg.slice(0, eq)).replace(/^--/, '');
-  const value = eq === -1 ? '' : arg.slice(eq + 1);
-  // These are build/metadata directives, not sandbox holes — don't list them.
-  if (NON_PERMISSION_FLAGS.has(flag)) return null;
-  // `key` is what the site translates (`perm.<key>`, and `perm.<key>.detail`
-  // where there is one); `label`/`detail` are the English rendering, kept in the
-  // JSON so anything reading it directly still gets prose and so a locale
-  // missing the key degrades to English rather than to a raw key. `value` is
-  // already emitted, which is what fills the `{value}` placeholder in the
-  // open-ended ones.
-  const base = (key, label, level, group, detail) => ({
-    flag, value, key, label, level, group, detail: detail || '',
-  });
-
-  switch (flag) {
-    case 'share':
-      if (value === 'network') return base('share.network', 'Network access', 'caution', 'Network', 'Can reach the internet and local network');
-      if (value === 'ipc') return base('share.ipc', 'Inter-process communication', 'info', 'System', 'Shares the IPC namespace with the host');
-      return base('share.other', `Share: ${value}`, 'info', 'System');
-    case 'socket': {
-      const map = {
-        x11: ['socket.x11', 'X11 windowing system', 'caution', 'Display', 'Legacy display protocol; can observe input to other X11 windows'],
-        'fallback-x11': ['socket.fallback_x11', 'X11 (fallback)', 'info', 'Display'],
-        wayland: ['socket.wayland', 'Wayland display', 'safe', 'Display'],
-        pulseaudio: ['socket.pulseaudio', 'Audio (PulseAudio)', 'info', 'Devices'],
-        pipewire: ['socket.pipewire', 'Audio/video (PipeWire)', 'info', 'Devices'],
-        'session-bus': ['socket.session_bus', 'Full session bus access', 'warning', 'Services'],
-        'system-bus': ['socket.system_bus', 'Full system bus access', 'warning', 'Services'],
-        // The agents don't hand out the keys, but sign and log in with them.
-        'ssh-auth': ['socket.ssh_auth', 'SSH agent', 'caution', 'System', 'Can log in with the keys loaded in your SSH agent'],
-        cups: ['socket.cups', 'Printing (CUPS)', 'info', 'System'],
-        'gpg-agent': ['socket.gpg_agent', 'GPG agent', 'caution', 'System', 'Can sign and decrypt with your GPG keys through the agent'],
-      };
-      const m = map[value];
-      return m ? base(m[0], m[1], m[2], m[3], m[4]) : base('socket.other', `Socket: ${value}`, 'info', 'System');
-    }
-    case 'device': {
-      const map = {
-        dri: ['device.dri', 'GPU acceleration', 'safe', 'Devices'],
-        all: ['device.all', 'All devices (incl. cameras, USB)', 'warning', 'Devices'],
-        kvm: ['device.kvm', 'Virtualization (KVM)', 'caution', 'Devices'],
-        shm: ['device.shm', 'Shared memory', 'info', 'Devices'],
-        input: ['device.input', 'Input devices', 'caution', 'Devices'],
-        usb: ['device.usb', 'USB devices', 'caution', 'Devices'],
-      };
-      const m = map[value];
-      return m ? base(m[0], m[1], m[2], m[3]) : base('device.other', `Device: ${value}`, 'info', 'Devices');
-    }
-    case 'filesystem': {
-      const v = value.replace(/:(ro|rw|create)$/, '');
-      const readOnly = value.endsWith(':ro');
-      const map = {
-        host: ['filesystem.host', 'All system files', 'warning', 'Filesystem'],
-        'host-os': ['filesystem.host_os', 'Host OS files', 'warning', 'Filesystem'],
-        'host-etc': ['filesystem.host_etc', 'Host /etc', 'warning', 'Filesystem'],
-        home: ['filesystem.home', 'Home folder', 'caution', 'Filesystem'],
-        // A grant on the path, but what it opens is the PipeWire daemon: every
-        // camera and other apps' video streams, with no portal asking first.
-        'xdg-run/pipewire-0': ['filesystem.pipewire', 'Direct PipeWire access', 'warning', 'Devices',
-          'Can open any camera and other apps\' video streams, including screen shares, without asking'],
-      };
-      const m = map[v];
-      // The read-only qualifier is a flag rather than part of the label: the
-      // site wraps the translated label with it, since word order differs.
-      // :ro doesn't restrict a socket, so the PipeWire grant takes no qualifier.
-      if (m && m[0] === 'filesystem.pipewire') return base(m[0], m[1], m[2], m[3], m[4]);
-      if (m) return { ...base(m[0], m[1] + (readOnly ? ' (read-only)' : ''), m[2], m[3]), readOnly };
-      // The gpg-agent's socket directory is the same grant as --socket=gpg-agent.
-      if (v === 'xdg-run/gnupg') {
-        return base('socket.gpg_agent', 'GPG agent', 'caution', 'System', 'Can sign and decrypt with your GPG keys through the agent');
-      }
-      if (isSecretPath(v)) {
-        return base('filesystem.secrets', `Files: ${value}`, 'warning', 'Filesystem', 'Holds private keys, saved passwords or login sessions');
-      }
-      return base('filesystem.other', `Files: ${value}`, 'caution', 'Filesystem');
-    }
-    case 'talk-name':
-      // Flatpak's own portal-adjacent bus name is narrow in scope but lets the
-      // app run `flatpak-spawn --host`, i.e. execute commands outside the
-      // sandbox — worth a step above the blanket 'info' every other talk-name
-      // gets.
-      if (value === 'org.freedesktop.Flatpak' || value.startsWith('org.freedesktop.Flatpak.')) {
-        return base('talk_name.flatpak', `Talk to ${value}`, 'caution', 'Services', 'Can run commands on the host via flatpak-spawn');
-      }
-      if (SECRET_SERVICE_NAMES.has(value)) {
-        return base('talk_name.secrets', `Talk to ${value}`, 'warning', 'Services',
-          'Can read the host keyring; most keyrings also expose other apps\' saved passwords while unlocked');
-      }
-      return base('talk_name', `Talk to ${value}`, 'info', 'Services');
-    case 'system-talk-name':
-      return base('system_talk_name', `System service: ${value}`, 'caution', 'Services');
-    case 'own-name':
-      return base('own_name', `Owns service ${value}`, 'info', 'Services');
-    case 'persist':
-      return base('persist', `Persistent storage: ${value}`, 'info', 'Filesystem');
-    default:
-      return base(value ? 'other.valued' : 'other', value ? `${flag}: ${value}` : flag, 'info', 'System');
-  }
-}
-
 async function enrichOne(file) {
   const path = join(appsDir, file);
   const base = JSON.parse(readFileSync(path, 'utf8'));
@@ -717,14 +750,35 @@ async function enrichOne(file) {
       // An extension has no permissions or runtime of its own: it runs inside
       // its parent with all of the parent's. A page that can't say so must
       // not say "fully sandboxed", so a missing parent stops the build.
+      // A shared extension (build.shared) has no parent at all: it runs in
+      // each app that declares it, on that app's runtime and with that app's
+      // permissions, so its page lists none of its own and names those apps.
+      // Its manifest's runtime is the build stand-in, never shown.
       const fy = readDescriptor(srcDir);
-      const parent = fy?.build?.extends ? parentOf(srcDir, fy.build.extends) : null;
+      const shared = isSharedDescriptor(fy);
+      const parent = fy?.build?.extends && !shared ? parentOf(srcDir, fy.build.extends) : null;
       const host = parent ? parent.manifest : m;
       if (parent) out.parent = { id: fy.build.extends, name: parent.name };
-      out.runtime = host.runtime || '';
-      out.runtimeVersion = host['runtime-version'] ? String(host['runtime-version']) : '';
+      if (shared) {
+        out.shared = true;
+        out.consumers = sharedLinks.users.get(base.id) ?? [];
+      } else {
+        out.runtime = host.runtime || '';
+        out.runtimeVersion = host['runtime-version'] ? String(host['runtime-version']) : '';
+        // The reason declared in policy.dangerous_permissions, shown next to
+        // the permission. An extension shows its parent's permissions, so
+        // their reasons come from the parent's descriptor.
+        const reasons = reasonsOf(parent ? parent.descriptor : fy);
+        out.permissions = toArray(host['finish-args']).map((arg) => {
+          const p = describePermission(arg);
+          const reason = p && reasons.get(baseFs(arg));
+          return p && reason ? { ...p, reason } : p;
+        }).filter(Boolean);
+      }
       out.command = m.command || '';
-      out.permissions = toArray(host['finish-args']).map(describePermission).filter(Boolean);
+      // The shared extensions this app mounts.
+      const uses = sharedLinks.uses.get(base.id) ?? [];
+      if (uses.length) out.uses = uses;
       supportDerived = supportFiles(m, readFileSync(base._manifest, 'utf8'));
       if (toArray(m.tags).includes('proprietary')) out.proprietary = true;
     }
@@ -805,13 +859,18 @@ async function enrichOne(file) {
   }
   out.installCmd = installWith(base.installCmd, [out]);
 
+  const iconThumb = await cacheIconThumb(out.id, out.icon);
+  if (iconThumb) out.iconThumb = iconThumb;
+
   out.screenshots = await cacheScreenshots(out.id, out.screenshots, srcDir);
 
   if (!out.website) out.website = out.urls.homepage || '';
   if (out.license?.label === 'Proprietary') out.proprietary = true;
 
-  // Catalog facets for sort + filter (homepage / browse page).
-  out.section = sectionFor(out.category);
+  // Catalog facets for sort + filter (homepage / browse page). An extension
+  // is not an app of its own: it files under the `extensions` section, which
+  // the lists leave out unless it is asked for, and its parent's page lists it.
+  out.section = out.parent || out.shared ? 'extensions' : sectionFor(out.category);
   out.upstreamApproved = out.upstreamApproved || false;
   // Editor's pick and the shield are independent axes: a pick needs no
   // approval, an approval earns no pick.
@@ -868,9 +927,9 @@ for (const id of editorPicks) {
 }
 
 // Drop cached webps no longer referenced by any app (renamed after an upstream
-// screenshot swap, or a removed app). Only when every app enriched cleanly —
-// a skipped app keeps its old JSON pointing at its old files, so pruning them
-// would break its detail page.
+// screenshot swap or icon edit, or a removed app). Only when every app enriched
+// cleanly — a skipped app keeps its old JSON pointing at its old files, so
+// pruning them would break its detail page.
 if (n === files.length && existsSync(shotsDir)) {
   let pruned = 0;
   for (const f of readdirSync(shotsDir)) {
@@ -880,4 +939,14 @@ if (n === files.length && existsSync(shotsDir)) {
     }
   }
   if (pruned) console.log(`[enrich] pruned ${pruned} orphaned screenshot(s)`);
+}
+if (n === files.length && existsSync(iconsDir)) {
+  let pruned = 0;
+  for (const f of readdirSync(iconsDir)) {
+    if (ICON_THUMB_RE.test(f) && !keptIconThumbs.has(f)) {
+      rmSync(join(iconsDir, f));
+      pruned += 1;
+    }
+  }
+  if (pruned) console.log(`[enrich] pruned ${pruned} orphaned icon thumbnail(s)`);
 }

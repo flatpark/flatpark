@@ -1,0 +1,60 @@
+# FlatPark catalog descriptor for Blick.
+#
+# The app id is upstream's own: their metainfo, desktop entry and Flatpak
+# manifest all use io.github.Replexo.Blick, so this package is the same
+# application as upstream's own .flatpak bundle rather than a rival ref.
+#
+# read-descriptor.mjs in flatpark/flatpark is a line scanner, not a YAML parser,
+# so keep the plain two-space block style below exactly as it is.
+id: io.github.Replexo.Blick
+name: Blick
+summary: Photo library, video player and photo and video editor
+website: https://github.com/Replexo/Blick
+source_url: https://github.com/Replexo/Blick
+build:
+  manifest: io.github.Replexo.Blick.yml
+  branch: stable
+  mode: extra-data
+catalog:
+  category: Graphics
+  tags:
+    - Photos
+    - Image Viewer
+    - Video Player
+    - Photo Editor
+    - GTK
+update:
+  command: ./resolve-update.sh
+upstream:
+  manifest: build-aux/flatpak/io.github.Replexo.Blick.json
+  accept_missing_modules:
+    # Upstream builds these into its own Flatpak; the AppImage pinned here
+    # carries every one of them inside the sharun bundle.
+    - geocode-glib
+    - gweather-locations
+    - libgweather
+    - glycin-loaders
+    - leptonica
+    - tesseract
+    - tessdata
+    - x264
+    - ffmpeg
+    - protobuf-c
+    - libshumate
+    - libde265
+    - libheif
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --filesystem=home
+      reason: >-
+        Blick builds its photo and video library from the folders in your
+        home folder, and saving an edit over the original first moves the
+        original to the trash, which needs the home folder.
+# What the package does beyond starting the vendor's build; shown on the site
+# as the packaging level. See docs/packagers/permissions.md.
+packaging:
+  - kind: seeded-config
+    detail:
+      en: "On first run, Blick's new-version notice is turned off: updates arrive through Flatpak, and the notice's Update button would install a separate copy. It can be turned back on in Blick's preferences."
+      zh-Hans: "首次运行时关闭 Blick 的新版本提示：更新通过 Flatpak 推送，而提示里的“更新”按钮会另装一份。可在 Blick 的首选项中重新打开。"

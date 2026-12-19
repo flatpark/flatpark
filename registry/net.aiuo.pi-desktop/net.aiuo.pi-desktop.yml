@@ -1,5 +1,6 @@
 id: net.aiuo.pi-desktop
-runtime: org.freedesktop.Platform
+# The SDK provides Git and development tools for agent commands in the sandbox.
+runtime: org.freedesktop.Sdk
 runtime-version: "26.08"
 sdk: org.freedesktop.Sdk
 # Electron app: layer in the Electron base app, which ships zypak. zypak
@@ -18,7 +19,7 @@ finish-args:
   # own ffmpeg/ANGLE/SwiftShader, app.asar, the bundled agent runtime and the
   # Rust host-core binary; the GTK3, NSS, NSPR, CUPS, ATK, gbm, X11 and
   # libasound stacks the launcher links come from the runtime
-  # (org.freedesktop.Platform 26.08 — the launcher's full DT_NEEDED set is the
+  # (org.freedesktop.Sdk 26.08 — the launcher's full DT_NEEDED set is the
   # standard one every Electron package here was verified against; the
   # host-core binary links only the C runtime).
   - --share=ipc
@@ -35,9 +36,10 @@ finish-args:
   - --socket=pulseaudio
   # Desktop notifications for finished agent runs and approval prompts.
   - --talk-name=org.freedesktop.Notifications
-  # The tray needs a PID-specific D-Bus own-name. A fake PID made orderly
-  # shutdown fail in testing, so the PID shim and tray-specific D-Bus grants
-  # are removed; the tray is unavailable in this sandbox configuration.
+  # Let SDK Git read the user's identity and settings without modifying them.
+  - --filesystem=~/.gitconfig:ro
+  - --filesystem=xdg-config/git:ro
+  # No tray grants: the tray is unavailable in this sandbox configuration.
   # Strip a leaked ELECTRON_RUN_AS_NODE from the sandbox environment so Electron
   # and zypak's spawned Chromium processes start as the GUI app, not plain Node.
   - --unset-env=ELECTRON_RUN_AS_NODE
@@ -53,12 +55,20 @@ finish-args:
   #                           host core with a key in its own data dir.
   # Projects picked through the file-chooser portal are reachable without any
   # of these.
+  # mise tools installed for this app take precedence over the SDK's tools.
+  - --env=PATH=/app/lib/flatpark-mise/bin:/var/data/mise/shims:/app/bin:/usr/bin
+add-extensions:
+  org.flatpark.Mise:
+    directory: lib/flatpark-mise
+    version: '1'
 modules:
   - name: pi-desktop
     buildsystem: simple
     build-commands:
       - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - mkdir -p /app/lib/flatpark-mise
       - install -Dm755 pi-desktop-wrapper /app/bin/pi-desktop
+      - install -Dm755 sdk-extension-launcher.sh /app/bin/flatpark-sdk-extension-launcher
       - install -Dm644 net.aiuo.pi-desktop.desktop /app/share/applications/net.aiuo.pi-desktop.desktop
       - install -Dm644 net.aiuo.pi-desktop.metainfo.xml /app/share/metainfo/net.aiuo.pi-desktop.metainfo.xml
       - install -Dm644 net.aiuo.pi-desktop.png /app/share/icons/hicolor/512x512/apps/net.aiuo.pi-desktop.png
@@ -68,21 +78,23 @@ modules:
         filename: pi-desktop.deb
         only-arches:
           - x86_64
-        url: https://github.com/vastsa/PI-Desktop/releases/download/v0.23.0/pi-desktop_0.23.0_amd64.deb
-        sha256: faf557efa96f00957c97faf87d4208f8e8c8ced04ff9987b00045af108fb00ac
-        size: 122749056
+        url: https://github.com/vastsa/PI-Desktop/releases/download/v0.25.0/pi-desktop_0.25.0_amd64.deb
+        sha256: 876b2442fb38a46da2f93ed45fe021817520c6d8b782c8c678a77050453821dc
+        size: 123437192
       - type: extra-data
         filename: pi-desktop.deb
         only-arches:
           - aarch64
-        url: https://github.com/vastsa/PI-Desktop/releases/download/v0.23.0/pi-desktop_0.23.0_arm64.deb
-        sha256: e7b973ee5573a7563751460a7f09be1c517d14d022cd892479137fbb39d7a8b3
-        size: 114870024
+        url: https://github.com/vastsa/PI-Desktop/releases/download/v0.25.0/pi-desktop_0.25.0_arm64.deb
+        sha256: 068f2d3b83c3c266c25db1e843e0e14a42d09afbe14c252c0212ec92565ee120
+        size: 115901792
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh
       - type: file
         path: pi-desktop-wrapper
+      - type: file
+        path: ../_shared/sdk-extension-launcher.sh
       - type: file
         path: net.aiuo.pi-desktop.desktop
       - type: file

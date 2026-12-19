@@ -21,7 +21,17 @@ finish-args:
   - --share=network
   # Tray icon (libayatana-appindicator over StatusNotifierItem).
   - --talk-name=org.kde.StatusNotifierWatcher
+  # FLATPARK_ADD: Not in upstream's manifest; the tray library writes its icon
+  # files here.
   - --filesystem=xdg-run/tray-icon:create
+  # FLATPARK_DROP: Active-window detection for app-usage tracking. These let
+  # the app run scripts in the compositor or shell; the metainfo documents the
+  # overrides for KDE Plasma and GNOME.
+  # - --talk-name=org.gnome.Shell
+  # - --talk-name=org.kde.KWin
+  # - --talk-name=org.kde.kwin.Scripting
+  # FLATPARK_DROP: Runs any command on the host, a full sandbox escape.
+  # - --talk-name=org.freedesktop.Flatpak
   # Tasks, habits and notes live in a SQLite database under the XDG data dir,
   # which Flatpak redirects into ~/.var/app/me.ahmetcetinkaya.whph. Exports and
   # imports go through the file chooser. No filesystem grant.
@@ -36,8 +46,8 @@ modules:
       - cp -a ./. /app/
     sources:
       - type: archive
-        url: https://github.com/flatpark/prebuilt/releases/download/ayatana-v2/ayatana-stack-ayatana-v2-gnome-51-x86_64.tar.xz
-        sha256: 1051a537f22d335eb79557b8c5a610a12c326712dac74032de8e76e78b876fdc
+        url: https://github.com/flatpark/prebuilt/releases/download/ayatana-v3/ayatana-stack-ayatana-v3-gnome-51-x86_64.tar.xz
+        sha256: 21b02738793af6cd8d3355a1c5008697096b3000c9d2a4d7dfdbc43375a70056
   - name: whph
     buildsystem: simple
     build-commands:

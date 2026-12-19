@@ -19,24 +19,42 @@ finish-args:
   # X socket even when the GUI itself is on Wayland.
   - --socket=x11
   - --socket=pulseaudio
-  # GPU only. Devices a particular Windows program needs (USB keys, gamepads)
-  # and Bottles import are overrides, documented in the metainfo.
-  - --device=dri
+  # The GPU, and the devices some Windows programs talk to (USB keys,
+  # gamepads), as upstream's manifest.
+  - --device=all
   # The host folders Wine links into each new prefix's user profile, so
-  # Windows programs use them as their own. Not xdg-desktop: Wine would link
-  # Desktop too, and installer shortcuts would land on the host desktop.
+  # Windows programs use them as their own. Desktop as upstream's manifest:
+  # Wine links it too, so installer shortcuts land on the host desktop.
   - --filesystem=xdg-documents
   - --filesystem=xdg-download
+  # FLATPARK_ADD: Not in upstream's manifest; linked into each prefix's user
+  # profile like Documents and Downloads.
   - --filesystem=xdg-pictures
+  # FLATPARK_ADD: Not in upstream's manifest; linked into each prefix's user
+  # profile like Documents and Downloads.
   - --filesystem=xdg-music
+  # FLATPARK_ADD: Not in upstream's manifest; linked into each prefix's user
+  # profile like Documents and Downloads.
   - --filesystem=xdg-videos
+  - --filesystem=xdg-desktop:create
   # Host menu launchers for prefix apps (`cellar desktop`, the GUI's launcher
   # button) go to ~/.local/share/applications.
   - --filesystem=xdg-data/applications:create
-  # org.winehq.Wine where flatpak installs it, per user and system-wide: the
-  # "system" runner. An app, so it can't be mounted as an extension.
-  - --filesystem=~/.local/share/flatpak/app/org.winehq.Wine:ro
-  - --filesystem=/var/lib/flatpak/app/org.winehq.Wine:ro
+  # The data of FlatPark Wine apps, ~/.var/app/<id>/data/cellar: their
+  # prefixes, which Cellar manages through each app's own cellar, and the run
+  # locks and agent socket the two sandboxes share (they don't share /tmp).
+  - --filesystem=~/.var/app
+  # Read-only, to import bottles from the Bottles Flatpak (the narrower path's
+  # mode wins over ~/.var/app above) and prefixes of a cellar installed on the
+  # host. As upstream's manifest.
+  - --filesystem=~/.var/app/com.usebottles.bottles/data/bottles:ro
+  - --filesystem=~/.local/share/cellar/prefixes:ro
+  # Installed apps, per user and system-wide, read-only: to find FlatPark Wine
+  # apps (share/cellar/cellar.toml in their deploy) and run each one's own
+  # cellar. This covers org.winehq.Wine too, the "system" runner (an app, so it
+  # can't be mounted as an extension).
+  - --filesystem=~/.local/share/flatpak/app:ro
+  - --filesystem=/var/lib/flatpak/app:ro
   # New-WoW64 Wine runs 32-bit Windows code with no 32-bit Linux libraries,
   # but Flatpak's default seccomp filter still kills it: without this every
   # 32-bit program fails in NtCreateUserProcess.
@@ -99,9 +117,9 @@ modules:
         filename: cellar-x86_64
         only-arches:
           - x86_64
-        url: https://github.com/jing2uo/cellar/releases/download/v0.5.2/cellar-x86_64
-        sha256: 4a0075d5e1e15b497a018e788181b5f2a71a02dea13c92d8b42ea91033d8145d
-        size: 14040760
+        url: https://github.com/jing2uo/cellar/releases/download/v0.9.0/cellar-x86_64
+        sha256: 5dc4d31e6a93ad53671effa91f2817019180d9109fde5c9a7dfe7ff53f7b46c4
+        size: 15598936
       # END MANAGED EXTRA-DATA
       # BEGIN MANAGED DEBIAN trixie main
       - type: extra-data

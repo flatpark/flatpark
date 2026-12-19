@@ -13,9 +13,9 @@
 # nothing about it is turned off here.
 #
 # Finish-args follow upstream's own manifest (co.hyprlab.Hylki.yml in
-# hyprlab/hylki), cut to what reading and sending mail needs. Every other grant
-# upstream makes is for an optional feature and is documented as a
-# `flatpak override` line in the metainfo.
+# hyprlab/hylki), except grants that would let the app reach outside the
+# sandbox: writing into host integration folders, the GNOME Files bus name and
+# write access to ~/.gnupg. Those stay `flatpak override` lines in the metainfo.
 id: co.hyprlab.Hylki
 runtime: org.gnome.Platform
 runtime-version: "51"
@@ -37,6 +37,72 @@ finish-args:
   # The deb bundles no Google OAuth client: Google accounts sign in through
   # GNOME Online Accounts, which hands the app its tokens over D-Bus.
   - --talk-name=org.gnome.OnlineAccounts
+  # The new-mail sound (upstream #292), as upstream's manifest.
+  - --socket=pulseaudio
+  # The optional tray icon (upstream #116); absent on plain GNOME. As
+  # upstream's manifest.
+  - --talk-name=org.kde.StatusNotifierWatcher
+  # Desktop integration, as upstream's manifest: the "Open Online Accounts" and
+  # "Open GNOME Contacts" buttons, whether the desktop shows event reminders
+  # itself (#715), the dock badge resend (#353), attachment previews in the
+  # GNOME file previewer (#625), and Microsoft sign-in on a managed device
+  # (#329).
+  - --talk-name=org.gnome.Settings
+  - --talk-name=org.gnome.Contacts
+  - --talk-name=org.gnome.Evolution-alarm-notify
+  - --talk-name=com.canonical.Unity
+  - --talk-name=org.gnome.NautilusPreviewer
+  - --talk-name=com.microsoft.identity.broker1
+  # GNOME Contacts address books: Evolution Data Server and its SQLite caches,
+  # read-only. As upstream.
+  - --talk-name=org.gnome.evolution.dataserver.*
+  - --filesystem=xdg-data/evolution:ro
+  - --filesystem=xdg-cache/evolution:ro
+  - --filesystem=xdg-config/evolution:ro
+  # OpenPGP (#133): the host's gpg-agent socket, and the keyring read-only.
+  - --filesystem=xdg-run/gnupg
+  # FLATPARK_DROP: Write access to ~/.gnupg lets the app set the host
+  # gpg-agent's pinentry-program, a way to run any program on the host. The
+  # metainfo documents the override for imports.
+  # - --filesystem=~/.gnupg
+  # FLATPARK_ADD: The keyring read-only, in place of upstream's read-write
+  # grant.
+  - --filesystem=~/.gnupg:ro
+  # With no gpg-agent on the host (Fedora starts one only on first use), gpg
+  # starts its own in the sandbox, whose pinentry asks for the passphrase
+  # through GNOME Shell's prompt (upstream #792). As upstream's manifest.
+  - --talk-name=org.gnome.keyring.SystemPrompter
+  # OpenPGP v6 keys gpg cannot hold (upstream #759) go into the shared
+  # certificate store of `sq` and `gpg-sq`: public certificates only, no
+  # secret keys. As upstream's manifest.
+  - --filesystem=xdg-data/pgp.cert.d:create
+  # The user's own OpenPGP v6 keys are in Sequoia's key store, which signs and
+  # decrypts with them (upstream #759, from 2.1). As upstream's manifest.
+  - --filesystem=xdg-data/sequoia/keystore:create
+  # Accounts and settings of the earlier Vireo and Veem names, and
+  # Thunderbird's address books for Contacts > Import, read-only. As upstream.
+  - --filesystem=~/.var/app/co.hyprlab.Vireo:ro
+  - --filesystem=~/.var/app/com.getveem.Veem:ro
+  - --filesystem=~/.var/app/org.mozilla.thunderbird:ro
+  - --filesystem=~/.var/app/org.mozilla.Thunderbird:ro
+  # The chosen app icon is written over the app's icon name in the user's
+  # icon folder (Settings > App icon). As upstream.
+  - --filesystem=xdg-data/icons/hicolor:create
+  # The dock and app grid pick up the chosen icon from a copy of the app's
+  # launcher in the user's applications folder. As upstream.
+  - --filesystem=xdg-data/applications:create
+  # "Send by email" from a file manager passes file paths inside a mailto:
+  # URI, so home and removable drives are readable (#90). As upstream.
+  - --filesystem=home:ro
+  - --filesystem=/run/media:ro
+  - --filesystem=/media:ro
+  # FLATPARK_DROP: A Python file in nautilus-python's folder runs inside GNOME
+  # Files, outside the sandbox. The metainfo documents the override.
+  # - --filesystem=xdg-data/nautilus-python/extensions:create
+  # FLATPARK_DROP: GNOME Files' bus name also carries its file operations
+  # (copy, move, delete anywhere in home), a way around the filesystem grants.
+  # Only the Files extension's restart uses it.
+  # - --talk-name=org.gnome.Nautilus
 modules:
   - name: hylki
     buildsystem: simple
@@ -79,16 +145,16 @@ modules:
         filename: hylki.deb
         only-arches:
           - x86_64
-        url: https://github.com/hyprlab/hylki/releases/download/v1.49.0/hylki_1.49.0-1_amd64.deb
-        sha256: f41aceb304b9e63ee74145727f4fb4cb0c9311ac922e6b5423201254b720c84c
-        size: 14165568
+        url: https://github.com/hyprlab/hylki/releases/download/v2.2.0/hylki_2.2.0-1_amd64.deb
+        sha256: 360bc250e364ee53ea699407f5670ba5830e18ce49dcc989fb23231eeb37ae97
+        size: 18831244
       - type: extra-data
         filename: hylki.deb
         only-arches:
           - aarch64
-        url: https://github.com/hyprlab/hylki/releases/download/v1.49.0/hylki_1.49.0-1_arm64.deb
-        sha256: 76f9b95b0f92f29d1b6ef4dd886d134f0b6a1151c26e5e1ee44f2e28d949a6b5
-        size: 12751632
+        url: https://github.com/hyprlab/hylki/releases/download/v2.2.0/hylki_2.2.0-1_arm64.deb
+        sha256: 875d30e0b2b4278e57e15300b6818cfcdebeed60a1de5e26648af7159f13794c
+        size: 17305576
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

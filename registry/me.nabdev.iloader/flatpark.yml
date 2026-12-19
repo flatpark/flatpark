@@ -10,8 +10,13 @@ build:
   arches: [x86_64, aarch64]
 catalog:
   category: Utility
-  tags: [iOS, Sideloading, SideStore]
+  tags: [iOS, Sideloading, SideStore, IPA, iPhone]
 update:
   command: ./resolve-update.sh
 policy:
   proprietary: false
+  dangerous_permissions:
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        iloader keeps your Apple account credentials and device pairing data in
+        the system keyring (GNOME Keyring and other Secret Service keyrings).

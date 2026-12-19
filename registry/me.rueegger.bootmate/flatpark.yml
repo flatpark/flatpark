@@ -1,0 +1,32 @@
+id: me.rueegger.bootmate
+name: Boot Mate
+summary: Manage autostart entries
+website: https://srueegger.github.io/bootmate/
+source_url: https://github.com/srueegger/bootmate
+build:
+  manifest: me.rueegger.bootmate.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64, aarch64]
+catalog:
+  category: System
+  upstream_approved: true
+  tags:
+    - Autostart
+    - Startup
+    - GNOME
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --filesystem=host-etc:ro
+      reason: >-
+        Read-only: Boot Mate lists the system-wide autostart entries in
+        /etc/xdg/autostart. It also reads the rest of the host's /etc; Boot
+        Mate's own Flatpak grants the same.
+    - permission: --filesystem=host-os:ro
+      reason: >-
+        Read-only: Boot Mate lists the installed applications you can add to
+        autostart, with their icons, and the entries in
+        /usr/share/gnome/autostart. Boot Mate's own Flatpak grants the same.

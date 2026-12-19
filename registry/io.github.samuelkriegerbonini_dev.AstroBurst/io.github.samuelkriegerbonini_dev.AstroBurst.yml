@@ -23,6 +23,11 @@ finish-args:
   #   --filesystem=home   open and export anywhere in your home.
   - --filesystem=xdg-pictures
   - --filesystem=xdg-download
+  # WebKitGTK's DMABUF renderer paints a blank window under many drivers inside
+  # the Flatpak sandbox; the compositing path is the reliable default here.
+  # Written as a default so `flatpak override --env=WEBKIT_DISABLE_DMABUF_RENDERER=0`
+  # still takes it back.
+  - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
 modules:
   - name: astroburst
     buildsystem: simple
@@ -39,9 +44,9 @@ modules:
         filename: astroburst.deb
         only-arches:
           - x86_64
-        url: https://github.com/samuelkriegerbonini-dev/AstroBurst/releases/download/v0.9.0/AstroBurst_0.9.0_amd64.deb
-        sha256: 4ab9b570180d35c1951a5b4b4ea208afb0aa3251bc1353f2188fbc6355c9baa1
-        size: 32646188
+        url: https://github.com/samuelkriegerbonini-dev/AstroBurst/releases/download/v0.9.8/AstroBurst_0.9.8_amd64.deb
+        sha256: dc75a481e6f0c15b3801543e428bf79b120607c4bd3e9c6191749f737c689cbf
+        size: 33488084
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

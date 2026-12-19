@@ -21,6 +21,9 @@ update:
 policy:
   proprietary: false
   dangerous_permissions:
-    # GRBL and Ruida controllers are USB serial ports. Flatpak has no
-    # narrower device permission for /dev/ttyUSB* and /dev/ttyACM*.
-    - --device=all
+    - permission: --device=all
+      reason: >-
+        PhotonCAM drives GRBL and Ruida laser controllers over USB serial
+        (/dev/ttyUSB*, /dev/ttyACM*) and lines jobs up with a camera
+        (/dev/video*). Flatpak has no narrower grant for serial ports, so this
+        also reaches every other device.

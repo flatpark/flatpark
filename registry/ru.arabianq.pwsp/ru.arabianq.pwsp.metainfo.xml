@@ -25,16 +25,11 @@
     <ul>
       <li>Choose "PWSP Virtual Mic" as the microphone in the app you want to play sounds into.</li>
       <li>The daemon needs access to PipeWire's own socket to create the virtual microphone and link it. That access also lets it see the other audio and video streams on the system.</li>
-      <li>Global hotkeys read key presses from your keyboards directly, which is not granted by default. They need two steps: put your user in the input group (<code>sudo usermod -aG input $USER</code>, then log out and back in) and give the app the input devices (the override below). Until both are done the hotkeys do nothing and everything else works.</li>
+      <li>Global hotkeys read key presses from your keyboards directly. The package has access to the input devices, but they also need your user in the input group (<code>sudo usermod -aG input $USER</code>, then log out and back in). Until then the hotkeys do nothing and everything else works.</li>
       <li>Sounds are looked for in ~/Music/PWSP. Folders you add with the + button are remembered and need no extra access. A <code>soundpad://</code> link downloads its sound into ~/Music/PWSP.</li>
       <li>Starting it with no arguments runs the daemon and the window. Closing the window leaves the daemon, and the virtual microphone, running: stop it with <code>flatpak run ru.arabianq.pwsp daemon --kill</code>. The command-line client is <code>flatpak run ru.arabianq.pwsp cli</code> followed by the usual pwsp-cli arguments.</li>
     </ul>
-    <p>A few optional capabilities are not granted by default; enable the ones you
-       need with "flatpak override":</p>
-    <ul>
-      <li>Global hotkeys, once your user is in the input group (see the notes): <code>flatpak override --user --device=input ru.arabianq.pwsp</code></li>
-      <li>Undo it: <code>flatpak override --user --reset ru.arabianq.pwsp</code></li>
-    </ul>
+    <p>If you use Flatpak 1.16 or later, you can try disabling access to all devices and enabling only input device access (for global keyboard hotkeys) and DRI access (for graphics): <code>flatpak override --user --nodevice=all --device=input --device=dri ru.arabianq.pwsp</code>. If a feature stops working, restore broad device access with <code>flatpak override --user --device=all ru.arabianq.pwsp</code>.</p>
   </description>
   <launchable type="desktop-id">ru.arabianq.pwsp.desktop</launchable>
   <screenshots>
@@ -52,7 +47,7 @@
     </screenshot>
   </screenshots>
   <url type="homepage">https://pwsp.arabianq.ru</url>
-  <url type="bugtracker">https://github.com/arabianq/pipewire-soundpad/issues</url>
+  <url type="bugtracker">https://github.com/flatpark/flatpark/issues</url>
   <url type="vcs-browser">https://github.com/arabianq/pipewire-soundpad</url>
   <developer id="ru.arabianq">
     <name>arabian</name>
@@ -66,6 +61,9 @@
   </provides>
   <content_rating type="oars-1.1" />
   <releases>
+    <release version="1.18.1" date="2026-12-15">
+      <description></description>
+    </release>
     <release version="1.18.0" date="2026-11-13">
       <description></description>
     </release>

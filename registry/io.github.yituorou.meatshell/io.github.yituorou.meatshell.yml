@@ -17,16 +17,37 @@ finish-args:
   # SOCKS5/HTTP proxy — the client's core transport.
   - --share=network
   - --socket=wayland
-  # X11 fallback for non-Wayland sessions. It also gives arboard a clipboard
-  # backend on compositors that do not implement wlr-data-control (GNOME), where
-  # its native Wayland clipboard path has nothing to talk to.
-  - --socket=fallback-x11
+  # X11 alongside Wayland, as upstream: RDP sessions run FreeRDP's X11 client,
+  # which needs an X display on Wayland sessions too. It also gives arboard a
+  # clipboard backend on compositors without wlr-data-control (GNOME).
+  - --socket=x11
   # femtovg needs a GPU for the OpenGL/EGL context.
   - --device=dri
+  # Serial sessions (/dev/ttyUSB*, /dev/ttyACM* and similar), as upstream.
+  - --device=all
+  # RDP audio redirection (PulseAudio), as upstream.
+  - --socket=pulseaudio
+  # CJK fonts, part 2 (part 1, FONTCONFIG_FILE, is in the wrapper): Slint has to
+  # rasterize with the family MeatShell asked for, and it resolves that through
+  # its own, separate font database, a fontdb instance that scans hard-coded
+  # directories (/usr/share/fonts, $HOME/.fonts, $HOME/.local/share/fonts) and
+  # never consults FONTCONFIG_FILE. Inside the sandbox none of those holds a CJK
+  # face: the runtime ships none and $HOME is a tmpfs. So the family resolves but
+  # the glyphs do not, and every CJK character still renders as a tofu box.
+  # SLINT_DEFAULT_FONT is Slint's own knob for loading a font directory, which is
+  # how the bundled face reaches the renderer. A user-set value wins.
+  - --env=SLINT_DEFAULT_FONT=/app/extra/noto-fonts/share/fonts
+  # FLATPARK_DROP: Write access to all of home can change shell startup files,
+  # a way out of the sandbox. SFTP browsing of the host home is an override
+  # the metainfo documents.
+  # - --filesystem=home
+  # FLATPARK_DROP: Upstream's one-click updater installs bundles through
+  # flatpak-spawn --host, a full sandbox escape. FlatPark ships updates
+  # itself.
+  # - --talk-name=org.freedesktop.Flatpak
   # Deliberately NOT granted by default (the app works without them; users opt in
   # per the metainfo notes via `flatpak override`):
   #   --filesystem=~/.ssh:ro   -> "Import ~/.ssh/config" and reusing host keys
-  #   --device=all             -> serial sessions (/dev/ttyUSB*, /dev/ttyACM*)
   #   --filesystem=home        -> browse the host home tree in the SFTP panel and
   #                               drag-and-drop uploads from a host file manager
   # Otherwise local files are picked through rfd's XDG desktop portal backend,
@@ -70,16 +91,16 @@ modules:
         filename: meatshell.tar.gz
         only-arches:
           - x86_64
-        url: https://github.com/yituorou/meatshell/releases/download/v0.8.3/meatshell-v0.8.3-linux-x86_64.tar.gz
-        sha256: 94ecc71dfd241e59d3a7ec1365bf59f2b12e5e860fbcfb57cfce59f7d8080bbc
-        size: 26552758
+        url: https://github.com/yituorou/meatshell/releases/download/v0.8.8/meatshell-v0.8.8-linux-x86_64.tar.gz
+        sha256: 57b5cbee4805db5d067a424e4d5bb0606e5ab18e00c94737209a32d5cb8da4ba
+        size: 30701415
       - type: extra-data
         filename: meatshell.tar.gz
         only-arches:
           - aarch64
-        url: https://github.com/yituorou/meatshell/releases/download/v0.8.3/meatshell-v0.8.3-linux-aarch64.tar.gz
-        sha256: 003656ffa7969a88913d1a29d5f42f6cbb9ced5041273078e1c1a7ef8806ac98
-        size: 25486414
+        url: https://github.com/yituorou/meatshell/releases/download/v0.8.8/meatshell-v0.8.8-linux-aarch64.tar.gz
+        sha256: bc71eed103ba1772103394b307fd97ba2d04c67bcbf139745f805b06e0ecf3ba
+        size: 29434554
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

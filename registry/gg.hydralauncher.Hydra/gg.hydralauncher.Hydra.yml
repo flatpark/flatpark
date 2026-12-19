@@ -1,0 +1,101 @@
+id: gg.hydralauncher.Hydra
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+# Hydra 5 (Hydra Neo) is a native Rust/GPUI app. Its launcher links
+# WebKitGTK 4.1, libsoup 3 and JavaScriptCore (sign-in and store pages), which
+# only the GNOME runtime has; umu-run is a Python zipapp, run by the runtime's
+# python3. FFmpeg comes with the .deb (lib/, through its RPATH).
+command: hydralauncher
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Upstream's .deb, unmodified. GPUI draws through wgpu (Vulkan) on Wayland or
+  # X11. The bundled tools (7zzs, legendary with its own glibc and Python) are
+  # static or self-contained.
+  - --share=ipc
+  # The bundled 7-Zip (7zzs, which extracts downloaded games, saves and
+  # emulator cores) is upstream's static 32-bit x86 build. Flatpak's default
+  # seccomp filter kills 32-bit processes with SIGSYS without this. Needs no
+  # 32-bit libraries. Declared in policy.dangerous_permissions.
+  - --allow=multiarch
+  # Catalogue, accounts, cloud saves and downloads.
+  - --share=network
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # Achievement and chat sounds, and the games Hydra launches.
+  - --socket=pulseaudio
+  # Download-finished and achievement notifications (notify-rust).
+  - --talk-name=org.freedesktop.Notifications
+  # Tray icon: ksni registers with the watcher and owns
+  # org.kde.StatusNotifierItem-<pid>-1; the wrapper execs, so the launcher is
+  # PID 2 (seen with --log-session-bus). Without the name there is no tray.
+  - --talk-name=org.kde.StatusNotifierWatcher
+  - --own-name=org.kde.StatusNotifierItem-2-1
+  # Hydra's default download folder is Downloads; games are installed and
+  # launched from there.
+  - --filesystem=xdg-download
+  # Gamepads for Big Picture mode and for the games Hydra launches, which run
+  # inside this sandbox. Hydra reads them through SDL3's joystick and HIDAPI
+  # drivers, which find controllers through udev, whose database is read from
+  # /run/udev, and open /dev/input/event* and /dev/hidraw*, which
+  # --device=input doesn't expose (flatpark#1641: no controller seen with
+  # --device=input under Hydra 4). Declared in policy.dangerous_permissions.
+  - --device=all
+  - --filesystem=/run/udev:ro
+  # Not granted: org.freedesktop.secrets. Hydra 5 keeps its RetroAchievements
+  # token with oo7, which in a sandbox uses the secret portal's file keyring
+  # and never the Secret Service.
+  # Not granted: xdg-data/umu, which umu-run asks Flatpak packagers for. The
+  # wrapper keeps umu's runtime and Proton in the app's own data folder instead.
+  # Not granted; documented as overrides in the metainfo: game folders outside
+  # Downloads, and Steam's own Proton builds under ~/.steam or
+  # ~/.local/share/Steam.
+modules:
+  - name: hydra
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 hydra-wrapper /app/bin/hydralauncher
+      - install -Dm644 fonts.conf /app/etc/fonts/fonts.conf
+      - install -Dm644 gg.hydralauncher.Hydra.desktop /app/share/applications/gg.hydralauncher.Hydra.desktop
+      - install -Dm644 gg.hydralauncher.Hydra.metainfo.xml /app/share/metainfo/gg.hydralauncher.Hydra.metainfo.xml
+      - install -Dm644 gg.hydralauncher.Hydra.png /app/share/icons/hicolor/512x512/apps/gg.hydralauncher.Hydra.png
+    sources:
+      # With the runtime's fontconfig configuration GPUI draws CJK as boxes
+      # (see fonts.conf), and the runtime has no CJK face of its own. The Noto
+      # Sans CJK fallback comes from the noto-fonts stack in flatpark/prebuilt
+      # (docs/packagers/prebuilt.md), as extra-data; apply_extra unpacks it to
+      # /app/extra/noto-fonts, listed last in fonts.conf behind the host's fonts.
+      #
+      # Deliberately OUTSIDE the managed block below: update-pins.mjs rebuilds
+      # that block from the resolver's sources and would drop anything else in
+      # it.
+      - type: extra-data
+        filename: noto-fonts.tar.xz
+        url: https://github.com/flatpark/prebuilt/releases/download/noto-fonts-v1/noto-fonts-noto-fonts-v1-noarch.tar.xz
+        sha256: b736ac362d9fad5c53f7d29aa3a868c53c610319a2aff5ece295449e53700259
+        size: 11197404
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: hydra.deb
+        only-arches:
+          - x86_64
+        url: https://github.com/hydralauncher/hydra/releases/download/v5.0.2/Hydra-Neo-5.0.2-0439e44-amd64.deb
+        sha256: ee5c4b872791c106308fa27e09f8dc6e0fd6eb971daa1628bd189baedc63ede5
+        size: 103425232
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: hydra-wrapper
+      - type: file
+        path: fonts.conf
+      - type: file
+        path: gg.hydralauncher.Hydra.desktop
+      - type: file
+        path: gg.hydralauncher.Hydra.metainfo.xml
+      - type: file
+        path: gg.hydralauncher.Hydra.png

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Update resolver for WPS Office for Linux, mainland China edition (linux.wps.cn).
+# Update resolver for WPS Office for Linux, CN (linux.wps.cn).
 #
 # linux.wps.cn's download page lists the current build, e.g.
 #   <p class="version_code">版本12.1.2.29183  2026.10.12</p>

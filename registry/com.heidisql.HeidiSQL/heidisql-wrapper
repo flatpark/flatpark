@@ -16,12 +16,6 @@ set -eu
 #                    soname finds its neighbours.
 export LD_LIBRARY_PATH="${LD_LIBRARY_PATH:+$LD_LIBRARY_PATH:}/app/extra/qt6pas/lib:/app/extra/sql-clients/lib"
 
-# libmariadb's plugin directory is compiled in as ${prefix}/lib/mariadb/plugin,
-# which does not exist under /app/extra. Without this override the client cannot
-# load its authentication plugins, and a MySQL 8 login (caching_sha2_password)
-# fails with "Plugin caching_sha2_password could not be loaded".
-export MARIADB_PLUGIN_DIR=/app/extra/sql-clients/lib/mariadb/plugin
-
 # ssh(1) comes from the runtime; sshpass is only reached when a session stores an
 # SSH password rather than a key.
 export PATH="${PATH}:/app/extra/sql-clients/bin"

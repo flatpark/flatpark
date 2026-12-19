@@ -1,0 +1,74 @@
+id: com.t3tools.t3code
+runtime: org.freedesktop.Sdk
+runtime-version: '26.08'
+sdk: org.freedesktop.Sdk
+base: org.electronjs.Electron2.BaseApp
+base-version: '26.08'
+command: t3code
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --share=ipc
+  - --device=dri
+  # Agent services, remote connections, and project networking.
+  - --share=network
+  # Keep the SDK Git identity without granting write access to host settings.
+  - --filesystem=~/.gitconfig:ro
+  - --filesystem=xdg-config/git:ro
+  # Electron secure storage on GNOME and KDE.
+  - --talk-name=org.freedesktop.secrets
+  - --talk-name=org.kde.kwalletd5
+  - --talk-name=org.kde.kwalletd6
+  - --unset-env=ELECTRON_RUN_AS_NODE
+  - --env=T3CODE_DISABLE_AUTO_UPDATE=true
+  # Protocol callbacks enter through the exported desktop launcher.
+  - --env=T3CODE_DESKTOP_LAUNCHER_PATH=/app/bin/t3code
+  # mise tools installed for this app take precedence over the SDK's tools.
+  - --env=PATH=/app/lib/flatpark-mise/bin:/var/data/mise/shims:/app/bin:/usr/bin
+add-extensions:
+  org.flatpark.Mise:
+    directory: lib/flatpark-mise
+    version: '1'
+modules:
+  - name: t3code
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - mkdir -p /app/lib/flatpark-mise
+      - install -Dm755 t3code-wrapper /app/bin/t3code
+      - install -Dm755 sdk-extension-launcher.sh /app/bin/flatpark-sdk-extension-launcher
+      - install -Dm644 com.t3tools.t3code.desktop /app/share/applications/com.t3tools.t3code.desktop
+      - install -Dm644 com.t3tools.t3code.metainfo.xml /app/share/metainfo/com.t3tools.t3code.metainfo.xml
+      - install -Dm644 com.t3tools.t3code.png /app/share/icons/hicolor/512x512/apps/com.t3tools.t3code.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: t3code.deb
+        only-arches:
+          - x86_64
+        url: https://github.com/pingdotgg/t3code/releases/download/v0.1.17/T3-Code-0.1.17-amd64.deb
+        sha256: d6aedf0ced4587e54fe2742e71de649cad8388d94be1e6ac663a8798ef797507
+        size: 225095596
+      - type: extra-data
+        filename: t3code.deb
+        only-arches:
+          - aarch64
+        url: https://github.com/pingdotgg/t3code/releases/download/v0.1.17/T3-Code-0.1.17-arm64.deb
+        sha256: 3c8d452343c61ab76dd945f123b1ee519c2875d4bbd309be1a61048bde4ecded
+        size: 208207228
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: t3code-wrapper
+      - type: file
+        path: ../_shared/sdk-extension-launcher.sh
+      - type: file
+        path: com.t3tools.t3code.desktop
+      - type: file
+        path: com.t3tools.t3code.metainfo.xml
+      - type: file
+        path: com.t3tools.t3code.png

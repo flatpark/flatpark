@@ -1,0 +1,61 @@
+# Community source-built release tree; exact pins are filled by update-pins.mjs.
+id: org.videolan.VLCNightly
+runtime: org.kde.Platform
+runtime-version: "6.11"
+sdk: org.kde.Sdk
+command: vlc-nightly
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Local streams and network media URLs.
+  - --share=network
+  # Qt Wayland/X11 display and video rendering.
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # Audio output through the desktop PulseAudio-compatible service.
+  - --socket=pulseaudio
+  # Default media directories; other folders remain opt-in or portal-mediated.
+  - --filesystem=xdg-music:ro
+  - --filesystem=xdg-videos:ro
+  # VLC's actual MPRIS names, including multiple instances.
+  - --own-name=org.mpris.MediaPlayer2.vlc
+  - --own-name=org.mpris.MediaPlayer2.vlc.*
+modules:
+  - name: vlc-nightly
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 vlc-nightly-wrapper /app/bin/vlc-nightly
+      - install -Dm644 org.videolan.VLCNightly.desktop /app/share/applications/org.videolan.VLCNightly.desktop
+      - install -Dm644 org.videolan.VLCNightly.metainfo.xml /app/share/metainfo/org.videolan.VLCNightly.metainfo.xml
+      - install -Dm644 org.videolan.VLCNightly.png /app/share/icons/hicolor/256x256/apps/org.videolan.VLCNightly.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: vlc.tar.zst
+        only-arches:
+          - x86_64
+        url: https://github.com/jing2uo/vlc-nightly-release/releases/download/4.0-20261217/vlc-nightly-4.0-x86_64.tar.zst
+        sha256: f228370303f5d1e809ac73e334a898385c204a1626aa44f9b842d9911b1a9c28
+        size: 48140451
+      - type: extra-data
+        filename: vlc.tar.zst
+        only-arches:
+          - aarch64
+        url: https://github.com/jing2uo/vlc-nightly-release/releases/download/4.0-20261217/vlc-nightly-4.0-aarch64.tar.zst
+        sha256: f72f9157d59ac5ef241987b73c6f28b782d1aa5c85c4a0122a6911409fa6c5ba
+        size: 46920232
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: vlc-nightly-wrapper
+      - type: file
+        path: org.videolan.VLCNightly.desktop
+      - type: file
+        path: org.videolan.VLCNightly.metainfo.xml
+      - type: file
+        path: org.videolan.VLCNightly.png

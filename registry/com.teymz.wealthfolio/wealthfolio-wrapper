@@ -5,11 +5,6 @@ set -eu
 # /app/extra/wealthfolio. It has no tray icon, so the Ayatana appindicator
 # stack is not needed, and its window is opaque.
 
-# WebKitGTK's DMABUF renderer paints a blank window under many drivers inside the
-# Flatpak sandbox. Disabling it is the reliable default for an opaque WebKitGTK
-# window; a `flatpak override --env=` can still switch it back on.
-export WEBKIT_DISABLE_DMABUF_RENDERER="${WEBKIT_DISABLE_DMABUF_RENDERER:-1}"
-
 # The web view derives the interface's formatting locale from the character-type
 # locale, and a plain C/POSIX value is not one it can format numbers and dates
 # with (upstream issue #1726). Desktops often set LC_CTYPE=C.UTF-8 next to a real

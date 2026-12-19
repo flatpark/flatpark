@@ -15,13 +15,37 @@ catalog:
     - IDE
     - Swift
     - Coding
+    - Xcode Projects
 update:
   command: ./resolve-update.sh
+# The update sweep fetches this file from source_url's default branch and opens
+# an issue when its finish-args or modules differ. It does not edit this package.
+upstream:
+  manifest: packaging/flatpak/io.github.MarcoDotIO.Ycode.yml
+  accept_missing_modules:
+    # Upstream builds these to produce its release; this package installs that
+    # release tarball, which carries the Swift runtime libraries, SDL 3 and the
+    # tools the IDE needs. The toolchain itself is build-only upstream too.
+    - swift-toolchain
+    - libxml2-for-toolchain
+    - curl
+    - sdl3
+    - spirv-tools
+    - libxml2-for-airc
+    - 7zip
 policy:
   proprietary: false
   dangerous_permissions:
-    - --filesystem=home
-    - --talk-name=org.freedesktop.Flatpak
+    - permission: --filesystem=home
+      reason: >-
+        An IDE opens your Swift projects where they already are, and the host's
+        swift and git, which build them, must see them at the same paths. Ycode
+        can read and change any file in your home folder.
+    - permission: --talk-name=org.freedesktop.Flatpak
+      reason: >-
+        Ycode runs the Swift toolchain you installed (swift, sourcekit-lsp,
+        lldb), git and ssh on the host through flatpak-spawn; no Flatpak runtime
+        ships Swift. The permission lets the app run any command on the host.
 
 # What this package does around the vendor's build; shown on the site as the
 # packaging level. See docs/packagers/permissions.md.

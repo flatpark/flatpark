@@ -1,0 +1,40 @@
+id: com.denrakeiw.Scumble
+name: Scumble
+summary: Desktop editor for AI inpainting with non-destructive layers
+website: https://scumble-app.github.io/scumble/
+source_url: https://github.com/scumble-app/scumble
+build:
+  manifest: com.denrakeiw.Scumble.yml
+  branch: stable
+  mode: extra-data
+catalog:
+  category: Graphics
+  tags:
+    - ImageEditor
+    - Inpainting
+    - ComfyUI
+    - Layers
+    - Electron
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        Scumble is an Electron app: it encrypts your provider API keys and a
+        remote ComfyUI's secret with Electron's safeStorage, whose key is kept
+        in the system keyring (GNOME Keyring and other Secret Service keyrings).
+        Without one, it stores them in plain text.
+    - permission: --talk-name=org.kde.kwalletd5
+      reason: >-
+        Scumble is an Electron app: it encrypts your provider API keys and a
+        remote ComfyUI's secret with Electron's safeStorage, whose key is kept
+        in the system keyring (KWallet on KDE Plasma 5). Without one, it stores
+        them in plain text.
+    - permission: --talk-name=org.kde.kwalletd6
+      reason: >-
+        Scumble is an Electron app: it encrypts your provider API keys and a
+        remote ComfyUI's secret with Electron's safeStorage, whose key is kept
+        in the system keyring (KWallet on KDE Plasma 6). Without one, it stores
+        them in plain text.

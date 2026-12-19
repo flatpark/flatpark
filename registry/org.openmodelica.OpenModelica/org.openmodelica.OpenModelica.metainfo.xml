@@ -3,7 +3,7 @@
   <id>org.openmodelica.OpenModelica</id>
   <launchable type="desktop-id">org.openmodelica.OpenModelica.desktop</launchable>
   <metadata_license>CC0-1.0</metadata_license>
-  <project_license>GPL-3.0-only</project_license>
+  <project_license>AGPL-3.0-only</project_license>
   <name>OpenModelica</name>
   <summary>Model and simulate physical systems with Modelica</summary>
   <developer id="org.openmodelica">
@@ -15,8 +15,10 @@
   <url type="help">https://github.com/rhgKc2yp/OMEdit-release/issues</url>
   <url type="donation">https://openmodelica.org/home/openmodelica-donation/</url>
   <description>
-    <p>This is a community package of OpenModelica, maintained independently and unaffiliated with the Open Source Modelica Consortium. It downloads a bundle of official stable OpenModelica binaries, Qt WebEngine and their runtime libraries from rhgKc2yp/OMEdit-release. The upstream binaries are not modified; the bundle's source manifest records their origins and hashes.</p>
     <p>OpenModelica is an open-source Modelica-based modeling and simulation environment for industrial and academic use. OMEdit provides a graphical interface for creating models, connecting components, running simulations and plotting results.</p>
+    <p>This is a community package of OpenModelica, maintained independently and unaffiliated with the Open Source Modelica Consortium. It downloads a bundle of official stable OpenModelica binaries, Qt WebEngine and their runtime libraries from rhgKc2yp/OMEdit-release. The upstream binaries are not modified; the bundle's source manifest records their origins and hashes.</p>
+    <p>The OSMC Public License also describes restricted licensing options for consortium members and licensed distributors.</p>
+    <!-- Restricted licensing options: https://github.com/OpenModelica/OpenModelica/blob/v1.27.2/OSMC-License.txt -->
     <p>To use the Algorithmic Debugger, enable ptrace access by running <code>flatpak override --user --allow=devel org.openmodelica.OpenModelica</code> and restart OpenModelica. This permission is not required for normal use.</p>
     <ul>
       <li>Create equation-based physical models graphically or as Modelica source.</li>
@@ -25,7 +27,8 @@
       <li>Use the bundled offline cache of the Modelica Standard Library.</li>
     </ul>
     <p>Permissions: network access is used for Modelica library downloads, documentation and release information. GPU access is used for accelerated Qt rendering. Downloaded libraries are persisted in OpenModelica&apos;s private .openmodelica directory; this package does not grant access to your home directory. Open and save files elsewhere with the desktop file chooser.</p>
-    <p>OpenModelica simulations generate and compile native code. This package therefore uses the KDE SDK runtime, whose GCC toolchain remains inside the Flatpak sandbox.</p>
+    <p>OpenModelica simulations generate and compile native code inside the KDE SDK sandbox. For the default Clang toolchain, install the LLVM 22 SDK extension in the same Flatpak installation as OpenModelica: <code>flatpak install --user flathub org.freedesktop.Sdk.Extension.llvm22//25.08</code> (use <code>--system</code> instead for a system-wide installation).</p>
+    <p>Enable Clang with <code>flatpak run --env=FLATPAK_ENABLE_SDK_EXT=llvm22 org.openmodelica.OpenModelica</code>. To enable it for desktop launches, use <code>flatpak override --user --env=FLATPAK_ENABLE_SDK_EXT=llvm22 org.openmodelica.OpenModelica</code>. In Tools &gt; Options &gt; Simulation, use <code>clang</code> and <code>clang++</code> if you have changed the default compiler settings. A comma-separated list or <code>*</code> can also enable other installed compatible extensions. Remove the setting with <code>flatpak override --user --unset-env=FLATPAK_ENABLE_SDK_EXT org.openmodelica.OpenModelica</code>. The launcher does not install extensions automatically. The new bundle requires the Clang extension for its default simulation compilers.</p>
   </description>
   <screenshots>
     <screenshot type="default">
@@ -47,6 +50,14 @@
     <keyword>science</keyword>
   </keywords>
   <releases>
+    <release version="1.27.2-r265dfd9f940cf756" date="2026-12-11">
+      <url type="details">https://github.com/rhgKc2yp/OMEdit-release/releases/tag/v1.27.2-r265dfd9f940cf756</url>
+      <description></description>
+    </release>
+    <release version="1.27.2-rdc74f5f3e62fff50" date="2026-12-03">
+      <url type="details">https://github.com/rhgKc2yp/OMEdit-release/releases/tag/v1.27.2-rdc74f5f3e62fff50</url>
+      <description></description>
+    </release>
     <release version="1.27.2-r5a60ff7dec783f3d" date="2026-11-03">
       <url type="details">https://github.com/rhgKc2yp/OMEdit-release/releases/tag/v1.27.2-r5a60ff7dec783f3d</url>
       <description></description>

@@ -21,6 +21,9 @@ finish-args:
   # Without persistence they are re-downloaded on every launch. Real-home :create
   # (not --persist) so the dir is user-accessible and survives a fresh first run.
   - --filesystem=~/.sqlkit:create
+  # WebKitGTK's DMABUF renderer paints a blank window under many drivers inside the
+  # Flatpak sandbox. Disabling it is the reliable default for a WebKitGTK app.
+  - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
   # No --filesystem=home: SqlKit's own connection store lives in its private
   # per-app dir, and local file databases (SQLite/DuckDB), .sql scripts and
   # CSV/Excel import-export targets are picked through the file-chooser portal.
@@ -46,9 +49,9 @@ modules:
         filename: sqlkit.deb
         only-arches:
           - x86_64
-        url: https://github.com/geek-fun/sqlkit/releases/download/v1.0.3/SqlKit_1.0.3_amd64.deb
-        sha256: 7b2165c76002b0707e5f9db9e823c3802876e0b73683af3be04c6bca277f98fc
-        size: 25707734
+        url: https://github.com/geek-fun/sqlkit/releases/download/v1.1.0/SqlKit_1.1.0_amd64.deb
+        sha256: d0ff6dc969ce227366f47971bef3f3b3f46eeb134a772db9be501626074e0927
+        size: 27899250
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

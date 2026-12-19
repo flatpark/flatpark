@@ -3,11 +3,10 @@ set -eu
 
 # Start the app through the AppDir's own AppRun, as upstream's Flatpak
 # packaging does. AppRun and the launcher script behind it only set
-# environment variables (rendering, malloc tuning, cursor theme, the JVM's
-# CDS cache and crash-log paths under XDG_CACHE_HOME/XDG_STATE_HOME, which
-# Flatpak points into ~/.var/app/com.metrolist.desktop) and then exec the
-# jpackage launcher. AppRun locates the tree through APPDIR, which the
-# AppImage runtime would normally set.
+# environment variables (rendering, malloc tuning, cursor theme) and then exec
+# the program, a GraalVM native image since 14.1.0. AppRun locates the tree
+# through APPDIR, which the AppImage runtime would normally set; with APPIMAGE
+# unset it also skips writing its own desktop entry into the user's home.
 APPDIR=/app/extra/metrolist
 export APPDIR
 

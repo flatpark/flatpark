@@ -16,8 +16,41 @@ catalog:
     - Audio
     - Player
     - HiFi
+    - FLAC
 update:
   command: ./resolve-update.sh
+# The update sweep fetches this file from source_url's default branch and opens
+# an issue when its finish-args or modules differ. It does not edit this package.
+upstream:
+  manifest: flatpak/com.hiresti.player.yml
+  accept_missing_modules:
+    # The Python dependencies, the two Rust cores and the launcher are shipped
+    # inside the pinned .deb (usr/share/hiresti); the app module has another
+    # name here.
+    - python3-requirements
+    - hiresti-launcher
+    - rust-audio-core
+    - rust-viz-core
+    - hiresTI-app
+  accept_extra_modules:
+    # The app module: wrapper plus the extra-data .deb.
+    - hiresti
 policy:
   proprietary: false
-  dangerous_permissions: []
+  dangerous_permissions:
+    - permission: --device=all
+      reason: >-
+        Bit-perfect, exclusive playback to a USB DAC, which the audio core
+        drives directly over libusb. Broad access is retained for compatibility
+        with Flatpak before 1.16; it also opens webcams and other devices.
+        Upstream's own Flatpak grants the same.
+    - permission: --filesystem=xdg-run/pipewire-0
+      reason: >-
+        PipeWire's own socket, for the audio pipeline, as upstream's Flatpak
+        grants it. It also reaches every camera and every other app's audio and
+        video streams, screen shares included, without a portal asking.
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        Access to the system keyring (GNOME Keyring and other Secret Service
+        keyrings), as upstream's own Flatpak grants. HiresTI's source doesn't
+        appear to use it; your TIDAL login is kept in the app's own folder.

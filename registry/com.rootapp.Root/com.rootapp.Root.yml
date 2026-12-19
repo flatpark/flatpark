@@ -1,16 +1,19 @@
 id: com.rootapp.Root
-runtime: org.freedesktop.Platform
-runtime-version: "26.08"
-sdk: org.freedesktop.Sdk
+# GNOME for WebKitGTK: Root shows app pages, checkout and video embeds in
+# webkit2gtk-4.1 (2.36 or newer), which the freedesktop runtime lacks.
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
 command: root
 separate-locales: false
 build-options:
   no-debuginfo: true
 finish-args:
-  # Root is a .NET (Avalonia, NativeAOT) app with an embedded DotNetBrowser
-  # Chromium for app pages and a LiveKit engine for calls. The AppImage carries
-  # its own Chromium, Skia, HarfBuzz and LiveKit libraries; the GTK3, NSS,
-  # ALSA, CUPS, gbm, X11 and fontconfig stacks they link come from the runtime.
+  # Root is a .NET (Avalonia, NativeAOT) app with a LiveKit engine for calls.
+  # Since 0.9.170 app pages use the system WebKitGTK (Avalonia NativeWebView)
+  # instead of a bundled DotNetBrowser Chromium. The AppImage carries its own
+  # Skia, HarfBuzz and LiveKit libraries; WebKitGTK, GTK3, X11 and fontconfig
+  # come from the runtime.
   - --share=ipc
   # The whole app: Root's servers, calls and app pages.
   - --share=network
@@ -26,6 +29,9 @@ finish-args:
   # Tray icon: Avalonia registers an org.kde.StatusNotifierItem name.
   - --talk-name=org.kde.StatusNotifierWatcher
   - --own-name=org.kde.*
+  # App pages render in WebKitGTK, whose DMABUF renderer comes up blank on many
+  # drivers in the sandbox; Root sets no WEBKIT_ variable itself.
+  - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
   # Not granted by default, opt in per the metainfo:
   #   --device=all  -> camera for video calls
 modules:
@@ -60,16 +66,16 @@ modules:
         filename: root.nupkg
         only-arches:
           - x86_64
-        url: https://installer.rootapp.com/installer/Linux/X64/Root-0.9.164-linux-full.nupkg
-        sha256: bf83f6ec258ac10c8099a6858d98de3a47784a9c13459519a106916886f1af4f
-        size: 507048304
+        url: https://installer.rootapp.com/installer/Linux/X64/Root-1.0.0-linux-full.nupkg
+        sha256: d832e649c00de6d91117b8cea6ef734ae8e51b9bdba3118af71b1dc11b7ef7e4
+        size: 259496319
       - type: extra-data
         filename: root.nupkg
         only-arches:
           - aarch64
-        url: https://installer.rootapp.com/installer/Linux/Arm64/Root-0.9.164-linux-full.nupkg
-        sha256: c4a71a5a6503fe4a92967e64b109fc542f6acfb5e3bd5cb0a00bb6d14b2b7bb6
-        size: 483862011
+        url: https://installer.rootapp.com/installer/Linux/Arm64/Root-1.0.0-linux-full.nupkg
+        sha256: af9b9a94463f13909aed7ff148f8c1de9c9cf1ffbb2383f4ebd6531446b795bc
+        size: 227684142
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

@@ -17,7 +17,7 @@ export function GET() {
     summary: a.summary || '',
     section: a.section || a.category || 'utilities',
     tags: a.tags ?? [],
-    icon: a.icon || '',
+    icon: a.iconThumb || a.icon || '',
     approved: a.upstreamApproved ? 1 : 0,
   }));
 

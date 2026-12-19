@@ -32,6 +32,10 @@ finish-args:
   # them. Without this they land in the sandbox's temporary home and are gone
   # at the next start. --persist keeps the folder under ~/.var/app/<id>.
   - --persist=.local/share/keydeck
+  # Upstream's switch for the in-app update check. Updates come from FlatPark
+  # through flatpak update; the app's own Flatpak update path needs
+  # flatpak-spawn --host, which this package does not grant.
+  - --env=BRAMBLE_NO_UPDATE_CHECK=1
   # Files: no filesystem grant, as upstream ships it. Open, Save and Insert go
   # through the file-chooser portal, and a file opened from the file manager
   # is handed over through the document portal.
@@ -59,9 +63,9 @@ modules:
         filename: keydeck.AppImage
         only-arches:
           - x86_64
-        url: https://github.com/bramble-apps/bramble-office/releases/download/v0.5.2/Keydeck-x86_64.AppImage
-        sha256: 9cc7172e8554720c56e7e83dedfeec22e2949fa8f4ff4c72a8461a22f3d32478
-        size: 99588600
+        url: https://github.com/bramble-apps/bramble-office/releases/download/v0.6.7/Keydeck-x86_64.AppImage
+        sha256: 96126725f5a18194205ba16f2233b7976c60e5cdfb1c6285d9f6e61c943c4121
+        size: 100878840
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

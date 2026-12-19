@@ -1,0 +1,22 @@
+#!/bin/sh
+set -eu
+
+# Pororoca is a self-contained .NET 10 / Avalonia app staged by apply_extra at
+# /app/extra/pororoca. .NET follows XDG_CONFIG_HOME for its application-data
+# folder, so collections and settings land in
+# ~/.var/app/io.github.alexandrehtrb.Pororoca/config/Pororoca/PororocaUserData.
+# Avalonia's default backend here is X11; `--wayland` (upstream's experimental
+# switch) is passed through like any other argument.
+
+# Pororoca's own preferences file. Only a missing file is written, and only the
+# periodic update check (a dialog pointing at the GitHub release) is turned off;
+# Flatpak delivers updates. "lang" and "theme" are the app's own first-run
+# defaults: the file is read whole, and a missing "lang" fails to load. The
+# user can turn the check back on from the app's menu.
+prefs="${XDG_CONFIG_HOME:-$HOME/.config}/Pororoca/PororocaUserData"
+if [ ! -e "$prefs/userPreferences.json" ]; then
+    mkdir -p "$prefs"
+    printf '%s\n' '{"lang":"en-gb","theme":"Dark","autoCheckForUpdates":false}' > "$prefs/userPreferences.json"
+fi
+
+exec /app/extra/pororoca-launch "$@"

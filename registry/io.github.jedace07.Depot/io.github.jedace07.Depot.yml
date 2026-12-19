@@ -1,0 +1,59 @@
+id: io.github.jedace07.Depot
+runtime: org.kde.Platform
+runtime-version: "6.11"
+sdk: org.kde.Sdk
+command: depot
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # Every Flatpak operation runs on the host as `flatpak-spawn --host flatpak …`
+  - --talk-name=org.freedesktop.Flatpak
+  # Reading installations directly, for exported app icons and change notifications
+  - --filesystem=/var/lib/flatpak:ro
+  - --filesystem=~/.local/share/flatpak:ro
+  # App user data, for sizes, trashing and snapshots. Read-write, as the Trash portal only
+  # trashes what the sandbox could change itself
+  - --filesystem=~/.var/app
+  # Custom installations are configured in /etc/flatpak/installations.d
+  - --filesystem=host-etc:ro
+modules:
+  - name: depot
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 depot-wrapper /app/bin/depot
+      - install -Dm644 io.github.jedace07.Depot.desktop /app/share/applications/io.github.jedace07.Depot.desktop
+      - install -Dm644 io.github.jedace07.Depot.metainfo.xml /app/share/metainfo/io.github.jedace07.Depot.metainfo.xml
+      - install -Dm644 io.github.jedace07.Depot.svg /app/share/icons/hicolor/scalable/apps/io.github.jedace07.Depot.svg
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: depot.tar.gz
+        only-arches:
+          - x86_64
+        url: https://github.com/jedace07/depot/releases/download/v0.1.2/depot-linux-x86_64-flatpark.tar.gz
+        sha256: 17801c6d15e36db9fe64b4e3bab7f2cc88691eeb5e0aa879c845684998bde29f
+        size: 432069
+      - type: extra-data
+        filename: depot.tar.gz
+        only-arches:
+          - aarch64
+        url: https://github.com/jedace07/depot/releases/download/v0.1.2/depot-linux-aarch64-flatpark.tar.gz
+        sha256: 72028442864adfa124a7f1574ba247d051278d702dd0dab1d7e60ecb9c239a3d
+        size: 421683
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: depot-wrapper
+      - type: file
+        path: io.github.jedace07.Depot.desktop
+      - type: file
+        path: io.github.jedace07.Depot.metainfo.xml
+      - type: file
+        path: io.github.jedace07.Depot.svg

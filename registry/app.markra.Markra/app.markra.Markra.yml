@@ -16,6 +16,9 @@ finish-args:
   - --socket=fallback-x11
   - --device=dri
   - --talk-name=org.freedesktop.Notifications
+  # WebKitGTK's DMABUF renderer paints a blank window under many drivers inside
+  # the Flatpak sandbox; the compositing path is the reliable default here.
+  - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
   # Local-first: new documents live in the per-app HOME, and files opened/saved
   # elsewhere go through the file-chooser portal. Reusing a Markdown folder that
   # lives outside the sandbox is NOT granted by default — opt in per the
@@ -36,16 +39,16 @@ modules:
         filename: markra.deb
         only-arches:
           - x86_64
-        url: https://github.com/markrahq/markra/releases/download/v2.14.8/Markra_2.14.8_linux_x64.deb
-        sha256: 473a22b7bd274c92df191084a4a315b7eb7a5c2da04e165656c89620a050aca3
-        size: 16051956
+        url: https://github.com/markrahq/markra/releases/download/v2.14.14/Markra_2.14.14_linux_x64.deb
+        sha256: 55d4eda9ea90125fecf702688e8c32ec2fc66f0940220e4dfe500228a89915d0
+        size: 16066100
       - type: extra-data
         filename: markra.deb
         only-arches:
           - aarch64
-        url: https://github.com/markrahq/markra/releases/download/v2.14.8/Markra_2.14.8_linux_arm64.deb
-        sha256: f1d981c546e7298b862eb58f9f80c6eac74240afb88944b61b75cc27ed6b01c9
-        size: 16245678
+        url: https://github.com/markrahq/markra/releases/download/v2.14.14/Markra_2.14.14_linux_arm64.deb
+        sha256: 59815140592a4a23cb6c9bf3fb8879d90d09d531ede391af18dd6d87fffed0a3
+        size: 16256942
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

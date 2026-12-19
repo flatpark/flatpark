@@ -205,4 +205,30 @@ run '{"version":"2.0","sources":[{"filename":"app.bin","url":"'"$gh_url2"'"}]}'
 assert_eq "$RC" "10"
 unset FLATPARK_GITHUB_API
 
+# Flow-style only-arches (`only-arches: [x86_64]`) scopes a pin like the block
+# list does: a resolver naming each source's arch finds its pin, so an
+# unchanged version stays a no-op instead of re-pinning everything.
+cat > "$tmp/manifest.yml" <<EOF
+modules:
+  - name: app
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: app.bin
+        only-arches: [x86_64]
+        url: file://$tmp/old.bin
+        sha256: $old_sha
+        size: $old_size
+      - type: extra-data
+        filename: app.bin
+        only-arches: ["aarch64"]
+        url: file://$tmp/new.bin
+        sha256: $new_sha
+        size: $new_size
+      # END MANAGED EXTRA-DATA
+EOF
+mk_metainfo "1.0"
+run "$(printf '{"version":"1.0","sources":[{"filename":"app.bin","arch":"x86_64","url":"file://%s/old.bin","sha256":"%s","size":%s},{"filename":"app.bin","arch":"aarch64","url":"file://%s/new.bin","sha256":"%s","size":%s}]}' "$tmp" "$old_sha" "$old_size" "$tmp" "$new_sha" "$new_size")"
+assert_eq "$RC" "10"
+
 echo "test_update_pins: PASS"

@@ -31,16 +31,8 @@ set -eu
 #      flatpak override --user --env=MEATSHELL_FONTCONFIG_FILE=/path/to/fonts.conf io.github.yituorou.meatshell
 export FONTCONFIG_FILE="${MEATSHELL_FONTCONFIG_FILE:-/app/etc/fonts/fonts.conf}"
 
-# 2. Slint then has to rasterize with the family MeatShell asked for, and it
-#    resolves that through its own, separate font database — a different fontdb
-#    instance that scans hard-coded directories (/usr/share/fonts,
-#    $HOME/.fonts, $HOME/.local/share/fonts) and never consults the file above.
-#    Inside the sandbox none of those holds a CJK face: the runtime ships none
-#    and $HOME is a tmpfs. So the family resolves but the glyphs do not, and
-#    every CJK character still renders as a tofu box. SLINT_DEFAULT_FONT is
-#    Slint's own knob for loading a font directory, which is how the bundled
-#    face reaches the renderer. A user-set value wins.
-export SLINT_DEFAULT_FONT="${SLINT_DEFAULT_FONT:-/app/extra/noto-fonts/share/fonts}"
+# 2. Slint keeps its own font database and never reads that file; the manifest
+#    sets SLINT_DEFAULT_FONT for it (see the note there).
 
 # Turn the in-app update check off by default. Flatpak owns updates here, so
 # the check can only ever nag about a release the user is not meant to install

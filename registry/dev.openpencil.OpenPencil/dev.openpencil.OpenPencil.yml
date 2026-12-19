@@ -25,6 +25,9 @@ finish-args:
   # Provider API keys are stored through the Secret Service (the app links
   # against keyring), which lives on the session bus outside the sandbox.
   - --talk-name=org.freedesktop.secrets
+  # WebKitGTK's DMABUF renderer paints a blank window under many drivers inside the
+  # Flatpak sandbox. Disabling it is the reliable default for a WebKitGTK app.
+  - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
   # No filesystem grant. Design documents are opened and saved through the
   # file-chooser portal, which hands the app just the file you picked; the
   # editor's own state and settings live under
@@ -48,9 +51,9 @@ modules:
         filename: openpencil.deb
         only-arches:
           - x86_64
-        url: https://github.com/open-pencil/open-pencil/releases/download/v0.16.0/OpenPencil_0.16.0_amd64.deb
-        sha256: 451e90efd4607f528ff5e705dfc6f6193eaeef222c33aa69ebfbd863d170bd73
-        size: 18833038
+        url: https://github.com/open-pencil/open-pencil/releases/download/v0.18.0/OpenPencil_0.18.0_amd64.deb
+        sha256: c2b24f0c690f9b7fdb7d8619e1c348b4d98c34392a5fb176f01ae481e9f077da
+        size: 22863786
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

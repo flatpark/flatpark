@@ -1,0 +1,235 @@
+---
+// Standalone SPA-like in-site navigation & transition controller.
+// Uses Astro's built-in ClientRouter (zero framework, static HTML preserved)
+// with gagadown-inspired staggered View Transitions on the page body while
+// keeping the Topbar 100% live & unfrozen for 60/120fps indicator motion.
+import { ClientRouter } from 'astro:transitions';
+import { defaultLang, locales } from '../i18n';
+
+const prefixedLocales = locales.filter((l) => l !== defaultLang);
+---
+
+<ClientRouter fallback="swap" />
+
+<style is:global>
+  ::view-transition {
+    pointer-events: none;
+  }
+
+  [data-site-header] {
+    view-transition-name: site-header;
+  }
+  ::view-transition-group(site-header),
+  ::view-transition-new(site-header) {
+    animation: none;
+  }
+  ::view-transition-old(site-header) {
+    display: none;
+  }
+
+  /* Prevent the transition group from stretching/squashing between pages of
+     different heights; only the staggered exit/enter snapshots animate. */
+  ::view-transition-group(root) {
+    animation: none;
+  }
+
+  /* Staggered Material curve timing modeled on gagadown:
+     old exits over 0%..55% (~230ms), new enters from 32%..100% (~110ms beat
+     offset, ~285ms duration) with cubic-bezier(0.4, 0, 0.2, 1) and 18px offset. */
+  html[data-vt-dir="fade"]::view-transition-old(root) {
+    animation: fp-vt-fade-out 210ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  }
+  html[data-vt-dir="fade"]::view-transition-new(root) {
+    animation: fp-vt-enter-fade 270ms cubic-bezier(0.4, 0, 0.2, 1) 90ms both;
+  }
+
+  /* Tab switch rightward: Discover -> Apps -> Collections -> Docs */
+  html[data-vt-dir="forward"]::view-transition-old(root) {
+    animation: fp-vt-exit-left 230ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  }
+  html[data-vt-dir="forward"]::view-transition-new(root) {
+    animation: fp-vt-enter-right 285ms cubic-bezier(0.4, 0, 0.2, 1) 110ms both;
+  }
+
+  /* Tab switch leftward: Docs -> Collections -> Apps -> Discover */
+  html[data-vt-dir="back"]::view-transition-old(root) {
+    animation: fp-vt-exit-right 230ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  }
+  html[data-vt-dir="back"]::view-transition-new(root) {
+    animation: fp-vt-enter-left 285ms cubic-bezier(0.4, 0, 0.2, 1) 110ms both;
+  }
+
+  /* Drilling into an app or collection detail page */
+  html[data-vt-dir="drill"]::view-transition-old(root) {
+    animation: fp-vt-exit-recede 210ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  }
+  html[data-vt-dir="drill"]::view-transition-new(root) {
+    animation: fp-vt-enter-drill 285ms cubic-bezier(0.4, 0, 0.2, 1) 100ms both;
+  }
+
+  /* Returning up from a detail page */
+  html[data-vt-dir="lift"]::view-transition-old(root) {
+    animation: fp-vt-exit-down 210ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  }
+  html[data-vt-dir="lift"]::view-transition-new(root) {
+    animation: fp-vt-enter-surface 270ms cubic-bezier(0.4, 0, 0.2, 1) 95ms both;
+  }
+
+  /* Fallback entrance for browsers without document.startViewTransition */
+  main.fp-page-enter[data-enter-dir="fade"] {
+    animation: fp-vt-enter-fade 260ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  main.fp-page-enter[data-enter-dir="forward"] {
+    animation: fp-vt-enter-right 280ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  main.fp-page-enter[data-enter-dir="back"] {
+    animation: fp-vt-enter-left 280ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  main.fp-page-enter[data-enter-dir="drill"] {
+    animation: fp-vt-enter-drill 280ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  main.fp-page-enter[data-enter-dir="lift"] {
+    animation: fp-vt-enter-surface 260ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  @keyframes fp-vt-fade-out {
+    from { opacity: 1; }
+    to { opacity: 0; }
+  }
+
+  @keyframes fp-vt-enter-fade {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes fp-vt-exit-left {
+    from { opacity: 1; transform: translateX(0); }
+    to { opacity: 0; transform: translateX(-18px); }
+  }
+
+  @keyframes fp-vt-enter-right {
+    from { opacity: 0; transform: translateX(18px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  @keyframes fp-vt-exit-right {
+    from { opacity: 1; transform: translateX(0); }
+    to { opacity: 0; transform: translateX(18px); }
+  }
+
+  @keyframes fp-vt-enter-left {
+    from { opacity: 0; transform: translateX(-18px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  @keyframes fp-vt-exit-recede {
+    from { opacity: 1; transform: scale(1); }
+    to { opacity: 0; transform: scale(0.988); }
+  }
+
+  @keyframes fp-vt-enter-drill {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes fp-vt-exit-down {
+    from { opacity: 1; transform: translateY(0); }
+    to { opacity: 0; transform: translateY(12px); }
+  }
+
+  @keyframes fp-vt-enter-surface {
+    from { opacity: 0; transform: scale(0.99); }
+    to { opacity: 1; transform: scale(1); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+      animation: none !important;
+    }
+    main.fp-page-enter {
+      animation: none !important;
+    }
+  }
+</style>
+
+<script is:inline define:vars={{ prefixedLocales }}>
+  (() => {
+    if (window.__fpPageTransitionBound) return;
+    window.__fpPageTransitionBound = true;
+
+    const LOCALE_RE = prefixedLocales.length
+      ? new RegExp(`^/(?:${prefixedLocales.map((l) => l.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})(?=/|$)`)
+      : null;
+
+    const stripLocale = (pathname) => {
+      const raw = pathname || '/';
+      const p = (LOCALE_RE ? raw.replace(LOCALE_RE, '') : raw) || '/';
+      return p.endsWith('/') ? p : p + '/';
+    };
+
+    const classify = (pathname) => {
+      const p = stripLocale(pathname);
+      if (p === '/') return { tab: 0, depth: 0 };
+      if (p === '/apps/') return { tab: 1, depth: 0 };
+      if (p.startsWith('/apps/')) return { tab: 1, depth: 1 };
+      if (p === '/collections/') return { tab: 2, depth: 0 };
+      if (p.startsWith('/collections/')) return { tab: 2, depth: 1 };
+      if (p === '/docs/') return { tab: 3, depth: 0 };
+      if (p.startsWith('/docs/')) return { tab: 3, depth: 1 };
+      return { tab: -1, depth: 0 };
+    };
+
+    const getDirection = (fromPath, toPath) => {
+      if (stripLocale(fromPath) === stripLocale(toPath)) return 'fade';
+      const from = classify(fromPath);
+      const to = classify(toPath);
+      if (to.depth > from.depth) return 'drill';
+      if (from.depth > to.depth) {
+        if (from.tab >= 0 && to.tab >= 0 && from.tab !== to.tab) {
+          return to.tab > from.tab ? 'forward' : 'back';
+        }
+        return 'lift';
+      }
+      if (from.tab >= 0 && to.tab >= 0 && from.tab !== to.tab) {
+        return to.tab > from.tab ? 'forward' : 'back';
+      }
+      return 'fade';
+    };
+
+    let pendingDir = 'fade';
+    let didClientNav = false;
+
+    // Tag direction before ClientRouter captures the outgoing snapshot.
+    document.addEventListener('astro:before-preparation', (ev) => {
+      didClientNav = true;
+      pendingDir = getDirection(ev.from.pathname, ev.to.pathname);
+      document.documentElement.dataset.vtDir = pendingDir;
+    });
+
+    // Preserve dark-mode class and transition direction on the incoming document
+    // before DOM swap so there is zero theme flicker.
+    document.addEventListener('astro:before-swap', (ev) => {
+      const dark = document.documentElement.classList.contains('dark');
+      ev.newDocument.documentElement.classList.toggle('dark', dark);
+      ev.newDocument.documentElement.dataset.vtDir = pendingDir;
+    });
+
+    // Fallback animation only when the browser lacks document.startViewTransition.
+    document.addEventListener('astro:page-load', () => {
+      if (!didClientNav) return;
+      didClientNav = false;
+      if ('startViewTransition' in document) return;
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const main = document.querySelector('main');
+      if (!main) return;
+      main.dataset.enterDir = pendingDir || 'fade';
+      main.classList.add('fp-page-enter');
+      main.addEventListener('animationend', () => {
+        main.classList.remove('fp-page-enter');
+        delete main.dataset.enterDir;
+      }, { once: true });
+    });
+  })();
+</script>

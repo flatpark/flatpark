@@ -14,6 +14,9 @@ finish-args:
   - --socket=fallback-x11
   - --device=dri
   - --socket=pulseaudio
+  # FLATPARK_DROP: Write access to all of home can change shell startup files,
+  # a way out of the sandbox.
+  # - --filesystem=home
   # No --filesystem: the Markdown graph is opened through GtkFileChooserNative,
   # which Flatpak routes to the desktop portal, and the document portal keeps
   # that grant across restarts. Tine's own settings live in the XDG base dirs,
@@ -21,9 +24,14 @@ finish-args:
   # graph without going through the picker each time can opt in with a
   # `flatpak override` — documented in the metainfo.
   #
-  # No --share=network either: Tine is local-first, and updates are delivered by
-  # Flatpak rather than the bundled Tauri updater. Opening a link from a note
-  # goes through the OpenURI portal, which needs no network permission here.
+  # Network, as upstream's manifest: the in-app update check against GitHub.
+  # Opening a link from a note goes through the OpenURI portal.
+  - --share=network
+  # Desktop notifications and the tray watcher (#625), as upstream. The tray
+  # also needs libayatana-appindicator, which this package does not ship yet,
+  # so the app still shows its window instead of a tray icon.
+  - --talk-name=org.freedesktop.Notifications
+  - --talk-name=org.kde.StatusNotifierWatcher
 modules:
   - name: tine
     buildsystem: simple
@@ -39,16 +47,16 @@ modules:
         filename: tine.deb
         only-arches:
           - x86_64
-        url: https://github.com/martinkoutecky/tine/releases/download/v0.9.0/Tine_0.9.0_amd64.deb
-        sha256: 19cee1de71d8e672e9b1c7a112cd51f353c26d464fef552539ae1945432ee1c1
-        size: 28933002
+        url: https://github.com/martinkoutecky/tine/releases/download/v0.9.3/Tine_0.9.3_amd64.deb
+        sha256: 20dc5665475db9a4014327b1595256d1ec55fb7643804b111b599be76fac6cf3
+        size: 28929984
       - type: extra-data
         filename: tine.deb
         only-arches:
           - aarch64
-        url: https://github.com/martinkoutecky/tine/releases/download/v0.9.0/Tine_0.9.0_arm64.deb
-        sha256: b93b19e646fef50a0978539f6f8fc8fb575ab528f650308bdc70da9a0eb3f12f
-        size: 28213360
+        url: https://github.com/martinkoutecky/tine/releases/download/v0.9.3/Tine_0.9.3_arm64.deb
+        sha256: e1632c13acddb0c252be4a9f48d3da0a39705fd5e649da77cec31f9275e989b0
+        size: 28208940
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

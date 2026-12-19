@@ -5,16 +5,16 @@ set -eu
 # (x86_64 or arm64, same layout) is a plain FHS tree whose payload lives under
 # /opt/nyaterm:
 #
-#   /opt/nyaterm/nyaterm                  the GPUI window
-#   /opt/nyaterm/nyaterm-rdp-helper       RDP session process
-#   /opt/nyaterm/nyaterm-vnc-helper       VNC session process
-#   /opt/nyaterm/nyaterm-mcp              MCP server for AI clients
-#   /opt/nyaterm/nyaterm-android-helper   Android screen sessions, with the
-#                                         adb/ and android-libs/ it loads
+#   /opt/nyaterm/nyaterm       the GPUI window
+#   /opt/nyaterm/nyaterm-mcp   MCP server for AI clients
 #
-# Stage that whole tree at a stable path, /app/extra/nyaterm. Keeping the
-# programs side by side is load-bearing: the window starts the helpers from its
-# own directory.
+# Up to 2.0.8 the .deb also carried nyaterm-rdp-helper, nyaterm-vnc-helper and
+# nyaterm-android-helper. From 2.0.9 those (plus SPICE) are separate signed
+# components the app downloads into ~/.nyaterm on first use, so only the window
+# is required here.
+#
+# Stage that whole tree at a stable path, /app/extra/nyaterm: the window starts
+# nyaterm-mcp from its own directory.
 #
 # The desktop file, icon and AppStream metainfo are shipped by the manifest at
 # *build* time - extra-data is fetched later on the user's machine, so anything
@@ -35,7 +35,7 @@ mkdir stage
 # aborts the unpack even though every member extracted fine.
 bsdtar -xOf nyaterm.deb 'data.tar*' | bsdtar --no-same-owner -xf - -C stage
 
-for exe in nyaterm nyaterm-rdp-helper nyaterm-vnc-helper; do
+for exe in nyaterm nyaterm-mcp; do
   [ -x "stage/opt/nyaterm/$exe" ] || { echo "$exe not found in .deb (opt/nyaterm)" >&2; exit 1; }
 done
 

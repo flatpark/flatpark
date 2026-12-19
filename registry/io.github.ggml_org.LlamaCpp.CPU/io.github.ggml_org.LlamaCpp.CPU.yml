@@ -9,6 +9,12 @@ build-options:
 finish-args:
   # Download models and serve the loopback HTTP API and browser interface.
   - --share=network
+  # Upstream honors XDG_CACHE_HOME; Flatpak makes this private and persistent.
+  # Keep the server local; flags and explicit environment settings still win.
+  - --env=LLAMA_ARG_HOST=127.0.0.1
+  - --env=LLAMA_ARG_PORT=8080
+  # Select CPU inference by default.
+  - --env=LLAMA_ARG_DEVICE=none
 modules:
   - name: llama
     buildsystem: simple
@@ -29,9 +35,9 @@ modules:
         filename: llama.tar.gz
         only-arches:
           - x86_64
-        url: https://github.com/ggml-org/llama.cpp/releases/download/b12359/llama-b12359-bin-ubuntu-x64.tar.gz
-        sha256: 0bc1f091e8916102b6d8f2cf944233a620e90a0f856c72d0ce41150c65c2e72e
-        size: 23311084
+        url: https://github.com/ggml-org/llama.cpp/releases/download/b13368/llama-b13368-bin-ubuntu-x64.tar.gz
+        sha256: 20bc773e5520fd593df1cd7f51d9845f4b7e565296fbda940db739727358ba83
+        size: 24501903
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

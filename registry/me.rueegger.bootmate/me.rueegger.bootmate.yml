@@ -1,0 +1,69 @@
+id: me.rueegger.bootmate
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: bootmate
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # The same permissions as Boot Mate's own Flatpak (me.rueegger.bootmate.yml
+  # in the Boot Mate repository).
+  #
+  # Native GTK4/libadwaita app: Wayland with XWayland fallback, GPU rendering.
+  - --share=ipc
+  - --socket=fallback-x11
+  - --socket=wayland
+  - --device=dri
+  # The user's autostart entries: Boot Mate lists, creates, edits and
+  # deletes the .desktop files in this one directory.
+  - --filesystem=xdg-config/autostart:create
+  # Read only: the system-wide autostart entries in /etc/xdg/autostart
+  # (mounted at /run/host/etc).
+  - --filesystem=host-etc:ro
+  # Read only: installed applications to pick from, their icons and
+  # /usr/share/gnome/autostart (mounted at /run/host/usr).
+  - --filesystem=host-os:ro
+  # Read only: icons of installed Flatpak apps, shown next to their entries.
+  - --filesystem=/var/lib/flatpak/exports/share/icons:ro
+  - --filesystem=xdg-data/flatpak/exports/share/icons:ro
+  # The translations sit in the extra-data tree, not under /app/share:
+  # BOOTMATE_LOCALEDIR tells Boot Mate where they are (Boot Mate 51.2 and
+  # later read it).
+  - --env=BOOTMATE_LOCALEDIR=/app/extra/bootmate/share/locale
+modules:
+  - name: bootmate
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 bootmate-wrapper /app/bin/bootmate
+      - install -Dm644 me.rueegger.bootmate.desktop /app/share/applications/me.rueegger.bootmate.desktop
+      - install -Dm644 me.rueegger.bootmate.metainfo.xml /app/share/metainfo/me.rueegger.bootmate.metainfo.xml
+      - install -Dm644 me.rueegger.bootmate.png /app/share/icons/hicolor/512x512/apps/me.rueegger.bootmate.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: bootmate.tar.xz
+        only-arches:
+          - x86_64
+        url: https://github.com/srueegger/bootmate/releases/download/v51.2/BootMate-51.2-linux-x86_64.tar.xz
+        sha256: 1d391570932c160c3c2d4e3f8b08204ac3605d8951af718ecb015cc9b3b7119e
+        size: 268292
+      - type: extra-data
+        filename: bootmate.tar.xz
+        only-arches:
+          - aarch64
+        url: https://github.com/srueegger/bootmate/releases/download/v51.2/BootMate-51.2-linux-aarch64.tar.xz
+        sha256: fdc4092b801e617eff7defcd49dc376767839a8def310eefb63c18ea0b217a86
+        size: 227408
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: bootmate-wrapper
+      - type: file
+        path: me.rueegger.bootmate.desktop
+      - type: file
+        path: me.rueegger.bootmate.metainfo.xml
+      - type: file
+        path: me.rueegger.bootmate.png

@@ -7,8 +7,10 @@ order: 1
 
 Check these before writing anything. An app can be listed when:
 
-- **Upstream publishes an official Linux build** at a stable public URL, not
-  behind a login: a tarball, zip, `.deb`, `.rpm`, AppImage or installer.
+- **Upstream publishes an official build that runs on Linux** at a stable
+  public URL, not behind a login: a tarball, zip, `.deb`, `.rpm`, AppImage, a
+  bare executable, or a package or installer it can be extracted from
+  ([formats](formats/README.md)).
 - **Its main feature works inside the sandbox.** It doesn't depend on a host
   toolchain or service the sandbox can't reach, or on a capability Flatpak
   can't grant.
@@ -19,9 +21,11 @@ Check these before writing anything. An app can be listed when:
   asks), and if a third party packages it there, that package is missing a
   feature, has fallen behind or has stopped working
   ([below](#apps-already-on-flathub)).
-- **Its developer hasn't declined a listing.** Apps in the
-  [Declined](../reference/upstream-approvals.md#declined) table are not
-  packaged again, and their developers are not asked again.
+- **It hasn't been de-listed or declined.** Apps in
+  [de-listed apps](../reference/delisted.md) come back only on the condition
+  their section names. A developer who [declined](../reference/delisted.md#declined)
+  or [didn't back](../reference/delisted.md#upstream-didnt-back-it) the listing
+  is not asked again; only their own public yes brings the app back.
 
 The toolkit doesn't matter (Electron and Tauri apps are welcome), the licence
 doesn't matter, and neither does how the app was written: an app is judged by
@@ -41,8 +45,9 @@ what it does, not by whether someone calls it AI-made
     ([how](permissions.md#declaring-high-risk-permissions));
   - it has fallen far behind upstream, or no longer works at all.
 
-  The reason goes in the PR, and the app's description says how our package
-  differs from the Flathub one.
+  The reason goes in the PR and in
+  [apps also on Flathub](../reference/flathub-overlap.md), and the app's
+  description says how our package differs from the Flathub one.
 - **An app already on FlatPark whose developer later publishes it on Flathub**
   stays, unless the developer asks for it to be removed.
 
@@ -68,9 +73,33 @@ what it does, not by whether someone calls it AI-made
   a versioned URL may be used. The resolver still takes the version from the
   vendor's page, and the manifest says why (`cn.wps.linux`).
 - **What the binary needs:** unpack it and read `readelf -d` on the main binary
-  ([choosing a format](formats/README.md#choosing-the-runtime)).
+  ([choosing a format](formats/README.md#choosing-the-runtime)); a JAR, a
+  Python app or a web app needs its interpreter or engine instead
+  ([by stack](solutions/by-stack.md)).
 - **Upstream's tracker:** search its issues for Flatpak and Flathub. A
   maintainer's earlier answer often names the real blocker.
+
+### Maintenance cost
+
+Packageable isn't the same as worth keeping. Before packaging, list the
+downloads besides the app's own, per arch, and what moves each one:
+
+- One with its own releases is a [bundled download](basics.md#bundled-downloads)
+  in the managed block, and updates itself: Immurok Settings' `dbus-fast` wheel.
+- A set held to one release outside the block moves by hand, all at once:
+  llama.cpp ROCm 10 pins 25 AMD wheels to one ROCm release, and a ROCm bump
+  means reviewing the whole set.
+- A Python app needs a wheel for every transitive dependency on each arch and
+  the runtime's Python; PyQt or PySide must match the runtime's Python and Qt
+  ([Python](solutions/by-stack.md#python)).
+
+Stop and ask the packager before packaging when any of these is in view: pins
+that move by hand together, a dependency that would have to be built, a Python
+or Qt version the runtime doesn't have, or more than one workaround
+([playbook rule 5](playbook.md#0-rules-read-every-time)). If they go ahead, the
+PR body says what the upkeep is and why the app is worth it, and a manifest
+comment above the affected sources (above the managed block for managed ones)
+says what moves them together.
 
 ### What doesn't work in the sandbox
 
@@ -123,3 +152,6 @@ description says what doesn't work.
 - **Downloaders and streaming clients** get a look at the service's terms and
   copyright first.
 - **Piracy, malware and trademark impersonation** are never listed.
+- **Security testing tools** (scanners, proxies, exploit frameworks, web-shell
+  managers) are fine. Malware here means hidden behavior that harms the person
+  installing the app, not what a tool can do to other systems.

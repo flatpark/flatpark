@@ -14,10 +14,15 @@ repo="VoidenHQ/voiden"
 need() { command -v "$1" >/dev/null 2>&1 || { echo "missing command: $1" >&2; exit 1; }; }
 need curl; need jq
 
-# releases/latest excludes prereleases and drafts; upstream also runs a beta
-# channel, which this deliberately does not follow.
+# Newest app release that is not a prerelease or draft; upstream also runs a
+# beta channel, which this deliberately does not follow. Not releases/latest:
+# the repo also publishes other components (runner-v*, mcp-v*) as releases,
+# and one of those can be "latest". App releases are tagged v<version>.
 rel="$(curl -fsSL ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} \
-        "https://api.github.com/repos/$repo/releases/latest")"
+        "https://api.github.com/repos/$repo/releases?per_page=50" |
+    jq -c 'map(select(.draft | not) | select(.prerelease | not)
+               | select(.tag_name | test("^v[0-9]"))) | first // empty')"
+[ -n "$rel" ] || { echo "no stable v* release in the last 50" >&2; exit 1; }
 
 version="$(jq -r '.tag_name | ltrimstr("v")' <<<"$rel")"
 date="$(jq -r '.published_at' <<<"$rel" | cut -c1-10)"

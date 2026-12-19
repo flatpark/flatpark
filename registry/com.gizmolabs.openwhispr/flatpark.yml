@@ -10,9 +10,14 @@ build:
   arches: [x86_64]
 catalog:
   category: Office
-  tags: [Dictation, Speech, Transcription, Whisper]
+  tags: [Dictation, Speech, Transcription, Whisper, Speech to Text, Voice Typing, Parakeet]
 update:
   command: ./resolve-update.sh
 policy:
   proprietary: false
-  dangerous_permissions: []
+  dangerous_permissions:
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        OpenWhispr is an Electron app: it keeps the credentials for the cloud
+        speech providers you set up in the system keyring (GNOME Keyring and
+        other Secret Service keyrings).

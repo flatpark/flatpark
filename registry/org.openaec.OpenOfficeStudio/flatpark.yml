@@ -19,12 +19,23 @@ catalog:
     - Notes
     - Database
     - Email
+    - DOCX
+    - XLSX
+    - PPTX
 # Upstream also releases six single-module apps from the same source (Writer,
 # Spreadsheet, Presentation, Email, Notition, Database). They are not packaged:
 # the suite has every module, and the module a build opens is fixed at build
 # time, so a second launcher on the suite could not open Writer directly.
 update:
   command: ./resolve-update.sh
+  # open-spreadsheet-studio-* releases are a separate Snap of one module,
+  # numbered like the suite (open-spreadsheet-studio-2026.46.2 came out after
+  # v2026.46.1); only v<version> releases carry this package's suite .deb.
+  stale_ignore: '^open-spreadsheet-studio-'
 policy:
   proprietary: false
-  dangerous_permissions: []
+  dangerous_permissions:
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        Open Office Studio keeps the passwords of the email accounts you add in
+        the system keyring (GNOME Keyring and other Secret Service keyrings).

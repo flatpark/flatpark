@@ -10,12 +10,15 @@ build:
   arches: [x86_64]
 catalog:
   category: Utility
-  tags: [Android, Mirroring, USB, Keymapping]
+  tags: [Android, Mirroring, USB, Keymapping, Screen Mirroring, ADB]
 update:
   command: ./resolve-update.sh
 policy:
   proprietary: false
   dangerous_permissions:
-    # Bundled ADB needs direct access to USB Android devices for mirroring.
-    # Flatpak's device grant also exposes other devices.
-    - --device=all
+    - permission: --device=all
+      reason: >-
+        The bundled ADB talks to Android phones plugged in over USB for
+        mirroring and control, which needs the USB device nodes. Broad access
+        is retained for compatibility with Flatpak before 1.16; it also exposes
+        cameras and every other device node.

@@ -28,6 +28,8 @@ finish-args:
   - --filesystem=home
   # "Launch at login" writes ~/.config/autostart/CC Switch.desktop with the
   # in-sandbox executable path, which the host cannot run.
+  # FLATPARK_ADD: Upstream leaves autostart writable; an entry with the
+  # in-sandbox path would not run on the host.
   - --nofilesystem=xdg-config/autostart
 modules:
   # The Tauri tray-icon dlopen-s libayatana-appindicator at startup and PANICS if
@@ -44,8 +46,8 @@ modules:
       - cp -a ./. /app/
     sources:
       - type: archive
-        url: https://github.com/flatpark/prebuilt/releases/download/ayatana-v2/ayatana-stack-ayatana-v2-gnome-51-x86_64.tar.xz
-        sha256: 1051a537f22d335eb79557b8c5a610a12c326712dac74032de8e76e78b876fdc
+        url: https://github.com/flatpark/prebuilt/releases/download/ayatana-v3/ayatana-stack-ayatana-v3-gnome-51-x86_64.tar.xz
+        sha256: 21b02738793af6cd8d3355a1c5008697096b3000c9d2a4d7dfdbc43375a70056
   - name: cc-switch
     buildsystem: simple
     build-commands:
@@ -60,9 +62,9 @@ modules:
         filename: cc-switch.deb
         only-arches:
           - x86_64
-        url: https://github.com/farion1231/cc-switch/releases/download/v4.0.36/CC-Switch-v4.0.36-Linux-x86_64.deb
-        sha256: e178801c2e33dfe12166868b5ae804f884b495c5fcec66c2a4dbfd91560471da
-        size: 20658842
+        url: https://github.com/farion1231/cc-switch/releases/download/v4.0.58/CC-Switch-v4.0.58-Linux-x86_64.deb
+        sha256: c3c4f8ef28a555650ac6c2d8992765c4d5e2f985f5db8a38952afd563e135864
+        size: 23675204
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

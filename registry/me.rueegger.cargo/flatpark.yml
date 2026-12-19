@@ -1,0 +1,40 @@
+id: me.rueegger.cargo
+name: Cargo
+summary: Transfer files between local and remote locations
+website: https://srueegger.github.io/me.rueegger.cargo/
+source_url: https://github.com/srueegger/me.rueegger.cargo
+build:
+  manifest: me.rueegger.cargo.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64, aarch64]
+catalog:
+  category: Network
+  upstream_approved: true
+  tags:
+    - FTP
+    - SFTP
+    - FTPS
+    - File transfer
+update:
+  command: ./resolve-update.sh
+upstream:
+  manifest: me.rueegger.cargo.yml
+  accept_missing_modules:
+    # Upstream's name for the app module, which is `cargo` here.
+    - cargo-app
+  accept_extra_modules:
+    # The app module: the pinned release tarball.
+    - cargo
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --filesystem=home
+      reason: >-
+        Cargo's left pane is its own file browser, so it lists, uploads from and
+        downloads to any folder in your home, and reads your SSH keys and
+        known_hosts there. Cargo's own Flatpak grants the same.
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        Cargo keeps the FTP and SFTP passwords you save in the system keyring
+        (GNOME Keyring and other Secret Service keyrings).

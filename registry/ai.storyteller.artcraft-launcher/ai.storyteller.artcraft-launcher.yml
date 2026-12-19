@@ -1,0 +1,76 @@
+id: ai.storyteller.artcraft-launcher
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+command: artcraft-launcher
+separate-locales: false
+build-options:
+  no-debuginfo: true
+# egui draws with the GPU and loads Vulkan, EGL, GL, X11 and Wayland
+# itself. The binary needs glibc from the runtime. Inside this sandbox
+# flatpak-spawn is not granted, so a Craft app is unpacked from its
+# release tarball and run here. The pulse socket also covers the
+# microphone, which SoundCraft uses when it runs that way.
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  - --socket=pulseaudio
+  # The catalog and the downloads come from GitHub.
+  - --share=network
+  - --talk-name=org.kde.StatusNotifierWatcher
+  - --talk-name=org.freedesktop.Notifications
+  - --filesystem=xdg-config/autostart:create
+  - --filesystem=xdg-data/ArtCraft/versions:create
+  # FLATPARK_DROP: Write access to all of home can change shell startup files,
+  # a way out of the sandbox. Upstream grants it for files its host installs
+  # (through flatpak-spawn) open by path; this package does not install on the
+  # host.
+  # - --filesystem=home
+  # Shared Craft font store (storytold/fontcraft#66): fonts installed here
+  # reach FontCraft and the other Craft apps without entering Fontconfig.
+  # Only this folder, as upstream.
+  - --filesystem=xdg-data/craft-fonts:create
+modules:
+  - name: artcraft-launcher
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 artcraft-launcher-wrapper /app/bin/artcraft-launcher
+      - install -Dm755 craft-ai-mcp-wrapper /app/bin/craft-ai-mcp
+      - install -Dm644 ai.storyteller.artcraft-launcher.desktop /app/share/applications/ai.storyteller.artcraft-launcher.desktop
+      - install -Dm644 ai.storyteller.artcraft-launcher.metainfo.xml /app/share/metainfo/ai.storyteller.artcraft-launcher.metainfo.xml
+      - install -Dm644 ai.storyteller.artcraft-launcher.svg /app/share/icons/hicolor/scalable/apps/ai.storyteller.artcraft-launcher.svg
+      - install -Dm644 ai.storyteller.artcraft-launcher.png /app/share/icons/hicolor/512x512/apps/ai.storyteller.artcraft-launcher.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: artcraft-launcher.tar.gz
+        only-arches:
+          - x86_64
+        url: https://github.com/storytold/craft-launcher/releases/download/v0.21.0/artcraft-launcher-0.21.0-linux-x86_64.tar.gz
+        sha256: d9cef6c93b77bafb02ff326ab22d25fb515bf308983ebf2bb3b3c03a4189e774
+        size: 22367452
+      - type: extra-data
+        filename: artcraft-launcher.tar.gz
+        only-arches:
+          - aarch64
+        url: https://github.com/storytold/craft-launcher/releases/download/v0.21.0/artcraft-launcher-0.21.0-linux-aarch64.tar.gz
+        sha256: 2b4777c87bb41f6c7878fa0783f712c38fa6559bd7ab0bd62278c0c5c8680c6c
+        size: 21172447
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: artcraft-launcher-wrapper
+      - type: file
+        path: craft-ai-mcp-wrapper
+      - type: file
+        path: ai.storyteller.artcraft-launcher.desktop
+      - type: file
+        path: ai.storyteller.artcraft-launcher.metainfo.xml
+      - type: file
+        path: ai.storyteller.artcraft-launcher.svg
+      - type: file
+        path: ai.storyteller.artcraft-launcher.png

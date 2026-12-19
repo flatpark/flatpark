@@ -1,0 +1,77 @@
+id: com.xtremedownloadmanager.XDM
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+command: xdm-app
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Download files and receive links from the browser extension on localhost.
+  - --share=network
+  # Desktop display and shared-memory rendering.
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  # JetBrains Runtime uses this session bus name for desktop integration.
+  - --own-name=dbus.JBR.server
+  # Downloads go to the user's Downloads folder by default.
+  - --filesystem=xdg-download
+  # Open downloaded files in the file manager and show notifications and tray.
+  - --talk-name=org.freedesktop.FileManager1
+  - --talk-name=org.freedesktop.Notifications
+  - --talk-name=org.kde.StatusNotifierWatcher
+  - --own-name=org.kde.StatusNotifierItem-2-1
+  # "Shut down when done" calls logind's PowerOff on the system bus
+  # (LinuxUtils.shutdownCmds); upstream's own finish-args grant the same.
+  - --system-talk-name=org.freedesktop.login1
+  # "Start on login" writes ~/.config/autostart/xdm-app.desktop. Unlike most
+  # apps (docs/packagers/solutions/desktop-integration.md), XDM detects
+  # FLATPAK_ID and writes Exec=flatpak run com.xtremedownloadmanager.XDM
+  # --minimized (AppLauncher.flatpakCommand), so the entry works on the host.
+  - --filesystem=xdg-config/autostart
+modules:
+  - name: xdm
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 xdm-wrapper /app/bin/xdm-app
+      - install -Dm644 com.xtremedownloadmanager.XDM.desktop /app/share/applications/com.xtremedownloadmanager.XDM.desktop
+      - install -Dm644 com.xtremedownloadmanager.XDM.metainfo.xml /app/share/metainfo/com.xtremedownloadmanager.XDM.metainfo.xml
+      - install -Dm644 com.xtremedownloadmanager.XDM.png /app/share/icons/hicolor/512x512/apps/com.xtremedownloadmanager.XDM.png
+      # The tray icon the panel recolours (DBusTray.TRAY_ICON_NAME), from
+      # upstream's packaging/icons; exported because its name starts with the app ID.
+      - install -Dm644 com.xtremedownloadmanager.XDM-tray-symbolic.svg /app/share/icons/hicolor/scalable/status/com.xtremedownloadmanager.XDM-tray-symbolic.svg
+      - install -Dm644 com.xtremedownloadmanager.XDM-tray-symbolic-22.svg /app/share/icons/hicolor/22x22/status/com.xtremedownloadmanager.XDM-tray-symbolic.svg
+      - install -Dm644 com.xtremedownloadmanager.XDM-tray-symbolic-24.svg /app/share/icons/hicolor/24x24/status/com.xtremedownloadmanager.XDM-tray-symbolic.svg
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: xdm.tar.gz
+        only-arches: [x86_64]
+        url: https://github.com/subhra74/xdm/releases/download/9.0.13/xdm-app-9.0.13-linux-x64.tar.gz
+        sha256: 8a7cc7f20d5993942f8aad1e415695e751a67516ecb0a23140d9f0b08358aa06
+        size: 74459827
+      - type: extra-data
+        filename: xdm.tar.gz
+        only-arches: [aarch64]
+        url: https://github.com/subhra74/xdm/releases/download/9.0.13/xdm-app-9.0.13-linux-arm64.tar.gz
+        sha256: b985ae2807e8e7de4acb1fc75c5e23308ffc8096a4555257fc3ee3f8253400ea
+        size: 73903339
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: xdm-wrapper
+      - type: file
+        path: com.xtremedownloadmanager.XDM.desktop
+      - type: file
+        path: com.xtremedownloadmanager.XDM.metainfo.xml
+      - type: file
+        path: com.xtremedownloadmanager.XDM.png
+      - type: file
+        path: com.xtremedownloadmanager.XDM-tray-symbolic.svg
+      - type: file
+        path: com.xtremedownloadmanager.XDM-tray-symbolic-22.svg
+      - type: file
+        path: com.xtremedownloadmanager.XDM-tray-symbolic-24.svg

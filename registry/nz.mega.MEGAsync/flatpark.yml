@@ -1,0 +1,32 @@
+id: nz.mega.MEGAsync
+name: MEGAsync
+summary: Sync your computer with your MEGA cloud drive
+website: https://mega.io/desktop
+source_url: https://github.com/jing2uo/megasync-release
+build:
+  manifest: nz.mega.MEGAsync.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64, aarch64]
+catalog:
+  # source_url is our build repo; stars count upstream's
+  stars_repo: meganz/MEGAsync
+  category: Network
+  upstream_approved: false
+  tags:
+    - MEGA
+    - Sync
+    - Cloud
+    - Backup
+update:
+  command: ./resolve-update.sh
+policy:
+  # The MEGA Limited Code Licence is source-available, not an open-source
+  # licence: it allows review, compilation and non-commercial distribution only.
+  proprietary: true
+  dangerous_permissions:
+    - permission: --filesystem=home
+      reason: >-
+        MEGAsync syncs and backs up folders you choose anywhere in your home
+        directory (~/MEGA by default) and watches them for changes, as a native
+        installation does.

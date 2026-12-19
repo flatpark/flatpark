@@ -12,14 +12,4 @@ set -eu
 # presets, logs and the optional caption / speech / cutout models Concat
 # downloads from Settings all stay inside ~/.var/app/app.concat.editor.
 
-# Slint lays out text against its own font collection. Inside this sandbox that
-# collection's fallback chain finds no face covering Chinese, Japanese or
-# Korean - not even on a host with Noto CJK installed, and the runtime ships
-# none - so Concat's CJK interface translations, captions and titles render as
-# tofu boxes. SLINT_FONT_PATH is Slint's own knob for appending a directory of
-# fonts to that fallback chain; it points at the Noto Sans CJK face apply_extra
-# stages. (Slint 1.17 reads SLINT_DEFAULT_FONT as a single font *file*, so a
-# directory has to go here.) A user-set value wins.
-export SLINT_FONT_PATH="${SLINT_FONT_PATH:-/app/extra/noto-fonts/share/fonts}"
-
 exec /app/extra/concat/concat "$@"

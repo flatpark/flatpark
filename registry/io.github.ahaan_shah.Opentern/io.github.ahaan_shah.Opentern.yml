@@ -1,0 +1,54 @@
+id: io.github.ahaan_shah.Opentern
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+command: opentern
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Display and GPU rendering.
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # Market data and online providers.
+  - --share=network
+  # System keychain for provider credentials.
+  - --talk-name=org.freedesktop.secrets
+modules:
+  - name: opentern
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 opentern-wrapper /app/bin/opentern
+      - install -Dm644 io.github.ahaan_shah.Opentern.desktop /app/share/applications/io.github.ahaan_shah.Opentern.desktop
+      - install -Dm644 io.github.ahaan_shah.Opentern.metainfo.xml /app/share/metainfo/io.github.ahaan_shah.Opentern.metainfo.xml
+      - install -Dm644 io.github.ahaan_shah.Opentern.svg /app/share/icons/hicolor/scalable/apps/io.github.ahaan_shah.Opentern.svg
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: opentern-x86_64.tar.gz
+        only-arches:
+          - x86_64
+        url: https://github.com/ahaan-shah/opentern/releases/download/v0.3.28/opentern-x86_64-unknown-linux-gnu.tar.gz
+        sha256: 1482a7239625b646e0cf7b2f09994244ae6d325afd704bf0de5780331e5f1f47
+        size: 27804601
+      - type: extra-data
+        filename: opentern-aarch64.tar.gz
+        only-arches:
+          - aarch64
+        url: https://github.com/ahaan-shah/opentern/releases/download/v0.3.28/opentern-aarch64-unknown-linux-gnu.tar.gz
+        sha256: 78b1fa00671ec0e7522b023d1538de75d7ae0276019eacabcdbe7ec804b06491
+        size: 26259594
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: opentern-wrapper
+      - type: file
+        path: io.github.ahaan_shah.Opentern.desktop
+      - type: file
+        path: io.github.ahaan_shah.Opentern.metainfo.xml
+      - type: file
+        path: io.github.ahaan_shah.Opentern.svg

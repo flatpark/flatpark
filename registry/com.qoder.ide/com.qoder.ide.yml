@@ -1,5 +1,5 @@
 id: com.qoder.ide
-runtime: org.freedesktop.Platform
+runtime: org.freedesktop.Sdk
 runtime-version: "26.08"
 sdk: org.freedesktop.Sdk
 # Electron app: use the Electron base app, which ships zypak. zypak redirects
@@ -17,7 +17,7 @@ finish-args:
   # VS Code-derived editor. The prebuilt tree bundles Chromium, its ffmpeg and
   # swiftshader libraries, the Node-based extension host and every bundled
   # extension; the GTK3, NSS, ATK, CUPS, DRM/GBM, ALSA and X11 stacks come from
-  # org.freedesktop.Platform 26.08.
+  # org.freedesktop.Sdk 26.08, which also provides Git and development tools.
   - --share=ipc
   # Model requests, sign-in, the extension marketplace and update checks.
   - --share=network
@@ -44,12 +44,20 @@ finish-args:
   # zypak's spawned child/zygote processes, which the wrapper's own `unset`
   # cannot reach, never start as plain Node.
   - --unset-env=ELECTRON_RUN_AS_NODE
+  # mise tools installed for this app take precedence over the SDK's tools.
+  - --env=PATH=/app/lib/flatpark-mise/bin:/var/data/mise/shims:/app/bin:/usr/bin
+add-extensions:
+  org.flatpark.Mise:
+    directory: lib/flatpark-mise
+    version: '1'
 modules:
   - name: qoder-ide
     buildsystem: simple
     build-commands:
       - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - mkdir -p /app/lib/flatpark-mise
       - install -Dm755 qoder-ide-wrapper /app/bin/qoder-ide
+      - install -Dm755 sdk-extension-launcher.sh /app/bin/flatpark-sdk-extension-launcher
       - install -Dm644 com.qoder.ide.desktop /app/share/applications/com.qoder.ide.desktop
       - install -Dm644 com.qoder.ide.url-handler.desktop /app/share/applications/com.qoder.ide.url-handler.desktop
       - install -Dm644 com.qoder.ide.metainfo.xml /app/share/metainfo/com.qoder.ide.metainfo.xml
@@ -69,6 +77,8 @@ modules:
         path: apply_extra.sh
       - type: file
         path: qoder-ide-wrapper
+      - type: file
+        path: ../_shared/sdk-extension-launcher.sh
       - type: file
         path: com.qoder.ide.desktop
       - type: file

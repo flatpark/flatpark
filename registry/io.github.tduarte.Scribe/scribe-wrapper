@@ -1,0 +1,15 @@
+#!/bin/sh
+set -eu
+
+# Scribe is staged by apply_extra to /app/extra/scribe: upstream's /app tree,
+# contents untouched, built for this GNOME runtime. Its launcher is a Python
+# script that finds its modules, sounds and models at /app/share/scribe and its
+# Python packages at /app/lib/python3.X; the manifest links both into the tree,
+# so it runs as shipped. GTK 4, libadwaita, GStreamer and PyGObject come from
+# org.gnome.Platform.
+
+# apply_extra read the launcher's name out of the tree's own desktop entry, so
+# an upstream rename can't break an automated pin refresh.
+launcher="$(cat /app/extra/launcher 2>/dev/null || true)"
+[ -n "$launcher" ] || launcher=scribe
+exec "/app/extra/scribe/bin/$launcher" "$@"

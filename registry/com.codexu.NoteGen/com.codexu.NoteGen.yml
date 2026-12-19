@@ -28,6 +28,9 @@ finish-args:
   # System tray (Tauri tray-icon): the window closes to the tray by default.
   - --talk-name=org.kde.StatusNotifierWatcher
   - --filesystem=xdg-run/tray-icon:create
+  # WebKitGTK's DMABUF renderer paints a blank window under many drivers inside the
+  # Flatpak sandbox. Disabling it is the reliable default for a WebKitGTK app.
+  - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
   # No filesystem grant beyond the app's own data directory. The default
   # workspace, the SQLite database, images and attachments all live under
   # ~/.var/app/com.codexu.NoteGen; a workspace anywhere else is opt-in through
@@ -48,8 +51,8 @@ modules:
       - cp -a ./. /app/
     sources:
       - type: archive
-        url: https://github.com/flatpark/prebuilt/releases/download/ayatana-v2/ayatana-stack-ayatana-v2-gnome-51-x86_64.tar.xz
-        sha256: 1051a537f22d335eb79557b8c5a610a12c326712dac74032de8e76e78b876fdc
+        url: https://github.com/flatpark/prebuilt/releases/download/ayatana-v3/ayatana-stack-ayatana-v3-gnome-51-x86_64.tar.xz
+        sha256: 21b02738793af6cd8d3355a1c5008697096b3000c9d2a4d7dfdbc43375a70056
   - name: note-gen
     buildsystem: simple
     build-commands:
@@ -66,9 +69,9 @@ modules:
         filename: note-gen.deb
         only-arches:
           - x86_64
-        url: https://github.com/codexu/note-gen/releases/download/note-gen-v0.39.2/NoteGen_0.39.2_amd64.deb
-        sha256: 8f96f062e439d4a17e59d0523006163837990ce1177654bb544441fcbe161062
-        size: 21986062
+        url: https://github.com/codexu/note-gen/releases/download/note-gen-v0.41.0/NoteGen_0.41.0_amd64.deb
+        sha256: cfcf6714c9c4bdf982b3b987fce333adae4748e7cb4e85e8de4e8334d3111a5d
+        size: 23028796
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

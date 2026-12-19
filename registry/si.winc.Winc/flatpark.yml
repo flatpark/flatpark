@@ -1,0 +1,37 @@
+id: si.winc.Winc
+name: Winc
+summary: A lighter, faster desktop code editor
+website: https://winc.si
+source_url: https://github.com/DEEIX-AI/Winc
+build:
+  manifest: si.winc.Winc.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64, aarch64]
+catalog:
+  category: Development
+  tags:
+    - Code Editor
+    - Rust
+    - Git
+    - Terminal
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --filesystem=home
+      reason: >-
+        Winc is a code editor: its workspace tree, winc <path> on the command
+        line and recent projects open folders and files anywhere in your home by
+        path, without the file chooser.
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        Winc keeps the credentials you save (AI provider keys, Git and SSH
+        passwords) in the system keyring (GNOME Keyring and other Secret Service
+        keyrings).
+packaging:
+  - kind: seeded-config
+    detail:
+      en: "On first start, if Winc has no settings yet, the launcher writes a settings file that turns off the automatic update check; updates come through Flatpak. You can turn it back on in Settings."
+      zh-Hans: "首次启动时，如果 Winc 还没有设置文件，启动器会写入一份关闭自动检查更新的设置；更新通过 Flatpak 进行。可以在设置中重新打开。"

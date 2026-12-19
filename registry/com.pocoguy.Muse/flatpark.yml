@@ -13,6 +13,19 @@ catalog:
   tags: [Music, Audio, Player, YouTube, GTK]
 update:
   command: ./resolve-update.sh
+# The update sweep fetches this file from source_url's default branch and opens
+# an issue when its finish-args or modules differ. It does not edit this package.
+upstream:
+  manifest: com.pocoguy.Muse.yaml
+  accept_missing_modules:
+    # Pinned as extra-data inside the app module here instead of built.
+    - nodejs-runtime
+    - yt-dlp
+    # The app module: another name here.
+    - muse
+  accept_extra_modules:
+    # The app module: the release tarball plus pinned yt-dlp and Node.
+    - mixtapes
 policy:
   proprietary: false
   dangerous_permissions: []

@@ -1,0 +1,59 @@
+id: app.rpgp.rPGP
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+command: rpgp
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Wayland first, X11 as the fallback; shared IPC is what the X11 path needs.
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --share=ipc
+  # The GUI renders through wgpu (Vulkan) with a software fallback.
+  - --device=dri
+  # Keyserver and Web Key Directory lookup and publishing.
+  - --share=network
+  # Host gpg-agent socket directory for OpenPGP smartcard support without
+  # exposing ~/.gnupg.
+  - --filesystem=xdg-run/gnupg
+modules:
+  - name: rpgp
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 rpgp-wrapper /app/bin/rpgp
+      - install -Dm644 app.rpgp.rPGP.desktop /app/share/applications/app.rpgp.rPGP.desktop
+      - install -Dm644 app.rpgp.rPGP.metainfo.xml /app/share/metainfo/app.rpgp.rPGP.metainfo.xml
+      - install -Dm644 app.rpgp.rPGP.png /app/share/icons/hicolor/256x256/apps/app.rpgp.rPGP.png
+      - install -Dm644 app.rpgp.rPGP.svg /app/share/icons/hicolor/scalable/apps/app.rpgp.rPGP.svg
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: rpgp.tar.gz
+        only-arches:
+          - x86_64
+        url: https://github.com/jzbz/rpgp/releases/download/v0.1.7/rpgp-v0.1.7-linux-x86_64.tar.gz
+        sha256: f2c493a8c2f35cdd967286434df5839ee29349c1fc01895ba23b9aea578f8caa
+        size: 21534676
+      - type: extra-data
+        filename: rpgp.tar.gz
+        only-arches:
+          - aarch64
+        url: https://github.com/jzbz/rpgp/releases/download/v0.1.7/rpgp-v0.1.7-linux-aarch64.tar.gz
+        sha256: d124a55e3f07281de432eaddc83c3213fac4eece666e35c0e168e080aa94fa81
+        size: 20317671
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: rpgp-wrapper
+      - type: file
+        path: app.rpgp.rPGP.desktop
+      - type: file
+        path: app.rpgp.rPGP.metainfo.xml
+      - type: file
+        path: app.rpgp.rPGP.png
+      - type: file
+        path: app.rpgp.rPGP.svg

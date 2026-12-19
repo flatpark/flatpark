@@ -8,8 +8,8 @@ build-options:
   no-debuginfo: true
 finish-args:
   # NyaTerm 2.x is a native Rust window on GPUI (Vulkan/GL through wgpu,
-  # Wayland or X11) plus RDP, VNC, MCP and Android helper processes, all from
-  # the same .deb. The window links only gtk-3, dbus, xcb and
+  # Wayland or X11) plus an MCP helper from the same .deb; the RDP, VNC, SPICE
+  # and Android helpers are components it downloads into ~/.nyaterm. The window links only gtk-3, dbus, xcb and
   # xkbcommon from the GNOME runtime and dlopen-s the rest.
   - --share=ipc
   # SSH, SFTP, Telnet, RDP and VNC sessions, the AI providers and cloud sync.
@@ -48,6 +48,11 @@ finish-args:
   # opens the user's login shell on the host through `flatpak-spawn --host`.
   # This gives those tabs the same access as a terminal outside the sandbox.
   - --talk-name=org.freedesktop.Flatpak
+  # Local terminal tabs run $SHELL, which inside the sandbox would be the
+  # runtime's shell. nyaterm-host-shell opens the user's login shell on the host
+  # instead; see the comments in it. A shell path set on a connection in the app
+  # still runs inside the sandbox.
+  - --env=SHELL=/app/bin/nyaterm-host-shell
 modules:
   # The window dlopen-s libayatana-appindicator3 for its tray icon, and the
   # GNOME runtime does not ship it. Prebuilt ayatana tray stack (libdbusmenu,
@@ -102,16 +107,16 @@ modules:
         filename: nyaterm.deb
         only-arches:
           - x86_64
-        url: https://github.com/nyakang/nyaterm/releases/download/v2.0.6/NyaTerm_2.0.6_linux_x64.deb
-        sha256: 34fa22e0fdf02f3be21a40badc1feed14a46380b7b16f1dd72473096ea9228fd
-        size: 66837502
+        url: https://github.com/nyakang/nyaterm/releases/download/v2.1.5/NyaTerm_2.1.5_linux_x64.deb
+        sha256: 8d2de81376124572acf4ef57ca6116ca9fea420811c13cf67dfb377bee867d77
+        size: 60707998
       - type: extra-data
         filename: nyaterm.deb
         only-arches:
           - aarch64
-        url: https://github.com/nyakang/nyaterm/releases/download/v2.0.6/NyaTerm_2.0.6_linux_arm64.deb
-        sha256: 17f41d0dd237262260ff831604d6e0cf35cabfc7f3756727ee3f2e47394590e1
-        size: 70875166
+        url: https://github.com/nyakang/nyaterm/releases/download/v2.1.5/NyaTerm_2.1.5_linux_arm64.deb
+        sha256: 410a299726d01c4b9e4580ad3d8407099a36fdc622aa995970062e1ae78e1d98
+        size: 58824434
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

@@ -24,5 +24,8 @@ update:
 policy:
   proprietary: true
   dangerous_permissions:
-    # New-WoW64 Wine needs its 32-bit system calls allowed by seccomp.
-    - --allow=multiarch
+    - permission: --allow=multiarch
+      reason: >-
+        Lets Wine run LTspice's 32-bit Windows code: Flatpak's default
+        system-call filter otherwise kills it, even though Wine needs no 32-bit
+        Linux libraries. It opens no files or devices.

@@ -1,0 +1,36 @@
+#!/bin/sh
+set -eu
+
+# Starts Stickler from the archive's tree, unpacked by apply_extra to /app/extra/stickler: the
+# app's packages and the wheels they need are in one folder, put on sys.path, with uv on PATH and
+# no bytecode written.
+app=/app/extra/stickler/lib/stickler
+
+# uv, which Stickler runs to set up its models.
+PATH="$app/bin:$PATH"
+export PATH
+
+# The folder goes on sys.path, not into PYTHONPATH, and "no bytecode" is set in the app, not in
+# the environment: the models' own Pythons inherit the environment, and the piano's separator
+# (Python 3.12) would import the app's numpy, built for the runtime's Python, and fail.
+# -I: no user site-packages, no PYTHON* variable.
+exec python3 -I -c '
+import sys
+
+app = sys.argv.pop(1)
+try:
+    built = open(app + "/python-version", encoding="utf-8").read().strip()
+except OSError:
+    raise SystemExit("Stickler: %s/python-version is missing; is the archive unpacked?" % app)
+running = "%d.%d" % sys.version_info[:2]
+if built != running:
+    raise SystemExit(
+        "Stickler: its archive was built for Python %s, the runtime has Python %s" % (built, running)
+    )
+sys.dont_write_bytecode = True  # /app/extra is read-only once installed
+sys.path.insert(0, app)
+sys.argv[0] = "stickler-gtk"
+from stickler_gtk.main import main
+
+raise SystemExit(main())
+' "$app" "$@"

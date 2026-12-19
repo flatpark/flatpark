@@ -1,0 +1,90 @@
+id: com.immurok.Settings
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: immurok
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  - --system-talk-name=org.bluez
+  - --talk-name=org.freedesktop.Notifications
+modules:
+  - name: immurok
+    buildsystem: simple
+    build-commands:
+      # The upstream daemon looks up ble-notify-helper.py beside its own binary.
+      - mkdir -p /app/bin
+      - for b in immurok-daemon immurok-gui immurok-cli immurok-session-agent immurok-auth-dialog ble-notify-helper.py; do ln -sf /app/extra/usr/bin/$b /app/bin/$b; done
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 flatpark-owner.sh /app/bin/flatpark-owner.sh
+      - install -Dm755 systemsettings /app/bin/systemsettings
+      - install -Dm755 systemsettings5 /app/bin/systemsettings5
+      - install -Dm755 gnome-control-center /app/bin/gnome-control-center
+      - install -Dm755 blueman-manager /app/bin/blueman-manager
+      - install -Dm755 open-bluetooth-settings /app/bin/open-bluetooth-settings
+      - install -Dm755 immurok-wrapper /app/bin/immurok
+      - install -Dm644 com.immurok.Settings.desktop /app/share/applications/com.immurok.Settings.desktop
+      - install -Dm644 com.immurok.Settings.metainfo.xml /app/share/metainfo/com.immurok.Settings.metainfo.xml
+      - install -Dm644 com.immurok.Settings.png /app/share/icons/hicolor/256x256/apps/com.immurok.Settings.png
+    # GNOME 51 includes Python 3.14 and PyGObject. The BLE helper's native
+    # dbus-fast wheel is fetched from PyPI's JSON metadata by resolve-update.sh.
+    # Stable filenames plus explicit arches let update-pins preserve both pins
+    # when the upstream version changes. The deb archive and wheel are removed
+    # after apply_extra stages their contents.
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: immurok.deb
+        only-arches:
+          - x86_64
+        url: https://github.com/immurok/app-linux-rs/releases/download/v0.9.4/immurok_0.9.4-1_amd64.deb
+        sha256: 57a3a32eb9a16735e99aef54a95257f45ac7b2bce337eee13f3935211e7ca069
+        size: 8279044
+      - type: extra-data
+        filename: immurok.deb
+        only-arches:
+          - aarch64
+        url: https://github.com/immurok/app-linux-rs/releases/download/v0.9.4/immurok_0.9.4-1_arm64.deb
+        sha256: d7887a9ed5f6b6e9294efbc4db561455d846c2fd8cb3a67ba3618185b9a90e45
+        size: 8230524
+      - type: extra-data
+        filename: dbus_fast.whl
+        only-arches:
+          - x86_64
+        url: https://files.pythonhosted.org/packages/3b/a7/ec412544064624f12681113debf1a991293e9632bd0125a03a8e652d00e8/dbus_fast-5.2.0-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl
+        sha256: 7c66b094e96c221b877ccd6627bc3b9d808ac8317a8f6adc1cb2a0223e7d64e2
+        size: 900696
+      - type: extra-data
+        filename: dbus_fast.whl
+        only-arches:
+          - aarch64
+        url: https://files.pythonhosted.org/packages/f5/4c/cdb494b0aadaf99c970f6baca4a3156506b6ffe9a6061ea2c725b214fea5/dbus_fast-5.2.0-cp314-cp314-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl
+        sha256: 0a772708d25c11e980642781f603882e3dc51b5767be19075ffc5a484c4d3411
+        size: 857487
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: flatpark-owner.sh
+      - type: file
+        path: systemsettings
+      - type: file
+        path: systemsettings5
+      - type: file
+        path: gnome-control-center
+      - type: file
+        path: blueman-manager
+      - type: file
+        path: open-bluetooth-settings
+      - type: file
+        path: immurok-wrapper
+      - type: file
+        path: com.immurok.Settings.desktop
+      - type: file
+        path: com.immurok.Settings.metainfo.xml
+      - type: file
+        path: com.immurok.Settings.png

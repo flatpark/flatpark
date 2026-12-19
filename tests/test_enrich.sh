@@ -24,6 +24,8 @@ finish-args:
   - --share=network
   - --socket=wayland
   - --device=dri
+  - --device=all
+  - --talk-name=org.freedesktop.secrets
 EOF
 cat > "$app/io.flatpark.TestOne.metainfo.xml" <<'EOF'
 <?xml version="1.0" encoding="UTF-8"?>
@@ -36,13 +38,18 @@ cat > "$app/io.flatpark.TestOne.metainfo.xml" <<'EOF'
   <url type="homepage">https://example.org/</url>
   <description>
     <p>A test application for FlatPark.</p>
-    <p>Run <code>test-one --help</code> for usage.</p>
+    <p>Run <code>test-one --help</code> for usage. Report issues on the <a href="https://github.com/flatpark/flatpark/issues">FlatPark tracker</a> or see https://flatpark.org/docs/users/setup/.</p>
+    <p>See https://example.org/docs。 Also https://example.org/O'Reilly and 'https://example.org/guide' and https://example.org/wiki/日本語（注）.</p>
     <p>Features:</p>
     <ul>
       <li>Feature alpha</li>
       <li xml:lang="zh-Hans">特性 alpha 列表项</li>
       <li>Optional cap: <code>flatpak override --user --filesystem=home io.flatpark.TestOne</code></li>
     </ul>
+    <ol>
+      <li>Step one</li>
+      <li>Step two</li>
+    </ol>
   </description>
   <description xml:lang="zh-Hans">
     <p>一个用于 FlatPark 的测试应用。</p>
@@ -72,6 +79,13 @@ website: https://example.org/
 maintainer:
   github: testuser
   email: test@example.org
+policy:
+  dangerous_permissions:
+    - permission: --device=all
+      reason: >-
+        Talks to USB security keys
+        directly over hidraw.
+    - --talk-name=org.freedesktop.secrets
 packaging:
   - kind: seeded-config
     detail:
@@ -114,17 +128,49 @@ assert_file "$out"
 assert_contains "$out" "\"label\": \"Network access\""
 assert_contains "$out" "\"label\": \"Wayland display\""
 assert_contains "$out" "\"label\": \"GPU acceleration\""
+# a declared reason rides on its permission; a bare-string declaration has none
+node -e '
+const a = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+const by = (k) => a.permissions.find((p) => p.key === k);
+if (by("device.all").reason !== "Talks to USB security keys directly over hidraw.") throw new Error("reason " + by("device.all").reason);
+if ("reason" in by("talk_name.secrets") || "reason" in by("device.dri")) throw new Error("unexpected reason");
+' "$out"
 # metainfo-derived fields
 assert_contains "$out" "\"FlatPark Test Dev\""
 assert_contains "$out" "A test application for FlatPark."
 # description is parsed into ordered blocks: paragraphs + list items
 assert_contains "$out" "\"type\": \"list\""
 assert_contains "$out" "Feature alpha"
-# inline <code> inside <p> and <li> is kept as a distinct run (rendered as code),
-# with the surrounding prose preserved as its own text runs around it
+# inline <code> and <a href="..."> inside <p> and <li> are kept as distinct runs,
+# bare http(s) URLs become links without trailing punctuation, and <ol> keeps ordered: true
 assert_contains "$out" "\"code\": \"test-one --help\""
 assert_contains "$out" "\"text\": \"Run \""
-assert_contains "$out" "\"text\": \" for usage.\""
+assert_contains "$out" "\"text\": \" for usage. Report issues on the \""
+assert_contains "$out" "\"href\": \"https://github.com/flatpark/flatpark/issues\""
+assert_contains "$out" "\"text\": \"FlatPark tracker\""
+assert_contains "$out" "\"href\": \"https://flatpark.org/docs/users/setup/\""
+assert_contains "$out" "\"ordered\": true"
+# CJK punctuation stops the URL, Unicode paths & internal apostrophes survive,
+# and surrounding single quotes stay outside the link.
+node -e '
+const a = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+const p = a.description.find((b) => b.type === "p" && (b.runs || []).some((r) => r.href === "https://example.org/docs"));
+if (!p) throw new Error("missing CJK/apostrophe linkify paragraph");
+const expected = [
+  { text: "See " },
+  { text: "https://example.org/docs", href: "https://example.org/docs" },
+  { text: "。 Also " },
+  { text: "https://example.org/O\x27Reilly", href: "https://example.org/O\x27Reilly" },
+  { text: " and \x27" },
+  { text: "https://example.org/guide", href: "https://example.org/guide" },
+  { text: "\x27 and " },
+  { text: "https://example.org/wiki/日本語", href: "https://example.org/wiki/日本語" },
+  { text: "（注）." },
+];
+if (JSON.stringify(p.runs) !== JSON.stringify(expected)) {
+  throw new Error("unexpected runs:\n" + JSON.stringify(p.runs, null, 2));
+}
+' "$out"
 assert_contains "$out" "\"code\": \"flatpak override --user --filesystem=home io.flatpark.TestOne\""
 assert_contains "$out" "\"text\": \"Optional cap: \""
 assert_contains "$out" "\"version\": \"1.0\""
@@ -133,6 +179,12 @@ assert_contains "$out" "https://example.org/shot.png"
 assert_contains "$out" "\"registryFile\": \"registry/io.flatpark.TestOne/own.png\""
 assert_contains "$out" "\"url\": \"/screenshots/io.flatpark.TestOne-1-"
 ls "$data"/screenshots/io.flatpark.TestOne-1-*.webp >/dev/null || { echo "FAIL: registry screenshot not cached"; exit 1; }
+# Icon thumbnail: a 128px webp next to the untouched original icon.
+assert_contains "$out" "\"icon\": \"/icons/io.flatpark.TestOne.svg\""
+assert_contains "$out" "\"iconThumb\": \"/icons/io.flatpark.TestOne-128-"
+first_thumb="$(node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).iconThumb)' "$out")"
+assert_file "$data$first_thumb"
+assert_file "$data/icons/io.flatpark.TestOne.svg"
 assert_contains "$out" "\"registryFile\": \"registry/io.flatpark.TestOne/gone.png\""
 assert_contains "$out" "\"missing\": true"
 # Permissions and sections are emitted as stable keys next to their English
@@ -169,11 +221,20 @@ assert_contains "$out" "\"name\": \"Wine\""
 assert_contains "$out" "\"github\": \"testuser\""
 # catalog.interface: web — a terminal launcher that serves a browser page is marked Web UI,
 # not cli — the .desktop alone can't tell a local server from a CLI tool.
+# Also replace the icon bytes to verify the new hash replaces and prunes the old thumb.
 sed -i 's/^  interface: cli$/  interface: web/' "$app/flatpark.yml"
+cat > "$app/io.flatpark.TestOne.svg" <<'EOF'
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="blue"/></svg>
+EOF
 REGISTRY_DIR="$registry" DATA_DIR="$data" "$ROOT/scripts/gen-apps-json.sh" >/dev/null
 FLATPARK_DATA_DIR="$data" node "$ROOT/site/tools/enrich.mjs" >/dev/null 2>&1
 assert_contains "$out" "\"webUi\": true"
 assert_contains "$out" "\"cli\": false"
+second_thumb="$(node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).iconThumb)' "$out")"
+[ "$second_thumb" != "$first_thumb" ] || { echo "FAIL: iconThumb hash did not update on icon change"; exit 1; }
+assert_file "$data$second_thumb"
+[ ! -e "$data$first_thumb" ] || { echo "FAIL: stale iconThumb was not pruned: $first_thumb"; exit 1; }
+assert_file "$data/icons/io.flatpark.TestOne.svg"
 # enrichment must strip the private source-path fields
 if grep -q "_manifest\|_srcDir" "$out"; then echo "FAIL: enriched file still has _ fields"; exit 1; fi
 assert_ok node -e "JSON.parse(require('fs').readFileSync('$out','utf8'))"

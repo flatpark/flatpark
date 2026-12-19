@@ -9,8 +9,9 @@ set -eu
 # stay inside the sandbox; the Markdown graph itself lives wherever the user
 # points the file picker, which is reached through the desktop portal.
 
-# WebKitGTK's DMABUF renderer paints a blank window under many drivers inside
-# the Flatpak sandbox; the compositing path is the reliable default here.
-export WEBKIT_DISABLE_DMABUF_RENDERER=1
+# No WEBKIT_DISABLE_DMABUF_RENDERER here: Tine sets it itself on older or
+# unidentified NVIDIA drivers, read from /proc/driver/nvidia and
+# /sys/module/nvidia_drm (src-tauri/src/linux_gpu.rs, v0.9.3), and keeps DMABuf
+# elsewhere. TINE_GPU=0 forces the fallback.
 
 exec /app/extra/tine/bin/tine "$@"

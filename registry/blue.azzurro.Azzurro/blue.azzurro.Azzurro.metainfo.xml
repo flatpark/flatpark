@@ -1,0 +1,186 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Copyright 2026 Jonathan Zeppettini -->
+<component type="desktop-application">
+  <id>blue.azzurro.Azzurro</id>
+
+  <name>Azzurro</name>
+  <summary>Control BluOS players</summary>
+
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+
+  <developer id="blue.azzurro">
+    <name>Jonathan Zeppettini</name>
+  </developer>
+
+  <description>
+    <p>
+      Azzurro is a controller for BluOS players — Bluesound, NAD and PSB. It
+      finds the players on your network and talks to them directly, with no
+      cloud service in between and no account of its own. Music services stay
+      signed in on the player.
+    </p>
+    <p>
+      Each player describes its own browse screens, and Azzurro draws what it
+      is given, so a music service that BluOS adds later can be browsed and
+      played without an update to the app.
+    </p>
+    <p>Features:</p>
+    <ul>
+      <li>Finds players by broadcast, and remembers ones that discovery cannot
+      reach</li>
+      <li>Now playing with cover art, seeking, shuffle, repeat and a sleep
+      timer</li>
+      <li>The play queue, with a context menu on every track</li>
+      <li>Browse and search every source the player offers, including music
+      services</li>
+      <li>Group players together for multi-room playback</li>
+      <li>Each player appears separately in the desktop's own media controls,
+      so the media keys work</li>
+    </ul>
+    <p>
+      Not affiliated with, endorsed by, or supported by Lenbrook Industries.
+      BluOS, Bluesound, NAD, PSB and MQA are their trademarks.
+    </p>
+  </description>
+
+  <launchable type="desktop-id">blue.azzurro.Azzurro.desktop</launchable>
+
+  <!-- Each URL names the commit that last changed the screenshots, not a
+       branch, as Flathub asks: a later retake cannot then change what an
+       older release shows. Retaking them means pointing every URL at the
+       new commit. -->
+  <screenshots>
+    <screenshot type="default">
+      <image>https://raw.githubusercontent.com/jzbz/azzurro/e6d7aeddfe4a97b2816da5b13856a4258d252e23/packaging/screenshots/01-now-playing.png</image>
+      <caption>Now Playing with large cover art, track details and the stream's audio format</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/jzbz/azzurro/e6d7aeddfe4a97b2816da5b13856a4258d252e23/packaging/screenshots/02-home.png</image>
+      <caption>Recently played and recently added albums on Home, shown by their cover art</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/jzbz/azzurro/e6d7aeddfe4a97b2816da5b13856a4258d252e23/packaging/screenshots/03-album.png</image>
+      <caption>Open an album to see its track list, then play it all or shuffle it</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/jzbz/azzurro/e6d7aeddfe4a97b2816da5b13856a4258d252e23/packaging/screenshots/04-rooms.png</image>
+      <caption>Choose a room, set each player's volume and group rooms to play in sync</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/jzbz/azzurro/e6d7aeddfe4a97b2816da5b13856a4258d252e23/packaging/screenshots/05-search.png</image>
+      <caption>Search for music and get matching albums and songs together</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/jzbz/azzurro/e6d7aeddfe4a97b2816da5b13856a4258d252e23/packaging/screenshots/06-queue.png</image>
+      <caption>The play queue sits beside Home, with save, edit and clear at hand</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/jzbz/azzurro/e6d7aeddfe4a97b2816da5b13856a4258d252e23/packaging/screenshots/07-now-playing-light.png</image>
+      <caption>Now Playing in the light style</caption>
+    </screenshot>
+  </screenshots>
+
+  <url type="homepage">https://azzurro.blue/</url>
+  <url type="bugtracker">https://github.com/jzbz/azzurro/issues</url>
+  <url type="vcs-browser">https://github.com/jzbz/azzurro</url>
+
+  <categories>
+    <category>AudioVideo</category>
+    <category>Audio</category>
+    <category>Player</category>
+  </categories>
+
+  <!-- In a software center these replace the desktop file's Keywords rather
+       than adding to them, so the list repeats that one and goes further. -->
+  <keywords>
+    <keyword>BluOS</keyword>
+    <keyword>Bluesound</keyword>
+    <keyword>NAD</keyword>
+    <keyword>PSB</keyword>
+    <keyword>music</keyword>
+    <keyword>multiroom</keyword>
+    <keyword>speaker</keyword>
+    <keyword>streaming</keyword>
+    <keyword>remote</keyword>
+  </keywords>
+
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </supports>
+
+  <requires>
+    <display_length compare="ge">768</display_length>
+  </requires>
+
+  <!-- A store draws the icon on these. They stay blue, as the name is, but
+       outside the tile's own range, from sky to a deep blue: a pale periwinkle
+       lighter than all of it for light, a navy darker than all of it for dark. -->
+  <branding>
+    <color type="primary" scheme_preference="light">#c7d2fe</color>
+    <color type="primary" scheme_preference="dark">#2a2f6b</color>
+  </branding>
+
+  <content_rating type="oars-1.1"/>
+
+  <releases>
+    <release version="0.4.1" date="2026-12-07">
+      <description>
+        <p>Updates crate dependencies and adds Linux release tarballs and a Nix flake.</p>
+        <ul>
+          <li>Updated Rust dependencies, including rustls 0.23.48, zbus 6.6.0, and serde_json 1.0.157.</li>
+          <li>Added x86_64 and aarch64 Linux release tarballs alongside the Flatpak bundles for extra-data Flatpak repositories.</li>
+          <li>Added a Nix flake for reproducible Linux builds.</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.4.0" date="2026-12-01">
+      <description>
+        <p>A refreshed Floating Glass interface, a split-stage Studio Hi-Fi Now Playing screen, working browser sign-in for OAuth music services, and broad security and reliability hardening.</p>
+        <ul>
+          <li>Redesigned the desktop interface around Floating Glass panels with subtle rim highlights, ambient album-art tinting, a right-edge shelf fade, streamlined volume controls, and a Studio Hi-Fi Now Playing stage with a live Up Next preview.</li>
+          <li>Music services that sign in through OAuth (including TIDAL, YouTube Music, TuneIn, Airable, KKBOX, and Neil Young Archives) now open their authorization page in the desktop browser instead of failing on redirects. Service forms also show full radio option labels and surface error messages from the player on failed sign-ins.</li>
+          <li>iHeartRadio now uses its own distinct sidebar icon instead of sharing Radio's.</li>
+          <li>Updated to Slint 1.19.1 and the latest crate dependencies.</li>
+          <li>Hardened discovery, artwork, and protocol handling: LSDP announcements must match the UDP peer address, cover-art fetches reject non-global IP ranges and off-origin player redirects, MPRIS only exports locally cached artwork, firmware upgrades through a group leader require reciprocal confirmation, pagination is cycle-checked and bounded, and bluosctl sanitizes terminal output.</li>
+          <li>Improved reliability and responsiveness: grouping and preset edits serialize cleanly per player, moving players migrate UI state without leaks, browser launches no longer stall the command loop, and large lists and settings pages render faster.</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.3.0" date="2026-11-12">
+      <description>
+        <p>Large folders open quickly, tracks added to the queue show up at once, and covers stay on screen far longer.</p>
+        <ul>
+          <li>Browse screens fetch covers only for the rows on screen and those just around them, so large folders open in a moment. Covers already seen are kept far longer, and one that is let go comes back on its own.</li>
+          <li>Tracks added to the queue appear in about a second even while covers are loading, and a queue that fails to load is read again instead of being left empty.</li>
+          <li>A track whose title contains one of the player's own words, such as Shuffle or Home, no longer takes the icon of the button of that name.</li>
+          <li>The elapsed time, the length of hour-long tracks in the queue, the album header and the empty-state messages are no longer cut short.</li>
+          <li>Replies that arrive late no longer show one player's queue, settings or alarm sources under another, presses on the queue's controls reach the player in the order they were made, and settings sliders move in the player's own steps.</li>
+          <li>A player that sends very large pages, or replies to every check with something new, no longer ties the app up.</li>
+          <li>On Linux, the desktop's media controls follow every change of track and stop a seek at the ends of the track. The players are now named under the app's id, so a playerctl filter needs -p blue.azzurro.Azzurro instead of -p azzurro.</li>
+          <li>Two copies of the Flatpak can run side by side without damaging each other's saved files, the icon is redrawn to sit evenly beside other apps' icons, and taskbars on X11 show it for the window.</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.2.0" date="2026-10-05">
+      <description>
+        <p>Players that move, stop answering or come back are handled as they should be.</p>
+        <ul>
+          <li>A player that takes a new address while the app is closed is recognized and followed, instead of being left behind as a second row that never answers.</li>
+          <li>A player that has stopped responding can be forgotten from the player list, and the window no longer starts on one that does not answer.</li>
+          <li>Choosing a player that is not responding says so instead of showing another player's screens, and its screens appear once it answers again.</li>
+          <li>Grouping is offered only between players that can take part in it.</li>
+          <li>Every control has a name and a role for screen readers, keys go to the pane in front, and text being typed is kept.</li>
+          <li>The quality badge says what the player's decoder found, MQA included, and keeps it through a pause and across a restart.</li>
+          <li>Windows gets an installer with a Start Menu entry, and the Flatpak moves to the 26.08 runtime.</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.1.0" date="2026-09-01">
+      <description>
+        <p>First release.</p>
+      </description>
+    </release>
+  </releases>
+</component>

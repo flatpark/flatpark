@@ -1,0 +1,16 @@
+#!/bin/sh
+set -eu
+
+# ILSpy is staged by apply_extra to /app/extra/ilspy: upstream's official
+# self-contained .NET build, launched unmodified. The .NET runtime and every
+# native library travel with it, so nothing needs setting up beyond what
+# Flatpak itself cannot express.
+
+# Avalonia 12 ships only an X11 backend (the sandbox grants no Wayland
+# socket); if a launching environment still puts WAYLAND_DISPLAY into the
+# environment, drop it so nothing attempts a Wayland connection.
+unset WAYLAND_DISPLAY
+
+# Launch by absolute path and leave the working directory alone: it is
+# inherited by the processes the app spawns.
+exec /app/extra/ilspy/ILSpy "$@"

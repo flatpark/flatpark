@@ -46,6 +46,12 @@ finish-args:
   - --filesystem=xdg-download
   - --persist=.pki
   - --env=CHROME_VERSION_EXTRA=stable
+  # chrome://restart and the post-update "Relaunch" button re-exec the browser.
+  # CHROME_WRAPPER has to name the wrapper or the re-exec would bypass it and
+  # come back up without any of the environment set here (zypak README,
+  # "Usage with a wrapper script").
+  - --env=CHROME_WRAPPER=/app/bin/brave-origin
+  - --env=ZYPAK_SPAWN_LATEST_ON_REEXEC=1
   # No GSettings backend is shipped, so proxy settings configured on the host
   # desktop are not read. A proxy is configured with --proxy-server in
   # ~/.var/app/com.brave.Origin/config/brave-flags.conf, which the launcher
@@ -68,16 +74,16 @@ modules:
         filename: brave-origin-amd64.zip
         only-arches:
           - x86_64
-        url: https://github.com/brave/brave-browser/releases/download/v1.100.58/brave-origin-1.100.58-linux-amd64.zip
-        sha256: c10bb3951e03b430263024f35ae4356fe092e93cf7e5df54162b8982992baba2
-        size: 200805504
+        url: https://github.com/brave/brave-browser/releases/download/v1.101.67/brave-origin-1.101.67-linux-amd64.zip
+        sha256: 5bd7a0253c29dd5961969ecac4d78b67f36f96d787b6f4c11404bda9cc64dab8
+        size: 200750799
       - type: extra-data
         filename: brave-origin-arm64.zip
         only-arches:
           - aarch64
-        url: https://github.com/brave/brave-browser/releases/download/v1.100.58/brave-origin-1.100.58-linux-arm64.zip
-        sha256: 44af9de4370c0a34b2898d577bbf34318b56aa66047ce8760f1f6505751a5940
-        size: 197796012
+        url: https://github.com/brave/brave-browser/releases/download/v1.101.67/brave-origin-1.101.67-linux-arm64.zip
+        sha256: a8aa60f0de9c77f717411b6fc4f381070949f1c4c72f14d1ec5650e9826d8462
+        size: 198747680
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

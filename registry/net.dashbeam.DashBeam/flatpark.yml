@@ -17,7 +17,22 @@ catalog:
     - Tauri
 update:
   command: ./resolve-update.sh
+# The update sweep fetches this file from source_url's default branch and opens
+# an issue when its finish-args or modules differ. It does not edit this package.
+upstream:
+  manifest: flatpak/net.dashbeam.DashBeam.yml
+  accept_missing_modules:
+    # The tray's AppIndicator libraries come from FlatPark's prebuilt
+    # ayatana-stack instead of being built here.
+    - libayatana-appindicator-gtk3
+  accept_extra_modules:
+    # FlatPark's prebuilt AppIndicator libraries, as extra-data.
+    - ayatana-stack
 policy:
   proprietary: false
   dangerous_permissions:
-    - --filesystem=home
+    - permission: --filesystem=home
+      reason: >-
+        DashBeam sends and receives any files and folders you pick or drop on
+        its window, and its file dialogs only see granted paths. Upstream chose
+        the same grant for its own Flatpak (dashbeam#228).

@@ -4,11 +4,10 @@ set -eu
 # DinoX's AppImage carries its own GTK 4, libadwaita, GLib, GStreamer, gdk-pixbuf,
 # ffmpeg, gpg and tor, and finds none of them through the system. Its AppRun
 # points every one of those at the AppDir through environment variables; this is
-# the same set, for the tree apply_extra left at /app/extra/dinox. AppRun's other
-# jobs are not repeated: it registers a desktop entry for the temporary mount it
-# runs from (this package exports its own) and repairs the accessibility bus
-# outside a Flatpak.
-export APPDIR=/app/extra/dinox
+# the same set, for the tree apply_extra left at /app/extra/dinox (APPDIR itself
+# comes from the manifest). AppRun's other jobs are not repeated: it registers
+# a desktop entry for the temporary mount it runs from (this package exports
+# its own) and repairs the accessibility bus outside a Flatpak.
 app="$APPDIR/usr"
 
 # DinoX finds gpg, gpgconf, ffmpeg and curl through PATH. Without the bundle

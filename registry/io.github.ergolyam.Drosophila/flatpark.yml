@@ -20,13 +20,21 @@ catalog:
     - Open source
 update:
   command: ./resolve-update.sh
+# The update sweep fetches this file from source_url's default branch and opens
+# an issue when its finish-args or modules differ. It does not edit this package.
+upstream:
+  manifest: flatpak/io.github.ergolyam.Drosophila.yml
 policy:
   proprietary: false
   # TUN mode starts Drosophila's own worker on the host through
   # flatpak-spawn --host + pkexec, as in upstream's own Flatpak manifest; the
   # developer named this grant when asking for the listing (flatpark#1351).
   dangerous_permissions:
-    - --talk-name=org.freedesktop.Flatpak
+    - permission: --talk-name=org.freedesktop.Flatpak
+      reason: >-
+        TUN mode, the default, starts Drosophila's own network worker on the
+        host with pkexec to create the Yggdrasil interface, as upstream's own
+        Flatpak does. The permission lets the app run any command on the host.
 packaging:
   - kind: host-command
     detail:

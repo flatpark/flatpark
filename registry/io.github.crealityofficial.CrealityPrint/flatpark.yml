@@ -15,13 +15,42 @@ catalog:
     - Slicer
     - G-code
     - Creality
+    - STL
+    - 3MF
 update:
   command: ./resolve-update.sh
+upstream:
+  manifest: flatpak/io.github.crealityofficial.CrealityPrint.yml
+  accept_missing_modules:
+    # Upstream builds the slicer and its dependencies from source; the AppImage
+    # pinned here carries its own libraries and takes the rest from the GNOME
+    # runtime.
+    - gst-plugins-good
+    - glu
+    - kde-extra-cmake-modules
+    - libspnav
+    - libdeflate
+    - liblerc
+    - libbz2
+    - usrsctp
+    - libx264
+    - creality_wxwidgets
+    - creality_deps
+    - CrealityPrint
+  accept_extra_modules:
+    # The app module, named in lower case here.
+    - crealityprint
 policy:
   proprietary: false
   dangerous_permissions:
     # Both come from upstream's own Flatpak manifest for this app id.
-    # USB-connected printers and serial ports have no narrower --device.
-    - --device=all
-    # Loading models from anywhere and exporting G-code next to them.
-    - --filesystem=home
+    - permission: --device=all
+      reason: >-
+        Printers connected over USB and serial ports; the serial device nodes
+        are not exposed by the USB grant. Broad access also exposes cameras
+        and every other device node; upstream's own Flatpak grants the same.
+    - permission: --filesystem=home
+      reason: >-
+        Loads models from wherever you keep them and exports G-code next to
+        them. It can read and change any file in your home folder; upstream's
+        own Flatpak grants the same.

@@ -14,6 +14,15 @@ if [ ! -f ${FIRST_RUN} ]; then
   touch ${FIRST_RUN}
 fi
 
+# Open the shared mise guide once on a normal launch, leaving CLI and URL arguments alone.
+guide=/app/lib/flatpark-mise/share/doc/mise.md
+shown="$XDG_CONFIG_HOME/flatpark-mise-guide-shown"
+case "${FLATPARK_MISE:-on}" in off|0|false|no) guide= ;; esac
+if [ "$#" -eq 0 ] && [ -n "$guide" ] && [ -r "$guide" ] && [ ! -e "$shown" ]; then
+  : > "$shown"
+  set -- "$@" "$guide"
+fi
+
 # host-spawn, unpacked from extra-data by apply_extra.
 export PATH=$PATH:/app/extra/bin
 
@@ -62,17 +71,6 @@ for i in "${SDK[@]}"; do
     msg "Requested SDK extension \"$i\" is not installed"
   fi
 done
-
-# On NixOS, /etc/shells is a symlink to /etc/static/shells. Since symlink
-# targets resolve in the sandbox's own root, not relative to /var/run/host,
-# that inner hop 404s unless /etc/static/shells also exists in the sandbox.
-if [ ! -e /etc/static/shells ] && [ -e /var/run/host/etc/static/shells ]; then
-  ln -s /var/run/host/etc/static/shells /etc/static/shells
-fi
-
-if [ ! -e /etc/shells ] && [ -e /var/run/host/etc/shells ]; then
-  ln -s /var/run/host/etc/shells /etc/shells
-fi
 
 # Extra Electron/Chromium flags, one per line, like Arch's code-flags.conf and
 # Flathub Chromium's chromium-flags.conf. Blank lines and # comments are ignored.

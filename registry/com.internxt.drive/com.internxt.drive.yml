@@ -1,0 +1,82 @@
+id: com.internxt.drive
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+# Electron app: layer in the Electron base app, which ships zypak. The payload
+# itself is still the vendor's own release, fetched as extra-data.
+base: org.electronjs.Electron2.BaseApp
+base-version: "26.08"
+command: internxt
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Electron (Chromium) client, repackaged from upstream's electron-builder
+  # .deb. The libraries the launcher links (GTK3, NSS, CUPS, ATK, X11, ALSA)
+  # come from the runtime; the Go fuse-daemon, mail-bridge and the bundled
+  # ClamAV need only libc and ClamAV's own libraries, which the app puts on
+  # LD_LIBRARY_PATH itself.
+  - --share=ipc
+  # Cloud storage: talking to Internxt's servers is the whole app.
+  - --share=network
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # Sync and backup notifications.
+  - --talk-name=org.freedesktop.Notifications
+  # The app lives in the tray (its main window is a tray widget).
+  - --talk-name=org.kde.StatusNotifierWatcher
+  # The session is encrypted with Electron's safeStorage, whose key is in the
+  # system keyring; on KDE Chromium picks KWallet itself. Without these every
+  # restart signs you out.
+  - --talk-name=org.freedesktop.secrets
+  - --talk-name=org.kde.kwalletd5
+  - --talk-name=org.kde.kwalletd6
+  # The virtual drive is a FUSE mount, which only the host's setuid
+  # fusermount3 can set up: /app/bin/fusermount3 runs it through flatpak-spawn
+  # (see that script). This lets the app run any host command.
+  - --talk-name=org.freedesktop.Flatpak
+  # Home, for three things the app does with your files. The mount point
+  # (~/Internxt Drive by default, or another folder picked in its settings)
+  # must be the same path on the host, where fusermount3 mounts, and in the
+  # sandbox: a folder the sandbox can't see comes back from the file dialog as
+  # a document portal path, which the host's setuid fusermount3 can't mount on
+  # (flatpark#2145). Backups are kept by the folders' real paths, and the
+  # antivirus scans your files. The Flatpak permission above already lets the
+  # app reach the host, so this adds no real exposure.
+  - --filesystem=home
+  # Keep a leaked ELECTRON_RUN_AS_NODE away from zypak's zygote children too,
+  # which the wrapper's own unset can't reach.
+  - --unset-env=ELECTRON_RUN_AS_NODE
+modules:
+  - name: internxt
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 internxt-wrapper /app/bin/internxt
+      - install -Dm755 fusermount3 /app/bin/fusermount3
+      - install -Dm644 com.internxt.drive.desktop /app/share/applications/com.internxt.drive.desktop
+      - install -Dm644 com.internxt.drive.metainfo.xml /app/share/metainfo/com.internxt.drive.metainfo.xml
+      - install -Dm644 com.internxt.drive.png /app/share/icons/hicolor/512x512/apps/com.internxt.drive.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: internxt.deb
+        only-arches:
+          - x86_64
+        url: https://github.com/internxt/drive-desktop-linux/releases/download/v2.7.2/internxt_2.7.2_amd64.deb
+        sha256: cd13b9a913a82f75f301cea34af8c97df7861e69db560507b03b3a8ff7153ba1
+        size: 203732004
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: internxt-wrapper
+      - type: file
+        path: fusermount3
+      - type: file
+        path: com.internxt.drive.desktop
+      - type: file
+        path: com.internxt.drive.metainfo.xml
+      - type: file
+        path: com.internxt.drive.png

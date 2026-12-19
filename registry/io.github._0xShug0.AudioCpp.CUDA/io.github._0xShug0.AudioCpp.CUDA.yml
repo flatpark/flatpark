@@ -9,8 +9,8 @@ build-options:
 finish-args:
   # Serve the browser UI on localhost and download model weights.
   - --share=network
-  # Retain NVIDIA device access from the ComfyDesktop reference; declared in flatpark.yml.
-  - --device=all
+  # CUDA uses the NVIDIA compute device nodes exposed by the GPU grant.
+  - --device=dri
 modules:
   - name: audio-cpp
     buildsystem: simple
@@ -26,16 +26,16 @@ modules:
         filename: audio.tar.gz
         only-arches:
           - x86_64
-        url: https://github.com/0xShug0/audio.cpp/releases/download/v0.9.5/audio-v0.9.5-bin-ubuntu-x64-cuda12.8-colab.tar.gz
-        sha256: aee0c4d50f1fa7eed4daaeca791a29fddf350a0855c539c127041299293c992e
-        size: 231408582
+        url: https://github.com/0xShug0/audio.cpp/releases/download/v0.9.8-mr3-acemusic/audio-v0.9.8-mr3-acemusic-bin-ubuntu-x64-cuda12.8-colab.tar.gz
+        sha256: 509b75baeb8473c02f117c2dcf58433f8c44f9097e16834b99bf6ca64fd9a7e7
+        size: 237047760
       - type: extra-data
         filename: cudart.tar.gz
         only-arches:
           - x86_64
-        url: https://github.com/0xShug0/audio.cpp/releases/download/v0.9.5/audio-v0.9.5-cudart-ubuntu-x64-cuda12.8.tar.gz
-        sha256: 732bf2f4b81760529996c076e9a255fa406a296a01c140ab290c62523e145bd0
-        size: 787011688
+        url: https://github.com/0xShug0/audio.cpp/releases/download/v0.9.8-mr3-acemusic/audio-v0.9.8-mr3-acemusic-cudart-ubuntu-x64-cuda12.8.tar.gz
+        sha256: ab412d36cfb21870f3876ae11942e634bc3e581dbfe68a2be08bd47528a58ad2
+        size: 787021441
       # END MANAGED EXTRA-DATA
       # The official server links NCCL; fetch NVIDIA's CUDA 12.8 runtime directly.
       - type: extra-data

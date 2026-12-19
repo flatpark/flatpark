@@ -1,0 +1,41 @@
+id: org.mozilla.PDFjs
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: pdfjs
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # GTK/WebKitGTK display and rendering. File access is through the portals.
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+modules:
+  - name: pdfjs
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 pdfjs /app/bin/pdfjs
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm644 org.mozilla.PDFjs.desktop /app/share/applications/org.mozilla.PDFjs.desktop
+      - install -Dm644 org.mozilla.PDFjs.metainfo.xml /app/share/metainfo/org.mozilla.PDFjs.metainfo.xml
+      - install -Dm644 org.mozilla.PDFjs.svg /app/share/icons/hicolor/scalable/apps/org.mozilla.PDFjs.svg
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: pdfjs.zip
+        url: https://github.com/mozilla/pdf.js/releases/download/v6.5.438/pdfjs-6.5.438-dist.zip
+        sha256: fcbe9ba21d9911843e3502adc178a7f549a524a4055f887bedc942e5490c6ba1
+        size: 6540268
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: pdfjs
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: org.mozilla.PDFjs.desktop
+      - type: file
+        path: org.mozilla.PDFjs.metainfo.xml
+      - type: file
+        path: org.mozilla.PDFjs.svg

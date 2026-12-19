@@ -4,15 +4,14 @@
   <name>PI-Desktop</name>
   <summary>Local-first desktop workspace for AI agents</summary>
   <metadata_license>CC0-1.0</metadata_license>
-  <project_license>LGPL-3.0</project_license>
+  <project_license>LGPL-3.0-or-later</project_license>
   <developer id="net.aiuo">
     <name>vastsa</name>
   </developer>
   <url type="homepage">https://pi-docs.aiuo.net</url>
-  <url type="bugtracker">https://github.com/vastsa/PI-Desktop/issues</url>
+  <url type="bugtracker">https://github.com/flatpark/flatpark/issues</url>
   <url type="vcs-browser">https://github.com/vastsa/PI-Desktop</url>
   <description>
-    <p>This is a community package of PI-Desktop, maintained independently and unaffiliated with PI-Desktop or its author. It repackages the official upstream Linux build unmodified.</p>
     <p>PI-Desktop is a local-first desktop workspace for AI agents: projects, sessions, models, plugins and workflows live in one persistent environment, with no mandatory account and no telemetry. Models are a replaceable component — cloud providers, open-compatible gateways, or local runtimes such as Ollama and LM Studio.</p>
     <ul>
       <li>Persistent projects and sessions that survive app restarts.</li>
@@ -20,13 +19,17 @@
       <li>Delegate to subagents or coordinate parallel worker sessions.</li>
       <li>Plugins add panels, views, agent tools, MCP servers, themes and background services.</li>
     </ul>
-    <p>Permissions: this package keeps a tight sandbox by default — network, display, GPU, audio (playback and recording) and notifications. File picking goes through the desktop portal; no broad filesystem access is granted. The app's own state (sessions, provider credentials and window state) is kept in the per-app data directory. Global <code>~/.pi</code> and <code>~/.agents</code> are not accessible by default; enable the optional overrides below to use your host Pi configuration, skills and agents. The tray icon is unavailable: enabling its PID-specific D-Bus name required spoofing Electron's PID, which caused the app not to close properly in testing. Stored credentials are encrypted with a key kept in the same directory, which keeps them out of plain sight but does not protect them from anyone who can read your files. Commands the agent runs execute inside the sandbox with the runtime's own shell and core tools — this package does not bridge the sandbox out to host tools.</p>
+    <p>This is a community package of PI-Desktop, maintained independently and unaffiliated with PI-Desktop or its author. It repackages the official upstream Linux build unmodified.</p>
+    <p>Permissions: this package keeps a tight sandbox by default — network, display, GPU, audio (playback and recording) and notifications. File picking goes through the desktop portal; no broad filesystem access is granted. The app's own state (sessions, provider credentials and window state) is kept in the per-app data directory. Global <code>~/.pi</code> and <code>~/.agents</code> are not accessible by default; enable the optional overrides below to use your host Pi configuration, skills and agents. The tray icon is unavailable: enabling its PID-specific D-Bus name required spoofing Electron's PID, which caused the app not to close properly in testing. Stored credentials are encrypted with a key kept in the same directory, which keeps them out of plain sight but does not protect them from anyone who can read your files.</p>
+    <p>Commands run inside the sandbox with tools from the Freedesktop SDK, including Git. Git can read <code>~/.gitconfig</code> and <code>~/.config/git</code>, but cannot change them. Host tools and credential helpers are not available in the sandbox; SSH keys and the SSH agent are not granted by default.</p>
     <p>A few optional capabilities are not granted by default; enable the ones you need with "flatpak override":</p>
     <ul>
       <li>Open projects stored anywhere in your home directory and share your real <code>~/.pi</code>, <code>~/.agents</code>, <code>~/.claude</code> and <code>~/.codex</code> with agent tools installed on your system (including session import): <code>flatpak override --user --filesystem=home net.aiuo.pi-desktop</code></li>
       <li>Use global Pi configuration, skills and agent files in <code>~/.pi</code> and <code>~/.agents</code> without granting access to the rest of your home directory. These paths are created if missing: <code>flatpak override --user --filesystem=~/.pi:create --filesystem=~/.agents:create net.aiuo.pi-desktop</code></li>
       <li>Connect to remote hosts: the app keeps their pairing tokens only in the system keyring (GNOME Keyring / KWallet): <code>flatpak override --user --talk-name=org.freedesktop.secrets net.aiuo.pi-desktop</code></li>
     </ul>
+    <p>mise comes with the package. From the host, run <code>flatpak run --command=mise net.aiuo.pi-desktop use -g node@24</code> to install a tool for this app. You can also tell the coding agent in its instructions to install missing tools with <code>mise use -g &lt;tool&gt;</code>. Tools stay in this app's own data folder and run inside the sandbox. To switch mise off, run <code>flatpak override --user --env=FLATPARK_MISE=off net.aiuo.pi-desktop</code> and restart the app; to switch it back on, use <code>FLATPARK_MISE=on</code>. See https://flatpark.org/docs/users/mise/ for project setup and more.</p>
+    <p>To use optional toolchains inside the sandbox, install compatible Freedesktop SDK extensions for branch 26.08 in the same Flatpak installation as this app. For example, run <code>flatpak run --env=FLATPAK_ENABLE_SDK_EXT=vala net.aiuo.pi-desktop</code> after installing the Vala extension. Use a comma-separated list or <code>*</code> for all compatible installed extensions. For desktop launches, set the variable with <code>flatpak override --user --env=FLATPAK_ENABLE_SDK_EXT=vala net.aiuo.pi-desktop</code>.</p>
   </description>
   <content_rating type="oars-1.1"/>
   <categories>
@@ -63,6 +66,12 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.25.0" date="2026-12-19">
+      <description></description>
+    </release>
+    <release version="0.24.0" date="2026-12-01">
+      <description></description>
+    </release>
     <release version="0.23.0" date="2026-11-19">
       <description></description>
     </release>

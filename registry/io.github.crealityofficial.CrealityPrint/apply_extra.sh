@@ -7,7 +7,7 @@ set -eu
 # shellcheck disable=SC3040
 (set -o pipefail) 2> /dev/null && set -o pipefail || true
 
-# Runs offline at install time inside org.gnome.Platform. Three payloads:
+# Runs offline at install time inside org.gnome.Platform. Four payloads:
 #
 #   crealityprint.AppImage  upstream's release AppImage — a type-2 AppImage, an
 #                           ELF stub with a SquashFS appended. Never executed
@@ -21,16 +21,18 @@ set -eu
 #   libdeflate0.deb         Debian's libdeflate. CrealityPrint links
 #                           libdeflate.so.0 directly and neither the AppImage
 #                           nor the runtime carries it.
+#   noto-fonts.tar.xz       Noto Sans and Noto Sans CJK, from flatpark/prebuilt:
+#                           the app's entire font set (see fonts.conf).
 #
 # The AppDir is staged whole at /app/extra/creality; libdeflate at
-# /app/extra/deps/lib. The desktop file, icon and AppStream metainfo are shipped
+# /app/extra/deps/lib; the fonts at /app/extra/noto-fonts/share/fonts. The desktop file, icon and AppStream metainfo are shipped
 # by the manifest at *build* time — extra-data is fetched later on the user's
 # machine, so anything Flatpak must export cannot come from here.
 
 extra_root="${EXTRA_ROOT:-/app/extra}"
 cd "$extra_root"
 
-for f in crealityprint.AppImage appimage-tools.tar.xz libdeflate0.deb; do
+for f in crealityprint.AppImage appimage-tools.tar.xz libdeflate0.deb noto-fonts.tar.xz; do
     [ -f "$f" ] || { echo "missing extra-data: $f" >&2; exit 1; }
 done
 
@@ -39,7 +41,7 @@ done
 # uid/gid fails and aborts the unpack even though every member extracted fine.
 # unsquashfs never chowns, and -no-xattrs keeps it from setting security
 # xattrs it has no capability for.
-rm -rf creality deps stage appimage-tools
+rm -rf creality deps stage appimage-tools noto-fonts
 bsdtar --no-same-owner -xf appimage-tools.tar.xz
 tools="$extra_root/appimage-tools/bin"
 [ -x "$tools/appimage-offset" ] && [ -x "$tools/unsquashfs" ] \
@@ -64,6 +66,13 @@ find stage/usr/lib -maxdepth 3 \( -type f -o -type l \) -name 'libdeflate.so.*' 
     -exec cp -a {} deps/lib/ \;
 [ -e deps/lib/libdeflate.so.0 ] || { echo "libdeflate.so.0 not found in libdeflate0.deb" >&2; exit 1; }
 
+# The app's whole font set. fonts.conf declares this directory and nothing
+# else, so a missing face here means no text rather than a fallback.
+bsdtar --no-same-owner -xf noto-fonts.tar.xz
+for face in NotoSans-Regular.ttf NotoSansCJK-Regular.ttc; do
+    [ -s "noto-fonts/share/fonts/$face" ] || { echo "$face not found in noto-fonts.tar.xz" >&2; exit 1; }
+done
+
 # Drop the archives and the extractor now that the trees are staged —
 # otherwise they sit on the user's disk for the life of the install.
-rm -rf stage appimage-tools crealityprint.AppImage appimage-tools.tar.xz libdeflate0.deb
+rm -rf stage appimage-tools crealityprint.AppImage appimage-tools.tar.xz libdeflate0.deb noto-fonts.tar.xz

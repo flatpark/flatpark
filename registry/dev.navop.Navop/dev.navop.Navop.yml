@@ -32,6 +32,9 @@ finish-args:
   # keeps the data inside the sandbox rather than granting any part of the real
   # home.
   - --persist=.config/navop
+  # WebKitGTK's DMABUF renderer paints a blank view under many drivers inside the
+  # Flatpak sandbox. Disabling it is the reliable default for a WebKitGTK app.
+  - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
   # No other filesystem grants. Connections, notes, session recordings and
   # the downloaded database drivers live in the app's own per-app directories
   # under ~/.var/app/dev.navop.Navop, files are opened through the file-chooser
@@ -79,9 +82,9 @@ modules:
         filename: navop.deb
         only-arches:
           - x86_64
-        url: https://github.com/feigeCode/navop/releases/download/v0.23.4/navop_0.23.4_amd64.deb
-        sha256: 9a5802379c70f15177a167bbe3202861e361dfb8d0e14b860fe608e5110c2812
-        size: 52716076
+        url: https://github.com/feigeCode/navop/releases/download/v0.28.2/navop_0.28.2_amd64.deb
+        sha256: d90f68702ec4ce3e9d5d35b52e61a25856e6e072578d9d0e7bb52fbbe2133bed
+        size: 54392958
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

@@ -26,6 +26,11 @@ finish-args:
   # System tray (Tauri tray-icon), used for background transfers.
   - --talk-name=org.kde.StatusNotifierWatcher
   - --filesystem=xdg-run/tray-icon:create
+  # WebKitGTK's DMABUF renderer paints a blank window under many drivers inside
+  # the sandbox. The app's own fallback for this only runs in its AppImage, so
+  # the package sets it. A value the user set with
+  # `flatpak override --env=WEBKIT_DISABLE_DMABUF_RENDERER=0` is kept.
+  - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
   # tauri-plugin-single-instance 2.4.3 owns <identifier>.SingleInstance; the
   # identifier is the app id, so Flatpak's own-name default already covers it.
   # No filesystem grant: uploads and downloads go through the file chooser
@@ -45,8 +50,8 @@ modules:
       - cp -a ./. /app/
     sources:
       - type: archive
-        url: https://github.com/flatpark/prebuilt/releases/download/ayatana-v2/ayatana-stack-ayatana-v2-gnome-51-x86_64.tar.xz
-        sha256: 1051a537f22d335eb79557b8c5a610a12c326712dac74032de8e76e78b876fdc
+        url: https://github.com/flatpark/prebuilt/releases/download/ayatana-v3/ayatana-stack-ayatana-v3-gnome-51-x86_64.tar.xz
+        sha256: 21b02738793af6cd8d3355a1c5008697096b3000c9d2a4d7dfdbc43375a70056
   - name: telegram-drive
     buildsystem: simple
     build-commands:
@@ -61,9 +66,9 @@ modules:
         filename: app.deb
         only-arches:
           - x86_64
-        url: https://github.com/caamer20/Telegram-Drive/releases/download/v4.1.7/Telegram.Drive_4.1.7_amd64.deb
-        sha256: 05072c8827bc6783a026a114c587adec7a38b13a2e0832c777c398c59508021d
-        size: 24954620
+        url: https://github.com/caamer20/Telegram-Drive/releases/download/v4.6.0/Telegram.Drive_4.6.0_amd64.deb
+        sha256: 043af4fe50799920438f8feace3c523f4ed820287ddbbf703d0b4027facfdf25
+        size: 27089600
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

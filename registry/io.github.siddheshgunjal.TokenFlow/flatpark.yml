@@ -1,0 +1,31 @@
+id: io.github.siddheshgunjal.TokenFlow
+name: TokenFlow
+summary: Track local AI usage and provider balances
+website: https://token-flow.xyz/
+source_url: https://github.com/siddheshgunjal/TokenFlow
+build:
+  manifest: io.github.siddheshgunjal.TokenFlow.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64, aarch64]
+catalog:
+  category: Development
+  upstream_approved: true
+  tags: [AI, Ollama, Analytics]
+update:
+  command: ./resolve-update.sh
+upstream:
+  manifest: flatpak/io.github.siddheshgunjal.TokenFlow.yml
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --filesystem=home
+      reason: >-
+        TokenFlow reads the local session history of frontier providers in your
+        home folder to count their usage; upstream's own Flatpak grants the
+        same. The Local engine proxy works without it (see the app's description).
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        TokenFlow keeps the credentials for the provider balance and usage
+        checks for frontier providers in the system keyring (GNOME Keyring
+        and other Secret Service keyrings).

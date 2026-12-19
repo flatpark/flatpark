@@ -1,5 +1,5 @@
 id: com.tencent.WorkBuddyAI
-runtime: org.freedesktop.Platform
+runtime: org.freedesktop.Sdk
 runtime-version: "26.08"
 sdk: org.freedesktop.Sdk
 # Electron app: use the Electron base app, which ships zypak. zypak redirects
@@ -17,7 +17,7 @@ finish-args:
   # Electron 37 / Chromium 138. The upstream .deb bundles Chromium, its ffmpeg
   # and swiftshader libraries, a Node 22 and a CPython 3.13 runtime for the
   # agent's tools, and the Tencent Docs rendering engine; the GTK3, NSS, ATK,
-  # CUPS, DRM/GBM, ALSA and X11 stacks come from org.freedesktop.Platform 26.08.
+  # CUPS, DRM/GBM, ALSA and X11 stacks come from org.freedesktop.Sdk 26.08.
   - --share=ipc
   # Model requests, sign-in (a workbuddy.ai account), the plugin/skill marketplace
   # and update checks.
@@ -52,7 +52,7 @@ finish-args:
   # first run has no directory to write into.
   - --filesystem=~/.workbuddy-ai:create
   - --filesystem=~/WorkBuddy AI:create
-  # Connectors are the one part that keeps the China build's paths: their
+  # Connectors are the one part that keeps the CN build's paths: their
   # sealed credentials go to ~/.workbuddy/connectors/<user id>, and the key that
   # unseals them to the system keyring or else ~/.workbuddy-key-fallback, both
   # hardcoded the same in either build and keyed by the signed-in user. Without
@@ -71,12 +71,20 @@ finish-args:
   #                                   host files at their real paths
   #   --filesystem=xdg-documents   -> the same, scoped to Documents
   # Files picked through the file-chooser portal are reachable without either.
+  # mise tools installed for this app take precedence over the SDK's tools.
+  - --env=PATH=/app/lib/flatpark-mise/bin:/var/data/mise/shims:/app/bin:/usr/bin
+add-extensions:
+  org.flatpark.Mise:
+    directory: lib/flatpark-mise
+    version: '1'
 modules:
   - name: workbuddyai
     buildsystem: simple
     build-commands:
       - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - mkdir -p /app/lib/flatpark-mise
       - install -Dm755 workbuddyai-wrapper /app/bin/workbuddyai
+      - install -Dm755 sdk-extension-launcher.sh /app/bin/flatpark-sdk-extension-launcher
       - install -Dm644 com.tencent.WorkBuddyAI.desktop /app/share/applications/com.tencent.WorkBuddyAI.desktop
       - install -Dm644 com.tencent.WorkBuddyAI.metainfo.xml /app/share/metainfo/com.tencent.WorkBuddyAI.metainfo.xml
       - install -Dm644 com.tencent.WorkBuddyAI.png /app/share/icons/hicolor/512x512/apps/com.tencent.WorkBuddyAI.png
@@ -94,6 +102,8 @@ modules:
         path: apply_extra.sh
       - type: file
         path: workbuddyai-wrapper
+      - type: file
+        path: ../_shared/sdk-extension-launcher.sh
       - type: file
         path: com.tencent.WorkBuddyAI.desktop
       - type: file

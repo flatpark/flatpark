@@ -1,0 +1,59 @@
+id: io.github.replicraft.PaintCraft
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+command: paintcraft
+separate-locales: false
+build-options:
+  no-debuginfo: true
+# The official tarball is the editor and the codec helper that sits beside
+# it. They need glibc and load Vulkan, X11 and Wayland themselves. The
+# runtime provides those. The release also ships a .flatpak, which is an
+# OSTree bundle this runtime cannot unpack, so this uses the tar.gz.
+# Upstream's generated bundle grants network so About can ask GitHub.
+# Inside Flatpak that check already treats the install as package-managed
+# and does not replace the binary, so network is not granted here.
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+modules:
+  - name: paintcraft
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 paintcraft /app/bin/paintcraft
+      - install -Dm644 io.github.replicraft.PaintCraft.desktop /app/share/applications/io.github.replicraft.PaintCraft.desktop
+      - install -Dm644 io.github.replicraft.PaintCraft.metainfo.xml /app/share/metainfo/io.github.replicraft.PaintCraft.metainfo.xml
+      - install -Dm644 io.github.replicraft.PaintCraft.mime.xml /app/share/mime/packages/io.github.replicraft.PaintCraft.xml
+      - install -Dm644 io.github.replicraft.PaintCraft.png /app/share/icons/hicolor/512x512/apps/io.github.replicraft.PaintCraft.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: paintcraft.tar.gz
+        only-arches:
+          - x86_64
+        url: https://github.com/replicraft/PaintCraft/releases/download/v0.2.0/paintcraft-0.2.0-linux-x64.tar.gz
+        sha256: 9b73d68ddd095c129ed00341b34c83ace7a1520d34ee08b27373a7263b91dca8
+        size: 103259796
+      - type: extra-data
+        filename: paintcraft.tar.gz
+        only-arches:
+          - aarch64
+        url: https://github.com/replicraft/PaintCraft/releases/download/v0.2.0/paintcraft-0.2.0-linux-arm64.tar.gz
+        sha256: aec3fe5ffa7d1e8c17ec7c7113477b55ddaf40bd54d4497a6ba82a699d753cd1
+        size: 97483972
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: paintcraft
+      - type: file
+        path: io.github.replicraft.PaintCraft.desktop
+      - type: file
+        path: io.github.replicraft.PaintCraft.metainfo.xml
+      - type: file
+        path: io.github.replicraft.PaintCraft.mime.xml
+      - type: file
+        path: io.github.replicraft.PaintCraft.png

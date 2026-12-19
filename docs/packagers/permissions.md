@@ -18,6 +18,9 @@ description, so each user decides. Permissions show on every app's page.
   *without* a dialog, too: a quick-save or export default (one screenshot tool
   writes to `~/Desktop`) needs that directory, or the file lands in the sandbox and is
   lost.
+- **GPU acceleration:** grant `--device=dri` by default for GUI apps (or a
+  justified broader device grant that already includes it). CLI tools need it
+  only when their features use the GPU.
 - **The app's own `~/.something`:** Flatpak only redirects the XDG directories.
   An app that writes a dotdir in your home loses it on every restart unless the
   package grants it.
@@ -49,6 +52,49 @@ that undoes them:
 Adapted from [Electerm](../../registry/org.electerm.Electerm/org.electerm.Electerm.metainfo.xml).
 That other apps on Flathub grant `home` makes a broad grant acceptable, not
 necessary; ship the narrow one.
+
+### USB and input devices
+
+Flatpak 1.16 or later supports `--device=usb` for raw USB (`/dev/bus/usb`)
+and `--device=input` for input devices (`/dev/input`). Neither exposes serial
+ports, hidraw or video device nodes; use the USB or Camera portal when the app
+supports it. These grants still expose a whole class of devices.
+
+To avoid installation failures on older Flatpak versions that do not
+recognize `usb` or `input`, keep `--device=all` without adding these newer
+device types to the manifest when broad access is retained for compatibility.
+Offer a narrower override in the metainfo where applicable. Retain
+`--device=dri` for GUI apps when narrowing device access. For example, on
+Flatpak 1.16+:
+
+```sh
+flatpak override --user --nodevice=all --device=usb --device=dri <app-id>
+flatpak override --user --nodevice=all --device=input --device=dri <app-id>
+flatpak override --user --device=all <app-id> # restore broad access if needed
+```
+
+Choose only the grants the app needs. Explain the version requirement and
+restoration command; describe untested alternatives as options to try, not
+as verified replacements. See the metainfo of Android Platform Tools,
+scrcpy, QtScrcpy, Universal Android Debloater NG, calibre, Dokument, HiresTI,
+SculptForge or PipeWire Soundpad (flatpark#2244). In `dangerous_permissions`,
+explain why broad access is retained rather than claiming no narrower grant
+exists when one does.
+
+### GPU compute
+
+CUDA-only packages use `--device=dri`: it exposes the NVIDIA compute device
+nodes as well as the graphics devices. Document
+`flatpak override --user --device=all <app-id>` in the metainfo as an opt-in
+compatibility fallback, explaining the extra device access and how to undo it.
+For ROCm and mixed CUDA/ROCm packages, keep `--device=all` where needed for
+older Flatpak versions: only since Flatpak 1.18 does `--device=dri` also expose
+`/dev/kfd`. Declare the broad grant as a high-risk permission as usual.
+
+For a new CUDA package, follow the manifest and metainfo of any of these
+existing packages in `registry/`: `io.github.ggml_org.LlamaCpp.CUDA13`,
+`io.github._0xShug0.AudioCpp.CUDA`, `io.github.LostRuins.koboldcpp.CUDA`,
+`com.ollama.Ollama` or `org.comfy.ComfyDesktop`.
 
 ### Home-directory dotdirs
 
@@ -88,10 +134,44 @@ instead.
 
 ### Declaring high-risk permissions
 
-List them under `policy.dangerous_permissions` in `flatpark.yml` and explain each
-in the PR. Reaching outside the sandbox (`--filesystem=host`, `--filesystem=/`,
-`--talk-name=org.freedesktop.Flatpak`) is granted only when it is declared,
-argued in the PR, needed by the app's feature, and reviewed by a maintainer.
+Every permission the app page shows in red has to be declared under
+`policy.dangerous_permissions` in `flatpark.yml`, with a reason, and so does
+`--filesystem=home`. The red ones are the sandbox escapes below, the full session
+or system bus, `--device=all`, `--filesystem=host`, `host-os` and `host-etc`,
+the [PipeWire socket](#the-pipewire-socket), a path that holds keys, saved
+passwords or login sessions (`~/.ssh`, `~/.gnupg`, browser profiles, other apps'
+data under `~/.var/app`), and the keyring's bus names
+(`org.freedesktop.secrets`, `org.gnome.keyring`, `org.kde.kwalletd*`).
+[`scripts/permission-levels.mjs`](../../scripts/permission-levels.mjs) is the
+list; the site and the descriptor audit both read it.
+
+```yaml
+policy:
+  dangerous_permissions:
+    - permission: --device=all
+      reason: >-
+        Talks to USB security keys directly over hidraw; Flatpak has no
+        narrower grant for them.
+```
+
+The page puts a **?** next to the permission, and the reason shows when it is
+hovered or tapped. Write it for a user deciding whether to install: one or two
+sentences, in English, on what the app does with the permission, not that it
+"needs" it. A `:ro`, `:rw` or `:create` suffix doesn't matter: a declaration of
+`--filesystem=home` covers `--filesystem=home:ro`. Argue the permission in the
+PR as well.
+
+The descriptor audit fails a red permission that isn't declared, an entry
+without a `reason:` (or written as a bare string), and an entry the manifest
+doesn't grant.
+
+Reaching outside the sandbox (`--filesystem=host`, `--filesystem=/`,
+`--talk-name=org.freedesktop.Flatpak`, and write access to Flatpak's override
+files: `xdg-data/flatpak[/overrides]`, `~/.local/share/flatpak[/overrides]`,
+`/var/lib/flatpak[/overrides]`, since an app that can write them can grant
+itself any permission) is granted only when it is declared, argued in the PR,
+needed by the app's feature, and reviewed by a maintainer. Read-only access to
+those directories is not an escape.
 
 [Enpass](../../registry/io.enpass.Enpass/io.enpass.Enpass.yml) is the example.
 It checks which browser is behind its extension's local connection by running
@@ -100,12 +180,47 @@ patching Enpass, the package puts small `lsof`, `readlink` and `cat` scripts on
 `PATH` that run the real commands on the host through `flatpak-spawn --host`.
 Nothing is injected into Enpass, but the package needs
 `--talk-name=org.freedesktop.Flatpak`, which lets the app run any host command:
-it declares that, and its page says so.
+it declares that, and its page says so. See
+[running commands on the host](#running-commands-on-the-host) for when this
+applies.
+
+### Running commands on the host
+
+Some apps are crippled without command-line tools: editors, IDEs, and above
+all AI agent apps, which run `git`, `ssh`, `node`, language servers and
+whatever the user has installed. The Platform runtimes have none of the
+development tools. In order of preference:
+
+1. **The Sdk runtime.** When what the app runs is `git`, `ssh`, `python3`,
+   `make` or a compiler, take the Sdk matching its Platform
+   ([development tools](formats/README.md#development-tools)). The tools are in
+   the sandbox, the same on every host, and nothing leaves it. This is the
+   default for IDEs, editors and coding agents.
+2. **mise.** For the tools that differ from user to user and project to
+   project (node, python, go and their versions), give the app
+   [mise](toolchains.md): users install them inside the sandbox themselves.
+3. **A script for one or two host tools.** When the feature needs a specific
+   program only the host can have (`lsof` on host processes, a CLI the app
+   manages), put a small script on `PATH` for each of those commands that runs
+   it through `flatpak-spawn --host`, as [Enpass](#declaring-high-risk-permissions)
+   does. The package then needs `--talk-name=org.freedesktop.Flatpak`, declared
+   in `policy.dangerous_permissions`, argued for in the PR, with a
+   `host-command` entry in `packaging:`. Forward only what the feature needs:
+   not every command on the host's `PATH`.
+
+A few agent packages forward every host command through a script of their own.
+That was a shortcut: the ones moved to the Sdk keep it only as a fallback
+after the sandbox tools, and the rest will follow. Don't copy it into a new
+package.
 
 ### The PipeWire socket
 
 Sound needs only `--socket=pulseaudio`: playback, the microphone and recording
-what other apps play all go through it, on PipeWire desktops too. Cameras and
+what other apps play all go through it, on PipeWire desktops too. An app
+with its own Pulse client that reads the authentication cookie itself also
+needs `--filesystem=xdg-config/pulse:ro`
+([Serein](../../registry/cz.viceverse.serein/cz.viceverse.serein.yml), whose
+cpal uses a pure-Rust client). Cameras and
 screen sharing go through the Camera and ScreenCast portals, which ask the user
 and hand the app a PipeWire connection that sees only what was shared. Neither
 needs `--filesystem=xdg-run/pipewire-0`.
@@ -125,7 +240,7 @@ devices) are refused. `:ro` changes nothing, since a read-only bind of a socket
 can still be connected to.
 
 So it is a high-risk permission. Declare it in `policy.dangerous_permissions`
-(the descriptor audit warns otherwise), and grant it only when the app's main
+(the descriptor audit fails otherwise), and grant it only when the app's main
 feature connects to the default socket itself rather than to the fd a portal
 returns. [XerahS](../../registry/com.xerahs.XerahS/com.xerahs.XerahS.yml) is the
 case: it records a ScreenCast node by passing `path=<node>` to a
@@ -165,6 +280,29 @@ Unmodified and declares nothing. Leaving out parts of the vendor package that
 can't work in Flatpak (a setuid `chrome-sandbox`, a `pkexec` updater, a
 file-manager extension) is not a change.
 
+**Automating upstream's documented install steps is not a change either.** Some
+upstreams ship no ready-to-run Linux package, only a guide of manual steps:
+install prerequisites, install a second official package, run the setup script
+inside the download. `apply_extra` may carry out those steps with official
+downloads. Running the vendor's own setup script unmodified is not a
+`file-change`, even when it replaces or writes files in the vendor's tree,
+because the guide tells every user to run it. The extra downloads count as
+`support-files` (derived from the manifest; declare the entry too when a
+sentence saying what they are helps), and what the setup records (a Java path,
+a config line) as `seeded-config`. The package is Adapted, also for an
+open-source app. Autopsy
+(flatpark#2243) does this: upstream's `unix_setup.sh` replaces the ZIP's
+Windows-only Sleuth Kit jar with the one from Sleuth Kit's Linux `.deb` and writes
+`jdkhome`.
+
+The limit is what the guide says. Getting a prerequisite from another official
+source (a vendor JDK instead of the distribution's, a Debian package instead of
+`apt install`) is fine, since it is a support file chosen in
+[the usual order](prebuilt.md#when-to-use-one). Editing a file the guide doesn't
+tell you to change, patching the setup script, or changing what it produces is
+`file-change` (or `runtime-install`) as before. Name the guide and script in a
+comment next to `packaging:` so a reviewer can check each step against it.
+
 An open-source app that can't work without injected code or changed files is not
 listed; the fix belongs upstream.
 
@@ -183,12 +321,9 @@ publishes a Flatpak manifest opts into a diff, in `flatpark.yml`:
 ```yaml
 upstream:
   manifest: packaging/linux/flatpak/com.example.App.yml
-  accept_missing_permissions:
-    # Update checks stay opt-in; the metainfo documents the override.
-    - --share=network
 ```
 
-`manifest` is a path in the repository at `source_url`, which has to be an
+`manifest` is a path (`.yml` or `.json`) in the repository at `source_url`, which has to be an
 `https://github.com/owner/repo` URL. The update sweep fetches that file
 from the default branch twice a day and opens an issue when the finish-args,
 the module names, or a shared module's archive URL differ.
@@ -202,10 +337,52 @@ Two ways to close it, both a pull request:
   CUPS socket comes with the tools. Upstream builds them in a module; here they
   come from the prebuilt `cups-client` stack, in a module of the same name
   ([prebuilt stacks](prebuilt.md)).
-- Leave it out on purpose, and add the finish-arg to
-  `accept_missing_permissions` or the module name to `accept_missing_modules`,
-  with a comment saying why. A permission this package grants and upstream
-  does not goes in `accept_extra_permissions`.
+- Differ on purpose, and say so where the difference is: in the package
+  manifest's `finish-args` for a permission, in `flatpark.yml` for a module.
+
+A permission upstream grants and the package does not stays in `finish-args`,
+commented out under `FLATPARK_DROP:` and the reason. One the package grants
+and upstream does not has `FLATPARK_ADD:` and the reason on the lines above
+it. Metrolist ([flatpark#1821](https://github.com/flatpark/flatpark/issues/1821))
+does both:
+
+```yaml
+finish-args:
+  # FLATPARK_DROP: Upstream grants the full x11 socket, which sets DISPLAY
+  # in a Wayland session too and keeps the app on XWayland: touchpad scrolling
+  # in steps and no fractional scaling (flatpark#1821).
+  # - --socket=x11
+  # FLATPARK_ADD: X11 (AWT, and the wry sign-in window parented to it) only
+  # in an X11 session; native Wayland everywhere else.
+  - --socket=fallback-x11
+```
+
+The reason follows the colon and may run on over more comment lines. A
+`FLATPARK_DROP` covers the `# - --arg` lines under its reason, one or more; a
+`FLATPARK_ADD` covers the one `- --arg` line under its reason, so two added
+permissions take two. `audit-descriptor` fails a directive with no reason or
+no finish-arg under it, a commented-out finish-arg with no `FLATPARK_DROP`
+above it, any other spelling of the keywords, and a directive in a package
+with no `upstream.manifest`. When upstream catches up (it stops granting what
+was dropped, or grants what was added) the check reports the directive as
+stale, so delete it then.
+
+A module upstream builds and the package does not goes in
+`accept_missing_modules` in `upstream:`, with a comment saying why; one only
+the package builds goes in `accept_extra_modules`.
+
+A permission FlatPark never follows upstream on, across a family of packages
+or all of them, goes in [`config/upstream-manifest-filter.yml`](../../config/upstream-manifest-filter.yml)
+instead of a directive in every package: under `missing_permissions` or
+`extra_permissions`, with `apps:` app-id globs to scope it and a comment saying
+why. ArtCraft's self-updater grants (`--talk-name=org.freedesktop.Flatpak` and
+its versions folder) are recorded there for `ai.storyteller.*` and
+`ai.artcraft.*`. A `*` in the permission matches any text: `--env=*` under
+`extra_permissions` keeps the variables a package sets out of the diff, since
+they point into the `/app/extra` layout or work around a bug and are
+[explained in the manifest and metainfo](basics.md#environment-variables-go-in-the-manifest).
+A variable upstream sets and the package does not is still reported, and so
+is a different value for one both set.
 
 Only a module that is an archive on both sides has its URL compared. The app's
 own module is a directory upstream and an extra-data tarball here, and that

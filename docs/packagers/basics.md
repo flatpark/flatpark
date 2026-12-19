@@ -89,9 +89,10 @@ requires:                     # other Flatpak apps it runs with, if any
     name: Wine
 update:
   command: ./resolve-update.sh
+  stale_ignore: 'Nightly'     # only if newer upstream releases are skipped on purpose
 policy:
   proprietary: true           # honest; drives the licence shown on the site
-  dangerous_permissions: []   # high-risk finish-args, each argued in the PR
+  dangerous_permissions: []   # high-risk finish-args, each with a reason (permissions.md)
 packaging:                    # anything beyond a plain launch
   - kind: seeded-config
     detail:
@@ -111,6 +112,17 @@ packaging:                    # anything beyond a plain launch
   map in `scripts/catalog-sections.mjs`. Flathub's "Productivity" is its label
   for `Office`, and mail clients are `Office` too. Whether an app is a
   command-line tool isn't a category: its category stays what the tool is for.
+- `catalog.tags` helps users find the app in the site's search. Include relevant
+  core features, common abbreviations, supported formats (e.g. GGUF, DOCX),
+  integrations and recognizable aliases. Use terms users would actually search
+  for, not unrelated keywords or exhaustive lists.
+  The desktop launcher has its own search metadata: `.desktop` `Keywords=`
+  is a semicolon-separated list (with a trailing semicolon). Keep useful
+  upstream keywords and localized entries; add terms where they help users find
+  the app. Neither desktop nor AppStream keywords replace `catalog.tags`.
+  When changing search metadata, check representative queries in the site or
+  desktop launcher (e.g. `Gio.DesktopAppInfo.search()` on GLib), and run
+  `desktop-file-validate` on any edited desktop files.
 - `catalog.interface` says how the app is used: `gui` (the default, leave it
   out), `cli` for a command-line tool, `web` for a local server used through
   the page it serves in a browser (llama.cpp). It is required when the
@@ -190,10 +202,12 @@ modules:
       # … one `type: file` per packaging file
 ```
 
-- **Runtime.** Every app is on the current major of its runtime:
-  `org.freedesktop.Platform` 26.08, `org.gnome.Platform` 51, or
-  `org.kde.Platform` 6.11. Never an older major for one app. Which one to pick
-  depends on what the payload brings with it; see [choosing a format](formats/README.md).
+- **Runtime.** Use the current major of the app's runtime:
+  `org.freedesktop.Platform` / `org.freedesktop.Sdk` 26.08,
+  `org.gnome.Platform` / `org.gnome.Sdk` 51, or
+  `org.kde.Platform` / `org.kde.Sdk` 6.11. Never an older major for one app.
+  Which one to pick depends on what the payload brings with it; see
+  [choosing a format](formats/README.md).
 - **`apply_extra` must be installed to `/app/bin/apply_extra`.** That path is
   how Flatpak finds it.
 - **The managed block** (`# BEGIN MANAGED EXTRA-DATA` … `# END`) is rewritten
@@ -201,6 +215,8 @@ modules:
   a fixed second download (a prebuilt tool, a fonts archive) goes *outside* the
   block. Debian packages pinned as extra-data have their own block,
   `# BEGIN MANAGED DEBIAN <suite> <components>`, re-pinned by a separate job.
+  A second download that has releases of its own goes *inside* the block,
+  resolved by the app's resolver; see [bundled downloads](#bundled-downloads).
 - **`size` must be right.** Flatpak checks it before the checksum. When you
   change a URL by hand, change `sha256` and `size` together; a wrong size
   builds fine and fails only at install ("Wrong size for extra data").
@@ -273,12 +289,68 @@ validator rejects larger); resize with `ffmpeg` or `rsvg-convert` from the SDK.
 
 ### The wrapper
 
-A short `sh` script installed as `/app/bin/<command>`. It sets environment
-variables and flags the app needs in the sandbox, then `exec`s the vendor's
-binary from `/app/extra`. Keep it to that: anything that writes files, patches
-the payload or preloads code changes the packaging level and must be declared.
-Say why each line is there in a comment; the next packager reads the wrapper
-first.
+A short `sh` script installed as `/app/bin/<command>`. It passes the flags the
+app needs in the sandbox, sets the few variables the manifest can't, then
+`exec`s the vendor's binary from `/app/extra`. Keep it to that: anything that
+writes files, patches the payload or preloads code changes the packaging level
+and must be declared. Say why each line is there in a comment; the next
+packager reads the wrapper first.
+
+#### Environment variables go in the manifest
+
+Set a variable with a fixed value in `finish-args` as `--env=NAME=value`, with
+a comment saying why, not as an `export` in the wrapper:
+
+- **The user can change it.** `flatpak override --env=NAME=…` and
+  `flatpak run --env=NAME=…` win over `finish-args`. An `export` in the wrapper
+  runs after both and overwrites them, so a user can't turn a workaround off
+  ([#1754](https://github.com/flatpark/flatpark/issues/1754)).
+- **It can be seen.** `flatpak info --show-permissions` and override editors
+  such as Flatseal list it; nobody has to read a script.
+
+A value from `finish-args` also replaces the host's: a `QT_QPA_PLATFORM=wayland`
+set for the whole session doesn't reach an app pinned to `xcb`, which is usually
+what the pin is for.
+
+`audit-descriptor.mjs` fails a launcher script that exports a fixed value at
+its top level. Only what `finish-args` can't express stays in the wrapper, with
+a comment saying why it isn't in the manifest:
+
+- a value built from another variable: `TMPDIR="$XDG_RUNTIME_DIR/app/$FLATPAK_ID"`,
+  `HF_HOME="$XDG_DATA_HOME/huggingface"`;
+- a path added to an existing list: `LD_LIBRARY_PATH`, `PATH`;
+- a choice made at launch, such as Wayland or X11 by `WAYLAND_DISPLAY`;
+- `unset` of a variable that leaks in from the host (`ELECTRON_RUN_AS_NODE`).
+
+#### Workaround variables are explained in the metainfo
+
+A variable that works around a bug (a renderer, a display backend, a locale)
+is right for the app and driver versions it was tested with. When either
+changes, it can stop being needed or start doing harm: dbx sets
+`WEBKIT_DISABLE_DMABUF_RENDERER` itself per GPU, and the package's forced value
+broke its window on GNOME ([#1754](https://github.com/flatpark/flatpark/issues/1754)).
+
+- Grep the app's startup code for the variable first. An app that sets it
+  itself needs nothing from the package.
+- When the package sets one, the metainfo says what it does, what removing it
+  costs, and how to try without it. A variable left out on purpose, for
+  hardware where it helps, gets the same: the symptom and the override that
+  fixes it.
+
+```xml
+<p>This package sets WEBKIT_DISABLE_DMABUF_RENDERER=1, which avoids a blank
+   window on some GPUs but renders more slowly. To try GPU rendering:
+   <code>flatpak override --user --env=WEBKIT_DISABLE_DMABUF_RENDERER=0 com.example.App</code>.
+   To go back: <code>flatpak override --user --reset com.example.App</code>.</p>
+```
+
+Undo with `--reset`, or by setting the package's value again.
+`--unset-env=NAME` doesn't restore the package's value: it removes the
+variable from the app's environment altogether.
+
+Variables that are part of how the package works (`TMPDIR`, a data directory)
+need the manifest comment only; the metainfo mentions one only when a user
+might want it changed, such as an update check turned off.
 
 ### The metainfo and the version
 
@@ -286,21 +358,46 @@ Flatpak has no version field for extra-data. **The version lives in the
 metainfo**, as the newest `<release version="…" date="…">` entry, and that is
 what the updater compares against. A new package starts with one `<release>`
 for the version it pins. The description is shown on the app's page, so it is
-also where opt-in `flatpak override` commands and any disclosed change go.
+also where opt-in `flatpak override` commands, the
+[workaround variables](#workaround-variables-are-explained-in-the-metainfo)
+and any disclosed change go.
 
 The rest of the metainfo:
 
+- **Lead with what the app does.** Start the first description paragraph with
+  a concise sentence explaining the app's main purpose: the site shows it in
+  "About this app". Put packaging disclosures and usage instructions after it.
 - **Say it is a community package**: it repackages the official upstream build
   unmodified. A closed-source package that injects code says what it injects
   instead of "unmodified". A package from a [build repository](#build-repositories)
   names that repository and points its support links there.
-- **Support links of a closed-source package** (`policy.proprietary: true`)
-  point at [FlatPark's tracker](https://github.com/flatpark/flatpark/issues):
-  the metainfo `help` (the site's Support row) and `bugtracker` are both
-  `https://github.com/flatpark/flatpark/issues`. The vendor didn't make this
-  package, and a sandbox problem reported to its support desk goes nowhere.
-  `homepage` stays the vendor's site. The exception is a package from a
-  third-party packaging repository, which points at that repository's issues.
+- **Wrap commands in `<code>` tags.** Put each complete command, including its
+  arguments, in its own tag, with surrounding prose and punctuation outside.
+  The site uses this markup to detect `flatpak run` and `flatpak override`
+  commands for the CLI and optional overrides hints.
+- **Support links** go where someone knows about the package. The metainfo
+  `bugtracker` is not only for our site: GNOME Software and KDE Discover show
+  it as their "Report an issue" button. `help` is the site's Support row.
+  - An open-source package that upstream approved
+    (`catalog.upstream_approved: true`) keeps upstream's links. The developer
+    agreed to the package, and often maintains it.
+  - A package from a [build repository](#build-repositories) points at that
+    repository's issues.
+  - Every other package, including every closed-source one, points
+    `bugtracker` at [FlatPark's tracker](https://github.com/flatpark/flatpark/issues),
+    `https://github.com/flatpark/flatpark/issues`. Upstream never asked for
+    this package, and a vendor didn't make it, so a sandbox problem reported
+    there goes nowhere and costs them time. A bug that turns out to be the
+    app's is passed on during triage (`report-to-upstream`).
+  - For `help`, a closed-source package uses FlatPark's tracker too. An
+    open-source one may keep upstream's user manual or docs, since reading
+    them bothers no one. A page that asks upstream for support (a forum,
+    GitHub Discussions, a support or contact page) does not stay: point `help`
+    at FlatPark's tracker instead, and drop `contact` links to upstream's
+    chat.
+
+  `homepage` and `vcs-browser` stay upstream's. The audit fails a
+  `bugtracker` that is missing or points anywhere else.
 - **`project_license`** is the app's real licence; for closed source,
   `LicenseRef-proprietary=<URL of the vendor's terms>`.
 - **Telemetry** is upstream's feature: someone installing the app already
@@ -313,16 +410,19 @@ The rest of the metainfo:
   site downloads it at build time and serves it as WebP, falling back to the
   URL if the download fails. Exactly one `<screenshot type="default">`, each
   with a short `<caption>`.
-  - **Where to look:** the official website (product and download pages, the
-    docs) and the README of the upstream repository. Link the image where
-    upstream hosts it; `github.com/user-attachments/…` URLs from a README are
-    fine.
-  - **What fits:** the app as packaged. Leave out screenshots of another
-    platform's client (Windows, macOS, mobile, the web version of an app whose
-    desktop UI differs), of a visibly older version, and promotional composites
-    or feature banners rather than the window itself. A different theme or a
-    macOS window frame around the same UI is fine.
-  - **Nothing suitable upstream:** use the screenshot from your own test run
+  - **Official images first.** Look on the official website (product,
+    download and feature pages, the docs), the README of the upstream
+    repository and upstream's store listings before taking one yourself.
+    Link the image where upstream hosts it; `github.com/user-attachments/…`
+    URLs from a README are fine.
+  - **What fits:** any official image that shows this app: a screenshot from
+    another platform (Windows, macOS) and upstream's promotional images
+    (a composite, a feature banner, a window on a styled background) are all
+    fine. Prefer the desktop client over mobile or web when upstream has
+    both, and the most current one when several versions are shown. Leave
+    out only what is not this app: another product of the same vendor, or a
+    third party's image.
+  - **Nothing official at all:** use the screenshot from your own test run
     ([testing playbook](../reviewers/testing-playbook.md#it-starts-and-draws)),
     taken of the app doing something real, with no account, personal data or
     host desktop in it: crop away panels, docks and other windows. Commit it
@@ -388,6 +488,27 @@ else. It does no hashing and touches no file:
   so the pin refresh is what keeps such an app installable.
 - Match the asset name tightly (anchor it, include the arch and extension). A
   loose pattern picks whichever variant sorts first when upstream adds one.
+- A tight match has a failure mode of its own: when upstream renames the
+  asset or the tag prefix, a resolver that walks the release list for the
+  newest match quietly settles on the release already pinned, and the app
+  stops updating without anything failing. Prefer `releases/latest` and let a
+  missing asset fail. Walk the list only when upstream really does publish
+  releases without a Linux build (Windows first, Linux a day later; one repo
+  for several products), and say in a comment which releases you skip and
+  why.
+- When you walk the list, choose by `published_at` or by version, never by
+  list position. The API orders by tag creation, so a re-cut (`2026.11-r3`)
+  whose tag was created before its predecessor was published lists after it.
+- The sweep checks every GitHub-hosted resolver's pick against upstream, and
+  pr-checks (`resolver-check`) does the same for each resolver a PR adds or
+  changes, failing the PR on a hit or on a resolver that exits non-zero: a
+  newer, non-prerelease release that has been out for three hours, carries a
+  Linux-looking asset and is not numbered lower lands the app in the "picked
+  an old release" alert. When those releases are other products or another
+  channel, set `update.stale_ignore` in `flatpark.yml` to a regex matching
+  their tag or release name (`'Nightly|Beta'`, `'^(?!ffmpeg-full-)'`), with a
+  comment saying why. Check locally with
+  `printf '%s\t%s\n' <id> "$(cd registry/<id> && ./resolve-update.sh | tr -d '\n')" > /tmp/r.tsv && node scripts/check-stale.mjs /tmp/r.tsv`.
 - Use `${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"}` on GitHub API
   calls; unauthenticated runs are rate-limited and fail.
 - GitHub release assets carry `digest` (`sha256:…`) and `size` in the API, so a
@@ -424,12 +545,17 @@ the URL it prints downloads.
 
 ### What an update changes
 
-Two triggers run the same steps:
+Three triggers run the same steps:
 
 - **Push:** upstream's release workflow calls FlatPark's hook, and
-  `release-dispatch.yml` handles that one app within minutes.
+  `upstream-publish.yml` hands that one app to `update-app.yml` within minutes.
 - **Pull:** `update-check.yml` runs every resolver twice a day (06:17 and 18:17
   UTC) and catches everything else.
+- **By hand:** `gh workflow run update-app.yml -f app_id=<app-id>` updates one
+  app now. Use it when the sweep missed a release, typically one whose Linux
+  asset was uploaded after the sweep ran. It also settles that app's CI alerts: a
+  resolver that works again drops its row from the sweep's resolver-failure
+  issue, and a payload that unpacks closes its "no longer unpacks" issue.
 
 The steps:
 
@@ -461,6 +587,32 @@ merged by hand. Keep the resolver: when the upstream PR doesn't come,
 Debian deletes a superseded package from its pool and new installs would fail
 on the download while the app itself hasn't changed.
 
+### Bundled downloads
+
+A second download that has its own releases (a tool such as `uv` or `yt-dlp`, a
+Node.js runtime, a Python wheel) is kept current by the app's own resolver:
+
+- Put its `extra-data` sources in the `MANAGED EXTRA-DATA` block, and the
+  comment saying what it is for above the block (comments inside it are lost
+  on the next update).
+- `resolve-update.sh` resolves it with the app and appends it to `sources`.
+  The app's own source comes **first**: the stale-release check reads the
+  first GitHub download. A download for several arches gets one source per
+  arch, each with `arch` and the same `filename`.
+- Choose its release as tightly as the app's: the newest stable release, a
+  release line (`2.2.x`, Node.js 24 LTS) when the app is only checked against
+  that one, an exact asset name.
+- A download that is not a GitHub release asset reports `sha256` (Node.js's
+  `SHASUMS256.txt`, PyPI's `digests`) or at least `size` (a SHA-1 is not a
+  pin); without either, a new release behind a new URL is not noticed while
+  the app's version stands still.
+- When only such a download moved, update-pins re-pins it and adds no
+  `<release>`: the app's version is the same.
+
+Leave a download out of the block when its version is held on purpose, and say
+why in a manifest comment (an ABI the app's code needs, a release that broke
+it).
+
 ### Limits
 
 What follows from extra-data, and what to do instead:
@@ -469,8 +621,9 @@ What follows from extra-data, and what to do instead:
   would cost CI time and storage on every update. When there is no usable
   official release, the app can come from a [build repository](#build-repositories)
   instead.
-- **A library or tool the runtime lacks:** a second extra-data download (an
-  upstream binary, a Debian package) or a [prebuilt stack](prebuilt.md#when-to-use-one).
+- **A library or tool the runtime lacks:** an [existing prebuilt stack](prebuilt.md#the-stacks)
+  first, else a second extra-data download (an upstream binary, a Debian
+  package) or a new stack ([the order](prebuilt.md#when-to-use-one)).
   Don't compile it into `/app`.
 - **The download must be a stable public URL with fixed bytes.** A URL that
   always serves "the latest" changes under the pin and fails installs until it
@@ -496,7 +649,9 @@ Such an app can come from a separate public repository that produces the
 release. It is usually named `<app>-release`, but any name will do, and it does
 not have to belong to the `flatpark` organization. It builds or bundles the
 app the way upstream does, with upstream's binaries or source unmodified and
-within upstream's licence, and publishes versioned releases. The package pins
+within upstream's licence, and publishes versioned releases. The existing
+[closed-source adaptation rules](../project/trust.md#packaging-changes)
+also apply to builds from these repositories. The package pins
 those releases as extra-data, like any vendor download. Adding one needs a
 maintainer's agreement first.
 
@@ -522,6 +677,20 @@ repository's maintainer, not by sending users there.
 | App | Build repository | Why |
 |-----|------------------|-----|
 | [AyuGram](../../registry/com.ayugram.desktop/com.ayugram.desktop.metainfo.xml) | [jing2uo/ayugram-release](https://github.com/jing2uo/ayugram-release) | no official Linux build |
+| [MEGAsync](../../registry/nz.mega.MEGAsync/nz.mega.MEGAsync.metainfo.xml) | [jing2uo/megasync-release](https://github.com/jing2uo/megasync-release) | official packages use Qt private API and run only on the exact Qt they were built against, which is bundled around them |
 | [OpenModelica](../../registry/org.openmodelica.OpenModelica/org.openmodelica.OpenModelica.metainfo.xml) | [rhgKc2yp/OMEdit-release](https://github.com/rhgKc2yp/OMEdit-release) | official binaries need Qt WebEngine and runtime libraries bundled around them |
-| [Writing Tools](../../registry/io.github.theJayTea.WritingTools/io.github.theJayTea.WritingTools.metainfo.xml) | [rhgKc2yp/writingtools-release](https://github.com/rhgKc2yp/writingtools-release) | no official Linux build |
+| [Ghostty](../../registry/com.mitchellh.ghostty/com.mitchellh.ghostty.metainfo.xml) | [tuna-os/blueshell](https://github.com/tuna-os/blueshell) | no official Linux build |
 | [DaVinci Resolve](../../registry/com.blackmagic.Resolve/com.blackmagic.Resolve.metainfo.xml), [Studio](../../registry/com.blackmagic.ResolveStudio/com.blackmagic.ResolveStudio.metainfo.xml) | [night199uk/resolve-flatpak](https://github.com/night199uk/resolve-flatpak) | the Linux installer is a personally maintained one |
+| [Beremiz](../../registry/org.beremiz.Beremiz/org.beremiz.Beremiz.metainfo.xml) | [rhgKc2yp/beremiz-release](https://github.com/rhgKc2yp/beremiz-release) | bundles the unmodified sources, MatIEC, Python dependencies and C compiler independently of the official Snap |
+| [Hermes Light](../../registry/com.nousresearch.hermes-light/com.nousresearch.hermes-light.metainfo.xml) | [tunix/hermes-desktop-light](https://github.com/tunix/hermes-desktop-light) | upstream has no Linux desktop release; builds the remote-only Electron client from upstream tags |
+| [VLC Nightly](../../registry/org.videolan.VLCNightly/org.videolan.VLCNightly.metainfo.xml) | [jing2uo/vlc-nightly-release](https://github.com/jing2uo/vlc-nightly-release) | builds VLC's development branch, not the stable release |
+| [Taobao](../../registry/com.taobao.Taobao.Desktop/com.taobao.Taobao.Desktop.metainfo.xml) | [jiesou/taobao-linux-release](https://github.com/jiesou/taobao-linux-release) | Windows-only client adapted to Linux Electron; closed-source changes are declared in `packaging:` |
+| [FFmpeg](../../registry/org.ffmpeg.FFmpeg/org.ffmpeg.FFmpeg.metainfo.xml) | [flatpark/prebuilt](https://github.com/flatpark/prebuilt) | uses the same `ffmpeg-full` [stack](prebuilt.md#the-stacks) as other packages, exposed as a CLI |
+
+Two related cases are not app rebuilds: [PJe-Calc](../../registry/br.jus.trt8.PJeCalc/flatpark.yml)
+uses [LLawli/pjecalc-flatpak](https://github.com/LLawli/pjecalc-flatpak)
+as a mirror of the unchanged installer (the official server only serves
+Brazil); [Assinador Serpro](../../registry/br.gov.serpro.desktop.assinador/flatpark.yml)
+follows releases tested with a physical token by
+[LLawli/assinador-serpro-flatpak](https://github.com/LLawli/assinador-serpro-flatpak),
+but downloads the installer directly from Serpro.

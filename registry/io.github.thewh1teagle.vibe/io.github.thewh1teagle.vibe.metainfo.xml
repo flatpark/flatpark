@@ -9,10 +9,9 @@
     <name>thewh1teagle</name>
   </developer>
   <url type="homepage">https://thewh1teagle.github.io/vibe/</url>
-  <url type="bugtracker">https://github.com/thewh1teagle/vibe/issues</url>
+  <url type="bugtracker">https://github.com/flatpark/flatpark/issues</url>
   <url type="vcs-browser">https://github.com/thewh1teagle/vibe</url>
   <description>
-    <p>This is a community package of Vibe, maintained independently. It repackages the official upstream build unmodified.</p>
     <p>Vibe transcribes audio and video on your own machine. It runs a bundled Whisper engine locally, so recordings and their transcripts never leave the computer, and transcription keeps working with no network connection once a model has been downloaded.</p>
     <ul>
       <li>Transcribe audio and video files in a wide range of languages</li>
@@ -23,11 +22,13 @@
       <li>Optionally fetch the audio for a media URL and transcribe that</li>
       <li>Runs the transcription model on the GPU through Vulkan, falling back to the CPU</li>
     </ul>
+    <p>This is a community package of Vibe, maintained independently. It repackages the official upstream build unmodified.</p>
     <p>Speech models are not bundled: on first use Vibe downloads the model you pick — the default is roughly 1.6 GB — into its private per-app directory, so the first run needs network access and free disk space. Models, settings and logs stay in that private directory and need no permission of their own.</p>
     <p>Fetching audio from a URL is an optional feature: the first time you use it, Vibe downloads yt-dlp from its official releases into the same private directory and runs it from there.</p>
     <p>By default this package can read and write files in your Videos, Music and Downloads directories. To transcribe media kept elsewhere, grant that location: <code>flatpak override --user --filesystem=/path/to/media io.github.thewh1teagle.vibe</code>. If you prefer to expose your whole home directory, opt in with <code>flatpak override --user --filesystem=home io.github.thewh1teagle.vibe</code>. Remove custom grants with <code>flatpak override --user --reset io.github.thewh1teagle.vibe</code>.</p>
     <p>The bundled transcription engine is built for x86-64 processors with AVX2 support. Dictation, which types transcribed text into whichever window has focus, needs an X11 session; everything else works on Wayland.</p>
     <p>Install application updates through Flatpak; the built-in updater cannot replace the read-only Flatpak application.</p>
+    <p>This package sets <code>WEBKIT_DISABLE_DMABUF_RENDERER=1</code>, which avoids a blank window on some GPUs but takes a slower rendering path. To try the faster one: <code>flatpak override --user --env=WEBKIT_DISABLE_DMABUF_RENDERER=0 io.github.thewh1teagle.vibe</code>. To go back: <code>flatpak override --user --reset io.github.thewh1teagle.vibe</code>.</p>
   </description>
   <launchable type="desktop-id">io.github.thewh1teagle.vibe.desktop</launchable>
   <categories>
@@ -73,6 +74,12 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="3.4.0" date="2026-12-01">
+      <description></description>
+    </release>
+    <release version="3.3.8" date="2026-11-21">
+      <description></description>
+    </release>
     <release version="3.3.5" date="2026-11-13">
       <description></description>
     </release>

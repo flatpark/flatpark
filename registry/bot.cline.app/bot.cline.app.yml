@@ -1,5 +1,5 @@
 id: bot.cline.app
-runtime: org.gnome.Platform
+runtime: org.gnome.Sdk
 runtime-version: "51"
 sdk: org.gnome.Sdk
 command: cline-app
@@ -8,7 +8,7 @@ build-options:
   no-debuginfo: true
 finish-args:
   # Tauri v2 / WebKitGTK. The binary links gtk-3, webkit2gtk-4.1, libsoup-3
-  # and glib, which org.gnome.Platform 51 provides. The tray dlopens
+  # and glib, which org.gnome.Sdk 51 provides. The tray dlopens
   # libayatana-appindicator3.so.1, which the runtime lacks; the ayatana-stack
   # module supplies it.
   - --share=ipc
@@ -26,6 +26,12 @@ finish-args:
   # first run and keeps it across launches. Projects elsewhere are not granted;
   # the metainfo documents the override.
   - --filesystem=~/.cline:create
+  # mise tools installed for this app take precedence over the SDK's tools.
+  - --env=PATH=/app/lib/flatpark-mise/bin:/var/data/mise/shims:/app/bin:/usr/bin
+add-extensions:
+  org.flatpark.Mise:
+    directory: lib/flatpark-mise
+    version: '1'
 modules:
   # Tauri's tray dlopens libayatana-appindicator3.so.1. Prebuilt stack from
   # https://github.com/flatpark/prebuilt, built against org.gnome.Sdk//51.
@@ -35,13 +41,15 @@ modules:
       - cp -a ./. /app/
     sources:
       - type: archive
-        url: https://github.com/flatpark/prebuilt/releases/download/ayatana-v2/ayatana-stack-ayatana-v2-gnome-51-x86_64.tar.xz
-        sha256: 1051a537f22d335eb79557b8c5a610a12c326712dac74032de8e76e78b876fdc
+        url: https://github.com/flatpark/prebuilt/releases/download/ayatana-v3/ayatana-stack-ayatana-v3-gnome-51-x86_64.tar.xz
+        sha256: 21b02738793af6cd8d3355a1c5008697096b3000c9d2a4d7dfdbc43375a70056
   - name: cline
     buildsystem: simple
     build-commands:
       - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - mkdir -p /app/lib/flatpark-mise
       - install -Dm755 cline-wrapper /app/bin/cline-app
+      - install -Dm755 sdk-extension-launcher.sh /app/bin/flatpark-sdk-extension-launcher
       - install -Dm755 cline-cli-wrapper /app/bin/cline-cli
       - install -Dm644 bot.cline.app.desktop /app/share/applications/bot.cline.app.desktop
       - install -Dm644 bot.cline.app.metainfo.xml /app/share/metainfo/bot.cline.app.metainfo.xml
@@ -52,14 +60,16 @@ modules:
         filename: cline.deb
         only-arches:
           - x86_64
-        url: https://github.com/cline/cline/releases/download/desktop-v0.0.49/Cline_0.0.49_amd64.deb
-        sha256: 3e2c1f824fbdceaf67a8c01404e58218f8534f952318d1689807824b9ca2e2f6
-        size: 190886360
+        url: https://github.com/cline/cline/releases/download/desktop-v0.0.52/Cline_0.0.52_amd64.deb
+        sha256: 34205134c4afadd080b2d76857f8360860ae5d505e87ec86b205c560b813d38d
+        size: 192839904
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh
       - type: file
         path: cline-wrapper
+      - type: file
+        path: ../_shared/sdk-extension-launcher.sh
       - type: file
         path: cline-cli-wrapper
       - type: file

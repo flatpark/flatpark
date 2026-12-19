@@ -1,0 +1,13 @@
+#!/bin/sh
+set -eu
+
+# FoxTerminal is built with prefix /app/foxterminal, which the manifest points
+# at the extra-data unpack directory. That data directory has to be on
+# XDG_DATA_DIRS for the GSettings schemas and bundled icon themes to resolve,
+# and its bin/ on PATH so the app can find its bundled helpers. The forked libvte
+# resolves through the runpath compiled into the upstream executable.
+prefix=/app/foxterminal
+export XDG_DATA_DIRS="$prefix/share:${XDG_DATA_DIRS:-/app/share:/usr/share}"
+export PATH="$prefix/bin:$PATH"
+
+exec "$prefix/bin/foxterminal" "$@"

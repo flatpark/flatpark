@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Update resolver for WorkBuddy AI, the international (workbuddy.ai) build.
+# Update resolver for WorkBuddy Intl, the Intl (workbuddy.ai) build.
 #
 # Prints the current version + the x86_64 .deb as JSON on stdout:
 #   { "version": "5.7.6.40488862-3e43260f", "releaseDate": "YYYY-MM-DD",
@@ -15,7 +15,7 @@
 # keeping the hash, as in com.tencent.WorkBuddy (upstream re-cuts a build under
 # the same numeric version).
 #
-# Two things differ from the China build:
+# Two things differ from the CN build:
 #
 # - The Linux feed's URL is not where the package lives. It names
 #   linux-x64-deb/WorkBuddy-linux-x64-deb-<build>.deb, which does not exist;
@@ -23,7 +23,7 @@
 #   same bucket. The path is mapped to that layout here.
 # - The Linux feed lags: it said 5.5.2 while the 5.7.6 Linux .deb was already
 #   uploaded and works, so 5.7.6 was pinned by hand. A build that is merely in
-#   the bucket is not necessarily a good one (the China build's 5.8.2 Linux
+#   the bucket is not necessarily a good one (the CN build's 5.8.2 Linux
 #   .deb was uploaded with a required binary missing and cannot start), so this
 #   resolver does not go looking past the feed. Instead it never moves the pin
 #   backwards: while the feed's build is older than the latest <release> in the

@@ -1,0 +1,25 @@
+id: io.github._0xShug0.AudioCpp.ROCM10
+name: audio.cpp (ROCm 10)
+summary: Run local audio AI models with the AMD ROCm 10 backend
+website: https://github.com/0xShug0/audio.cpp
+source_url: https://github.com/0xShug0/audio.cpp
+build:
+  manifest: io.github._0xShug0.AudioCpp.ROCM10.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64]
+catalog:
+  interface: web
+  category: AI
+  tags: [Audio, AI, TTS, ASR, ROCm, AMD, Text to Speech, Speech to Text, Voice Conversion, Music Generation]
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --device=all
+      reason: >-
+        Runs audio models on an AMD GPU with ROCm, which needs /dev/kfd. Broad
+        access is retained for compatibility with Flatpak before 1.18, where DRI
+        does not expose KFD. It also exposes every other device node, cameras
+        and USB devices included.

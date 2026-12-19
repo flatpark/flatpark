@@ -26,10 +26,11 @@ finish-args:
   - --device=all
   # Debuggers and profilers need ptrace and perf.
   - --allow=devel
-  # An editor opens projects anywhere on the host, at their real paths, so
-  # paths in terminals, build output and tool configs line up.
-  # Declared in flatpark.yml policy.dangerous_permissions.
-  - --filesystem=host
+  # Projects live in the home folder, at the same paths as on the host, so
+  # paths in terminals, build output and tool configs line up. Projects
+  # elsewhere (/opt, /srv, other disks) need a user override; the metainfo
+  # gives the command. Declared in flatpark.yml policy.dangerous_permissions.
+  - --filesystem=home
   # Commit signing through the host's gpg-agent.
   - --filesystem=xdg-run/gnupg:ro
   # Follow the Plasma colour scheme.
@@ -49,7 +50,12 @@ finish-args:
   - --talk-name=org.freedesktop.Flatpak
   - --talk-name=com.canonical.AppMenu.Registrar
   - --talk-name=com.canonical.AppMenu.Registrar.*
+  # mise tools installed for this app take precedence over the SDK's tools.
+  - --env=PATH=/app/lib/flatpark-mise/bin:/var/data/mise/shims:/app/bin:/usr/bin
 add-extensions:
+  org.flatpark.Mise:
+    directory: lib/flatpark-mise
+    version: '1'
   com.visualstudio.code.tool:
     directory: tools
     subdirectories: true
@@ -61,6 +67,7 @@ modules:
     buildsystem: simple
     build-commands:
       - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - mkdir -p /app/lib/flatpark-mise
       - install -Dm755 code.sh /app/bin/code
       - install -Dm644 vscode_64.png /app/share/icons/hicolor/64x64/apps/com.visualstudio.code.png
       - install -Dm644 vscode_128.png /app/share/icons/hicolor/128x128/apps/com.visualstudio.code.png
@@ -77,24 +84,24 @@ modules:
         /app/lib/libtinfo.so.5
       - mkdir /app/tools
     sources:
+      # VS Code, then host-spawn: upstream's static release binary, a second
+      # download with releases of its own that resolve-update.sh resolves along
+      # with VS Code.
       # BEGIN MANAGED EXTRA-DATA
       - type: extra-data
         filename: code.deb
         only-arches:
           - x86_64
-        url: https://vscode.download.prss.microsoft.com/dbazure/download/stable/8a14f0cc1b08d531eb83255ea3764ae22aa932b5/code_1.147.0-1794903003_amd64.deb
-        sha256: 749efcdf5008a8323d76773b836199cdecf708fdb993f0f0544d9475176837ab
-        size: 294878630
+        url: https://vscode.download.prss.microsoft.com/dbazure/download/stable/5333c1dd678257d8b3d71cbd683e0923ad2d3d0d/code_1.151.1-1797643246_amd64.deb
+        sha256: a640c30d7111d6d0bddf9e8aa3ebec9a9a541a43d2299453eb75ad77123f7d93
+        size: 263101974
       - type: extra-data
         filename: code.deb
         only-arches:
           - aarch64
-        url: https://vscode.download.prss.microsoft.com/dbazure/download/stable/8a14f0cc1b08d531eb83255ea3764ae22aa932b5/code_1.147.0-1794902973_arm64.deb
-        sha256: 13b65c06a51f573db750878fa671cd89701b5f628e73d5309b7b0c2884814101
-        size: 266619874
-      # END MANAGED EXTRA-DATA
-      # host-spawn, upstream's static release binary. Pinned by hand: bump
-      # the tag, sha256 and size together.
+        url: https://vscode.download.prss.microsoft.com/dbazure/download/stable/5333c1dd678257d8b3d71cbd683e0923ad2d3d0d/code_1.151.1-1797642995_arm64.deb
+        sha256: 16d0eb1e2c41cb04c049dfb140017bc4123321b2408388ef57f3ef1f384945ee
+        size: 236808750
       - type: extra-data
         filename: host-spawn
         only-arches:
@@ -109,6 +116,7 @@ modules:
         url: https://github.com/1player/host-spawn/releases/download/v1.6.2/host-spawn-aarch64
         sha256: 8b30215b0b6b66c8c34a3e22d372dd39020295cd0904608bc2c5f5ecff829e5f
         size: 4631691
+      # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh
       - type: file

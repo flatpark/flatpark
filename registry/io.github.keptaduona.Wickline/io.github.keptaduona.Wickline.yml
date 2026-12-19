@@ -1,0 +1,50 @@
+id: io.github.keptaduona.Wickline
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+base: org.electronjs.Electron2.BaseApp
+base-version: "26.08"
+command: wickline
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Electron window and graphics.
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # Market data and community scripts are fetched over the network.
+  - --share=network
+  # Desktop price alerts.
+  - --talk-name=org.freedesktop.Notifications
+  - --unset-env=ELECTRON_RUN_AS_NODE
+modules:
+  - name: wickline
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 wickline-wrapper /app/bin/wickline
+      - install -Dm644 io.github.keptaduona.Wickline.desktop /app/share/applications/io.github.keptaduona.Wickline.desktop
+      - install -Dm644 io.github.keptaduona.Wickline.metainfo.xml /app/share/metainfo/io.github.keptaduona.Wickline.metainfo.xml
+      - install -Dm644 io.github.keptaduona.Wickline.png /app/share/icons/hicolor/512x512/apps/io.github.keptaduona.Wickline.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: app.deb
+        only-arches:
+          - x86_64
+        url: https://github.com/keptaduona/wickline/releases/download/v0.1.28/Wickline-Linux-0.1.28.deb
+        sha256: 208e8a325591df05efdca72c2c223b9c67d835dd2acfa1c9c2b74fb9db28d427
+        size: 103213736
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: wickline-wrapper
+      - type: file
+        path: io.github.keptaduona.Wickline.desktop
+      - type: file
+        path: io.github.keptaduona.Wickline.metainfo.xml
+      - type: file
+        path: io.github.keptaduona.Wickline.png

@@ -8,7 +8,8 @@
 #
 #   v4.6.0-1 -> 4.6.0
 #
-# The bytes still come from Serpro. The installer's URL has the version in both
+# A hand-pinned newer version is kept until the tested releases pass it (see
+# below). The bytes still come from Serpro. The installer's URL has the version in both
 # the path and the name:
 #
 #   https://artefatos-assinador.serpro.gov.br/downloads/4.6.0/Assinador-Serpro-4.6.0-Linux-x86_64.bin
@@ -36,6 +37,17 @@ tag="$(curl -fsSL ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} \
   "https://api.github.com/repos/$repo/releases/latest" | jq -r '.tag_name // empty')"
 version="$(sed -nE 's/^v([0-9]+(\.[0-9]+)+)(-[0-9]+)?$/\1/p' <<<"$tag")"
 [ -n "$version" ] || { echo "no version in the latest release of $repo: '$tag'" >&2; exit 1; }
+
+# Never below the version pinned here. A maintainer may pin a newer installer by
+# hand when Serpro deletes the tested one before the next release above lands
+# (4.6.0 went 404 in December 2026 while v4.6.1-1 was pending); the tested
+# release takes over again once it is newer than the pin.
+manifest="$(dirname "$0")/br.gov.serpro.desktop.assinador.yml"
+pinned="$(sed -nE 's|^ *url: .*/downloads/([0-9.]+)/Assinador-Serpro-.*-Linux-x86_64\.bin$|\1|p' "$manifest" | head -n1)"
+if [ -n "$pinned" ] && [ "$(printf '%s\n%s\n' "$version" "$pinned" | sort -V | tail -n1)" != "$version" ]; then
+  echo "tested release $version is older than the pinned $pinned; staying on $pinned" >&2
+  version="$pinned"
+fi
 
 url="$base/$version/Assinador-Serpro-$version-Linux-x86_64.bin"
 headers="$(curl -fsSI "$url")" || { echo "Linux installer for $version not found at $url" >&2; exit 1; }

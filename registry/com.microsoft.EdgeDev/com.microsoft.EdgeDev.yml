@@ -1,0 +1,95 @@
+id: com.microsoft.EdgeDev
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+# Edge needs zypak: Flatpak refuses the namespace syscalls Chromium's own
+# sandbox is built on, and zypak redirects that sandbox onto the Flatpak
+# sandbox instead of falling back to --no-sandbox — which for a browser would
+# leave every renderer, running arbitrary web content, unconfined next to the
+# profile. The Electron base app ships zypak prebuilt and is the base the rest
+# of this catalog's Chromium-family browsers use, so nothing is compiled here.
+# What it costs: no krb5, hence no Kerberos/Negotiate single sign-on on
+# intranet sites.
+base: org.electronjs.Electron2.BaseApp
+base-version: "26.08"
+command: edge
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # zypak spawns the sandboxed children through flatpak-spawn --expose-pids.
+  - --require-version=1.8.2
+  - --share=ipc
+  - --share=network
+  - --socket=wayland
+  - --socket=x11
+  - --device=dri
+  - --socket=pulseaudio
+  - --socket=cups
+  # FIDO2 security keys.
+  - --socket=pcsc
+  - --allow=bluetooth
+  - --system-talk-name=org.bluez
+  - --system-talk-name=org.freedesktop.UPower
+  - --talk-name=org.freedesktop.Notifications
+  - --talk-name=org.freedesktop.secrets
+  - --talk-name=org.kde.kwalletd5
+  - --talk-name=org.kde.kwalletd6
+  - --talk-name=org.freedesktop.ScreenSaver
+  - --talk-name=org.gnome.ScreenSaver
+  - --talk-name=org.gnome.Mutter.IdleMonitor.*
+  - --talk-name=org.cinnamon.ScreenSaver
+  - --talk-name=org.mate.ScreenSaver
+  - --talk-name=org.xfce.ScreenSaver
+  # Edge registers its media session as org.mpris.MediaPlayer2.edge.instance<pid>.
+  - --own-name=org.mpris.MediaPlayer2.edge.*
+  - --filesystem=xdg-download
+  - --persist=.pki
+  # edge://restart and the post-update "Restart" button re-exec the browser.
+  # CHROME_WRAPPER has to name the wrapper or the re-exec would bypass it and
+  # come back up without any of the environment set here (zypak README,
+  # "Usage with a wrapper script").
+  - --env=CHROME_WRAPPER=/app/bin/edge
+  - --env=ZYPAK_SPAWN_LATEST_ON_REEXEC=1
+  # Edge names its SUID sandbox helper msedge-sandbox, not Chromium's
+  # chrome-sandbox; zypak only stands in for the helper whose name it is given.
+  - --env=ZYPAK_SANDBOX_FILENAME=msedge-sandbox
+  # What upstream's microsoft-edge-dev launcher sets.
+  - --env=CHROME_VERSION_EXTRA=dev
+  - --env=GNOME_DISABLE_CRASH_DIALOG=SET_BY_GOOGLE_CHROME
+  # No GSettings backend is shipped, so proxy settings configured on the host
+  # desktop are not read. A proxy is configured with --proxy-server in
+  # ~/.var/app/com.microsoft.EdgeDev/config/microsoft-edge-dev-flags.conf,
+  # which the launcher reads.
+  # The browser can use file chooser portals for paths outside Downloads. PWA
+  # desktop integration and host policy loading are deliberately opt-in rather
+  # than granting host-etc and host application/icon directories by default.
+modules:
+  - name: edge
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 edge-wrapper /app/bin/edge
+      - install -Dm644 com.microsoft.EdgeDev.desktop /app/share/applications/com.microsoft.EdgeDev.desktop
+      - install -Dm644 com.microsoft.EdgeDev.metainfo.xml /app/share/metainfo/com.microsoft.EdgeDev.metainfo.xml
+      - install -Dm644 com.microsoft.EdgeDev.png /app/share/icons/hicolor/256x256/apps/com.microsoft.EdgeDev.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: edge.deb
+        only-arches:
+          - x86_64
+        url: https://packages.microsoft.com/repos/edge/pool/main/m/microsoft-edge-dev/microsoft-edge-dev_161.0.4465.0-1_amd64.deb
+        sha256: c769093b19c806910fd3688e271c7a755a8c320c9dfc3b266af0ee2a261ecc45
+        size: 208713038
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: edge-wrapper
+      - type: file
+        path: com.microsoft.EdgeDev.desktop
+      - type: file
+        path: com.microsoft.EdgeDev.metainfo.xml
+      - type: file
+        path: com.microsoft.EdgeDev.png

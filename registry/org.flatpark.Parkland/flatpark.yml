@@ -1,0 +1,41 @@
+id: org.flatpark.Parkland
+name: Parkland
+summary: Flatpak permissions and apps, in one place
+website: https://github.com/flatpark/parkland
+source_url: https://github.com/flatpark/parkland
+build:
+  manifest: org.flatpark.Parkland.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64, aarch64]
+catalog:
+  category: System
+  # FlatPark's own app, developed in flatpark/parkland. Row in
+  # docs/reference/upstream-approvals.md.
+  upstream_approved: true
+  tags:
+    - Permissions
+    - Flatseal
+    - Warehouse
+    - Sandbox
+    - Override
+    - Flatpak Manager
+    - Uninstall
+    - 权限
+    - 沙箱
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --filesystem=xdg-data/flatpak
+      reason: >-
+        Parkland is a permission editor: it writes the per-app overrides in
+        your Flatpak installation, so it can give any app, itself included, any
+        permission (Flatseal has the same reach). The Disk and About tabs read
+        the apps and runtimes beside them.
+    - permission: --filesystem=~/.var/app:ro
+      reason: >-
+        Read-only, for the Disk tab: how much data each app keeps and what is
+        left behind by apps you removed. Deleting it needs the management mode,
+        which you turn on yourself.

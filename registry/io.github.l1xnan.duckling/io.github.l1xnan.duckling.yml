@@ -23,6 +23,8 @@ finish-args:
   # the AppStream description; the package does not pre-grant the whole home.
   - --filesystem=xdg-documents
   - --filesystem=xdg-download
+  # Use WebKitGTK's non-DMABUF rendering path for reliable rendering in Flatpak.
+  - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
 modules:
   # Duckling's Tauri tray-icon dlopen-s libayatana-appindicator at startup. The
   # GNOME runtime does not ship it, so use FlatPark's pinned GNOME 51 Ayatana
@@ -33,8 +35,8 @@ modules:
       - cp -a ./. /app/
     sources:
       - type: archive
-        url: https://github.com/flatpark/prebuilt/releases/download/ayatana-v2/ayatana-stack-ayatana-v2-gnome-51-x86_64.tar.xz
-        sha256: 1051a537f22d335eb79557b8c5a610a12c326712dac74032de8e76e78b876fdc
+        url: https://github.com/flatpark/prebuilt/releases/download/ayatana-v3/ayatana-stack-ayatana-v3-gnome-51-x86_64.tar.xz
+        sha256: 21b02738793af6cd8d3355a1c5008697096b3000c9d2a4d7dfdbc43375a70056
   - name: duckling
     buildsystem: simple
     build-commands:
@@ -49,9 +51,9 @@ modules:
         filename: duckling.deb
         only-arches:
           - x86_64
-        url: https://github.com/l1xnan/duckling/releases/download/v0.60.0/Duckling_0.60.0_amd64.deb
-        sha256: 429a9dda45bc79d0d7fa18f3e159390f34bb966aff4bf57f8b1885de2d221801
-        size: 45644116
+        url: https://github.com/l1xnan/duckling/releases/download/v0.61.0/Duckling_0.61.0_amd64.deb
+        sha256: a1c10b9378e0973d9eb1b82a0efb0d2d491504163da1ed914f083a10784c3d70
+        size: 46565674
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

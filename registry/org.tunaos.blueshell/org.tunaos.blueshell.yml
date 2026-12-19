@@ -32,6 +32,18 @@ finish-args:
   # The containers picker lists and enters Podman containers over the
   # user's Podman socket.
   - --filesystem=xdg-run/podman
+  # Host PTS namespace and container sockets, as upstream's manifest.
+  - --device=all
+  # Ghostty registers its GTK application under its upstream app id; without
+  # owning that name the single-instance guard fails and the app exits, as
+  # upstream's manifest says.
+  - --own-name=com.mitchellh.ghostty
+  - --talk-name=com.mitchellh.ghostty
+  # FLATPARK_DROP: The wrapper sets it to where apply_extra unpacks the tree.
+  # - --env=GHOSTTY_RESOURCES_DIR=/app/share/ghostty
+  # The payload's themes and resources; /app/share symlinks also expose
+  # shell-integration and terminfo at the paths Ghostty passes to host shells.
+  - --env=GHOSTTY_RESOURCES_DIR=/app/extra/blueshell/share/ghostty
 modules:
   - name: blueshell
     buildsystem: simple
@@ -51,16 +63,16 @@ modules:
         filename: blueshell.tar.gz
         only-arches:
           - x86_64
-        url: https://github.com/tuna-os/blueshell/releases/download/v1.3.1/blueshell-x86_64.tar.gz
-        sha256: bc2ce22b53486a619a95e07546ff51e6d2e1f59de3c8a95be269ef067867120d
-        size: 20930820
+        url: https://github.com/tuna-os/blueshell/releases/download/v1.3.1.3/blueshell-x86_64.tar.gz
+        sha256: 6faccb2ab756126bd147d5653dc03f8782d710618741202ef56ea614acc5c013
+        size: 20202264
       - type: extra-data
         filename: blueshell.tar.gz
         only-arches:
           - aarch64
-        url: https://github.com/tuna-os/blueshell/releases/download/v1.3.1/blueshell-aarch64.tar.gz
-        sha256: 08687513d29f820639ac279c8c21f7b354c060071236994d18c219dbd0debf78
-        size: 20525111
+        url: https://github.com/tuna-os/blueshell/releases/download/v1.3.1.3/blueshell-aarch64.tar.gz
+        sha256: 9cfb4b5909278e3736be0a68ff3d1f4a9a444469bf60d717ec627caa4a2957be
+        size: 19759079
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

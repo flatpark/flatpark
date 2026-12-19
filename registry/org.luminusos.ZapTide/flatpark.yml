@@ -1,0 +1,35 @@
+id: org.luminusos.ZapTide
+name: ZapTide
+summary: Native WhatsApp client built with Rust, GTK4 and libadwaita
+website: https://luminusos.org/zaptide/
+source_url: https://github.com/luminusOS/zaptide
+build:
+  manifest: org.luminusos.ZapTide.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64, aarch64]
+catalog:
+  category: Network
+  tags:
+    - WhatsApp
+    - Chat
+    - Messaging
+    - InstantMessaging
+    - GTK
+    - Rust
+update:
+  command: ./resolve-update.sh
+upstream:
+  # Upstream builds its own release Flatpak from the same Linux tarballs we pin.
+  # Keep finish-args and modules in step. Listed as dev.luminusos.ZapTide until
+  # upstream renamed the app in 1.0.0 (luminusOS/zaptide#234, #239).
+  manifest: packaging/flatpak/org.luminusos.ZapTide.bundle.yml
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        The key that encrypts your local WhatsApp message archive. In Flatpak it
+        normally goes to a file keyring through the Secret portal; the system
+        keyring (GNOME Keyring and other Secret Service keyrings) is the
+        fallback on desktops without that portal.

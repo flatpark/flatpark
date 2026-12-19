@@ -1,0 +1,57 @@
+id: io.github.alexandrehtrb.Pororoca
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+command: pororoca
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Self-contained .NET 10 / Avalonia 12 app. It brings its own .NET runtime,
+  # Skia and HarfBuzz; the runtime supplies glibc, fontconfig, ICU, OpenSSL 3
+  # and the X11 client libraries it loads.
+  - --share=ipc
+  # Avalonia's default Linux backend in this build is X11; upstream's Wayland
+  # backend is experimental and opt-in (`--wayland`), documented as an override
+  # in the metainfo. So X11 is required, not a fallback: on a Wayland session
+  # it runs through XWayland.
+  - --socket=x11
+  # GPU-accelerated rendering through OpenGL; Avalonia falls back to software
+  # rendering without it.
+  - --device=dri
+  # The app's purpose: sending HTTP and WebSocket requests to any host.
+  - --share=network
+  # Collections, environments and settings live in XDG_CONFIG_HOME, which
+  # Flatpak redirects into ~/.var/app/io.github.alexandrehtrb.Pororoca.
+  # Importing and exporting collections and saving responses go through the
+  # file chooser portal. No home or host filesystem grant; reading request
+  # bodies or client certificates by path is an override in the metainfo.
+modules:
+  - name: pororoca
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 pororoca-wrapper /app/bin/pororoca
+      - install -Dm644 io.github.alexandrehtrb.Pororoca.desktop /app/share/applications/io.github.alexandrehtrb.Pororoca.desktop
+      - install -Dm644 io.github.alexandrehtrb.Pororoca.metainfo.xml /app/share/metainfo/io.github.alexandrehtrb.Pororoca.metainfo.xml
+      - install -Dm644 io.github.alexandrehtrb.Pororoca.png /app/share/icons/hicolor/512x512/apps/io.github.alexandrehtrb.Pororoca.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: pororoca.deb
+        only-arches:
+          - x86_64
+        url: https://github.com/alexandrehtrb/Pororoca/releases/download/4.0.0/Pororoca_4.0.0_amd64.deb
+        sha256: b5bcf6b4571c21b251759670a307c31bc7f3aacefb2259b3684c2db9a3082d15
+        size: 30943298
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: pororoca-wrapper
+      - type: file
+        path: io.github.alexandrehtrb.Pororoca.desktop
+      - type: file
+        path: io.github.alexandrehtrb.Pororoca.metainfo.xml
+      - type: file
+        path: io.github.alexandrehtrb.Pororoca.png

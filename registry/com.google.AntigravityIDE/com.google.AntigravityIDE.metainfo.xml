@@ -12,15 +12,17 @@
   <url type="bugtracker">https://github.com/flatpark/flatpark/issues</url>
   <url type="help">https://github.com/flatpark/flatpark/issues</url>
   <description>
+    <p>Antigravity IDE lets you edit code, navigate project files, and run and manage multiple local AI coding agents in parallel. The app is free to install. A Google account is required to use the agent features.</p>
     <p>This is a community package of Antigravity IDE, maintained independently and unaffiliated with Google. It repackages Google's official Linux tarball unmodified.</p>
-    <p>Antigravity IDE is Google's fully-featured, agentic IDE with a deep understanding of your codebase. It enables you to manage and run local AI coding agents in parallel, edit code, and navigate project files.</p>
-    <p>A Google account is required for the agent features; the app itself is free to install.</p>
+    <p>This Flatpak uses the Freedesktop SDK runtime, which provides Git and development tools inside the sandbox for the IDE and its integrated terminal.</p>
     <p>Permissions: by default this package grants home directory access, because the agents work on your project files. A few optional capabilities are not granted by default; enable the ones you need with "flatpak override":</p>
     <ul>
       <li>Host command execution: <code>flatpak override --user --talk-name=org.freedesktop.Flatpak com.google.AntigravityIDE</code></li>
       <li>Host SSH keys: <code>flatpak override --user --filesystem=~/.ssh:ro com.google.AntigravityIDE</code></li>
     </ul>
     <p>Because home access is granted, Antigravity IDE keeps its own state under your real home directory (<code>~/.gemini</code>) rather than inside the sandboxed app data directory, so that state is left behind by <code>flatpak uninstall --delete-data</code> and has to be removed by hand.</p>
+    <p>mise comes with the package. In the integrated terminal, run <code>mise use -g node@24</code> to install a tool for this app. You can also tell the coding agent in its instructions to install missing tools with <code>mise use -g &lt;tool&gt;</code>. Tools stay in this app's own data folder and run inside the sandbox. To switch mise off, run <code>flatpak override --user --env=FLATPARK_MISE=off com.google.AntigravityIDE</code> and restart the app; to switch it back on, use <code>FLATPARK_MISE=on</code>. See https://flatpark.org/docs/users/mise/ for project setup and more.</p>
+    <p>To use optional toolchains inside the sandbox, install compatible Freedesktop SDK extensions for branch 26.08 in the same Flatpak installation as this app. For example, run <code>flatpak run --env=FLATPAK_ENABLE_SDK_EXT=vala com.google.AntigravityIDE</code> after installing the Vala extension. Use a comma-separated list or <code>*</code> for all compatible installed extensions. For desktop launches, set the variable with <code>flatpak override --user --env=FLATPAK_ENABLE_SDK_EXT=vala com.google.AntigravityIDE</code>.</p>
   </description>
   <screenshots>
     <screenshot type="default">
@@ -57,6 +59,12 @@
     <mediatype>x-scheme-handler/antigravity-ide</mediatype>
   </provides>
   <releases>
+    <release version="2.10.0" date="2026-12-07">
+      <description></description>
+    </release>
+    <release version="2.9.0" date="2026-11-25">
+      <description></description>
+    </release>
     <release version="2.8.0" date="2026-11-19">
       <description></description>
     </release>

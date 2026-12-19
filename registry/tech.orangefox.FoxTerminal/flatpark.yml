@@ -1,0 +1,37 @@
+id: tech.orangefox.FoxTerminal
+name: FoxTerminal
+summary: A modern terminal with a sidebar
+website: https://terminal.orangefox.tech/
+source_url: https://gitlab.com/OrangeFox/misc/FoxTerminal
+build:
+  manifest: tech.orangefox.FoxTerminal.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64]
+catalog:
+  category: System
+  upstream_approved: true
+  tags:
+    - Terminal
+    - GNOME
+    - Containers
+    - SSH
+    - AI
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --filesystem=host
+      reason: >-
+        Reads project and Git metadata for the sidebar in directories across the host.
+        Can install the bundled terminfo entry and MCP helper where host tools find them.
+        This grants read-write access to host files visible to Flatpak.
+    - permission: --talk-name=org.freedesktop.Flatpak
+      reason: >-
+        Starts your login shell, SSH and container tools on the host through flatpak-spawn.
+        This allows commands to run with your host user privileges.
+packaging:
+  - kind: host-command
+    detail:
+      en: Local, SSH and container tabs start the user's shell or tools on the host with the user's permissions.

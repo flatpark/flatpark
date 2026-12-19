@@ -16,15 +16,35 @@ separate-locales: false
 build-options:
   no-debuginfo: true
 finish-args:
-  # The sandbox of upstream's own Flatpak manifest
-  # (packaging/flatpak/io.github.killown.flux.yml), which the developer asked
-  # FlatPark to keep (killown/flux#34). Their notes: a full file manager needs
-  # the host filesystem for navigation, trash handling and xattr tagging.
+  # Based on upstream's own Flatpak manifest
+  # (packaging/flatpak/io.github.killown.flux.yml), which the developer allowed
+  # FlatPark to ship as is (killown/flux#34), with the filesystem narrowed.
   - --share=ipc
   - --socket=wayland
   - --socket=fallback-x11
   - --share=network
-  - --filesystem=host
+  # FLATPARK_DROP: The whole host filesystem, a way out of the sandbox
+  # (/etc, /opt, the real /usr). Home, the usual mount points for removable
+  # and secondary drives and the host OS read-only are granted instead, as the
+  # Strata package does. Browsing elsewhere needs a user override; the
+  # metainfo gives the command.
+  # - --filesystem=host
+  # FLATPARK_ADD: Home, part of the narrow replacement for upstream's host
+  # grant.
+  - --filesystem=home
+  # FLATPARK_ADD: Removable drives mounted by the desktop, in place of
+  # upstream's host grant.
+  - --filesystem=/media
+  # FLATPARK_ADD: Removable drives mounted by UDisks2, in place of upstream's
+  # host grant.
+  - --filesystem=/run/media
+  # FLATPARK_ADD: Secondary drives mounted by hand, in place of upstream's
+  # host grant.
+  - --filesystem=/mnt
+  # FLATPARK_ADD: Read-only /usr, /bin and /lib of the host at /run/host, for
+  # the host tools the wrapper puts on PATH, which upstream reaches through
+  # its host grant. /etc, /opt and the rest of the host stay out.
+  - --filesystem=host-os:ro
   # Removable drives, LUKS containers and MTP devices.
   - --device=all
   # GVfs mounts and volume monitors, UDisks2 for drives and encrypted volumes.
@@ -32,6 +52,13 @@ finish-args:
   - --socket=system-bus
   # flatpak-spawn --host, as in upstream's manifest.
   - --talk-name=org.freedesktop.Flatpak
+  # Host tools Flux calls by name, its themes and its config in the host's
+  # ~/.config/flux, as upstream's manifest. /run/host is a path Flatpak
+  # reserves, so the first two only repeat what --filesystem=host-os mounts.
+  - --filesystem=/run/host/usr/bin
+  - --filesystem=/run/host/bin
+  - --filesystem=xdg-data/flux/themes:ro
+  - --filesystem=xdg-config/flux
 modules:
   - name: flux
     buildsystem: simple

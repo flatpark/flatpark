@@ -5,22 +5,21 @@ order: 4
 
 # Trust & safety
 
-FlatPark's whole model is repackaging official downloads — not rebuilding them.
-Here is exactly what that means for what you install.
+FlatPark repackages official downloads without rebuilding them.
 
 ## extra-data only
 
 FlatPark downloads the **vendor's own release** at install time and wraps it as a
 Flatpak. The application you run is the official binary, not a FlatPark rebuild.
 When the vendor ships an **AppImage**, FlatPark unpacks the filesystem appended to
-it offline — the AppImage is read, never executed, and no FUSE is involved.
+it offline. The AppImage is read but never executed, and no FUSE is involved.
 
 Some packages ship a little more than the vendor's download: a wrapper script,
 or a library the Flatpak runtime doesn't provide (a tray-icon library, say).
 Shared support libraries come from FlatPark's public
 [`flatpark/prebuilt`](https://github.com/flatpark/prebuilt) repo, built by
-GitHub Actions from pinned source. That is packaging scaffolding around the app
-— it never replaces or patches the vendor's binary.
+GitHub Actions from pinned source. These files support the app without
+replacing or patching the vendor's binary.
 
 A few apps that people want have no usable official Linux release. For those,
 a public [build repository](../packagers/basics.md#build-repositories) builds or bundles the app
@@ -29,8 +28,11 @@ package downloads that release at install time like any other. The app's page
 links to that repository for source and support, because upstream does not
 know about it.
 
-Open-source apps get nothing injected into their process; their bugs are
-reported upstream, or to the build repository for an app that comes from one. A closed-source app occasionally needs an adaptation for a
+Open-source apps get nothing injected into their process. Upstream doesn't
+know about a package it never approved, so its "Report an issue" link goes to
+FlatPark (or to the build repository for an app that comes from one), and a
+bug that turns out to be the app's is passed on to upstream from there. A
+closed-source app occasionally needs an adaptation for a
 feature to work in the sandbox (an `LD_PRELOAD` shim, for example). It is
 reviewed, the app's page shows it, and the description says exactly what it is
 and why.
@@ -61,39 +63,48 @@ colour, so you can see what an app can reach before installing it.
 
 Capabilities an app doesn't strictly need are **left off by default**. Where an
 app can do more with a broader permission, its page documents the `flatpak
-override` command that grants it, so the choice stays yours — see the
-[flatpak override](../users/override.md).
+override` command that grants it, so you can choose whether to enable it.
+See [flatpak override](../users/override.md).
 
 <span id="packaging"></span>
 
 ## Packaging changes
 
 Every app page shows a packaging level under **Packaging**, next to its
-permissions. It describes what the package does around — or to — the vendor's
+permissions. It describes what the package adds to or changes in the vendor's
 build, separately from the permissions it is granted:
 
-- **Unmodified** — the vendor's build runs as shipped. The launcher may set an
+- **Unmodified**: the vendor's build runs as shipped. The launcher may set an
   environment variable or a command-line flag, nothing more.
-- **Adapted** — the package adds something next to the app without changing it:
+- **Adapted**: the package adds something next to the app without changing it:
   a library or tool the Flatpak runtime lacks, fonts, or preset settings such as
   turning off an in-app updater that cannot work inside Flatpak.
-- **Modified** — the package changes how the vendor's build runs: code injected
+- **Modified**: the package changes how the vendor's build runs: code injected
   into the app's process (an `LD_PRELOAD` library), files in the vendor's build
   added or changed, or the vendor's installer run at first launch with parts
   of it stood in for or its result changed. Only
   closed-source apps may be modified; open-source apps that would need it are
   not listed, because the fix belongs upstream.
-- **Reduced isolation** — the app can run commands on your system outside the
+- **Reduced isolation**: the app can run commands on your system outside the
   sandbox, or runs with its own internal sandbox (such as Chromium's) turned
   off. The app page says what and why.
 
-Leaving out parts of a vendor package that cannot work inside Flatpak at all —
-a setuid sandbox helper, a `pkexec` updater, a file-manager extension — is not
-counted as a change. Neither is anything the app or its own installer does by
-itself, such as a Windows installer run unmodified into its Wine prefix at first
-launch. Running the installer with parts stood in for is a change: thinkorswim
+Leaving out parts of a vendor package that cannot work inside Flatpak at all
+(such as a setuid sandbox helper, a `pkexec` updater or a file-manager extension)
+is not counted as a change. Neither is anything the app or its own installer
+does by itself, such as a Windows installer run unmodified into its Wine prefix
+at first launch. Running the installer with parts stood in for is a change: thinkorswim
 and IBKR Desktop run their vendor's installer with a stand-in `df` so it
 accepts the sandbox, and their pages say so.
+
+Some vendors' install guides are a list of manual steps: install these
+libraries, install this second official package, then run the setup script that
+comes with the app. A package may carry out those steps at install time, with
+official downloads, so you don't have to. That is Adapted, not Modified, even
+when the vendor's setup script replaces or writes a file in the app's folder,
+because that is what the vendor's own instructions do. Autopsy is an example:
+its Linux setup script swaps in The Sleuth Kit's Linux library and records the
+Java runtime, and its page says so.
 
 ## Community package, not endorsement
 

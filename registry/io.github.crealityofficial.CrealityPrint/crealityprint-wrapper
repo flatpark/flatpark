@@ -20,27 +20,35 @@ if grep -q org.freedesktop.Platform.GL.nvidia /.flatpak-info 2>/dev/null; then
     : "${WEBKIT_DISABLE_DMABUF_RENDERER:=1}"
     export WEBKIT_DISABLE_DMABUF_RENDERER
 fi
-export LC_ALL=C.UTF-8
 
 # Fonts. The binary carries its own statically linked FreeType and exports its
 # FT_* entry points, so in this process the runtime's fontconfig can end up
 # handing a face created by one FreeType to the other. That is harmless for
-# ordinary fonts and fatal for variable ones: scanning the host's
-# Cantarell-VF.otf crashes the app before its window opens. Two steps keep
-# fontconfig away from that path:
+# ordinary fonts and fatal for variable ones, which crash the app at start or
+# while it draws text (CrealityPrint#629: GNOME's Adwaita Sans). So:
 #
-#   * fonts.conf is the runtime's own configuration plus a rule that rejects
-#     variable font files by name, so they are never matched or rendered.
+#   * fonts.conf gives the app only the two static Noto faces staged by
+#     apply_extra, none of the runtime's or the host's fonts.
 #   * fc-cache — the runtime's, which only ever sees the runtime's FreeType —
-#     builds the font caches first. A directory whose cache is missing or stale
-#     (host font directories are, inside the sandbox) would otherwise be
-#     scanned by CrealityPrint itself, variable fonts included: the rejection
-#     rule only applies once a font is added, not while a cache is built. With
-#     the caches current, fc-cache returns at once.
+#     builds their cache first, so CrealityPrint itself never scans a font
+#     file. With the cache current it returns at once.
 #
-# CREALITYPRINT_FONTCONFIG_FILE overrides the configuration.
+# This replaces a FONTCONFIG_FILE set for all apps, since that is exactly what
+# brings the crash back. To use your own anyway:
+#   flatpak override --user --env=CREALITYPRINT_FONTCONFIG_FILE=/path/to/fonts.conf io.github.crealityofficial.CrealityPrint
 FONTCONFIG_FILE="${CREALITYPRINT_FONTCONFIG_FILE:-/app/share/crealityprint/fonts.conf}"
 export FONTCONFIG_FILE
 fc-cache >/dev/null 2>&1 || true
+
+# fonts.conf picks the Noto Sans CJK face by language, and fontconfig takes the
+# language from LC_ALL, which finish-args pins to C.UTF-8. Give it the interface language
+# instead; a user's FC_LANG wins.
+if [ -z "${FC_LANG:-}" ]; then
+    ui_lang="${LC_MESSAGES:-${LANG:-}}"
+    case "$ui_lang" in
+        "" | C | C.* | POSIX) ;;
+        *) FC_LANG="$ui_lang"; export FC_LANG ;;
+    esac
+fi
 
 exec "$app/bin/CrealityPrint" "$@"

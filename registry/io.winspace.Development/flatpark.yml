@@ -1,0 +1,39 @@
+id: io.winspace.Development
+name: OpenXplorer
+summary: Explorer-style local and SMB file manager
+website: https://openxplorer.app
+source_url: https://github.com/AKolenda/openxplorer
+build:
+  manifest: io.winspace.Development.yml
+  branch: stable
+  mode: extra-data
+catalog:
+  category: System
+  # Submitted by OpenXplorer's own developer (docs/reference/upstream-approvals.md).
+  upstream_approved: true
+  tags:
+    - File manager
+    - SMB
+    - GTK
+    - Rust
+    - Open source
+    - NAS
+update:
+  command: ./resolve-update.sh
+upstream:
+  # OpenXplorer publishes its own Flatpak manifest; the update sweep reports
+  # when its finish-args change.
+  manifest: native/packaging/flatpak/io.winspace.Development.yml
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --filesystem=host
+      reason: >-
+        OpenXplorer is a file manager: it shows, copies, renames and deletes
+        your files wherever they are, in your home folder and on other disks
+        under /media, /run/media and /mnt. The developer's own Flatpak grants
+        the same.
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        OpenXplorer keeps the SMB share passwords you ask it to remember in the
+        system keyring (GNOME Keyring and other Secret Service keyrings).

@@ -87,6 +87,13 @@ printf 'more\n' >> "$tmp/site/src/index.astro"
 snap docs-and-site
 assert_eq "$(scope)" "site"
 
+# 5b. Cloudflare Pages Functions deploy with the site and never touch the repo
+reset
+mkdir -p "$tmp/functions"
+printf 'export function onRequest({ next }) { return next(); }\n' > "$tmp/functions/_middleware.js"
+snap functions-edit
+assert_eq "$(scope)" "site"
+
 # --- full scope -------------------------------------------------------------
 
 # 6. build-relevant app change

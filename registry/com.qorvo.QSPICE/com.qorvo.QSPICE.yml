@@ -1,0 +1,64 @@
+id: com.qorvo.QSPICE
+runtime: org.freedesktop.Platform
+runtime-version: '26.08'
+sdk: org.freedesktop.Sdk
+command: qspice
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Wine's X11 client uses shared memory for drawing.
+  - --share=ipc
+  # Qorvo's installer downloads and verifies the application on first launch.
+  - --share=network
+  - --socket=x11
+  # Direct3D rendering through Wine.
+  - --device=dri
+  # Schematics, project models and simulation output.
+  - --filesystem=xdg-documents
+  # The vendor's downloader is 32-bit and requires Wine's WoW64 support.
+  - --allow=multiarch
+  # Read the shared Wine runner from either Flatpak installation.
+  - --filesystem=~/.local/share/flatpak/app/org.winehq.Wine:ro
+  - --filesystem=/var/lib/flatpak/app/org.winehq.Wine:ro
+modules:
+  - name: qspice
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 qspice.sh /app/bin/qspice
+      - ln -s /app/extra/cellar /app/bin/cellar
+      - install -Dm644 cellar.toml /app/share/cellar/cellar.toml
+      - install -Dm644 com.qorvo.QSPICE.desktop /app/share/applications/com.qorvo.QSPICE.desktop
+      - install -Dm644 com.qorvo.QSPICE.metainfo.xml /app/share/metainfo/com.qorvo.QSPICE.metainfo.xml
+      - install -Dm644 com.qorvo.QSPICE.png /app/share/icons/hicolor/256x256/apps/com.qorvo.QSPICE.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: InstallQSPICE.exe
+        only-arches:
+          - x86_64
+        url: https://getqspice.com/InstallQSPICE.exe
+        sha256: fde12b8dde314b9eb0fefdcfefae0d69b87053371deffa9a8df3eb3708e0d4b0
+        size: 3808136
+      # END MANAGED EXTRA-DATA
+      # FlatPark's shared Cellar launcher, pinned independently of Qorvo.
+      - type: extra-data
+        filename: cellar-cli-x86_64
+        only-arches:
+          - x86_64
+        url: https://github.com/jing2uo/cellar/releases/download/v0.8.1/cellar-cli-x86_64
+        sha256: aded09a38b3bbc4b2e6773e0d72ed1d70a880c27f38dcb530c240bf0a8e5a2ac
+        size: 11128992
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: qspice.sh
+      - type: file
+        path: cellar.toml
+      - type: file
+        path: com.qorvo.QSPICE.desktop
+      - type: file
+        path: com.qorvo.QSPICE.metainfo.xml
+      - type: file
+        path: com.qorvo.QSPICE.png

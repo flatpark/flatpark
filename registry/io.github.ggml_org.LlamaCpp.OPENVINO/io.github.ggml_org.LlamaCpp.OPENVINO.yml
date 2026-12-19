@@ -9,6 +9,10 @@ build-options:
 finish-args:
   # Download models and serve the loopback HTTP API and browser interface.
   - --share=network
+  # Upstream honors XDG_CACHE_HOME; Flatpak makes this private and persistent.
+  # Keep the server local; flags and explicit environment settings still win.
+  - --env=LLAMA_ARG_HOST=127.0.0.1
+  - --env=LLAMA_ARG_PORT=8084
 modules:
   - name: llama
     buildsystem: simple
@@ -29,9 +33,9 @@ modules:
         filename: llama.tar.gz
         only-arches:
           - x86_64
-        url: https://github.com/ggml-org/llama.cpp/releases/download/b12359/llama-b12359-bin-ubuntu-openvino-2026.4.1-x64.tar.gz
-        sha256: 1db62f87b293588eb34724e074bd298819ea0a176d96c9af4f5b4e3129cf40e6
-        size: 122844716
+        url: https://github.com/ggml-org/llama.cpp/releases/download/b13368/llama-b13368-bin-ubuntu-openvino-2026.5.1-x64.tar.gz
+        sha256: c6387ba97d5df24db233e40fea4c584cf84bdff53f6f4208f18ae90a800e70a5
+        size: 126134546
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

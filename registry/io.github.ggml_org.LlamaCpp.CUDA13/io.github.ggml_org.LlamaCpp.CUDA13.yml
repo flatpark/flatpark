@@ -9,8 +9,12 @@ build-options:
 finish-args:
   # Download models and serve the loopback HTTP API and browser interface.
   - --share=network
-  # CUDA needs NVIDIA device nodes beyond DRI; declared in flatpark.yml.
-  - --device=all
+  # CUDA uses the NVIDIA compute device nodes exposed by the GPU grant.
+  - --device=dri
+  # Upstream honors XDG_CACHE_HOME; Flatpak makes this private and persistent.
+  # Keep the server local; flags and explicit environment settings still win.
+  - --env=LLAMA_ARG_HOST=127.0.0.1
+  - --env=LLAMA_ARG_PORT=8082
 modules:
   - name: llama
     buildsystem: simple
@@ -31,16 +35,16 @@ modules:
         filename: llama.tar.gz
         only-arches:
           - x86_64
-        url: https://github.com/ggml-org/llama.cpp/releases/download/b12359/llama-b12359-bin-ubuntu-cuda-13.5-x64.tar.gz
-        sha256: 9440f417615bed0e191acef03bff0249117d2be74335358265a6d28475a9baf0
-        size: 178419847
+        url: https://github.com/ggml-org/llama.cpp/releases/download/b13368/llama-b13368-bin-ubuntu-cuda-13.5-x64.tar.gz
+        sha256: 5e02a5c20816617e12a1a80bccb28adb796effd60a277280bedece458d7f3ebd
+        size: 227579048
       - type: extra-data
         filename: cudart.tar.gz
         only-arches:
           - x86_64
-        url: https://github.com/ggml-org/llama.cpp/releases/download/b12359/cudart-llama-b12359-bin-ubuntu-cuda-13.5-x64.tar.gz
-        sha256: 976a9146bb8a487a6ea701224d7fb14b05e494ab3c8f5c1799ffc4e5805d640c
-        size: 444078822
+        url: https://github.com/ggml-org/llama.cpp/releases/download/b13368/cudart-llama-b13368-bin-ubuntu-cuda-13.5-x64.tar.gz
+        sha256: 23b3f4a151e762dc15690450a4504b6d0e32cce441a6b6fbe9ae9c5cb3cb875d
+        size: 444080035
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

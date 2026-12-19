@@ -21,9 +21,12 @@ update:
 policy:
   proprietary: false
   dangerous_permissions:
-    # Video calls and video messages: the WebRTC worker opens the webcam through
-    # /dev/video*, which no narrower --device exposes. Without the grant the
-    # sandbox has no /dev/video* and the webcam does not work in DinoX (reported
-    # by the person who tested the package). Upstream's own Flatpak sets the same
-    # grant.
-    - --device=all
+    - permission: --device=all
+      reason: >-
+        The webcam for video calls and video messages: DinoX opens /dev/video*
+        directly, which no narrower grant exposes. It also exposes every other
+        device node; upstream's own Flatpak grants the same.
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        DinoX keeps your saved XMPP account passwords in the system keyring
+        (GNOME Keyring and other Secret Service keyrings).

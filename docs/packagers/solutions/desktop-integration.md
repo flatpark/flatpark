@@ -45,6 +45,14 @@ under a generic icon and the launcher looking idle.
   wlroots and Hyprland show it ungrouped until upstream sets a name
   ([Fable Flight](../../../registry/io.github.Rolandjg.FableFlight/io.github.Rolandjg.FableFlight.desktop)).
 
+### Busy cursor when starting minimized
+
+[OneDriveGUI](../../../registry/io.github.bpozdena.OneDriveGUI/io.github.bpozdena.OneDriveGUI.yml)
+can start in the tray without ever mapping a window. Its desktop entry uses
+`StartupNotify=false`; its Qt Wayland plugin also requests an unused activation
+token, so the manifest sets `QT_WAYLAND_DISABLED_INTERFACES=xdg_activation_v1`
+without forcing X11. Test a minimized start from the menu and a terminal.
+
 ### Media controls (MPRIS) missing
 
 Players register `org.mpris.MediaPlayer2.<name>` on the session bus. Flatpak
@@ -81,6 +89,7 @@ toolkit:
 | Flutter `tray_manager` / desktop tray plugin | `--own-name=org.fluttertray.*` ([Vynody](../../../registry/io.github.axel10.vynody/io.github.axel10.vynody.yml)) |
 | Rust `ksni` (without `disable_dbus_name`) | Owns `org.kde.StatusNotifierItem-2-<n>`, `<n>` counting from 1; a refused name means no tray. Grant that exact name ([Rayburst](../../../registry/dev.aninsomniacy.rayburst/dev.aninsomniacy.rayburst.yml)) |
 | Avalonia (.NET) | Owns `org.kde.StatusNotifierItem-2-0`: `--own-name=org.kde.*` ([XerahS](../../../registry/com.xerahs.XerahS/com.xerahs.XerahS.yml)) |
+| Electron before 45 (Chromium before 155) | Owns `org.kde.StatusNotifierItem-<pid>-<n>`: `--own-name=org.kde.*` ([Grok Bot](../../../registry/ai.x.GrokBot/ai.x.GrokBot.yml), Electron 43) |
 | Qt 6 (Enpass 6.12), Electron 45 and later, Chromium 155 and later | Register under their unique connection name; the watcher grant alone is enough |
 | Wails v3 | Unique connection name; the watcher grant alone |
 

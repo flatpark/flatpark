@@ -1,0 +1,67 @@
+id: com.s1dashu.quietmd
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+command: quiet-md
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Quiet is a native GPUI application: it links only libc, xcb, xkbcommon and
+  # fontconfig and loads Vulkan and Wayland at run time, all of which the
+  # freedesktop runtime provides. It renders through Vulkan, so it needs the GPU.
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # GPUI implements accessibility through AccessKit's AT-SPI adapter, which
+  # asks org.a11y.Bus where the accessibility bus lives.
+  - --talk-name=org.a11y.Bus
+  # The tray icon (keeps Quiet running after the last window closes) is ksni:
+  # it owns org.kde.StatusNotifierItem-<pid>-<n> and registers that name with
+  # the watcher. The wrapper execs, so the app is PID 2 in the sandbox, and its
+  # one icon is item 1 (seen with --log-session-bus: RequestName for -2-1).
+  # Without the name the icon is refused and closing the window quits.
+  - --talk-name=org.kde.StatusNotifierWatcher
+  - --own-name=org.kde.StatusNotifierItem-2-1
+  # Optional sync (Quiet's own service or a self-hosted one), fonts the app
+  # downloads on demand, and pictures embedded from the web.
+  - --share=network
+  # The default library is ~/Documents/Quiet Notes (dirs::document_dir), opened
+  # and created without a dialog on first launch. Other folders are added
+  # through the file chooser portal and need no grant; settings and the folder
+  # list live in $XDG_DATA_HOME/quiet-md inside the per-app directory.
+  - --filesystem=xdg-documents
+modules:
+  - name: quiet
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 quiet-md-wrapper /app/bin/quiet-md
+      # The quiet command line tool, for `flatpak run --command=quiet`.
+      - install -Dm755 quiet-wrapper /app/bin/quiet
+      - install -Dm644 com.s1dashu.quietmd.desktop /app/share/applications/com.s1dashu.quietmd.desktop
+      - install -Dm644 com.s1dashu.quietmd.metainfo.xml /app/share/metainfo/com.s1dashu.quietmd.metainfo.xml
+      - install -Dm644 com.s1dashu.quietmd.png /app/share/icons/hicolor/512x512/apps/com.s1dashu.quietmd.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: app.deb
+        only-arches:
+          - x86_64
+        url: https://github.com/s1dashu/quiet-md/releases/download/v0.2.13/quiet-md_0.2.13_amd64.deb
+        sha256: eddeb9d115f4cb6dc46ea19678dd3516f593c3ebdd8889b1d79ac6f0cc8e1b0e
+        size: 44496100
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: quiet-md-wrapper
+      - type: file
+        path: quiet-wrapper
+      - type: file
+        path: com.s1dashu.quietmd.desktop
+      - type: file
+        path: com.s1dashu.quietmd.metainfo.xml
+      - type: file
+        path: com.s1dashu.quietmd.png

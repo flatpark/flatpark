@@ -17,8 +17,12 @@ finish-args:
   # permission notes say the same), so X11 is required, not a fallback. On a
   # Wayland session it runs through XWayland. Capture itself goes through the
   # xdg-desktop-portal Screenshot and ScreenCast interfaces, which need no grant.
+  # FLATPARK_ADD: Upstream lists only fallback-x11, which withholds X11 on
+  # Wayland.
   - --socket=x11
   - --socket=wayland
+  # Listed as upstream's manifest does; x11 above already covers it.
+  - --socket=fallback-x11
   - --device=dri
   # Screen recording on Wayland: after the ScreenCast portal hands back a
   # PipeWire node, XerahS records it by spawning `gst-launch-1.0 pipewiresrc
@@ -27,8 +31,12 @@ finish-args:
   # "pipewiresrc: Failed to connect". (Its ffmpeg path needs `-f pipewire`,
   # which no mainline FFmpeg build has, so the runtime's GStreamer is what runs.)
   # Declared in policy.dangerous_permissions.
+  # FLATPARK_ADD: Upstream's manifest never had it; Wayland screen recording
+  # needs it.
   - --filesystem=xdg-run/pipewire-0
   # The recorder's "system audio" and "microphone" options use pulsesrc.
+  # FLATPARK_ADD: Upstream's manifest never had it; the recorder's audio
+  # options need it.
   - --socket=pulseaudio
   # The 30+ upload destinations (Imgur, S3, FTP, Nextcloud...), URL shorteners
   # and the update check.
@@ -37,9 +45,7 @@ finish-args:
   # grants as their own manifest): Avalonia's tray owns
   # org.kde.StatusNotifierItem-<pid>-<id> and registers it with the watcher.
   # Every sandboxed app is PID 2, so if another Flatpak tray app already holds
-  # the same name, XerahS starts without a tray icon. The usual fake-getpid
-  # shim is not an option here: CoreCLR reads /proc/<getpid()> during start-up
-  # and fails to initialise with a fake PID.
+  # the same name, XerahS starts without a tray icon.
   - --talk-name=org.kde.StatusNotifierWatcher
   - --own-name=org.kde.*
   # Settings, history and captures live under the XDG dirs Flatpak redirects into

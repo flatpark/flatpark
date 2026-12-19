@@ -16,6 +16,26 @@ catalog:
     - Rust
 update:
   command: ./resolve-update.sh
+# The update sweep fetches this file from source_url's default branch and opens
+# an issue when its finish-args or modules differ. It does not edit this package.
+upstream:
+  manifest: packaging/linux/flatpak/ai.storyteller.filmcraft.yml
 policy:
   proprietary: false
-  dangerous_permissions: []
+  dangerous_permissions:
+    - permission: --filesystem=/media
+      reason: >-
+        Read-write access to external drives mounted under /media: a FilmCraft
+        project refers to its footage by absolute path, and footage often lives
+        on an external drive. Upstream's own Flatpak grants the same.
+    - permission: --filesystem=/run/media
+      reason: >-
+        Read-write access to external drives mounted under /run/media: a
+        FilmCraft project refers to its footage by absolute path, and footage
+        often lives on an external drive. Upstream's own Flatpak grants the
+        same.
+    - permission: --filesystem=/mnt
+      reason: >-
+        Read-write access to drives mounted under /mnt: a FilmCraft project
+        refers to its footage by absolute path, and footage often lives on an
+        external or second drive. Upstream's own Flatpak grants the same.

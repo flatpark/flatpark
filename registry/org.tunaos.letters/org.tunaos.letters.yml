@@ -11,8 +11,17 @@ finish-args:
   - --socket=fallback-x11
   - --share=ipc
   - --device=dri
+  # The app's own id on the session bus (GApplication single instance). As
+  # upstream's manifest.
+  - --own-name=org.tunaos.letters
   - --filesystem=xdg-documents
+  # FLATPARK_ADD: Granted since the package was added (#1031), for images in
+  # documents.
   - --filesystem=xdg-pictures
+  # GVfs mounts, not all of /run/user (upstream #2052).
+  - --filesystem=xdg-run/gvfs
+  # The desktop's address book for @ chips (upstream #2183).
+  - --talk-name=org.gnome.evolution.dataserver.*
 modules:
   - name: letters
     buildsystem: simple
@@ -24,15 +33,22 @@ modules:
       - glib-compile-schemas /app/share/glib-2.0/schemas/
       - install -Dm644 org.tunaos.letters.metainfo.xml /app/share/metainfo/org.tunaos.letters.metainfo.xml
       - install -Dm644 org.tunaos.letters.svg /app/share/icons/hicolor/scalable/apps/org.tunaos.letters.svg
+      # SearchProvider2 + D-Bus activation, as upstream ships them; without
+      # these in /app/share the shell never sees the provider (#1981).
+      - install -Dm644 org.tunaos.letters.search-provider.ini /app/share/gnome-shell/search-providers/org.tunaos.letters.search-provider.ini
+      - install -Dm644 org.tunaos.letters.service /app/share/dbus-1/services/org.tunaos.letters.service
+      # Headless converter from the tarball, exposed for the host-side
+      # thumbnailer (flatpak run --command=suite-convert).
+      - install -Dm755 suite-convert-wrapper /app/bin/suite-convert
     sources:
       # BEGIN MANAGED EXTRA-DATA
       - type: extra-data
         filename: letters.tar.gz
         only-arches:
           - x86_64
-        url: https://github.com/tuna-os/gtk-office-suite/releases/download/v2.1.63/letters-x86_64.tar.gz
-        sha256: ee1b27d4fae341eadece91a2c4711d221a40a4cae6b79adb00000880c89b99ec
-        size: 63878257
+        url: https://github.com/tuna-os/gtk-office-suite/releases/download/v2.1.137/letters-x86_64.tar.gz
+        sha256: 6e08206f738122c49a8517d1a1d9bbefb51f3e9f7e0997cdff67af5b43b2eb54
+        size: 64891814
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh
@@ -46,3 +62,9 @@ modules:
         path: org.tunaos.letters.metainfo.xml
       - type: file
         path: org.tunaos.letters.svg
+      - type: file
+        path: org.tunaos.letters.search-provider.ini
+      - type: file
+        path: org.tunaos.letters.service
+      - type: file
+        path: suite-convert-wrapper

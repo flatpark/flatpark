@@ -1,0 +1,62 @@
+#!/bin/sh
+set -eu
+
+# Autopsy's launcher finds its JDK through jdkhome in etc/autopsy.conf, written
+# by upstream's unix_setup.sh. The JDK is also on PATH so Solr's helper scripts
+# resolve the same java.
+export PATH="/app/extra/testdisk:/app/extra/jdk/bin:$PATH"
+
+# libtsk.so.23 is loaded by the JNI library TSK's jar extracts at runtime; the
+# rest are the load-time dependencies of the official TSK package that the
+# runtime does not carry.
+export LD_LIBRARY_PATH="/app/extra/tsk/usr/lib/x86_64-linux-gnu:/app/extra/tsklib/usr/lib/x86_64-linux-gnu${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+
+# Autopsy 4.22.1's Unix UI sets the whole Swing interface to the physical font
+# "DejaVu Sans Condensed" (Core/.../corecomponents/Installer.java). That face
+# has no CJK glyphs and Java does not use fontconfig fallback for an explicit
+# physical family, so text fields and viewer text show boxes. Build a curated
+# font directory from the host, user and runtime fonts, excluding the DejaVu
+# Sans family; the hardcoded family then falls back to the logical Dialog font.
+font_dir="$HOME/.cache/autopsy/fonts"
+rm -rf "$font_dir"
+mkdir -p "$font_dir"
+for font_root in /run/host/user-fonts /run/host/local-fonts /run/host/fonts \
+                 /usr/local/share/fonts /usr/share/fonts \
+                 "$HOME/.local/share/fonts" "$HOME/.fonts"; do
+    [ -d "$font_root" ] || continue
+    tag=$(printf '%s' "$font_root" | tr '/ ' '__')
+    mkdir -p "$font_dir/$tag" 2>/dev/null || true
+    find "$font_root" \( -type f -o -type l \) \
+        \( -iname '*.ttf' -o -iname '*.otf' -o -iname '*.ttc' -o -iname '*.otc' \
+           -o -iname '*.pfb' -o -iname '*.pfa' \) \
+        ! -iname 'DejaVuSans*' -print 2>/dev/null |
+    while IFS= read -r font_file; do
+        rel=${font_file#"$font_root"/}
+        mkdir -p "$font_dir/$tag/$(dirname "$rel")" 2>/dev/null || true
+        ln -sf "$font_file" "$font_dir/$tag/$rel" 2>/dev/null || true
+    done
+done
+
+# LC_ALL is pinned to C.UTF-8 for Java's charset, so take the language for
+# fontconfig's CJK face selection from the locale Flatpak still passes. A user's
+# FC_LANG or a non-C LC_ALL override wins.
+if [ -z "${FC_LANG:-}" ]; then
+    ui_lang=""
+    for candidate in "${LC_ALL:-}" "${LC_MESSAGES:-}" "${LANG:-}" "${LANGUAGE:-}"; do
+        case "$candidate" in
+            "" | C | C.* | POSIX) continue ;;
+            *) ui_lang="${candidate%%:*}"; break ;;
+        esac
+    done
+    [ -n "$ui_lang" ] && export FC_LANG="$ui_lang" || true
+fi
+
+# Solr's scripts default to writing their logs and PID files under the read-only
+# install tree. Point them at a writable directory in the app's home data area;
+# Autopsy sets SOLR_HOME itself.
+solr_logs="$HOME/.autopsy/dev/solr/logs"
+export SOLR_LOGS_DIR="$solr_logs"
+export SOLR_PID_DIR="$solr_logs"
+mkdir -p "$solr_logs"
+
+exec /app/extra/autopsy/bin/autopsy "$@"

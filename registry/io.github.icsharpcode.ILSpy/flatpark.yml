@@ -1,0 +1,28 @@
+id: io.github.icsharpcode.ILSpy
+name: ILSpy
+summary: .NET assembly browser and decompiler
+website: https://github.com/icsharpcode/ILSpy
+source_url: https://github.com/icsharpcode/ILSpy
+build:
+  manifest: io.github.icsharpcode.ILSpy.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64, aarch64]
+catalog:
+  category: Development
+  tags:
+    - Decompiler
+    - Disassembler
+    - DotNet
+    - CSharp
+    - C#
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --filesystem=host:ro
+      reason: >-
+        Read-only host access lets ILSpy resolve dependencies next to an
+        assembly, open files dropped from a file manager, and reopen
+        assemblies from its saved list.

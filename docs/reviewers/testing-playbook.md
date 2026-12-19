@@ -11,7 +11,7 @@ instead. Every **new listing**, and every **change we make to a package**
 checks below before its PR merges. A version bump from upstream only goes
 through the first one, automatically.
 
-Each check exists because something shipped broken without it; the
+Most checks come from past failures; the
 [incident list](../reference/incidents.md) names which. The record shows that
 fixing is fast and finding is slow: data loss appears only after a restart, a
 crash only after pressing play. So the checks are about doing those things
@@ -30,6 +30,12 @@ before users do.
 If the main feature can't be tested here (it needs an account, a login or
 hardware we don't have), the app isn't listed until someone who can has tested
 it, or its developer confirms it works.
+
+For apps where a packaging failure could cause irreversible data loss, loss
+of access to credentials or financial loss, run the additional
+[failure-scenario tests](#applications-with-irreversible-failure-consequences)
+on new listings and significant packaging changes (including submissions
+from upstream).
 
 **Batch changes** (a runtime upgrade, a prebuilt re-cut) run the first check on
 every affected app and the whole list on one app of each stack; see
@@ -66,7 +72,8 @@ Downloads the real pinned files, checks `sha256` and `size`, and runs
 `apply_extra.sh` as root without capabilities, offline, with only the runtime
 and `/app/extra` visible: what a system-wide install does and a `--user`
 install never shows. CI runs it on every PR that changes a pin and before every
-automatic update. Then install with `publish.sh --verify`.
+automatic update. Then install with `publish.sh --verify`, or from a build
+[in the CI image](../packagers/submitting.md#in-the-ci-image).
 
 ### It starts and draws
 
@@ -101,6 +108,11 @@ flatpak kill <app-id>; kill %1
 3. Repeat from a **fresh first run** with no `~/.var/app/<app-id>` and no
    granted dotdir on the host: `:create` and `--persist` behave differently
    when the folder doesn't exist yet.
+4. For an Electron or Chromium app that keeps a login, repeat on a KDE session
+   too, or check `flatpak info --show-permissions <app-id>`: `org.kde.kwalletd5`
+   and `org.kde.kwalletd6` must sit beside `org.freedesktop.secrets`. Chromium
+   picks KWallet on KDE, and without the grant the login is lost on quit
+   ([keyrings](../packagers/solutions/system-services.md#saved-passwords-and-keyrings)).
 
 Then look where it wrote: `~/.var/app/<app-id>/` and any dotdir the package
 grants. An app that writes into `$HOME/.something` without a grant writes into
@@ -142,7 +154,8 @@ busctl --user list | grep -E 'StatusNotifierItem|org.mpris|<app-id>'
 
 - **Any `Filtering …` line for a name the app tries to own is a failure.**
 - **Tray:** if the app has one, a `StatusNotifierItem` name or registration
-  appears.
+  appears. If it can start minimized, try that on Wayland too: the busy cursor
+  must clear without waiting for a window to open.
 - **Media:** if the app plays audio or video, play something and check an
   `org.mpris.MediaPlayer2.*` name appears. Chromium registers it only during
   playback: start the app with `--remote-debugging-port=9333` and play a
@@ -158,11 +171,16 @@ Do what the app is for, as stated in the PR: play a track, open and save a
 document, connect to a server, take a screenshot, sync. Use the paths a user
 would use:
 
+- **Desktop integration:** try any advertised URI scheme from another app,
+  and document search or thumbnail helpers from the desktop if provided upstream.
 - **File dialogs:** apps that call the file chooser portal open the dialog on
   the real desktop, out of reach of `:99`. A fake portal on a private session bus
   can answer it, but a private bus can start a second document portal and,
   when closed, unmount `/run/user/$UID/doc`; check the mount afterwards and
-  `systemctl --user restart xdg-document-portal` if it's gone.
+  `systemctl --user restart xdg-document-portal` if it's gone. For an app that
+  downloads or saves files, save twice in a row on the real desktop: the second
+  dialog must open in a real folder, not a `/run/flatpak/doc/<id>` path the
+  host file chooser can't find.
 - **Sound, cameras and screen capture:** play and record through the
   PulseAudio socket (with no audio device, load the null sink above).
   Cameras and screen sharing go through portals whose dialogs open on the real
@@ -175,6 +193,20 @@ would use:
   it again with `--nofilesystem=xdg-run/pipewire-0`, and the PR says what
   broke; if nothing did, the grant goes
   ([the PipeWire socket](../packagers/permissions.md#the-pipewire-socket)).
+- **GPU compute:** run a real workload (e.g. inference or image generation)
+  with the package's default device permissions, without broader overrides.
+  Check the backend's logs or GPU monitoring during the workload to confirm
+  that computation actually runs on the intended GPU. Startup or GPU detection
+  alone is not enough; silent CPU fallback is a failed GPU test. Record the GPU,
+  Flatpak version, backend and result in the PR. If suitable hardware is
+  unavailable, report it as untested
+  ([GPU compute permissions](../packagers/permissions.md#gpu-compute)).
+- **USB and input devices:** test the actual hardware feature, not just launch
+  or device detection. When offering narrower device access, test the metainfo's
+  device flags with `flatpak run` instead of a persistent override. Record the
+  hardware, Flatpak version and result. If the
+  optional override was not tested, say so; don't claim it works
+  ([USB and input devices](../packagers/permissions.md#usb-and-input-devices)).
 - **Saved passwords:** check an item was created over Secret Service, and delete
   test items afterwards.
 - **Helpers the app shells out to** (`ffmpeg`, `gs`, `git`): run the feature
@@ -189,6 +221,38 @@ would use:
   Don't hand a tester a `.flatpak` bundle: installing an extra-data app from a
   bundle always fails with "Extra data missing in detached metadata", because
   only a repository pull fetches extra-data.
+
+### Applications with irreversible failure consequences
+
+Test the failure paths that matter to the app, not just its normal operation.
+This includes file sync and backup, credential and key management, wallets,
+trading and digital signatures. Significant packaging changes include changes
+to permissions, persistent data paths, wrappers, runtimes or dependencies that
+could affect those functions. Use an isolated profile, disposable accounts
+and test data only (a demo account or testnet for financial apps); never use
+real funds, production credentials or files the tester cannot afford to lose.
+
+- **File sync and backup:** with the package's actual permissions, sync or
+  back up test files (including changes and deliberate deletions where
+  supported), and verify their contents on both sides; test restore where
+  applicable. Then make part of the tree and, separately, the whole
+  sync folder inaccessible from the sandbox (e.g. revoke the relevant
+  filesystem grant or make a mount unavailable). Verify that the files still
+  exist on the host but are inaccessible to the app. Check that the app does
+  not treat them as deletions or propagate unintended deletes or overwrites.
+  Check the remote contents and any trash or pending deletion queue, not just
+  the app's status. Restore access and check again after sync completes.
+- **Interrupted operation and existing data:** where relevant, interrupt the
+  operation (restart or lose the network) and check recovery. For a packaging
+  change, check that an existing test profile, its data and sync state survive
+  the upgrade. For credential or key management, verify that test credentials
+  remain usable and test recovery or restore where supported.
+
+Record the scenarios and results, including what could not be tested, in the
+PR. If a necessary test needs an account or setup the packager lacks, use
+`needs-testers` as above; wait for someone (including upstream) to confirm the
+relevant tests on the packaged build before merging. A successful launch or
+upstream approval alone is not that confirmation.
 
 ### What CI does and doesn't
 

@@ -9,11 +9,10 @@
     <name>Danila Poyarkov</name>
   </developer>
   <url type="homepage">https://openpencil.dev</url>
-  <url type="bugtracker">https://github.com/open-pencil/open-pencil/issues</url>
+  <url type="bugtracker">https://github.com/flatpark/flatpark/issues</url>
   <url type="help">https://openpencil.dev</url>
   <url type="vcs-browser">https://github.com/open-pencil/open-pencil</url>
   <description>
-    <p>This is a community package of OpenPencil, maintained independently. It repackages the official upstream Linux build unmodified.</p>
     <p>OpenPencil is a design editor built around an open document model. It opens and saves native Figma <code>.fig</code> files as well as its own <code>.pen</code> documents, so a design can move between tools without an export step, and the same engine runs on the desktop and in the browser.</p>
     <ul>
       <li>Vector and frame editing with components, variants and component sets, and local assets inserted as instances</li>
@@ -23,6 +22,7 @@
       <li>Linting for naming, layout and accessibility, colour and typography analysis, and design-token extraction</li>
       <li>Export of a selection to JSX/Tailwind, and a headless Vue SDK for embedding the editor elsewhere</li>
     </ul>
+    <p>This is a community package of OpenPencil, maintained independently. It repackages the official upstream Linux build unmodified.</p>
     <p>The package is sandboxed: it can reach the network, your keyring and its own data directory, and nothing else. Design files are opened and saved through the file-chooser portal, which hands the app only the file you pick, so no blanket access to your home directory is granted.</p>
     <p>Two optional capabilities are not granted by default; enable the ones you need with "flatpak override":</p>
     <ul>
@@ -30,6 +30,7 @@
       <li>Use the GPU for canvas rendering on a discrete card that needs a different device node than the default one: <code>flatpak override --user --device=all dev.openpencil.OpenPencil</code></li>
     </ul>
     <p>Two things behave differently inside the sandbox: the in-app updater cannot replace the packaged build, so new upstream releases arrive as Flatpak updates instead, and the desktop agent integrations and MCP server that launch an external command find only the tools the Flatpak runtime ships, not the ones installed on your host.</p>
+    <p>This package sets <code>WEBKIT_DISABLE_DMABUF_RENDERER=1</code>, which avoids a blank window on some GPUs but takes a slower rendering path. To try the faster one: <code>flatpak override --user --env=WEBKIT_DISABLE_DMABUF_RENDERER=0 dev.openpencil.OpenPencil</code>. To go back: <code>flatpak override --user --reset dev.openpencil.OpenPencil</code>.</p>
   </description>
   <launchable type="desktop-id">dev.openpencil.OpenPencil.desktop</launchable>
   <categories>
@@ -62,6 +63,12 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.18.0" date="2026-12-06">
+      <description></description>
+    </release>
+    <release version="0.17.0" date="2026-11-22">
+      <description></description>
+    </release>
     <release version="0.16.0" date="2026-10-14">
       <description></description>
     </release>

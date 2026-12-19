@@ -11,6 +11,9 @@ finish-args:
   - --socket=fallback-x11
   - --share=ipc
   - --device=dri
+  # The app's own id on the session bus (GApplication single instance). As
+  # upstream's manifest.
+  - --own-name=org.tunaos.tables
   - --filesystem=xdg-documents
 modules:
   - name: tables
@@ -23,15 +26,19 @@ modules:
       - glib-compile-schemas /app/share/glib-2.0/schemas/
       - install -Dm644 org.tunaos.tables.metainfo.xml /app/share/metainfo/org.tunaos.tables.metainfo.xml
       - install -Dm644 org.tunaos.tables.svg /app/share/icons/hicolor/scalable/apps/org.tunaos.tables.svg
+      # SearchProvider2 + D-Bus activation, as upstream ships them; without
+      # these in /app/share the shell never sees the provider (#1981).
+      - install -Dm644 org.tunaos.tables.search-provider.ini /app/share/gnome-shell/search-providers/org.tunaos.tables.search-provider.ini
+      - install -Dm644 org.tunaos.tables.service /app/share/dbus-1/services/org.tunaos.tables.service
     sources:
       # BEGIN MANAGED EXTRA-DATA
       - type: extra-data
         filename: tables.tar.gz
         only-arches:
           - x86_64
-        url: https://github.com/tuna-os/gtk-office-suite/releases/download/v2.1.63/tables-x86_64.tar.gz
-        sha256: 473d2402c48db0170c082e8042d11a279b976c852e465ee1cbb4a97d27a005b9
-        size: 25577908
+        url: https://github.com/tuna-os/gtk-office-suite/releases/download/v2.1.137/tables-x86_64.tar.gz
+        sha256: d1eae2f2c8a0083ac5664ac7dc264f980d37e7e004e4f0c8a7e2270e07e3a230
+        size: 25943241
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh
@@ -45,3 +52,7 @@ modules:
         path: org.tunaos.tables.metainfo.xml
       - type: file
         path: org.tunaos.tables.svg
+      - type: file
+        path: org.tunaos.tables.search-provider.ini
+      - type: file
+        path: org.tunaos.tables.service

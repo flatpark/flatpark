@@ -6,12 +6,12 @@ headers=()
 rel="$(curl -fsSL "${headers[@]}" https://api.github.com/repos/zidoro/pomatez/releases/latest)"
 jq -e '
   .tag_name as $tag |
-  [.assets[] | select(.name == ("Pomatez-" + $tag + "-linux-x86_64.AppImage"))] as $assets |
+  [.assets[] | select(.name == ("Pomatez-" + $tag + "-linux-amd64.deb"))] as $assets |
   if ($assets | length) != 1 or (.published_at | type) != "string" then
-    error("expected exactly one stable Linux x86_64 Electron AppImage")
+    error("expected exactly one stable Linux x86_64 Electron .deb")
   else {
     version: ($tag | ltrimstr("v")),
     releaseDate: (.published_at[0:10]),
-    sources: [{filename: "pomatez.AppImage", url: $assets[0].browser_download_url}]
+    sources: [{filename: "pomatez.deb", url: $assets[0].browser_download_url}]
   } end
 ' <<<"$rel"

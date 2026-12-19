@@ -29,6 +29,20 @@ catalog:
     - WebDAV
 update:
   command: ./resolve-update.sh
+# The update sweep fetches this file from source_url's default branch and opens
+# an issue when its finish-args or modules differ. It does not edit this package.
+upstream:
+  manifest: packaging/flatpak/io.github.axel10.vynody.yml
+  accept_missing_modules:
+    # Build-only: the Rust toolchain and Flutter SDK that compile the release
+    # this package installs.
+    - rust-env
+    - flutter-sdk-3.44.6
 policy:
   proprietary: false
-  dangerous_permissions: []
+  dangerous_permissions:
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        Vynody keeps the logins for your remote libraries (Navidrome, WebDAV,
+        SMB) and your AI provider key in the system keyring (GNOME Keyring and
+        other Secret Service keyrings).

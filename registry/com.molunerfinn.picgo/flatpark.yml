@@ -1,0 +1,30 @@
+id: com.molunerfinn.picgo
+name: PicGo
+summary: Upload images to image hosts and object storage
+website: https://picgo.app/
+source_url: https://github.com/Molunerfinn/PicGo
+build:
+  manifest: com.molunerfinn.picgo.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64, aarch64]
+catalog:
+  category: Utility
+  tags:
+    - Image
+    - Upload
+    - Markdown
+    - Typora
+    - Obsidian
+    - Electron
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --filesystem=home:ro
+      reason: >-
+        Read-only. Editors such as Typora, Obsidian and VS Code hand PicGo's
+        local upload server the paths of the images in your notes, and PicGo
+        reads them by path, with no file chooser. It writes only to its own data
+        folder.

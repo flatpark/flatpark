@@ -32,6 +32,11 @@ finish-args:
   - --filesystem=home
   # Serial ports.
   - --device=all
+  # WebKitGTK's DMABUF renderer paints a blank window under many drivers inside
+  # the Flatpak sandbox; the compositing path is the reliable default here. The
+  # window is opaque, so turning it off costs nothing. Written as a default so
+  # `flatpak override --env=WEBKIT_DISABLE_DMABUF_RENDERER=0` still takes it back.
+  - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
 modules:
   - name: voltius
     buildsystem: simple
@@ -47,16 +52,16 @@ modules:
         filename: voltius.deb
         only-arches:
           - x86_64
-        url: https://github.com/VoltiusApp/voltius/releases/download/v0.79.0/Voltius_0.79.0_amd64.deb
-        sha256: ae649750bba1d28b20592699e85434d3e19e38c4ae9ec3aa6debec2080cd29e0
-        size: 19029908
+        url: https://github.com/VoltiusApp/voltius/releases/download/v0.98.0/Voltius_0.98.0_amd64.deb
+        sha256: da28d22d4973de5218856d8d581d8e88a9400e6882fecd92beb9549993464759
+        size: 30138840
       - type: extra-data
         filename: voltius.deb
         only-arches:
           - aarch64
-        url: https://github.com/VoltiusApp/voltius/releases/download/v0.79.0/Voltius_0.79.0_arm64.deb
-        sha256: f9122a34468353c5db68e273e3cd165410cd1ffbb1d3ff5b52628b515764ce35
-        size: 18356088
+        url: https://github.com/VoltiusApp/voltius/releases/download/v0.98.0/Voltius_0.98.0_arm64.deb
+        sha256: 08eb050108a47b4a27c9ead753c228f1cf9683e93aacfb938f50faf47baba6f3
+        size: 28931604
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

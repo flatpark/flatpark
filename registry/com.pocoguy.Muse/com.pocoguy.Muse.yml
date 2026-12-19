@@ -17,8 +17,26 @@ finish-args:
   - --socket=pulseaudio
   # Downloads and local playback use the user's Music directory.
   - --filesystem=xdg-music
+  # FLATPARK_DROP: The whole session bus, for MPRIS: it reaches
+  # org.freedesktop.Flatpak too, a way out of the sandbox. The metainfo
+  # documents the override for pausing other players.
+  # - --socket=session-bus
   # Media keys and desktop now-playing integration, without a full session bus.
+  # FLATPARK_ADD: The one MPRIS name the app registers, in place of the whole
+  # session bus.
   - --own-name=org.mpris.MediaPlayer2.Mixtapes
+  # Discord Rich Presence: the socket of a native Discord client, of Discord
+  # installed as a Flatpak, and of Vesktop installed as a Flatpak. Flatpak
+  # exposes only paths that exist at launch, so the Flatpak clients' folders
+  # are created up front and Presence connects when Discord starts after
+  # Mixtapes (upstream #162). As upstream's manifest.
+  - --filesystem=xdg-run/app/com.discordapp.Discord:create
+  - --filesystem=xdg-run/.flatpak/dev.vencord.Vesktop/xdg-run:create
+  - --filesystem=xdg-run/discord-ipc-0
+  # Keeps the sandbox's whole home under ~/.var/app/com.pocoguy.Muse, as
+  # upstream's manifest.
+  - --persist=.
+  - --env=OPENSSL_CONF=/app/extra/openssl-4/etc/openssl.cnf
 modules:
   - name: mixtapes
     buildsystem: simple
@@ -29,28 +47,43 @@ modules:
       - install -Dm644 com.pocoguy.Muse.metainfo.xml /app/share/metainfo/com.pocoguy.Muse.metainfo.xml
       - install -Dm644 com.pocoguy.Muse.svg /app/share/icons/hicolor/scalable/apps/com.pocoguy.Muse.svg
     sources:
+      # The app, then two downloads it bundles that have releases of their own;
+      # resolve-update.sh resolves all three and keeps the app first:
+      # - yt-dlp_linux: upstream's fallback resolver/downloader; the standalone
+      #   build includes EJS.
+      # - node.tar.xz: the newest Node.js 24 LTS, the JavaScript runtime for
+      #   yt-dlp's YouTube signature extraction.
       # BEGIN MANAGED EXTRA-DATA
       - type: extra-data
         filename: mixtapes.tar.zst
-        only-arches: [x86_64]
-        url: https://github.com/m-obeid/Mixtapes/releases/download/2026-10-31.1/mixtapes-2026-10-31.1-x86_64.tar.zst
-        sha256: 33b8fbd1d9233f380bda10ead99b0849437a6e21aef89c5eb0100be36c8e9696
-        size: 27139575
-      # END MANAGED EXTRA-DATA
-      # Upstream's fallback resolver/downloader; the standalone build includes EJS.
+        only-arches:
+          - x86_64
+        url: https://github.com/m-obeid/Mixtapes/releases/download/2026-12-06.0/mixtapes-2026-12-06.0-x86_64.tar.zst
+        sha256: e7fc7ba6bda7aeb135051f26a92547adb06416e11e4cd7b3ba0bfe01f79a6070
+        size: 27249256
       - type: extra-data
         filename: yt-dlp_linux
-        only-arches: [x86_64]
-        url: https://github.com/yt-dlp/yt-dlp/releases/download/2026.10.26/yt-dlp_linux
-        sha256: 767ba9dce7052aa196f8b12652f433d76de128ba168966fa84b6394d5e6c6795
-        size: 41166968
-      # JavaScript runtime for yt-dlp's YouTube signature extraction.
+        only-arches:
+          - x86_64
+        url: https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.12/yt-dlp_linux
+        sha256: 57fb976d662123be366065e364f0f4a8924007c2988c7b1ca3b309201333cc7a
+        size: 41443808
       - type: extra-data
         filename: node.tar.xz
+        only-arches:
+          - x86_64
+        url: https://nodejs.org/dist/v24.24.0/node-v24.24.0-linux-x64.tar.xz
+        sha256: e18f625c59096773a08eabc889e41a9b44a265478ca3ad36441b66f8216dde17
+        size: 32331820
+      # END MANAGED EXTRA-DATA
+      # Upstream builds on an OpenSSL 4 host since 2026-10-31.2: the binary needs
+      # libssl.so.4/libcrypto.so.4, which GNOME 51 (OpenSSL 3) lacks.
+      - type: extra-data
+        filename: openssl-4.tar.xz
         only-arches: [x86_64]
-        url: https://nodejs.org/dist/v24.22.2/node-v24.22.2-linux-x64.tar.xz
-        sha256: 48cc0e21e048790e54c0cf5749c2725005313d652651c40b7a21feb9697aaf75
-        size: 32039312
+        url: https://github.com/flatpark/prebuilt/releases/download/openssl-4-v1/openssl-4-openssl-4-v1-fd-26.08-x86_64.tar.xz
+        sha256: 633490405edcf3772d774009852e547fad0f27fd6639af5319058671b703ec16
+        size: 2274248
       - type: file
         path: apply_extra.sh
       - type: file

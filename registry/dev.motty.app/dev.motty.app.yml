@@ -1,0 +1,65 @@
+id: dev.motty.app
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+command: motty
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Native Go app built on the Viva toolkit (no webview). The binary links only
+  # libc and dlopens the rest: Vulkan, cairo, pango, fontconfig, libxcb and
+  # xcb-cursor, ALSA and VA-API all come from the freedesktop runtime. It draws
+  # through libxcb only (no Wayland backend), so X11 is granted outright, not
+  # as fallback-x11, which would withhold it on a Wayland session.
+  - --share=ipc
+  - --share=network
+  - --socket=x11
+  # GPU drawing through Vulkan; without it the app draws on the CPU.
+  - --device=dri
+  # Audio output from remote desktops (RDP rdpsnd), through ALSA's PulseAudio plugin.
+  - --socket=pulseaudio
+  # SSH authentication with the keys loaded in the host's ssh-agent.
+  - --socket=ssh-auth
+  # The key of the password vault (AES-256-GCM) is kept in the Secret Service.
+  - --talk-name=org.freedesktop.secrets
+  # Deliberately NOT granted by default (users opt in per the metainfo notes):
+  #   --filesystem=~/.ssh:ro   -> import ~/.ssh/config, use key files by path
+  # Keys and files picked in the app go through the file chooser portal; the
+  # app's own settings, hosts and vault live under the per-app XDG dirs.
+modules:
+  - name: motty
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 motty-wrapper /app/bin/motty
+      - install -Dm644 dev.motty.app.desktop /app/share/applications/dev.motty.app.desktop
+      - install -Dm644 dev.motty.app.metainfo.xml /app/share/metainfo/dev.motty.app.metainfo.xml
+      - install -Dm644 dev.motty.app.svg /app/share/icons/hicolor/scalable/apps/dev.motty.app.svg
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: motty.tar.gz
+        only-arches:
+          - x86_64
+        url: https://github.com/t8y2/motty/releases/download/v0.4.93/motty-0.4.93-linux-amd64.tar.gz
+        sha256: 19396334e4d3918aeb3c7d777c19bbcdd5f52998f7a301191419cd7c6d67d874
+        size: 26255212
+      - type: extra-data
+        filename: motty.tar.gz
+        only-arches:
+          - aarch64
+        url: https://github.com/t8y2/motty/releases/download/v0.4.93/motty-0.4.93-linux-arm64.tar.gz
+        sha256: 9fe17fc1be93ef041b99bcabaa711938eb85189ee7eb178975873f500c2783b1
+        size: 24469714
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: motty-wrapper
+      - type: file
+        path: dev.motty.app.desktop
+      - type: file
+        path: dev.motty.app.metainfo.xml
+      - type: file
+        path: dev.motty.app.svg

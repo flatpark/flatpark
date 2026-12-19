@@ -37,6 +37,9 @@ finish-args:
   # escapes the app's try/catch and the await never completes, so videos stay
   # on the cover (since 2.2.0). This grant also mounts the system bus.
   - --system-talk-name=org.freedesktop.NetworkManager
+  # WebKitGTK under Flatpak needs DMABUF renderer disabled to prevent blank
+  # windows under several GPU drivers.
+  - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
 modules:
   - name: mpv-stack
     buildsystem: simple
@@ -44,8 +47,8 @@ modules:
       - cp -a ./. /app/
     sources:
       - type: archive
-        url: https://github.com/flatpark/prebuilt/releases/download/mpv-v2/mpv-stack-mpv-v2-gnome-51-x86_64.tar.xz
-        sha256: 3d4a1c48d8a466bd86badbf683f21dfd05ea15c2f8f512414316e7842c863c93
+        url: https://github.com/flatpark/prebuilt/releases/download/mpv-v3/mpv-stack-mpv-v3-gnome-51-x86_64.tar.xz
+        sha256: 5c059a15941eb4fc69c831ccf9ee40a94fe04b2ec4d13a59bf7730094412bf58
 
   - name: piliplus
     buildsystem: simple

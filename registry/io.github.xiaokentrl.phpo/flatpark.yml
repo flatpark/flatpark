@@ -24,9 +24,12 @@ policy:
   # project as all rights reserved until one is chosen.
   proprietary: true
   dangerous_permissions:
-    # The Docker API socket is root-equivalent on the host. Driving the host's
-    # Docker daemon is phpo's whole purpose.
-    - --filesystem=/run/docker.sock
+    - permission: --filesystem=/run/docker.sock
+      reason: >-
+        phpo runs each PHP, database and Nginx service as a container through
+        the host's Docker daemon, which is its whole purpose. Access to that
+        socket is root-equivalent on the host: any container can mount any host
+        path.
 
 # What this package does around the vendor's build; shown on the site as the
 # packaging level. See docs/packagers/playbook.md (golden rule 1).

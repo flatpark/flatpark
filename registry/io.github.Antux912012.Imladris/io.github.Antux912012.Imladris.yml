@@ -14,9 +14,13 @@ finish-args:
   - --device=dri
   # Network access for AI models, Shiny live server, and package installations
   - --share=network
-  # Workspace file access across standard user directories for data science notebooks & projects
-  - --filesystem=xdg-documents
-  - --filesystem=xdg-download
+  # Projects live anywhere under home.
+  - --filesystem=home
+  # WebKitGTK's DMABUF renderer can render a blank/frozen window under certain
+  # GPU drivers inside a Flatpak container sandbox; disable DMABUF by default for safety.
+  - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
+  # FLATPARK_DROP: The wrapper sets PATH for the /app/extra layout instead.
+  # - --env=PATH=/app/bin:/app/toolchain/bin:/usr/bin
 modules:
   - name: imladris
     buildsystem: simple
@@ -31,12 +35,12 @@ modules:
     sources:
       # BEGIN MANAGED EXTRA-DATA
       - type: extra-data
-        filename: imladris.deb
+        filename: imladris-flatpak.tar.gz
         only-arches:
           - x86_64
-        url: https://github.com/Antux912012/imladris/releases/download/v0.40.0/imladris_0.40.0_amd64.deb
-        sha256: 37ea093b502287b0fdb1cec13c51bb5e019523e2bf04a7f0a589e1bd0c4c0496
-        size: 1360884
+        url: https://github.com/Antux912012/imladris/releases/download/v0.49.1/io.github.Antux912012.Imladris-flatpak-x86_64.tar.gz
+        sha256: 11a9ea488ac5ad6e4a23c8039343b2d06cc6fc16c8abb79e65e2593134611189
+        size: 3102097
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

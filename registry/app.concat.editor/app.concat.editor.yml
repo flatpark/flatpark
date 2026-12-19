@@ -27,6 +27,15 @@ finish-args:
   - --share=network
   # Footage usually lives here, and it is the natural place for exports.
   - --filesystem=xdg-videos
+  # Slint lays out text against its own font collection. Inside this sandbox that
+  # collection's fallback chain finds no face covering Chinese, Japanese or
+  # Korean - not even on a host with Noto CJK installed, and the runtime ships
+  # none - so Concat's CJK interface translations, captions and titles render as
+  # tofu boxes. SLINT_FONT_PATH is Slint's own knob for appending a directory of
+  # fonts to that fallback chain; it points at the Noto Sans CJK face apply_extra
+  # stages. (Slint 1.17 reads SLINT_DEFAULT_FONT as a single font *file*, so a
+  # directory has to go here.) A user-set value wins.
+  - --env=SLINT_FONT_PATH=/app/extra/noto-fonts/share/fonts
   # Deliberately NOT granted by default:
   #   --filesystem=home  -> footage, music and pictures outside ~/Videos; the
   #                         file and folder pickers go through the XDG desktop
@@ -68,16 +77,16 @@ modules:
         filename: concat.deb
         only-arches:
           - x86_64
-        url: https://github.com/jub0t/Concat/releases/download/v0.2.12/Concat-0.2.12-linux-x86_64.deb
-        sha256: b3856dacc4d81e00f7e1d95d7a02dba095a9741deab6161c7297bb8a7fb39dfb
-        size: 156267896
+        url: https://github.com/jub0t/Concat/releases/download/v0.2.14/Concat-0.2.14-linux-x86_64.deb
+        sha256: 919f78b2defc31f43ccf665010990ccb5f136836c2ef58bff02e657c62e7f9d2
+        size: 157252406
       - type: extra-data
         filename: concat.deb
         only-arches:
           - aarch64
-        url: https://github.com/jub0t/Concat/releases/download/v0.2.12/Concat-0.2.12-linux-aarch64.deb
-        sha256: 1931236d5ae5e57cb8a085e6318b5269fd0901f48665da63aaf74eb6cfe5a064
-        size: 143918704
+        url: https://github.com/jub0t/Concat/releases/download/v0.2.14/Concat-0.2.14-linux-aarch64.deb
+        sha256: 2cc5e563df82a11422e38e88724df01130cb211a4d24f1f2a8b08e4da780557d
+        size: 144526784
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

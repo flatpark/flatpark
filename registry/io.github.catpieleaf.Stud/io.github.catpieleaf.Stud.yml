@@ -1,0 +1,81 @@
+id: io.github.catpieleaf.Stud
+# The freedesktop base: Stud's AppImage is a sharun bundle that carries its
+# own glibc, Qt 6, SDL 3, WPE WebKit (Roblox's sign-in and web pages), FFmpeg,
+# Mesa and the Vulkan loader, so nothing of the KDE runtime Stud's own Flathub
+# build uses is needed. The display, GPU device nodes, fonts and audio come
+# from the runtime and the sandbox. The app id is upstream's own.
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+command: stud
+separate-locales: false
+build-options:
+  no-debuginfo: true
+# The same grants as upstream's own Flathub manifest.
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  # Roblox renders through Vulkan or OpenGL.
+  - --device=dri
+  # Game sound and voice chat.
+  - --socket=pulseaudio
+  # Stud downloads and updates the Roblox client from Roblox's servers, and
+  # Roblox itself is an online game.
+  - --share=network
+  # Stud's system tray icon.
+  - --talk-name=org.kde.StatusNotifierWatcher
+modules:
+  - name: stud
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 stud-wrapper /app/bin/stud
+      - install -Dm644 io.github.catpieleaf.Stud.desktop /app/share/applications/io.github.catpieleaf.Stud.desktop
+      - install -Dm644 io.github.catpieleaf.Stud.metainfo.xml /app/share/metainfo/io.github.catpieleaf.Stud.metainfo.xml
+      # Roblox place files (.rbxl, .rbxlx), which Stud opens in Roblox Studio.
+      - install -Dm644 io.github.catpieleaf.Stud.xml /app/share/mime/packages/io.github.catpieleaf.Stud.xml
+      - install -Dm644 io.github.catpieleaf.Stud.png /app/share/icons/hicolor/512x512/apps/io.github.catpieleaf.Stud.png
+      # The icons of the desktop entry's Roblox Player and Roblox Studio actions.
+      - install -Dm644 io.github.catpieleaf.Stud-player.png /app/share/icons/hicolor/512x512/apps/io.github.catpieleaf.Stud-player.png
+      - install -Dm644 io.github.catpieleaf.Stud-studio.png /app/share/icons/hicolor/512x512/apps/io.github.catpieleaf.Stud-studio.png
+    sources:
+      # Kept outside the managed block, which update-pins rebuilds from the
+      # resolver's output.
+      - type: extra-data
+        # dwarfsextract, from upstream DwarFS's static release tarball: Stud's
+        # AppImage carries its AppDir as a DwarFS image, which the runtime and
+        # the appimage-tools prebuilt stack (SquashFS only) cannot open. Not the
+        # single-file dwarfs-fuse-extract: that is a self-extracting wrapper
+        # that re-reads /proc/self/exe, and apply_extra runs without /proc.
+        filename: dwarfs.tar.xz
+        only-arches:
+          - x86_64
+        url: https://github.com/mhx/dwarfs/releases/download/v0.15.10/dwarfs-0.15.10-Linux-x86_64.tar.xz
+        sha256: cf90c6fca3b0a069bf5f0a2b66ca613ed78f53f0a9d1bc4a73c08330492cd4b3
+        size: 4153856
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: stud.AppImage
+        only-arches:
+          - x86_64
+        url: https://github.com/CatPieLeaf/Stud/releases/download/2.1.3/Stud-x86_64.AppImage
+        sha256: 6dcd16b7b5aab98c218241e29ca7edc82701e12440729b2a9e366df02cc39ae8
+        size: 151235702
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: stud-wrapper
+      - type: file
+        path: io.github.catpieleaf.Stud.desktop
+      - type: file
+        path: io.github.catpieleaf.Stud.metainfo.xml
+      - type: file
+        path: io.github.catpieleaf.Stud.xml
+      - type: file
+        path: io.github.catpieleaf.Stud.png
+      - type: file
+        path: io.github.catpieleaf.Stud-player.png
+      - type: file
+        path: io.github.catpieleaf.Stud-studio.png

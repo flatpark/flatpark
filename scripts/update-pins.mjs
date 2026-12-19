@@ -89,6 +89,8 @@ const baseIndent = (lines[bi].match(/^(\s*)/)[1]) || '      ';
 const oldBlock = lines.slice(bi + 1, ei);
 
 // Parse the current block into { filename, url, sha256, size, arches } records.
+// only-arches comes as a block list or in flow style (`only-arches: [x86_64]`).
+const flowList = (v) => v.split(',').map((a) => a.trim().replace(/^["'](.*)["']$/, '$1')).filter(Boolean);
 const current = [];
 let cur = null;
 for (const l of oldBlock) {
@@ -100,6 +102,7 @@ for (const l of oldBlock) {
   else if ((m = t.match(/^url:\s*(.+)$/))) cur.url = m[1].trim();
   else if ((m = t.match(/^sha256:\s*(.+)$/))) cur.sha256 = m[1].trim();
   else if ((m = t.match(/^size:\s*(.+)$/))) cur.size = m[1].trim();
+  else if ((m = t.match(/^only-arches:\s*\[(.*)\]$/))) cur.arches.push(...flowList(m[1]));
   else if ((m = t.match(/^-\s*(\S+)$/)) && !/:/.test(t)) cur.arches.push(m[1].trim());
 }
 

@@ -31,6 +31,11 @@ finish-args:
   - --socket=wayland
   - --socket=fallback-x11
   - --device=dri
+  # libmariadb's plugin directory is compiled in as ${prefix}/lib/mariadb/plugin,
+  # which does not exist under /app/extra. Without this override the client cannot
+  # load its authentication plugins, and a MySQL 8 login (caching_sha2_password)
+  # fails with "Plugin caching_sha2_password could not be loaded".
+  - --env=MARIADB_PLUGIN_DIR=/app/extra/sql-clients/lib/mariadb/plugin
   # No filesystem grant by default. Sessions and settings live in HeidiSQL's own
   # ~/.config/heidisql, which is private to the sandbox; local SQLite files, .sql
   # scripts and export targets are reached through the file-chooser portal. Both
@@ -90,9 +95,9 @@ modules:
         filename: heidisql.tgz
         only-arches:
           - x86_64
-        url: https://github.com/HeidiSQL/HeidiSQL/releases/download/v12.22/build-qt6-v12.22.tgz
-        sha256: 4ac33af44f36b581e395674dda5cff38eb0f7a388d3d046dbe7c84bd734c7cd5
-        size: 7344765
+        url: https://github.com/HeidiSQL/HeidiSQL/releases/download/v12.23/build-qt6-v12.23.tgz
+        sha256: 010f16b3297983d95b533900f4e720295a2162ad1dc3ed7b81f6d5f7a4fff369
+        size: 15560559
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

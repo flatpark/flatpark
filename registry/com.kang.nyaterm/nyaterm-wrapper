@@ -1,10 +1,10 @@
 #!/bin/sh
 set -eu
 
-# NyaTerm 2.x is a native GPUI window, nyaterm, with helpers it starts from its
-# own directory: nyaterm-rdp-helper, nyaterm-vnc-helper, nyaterm-mcp and
-# nyaterm-android-helper. apply_extra stages them together at
-# /app/extra/nyaterm. Hosts, keys, settings and the single-instance lock live
+# NyaTerm 2.x is a native GPUI window, nyaterm, which starts nyaterm-mcp from
+# its own directory; apply_extra stages both at /app/extra/nyaterm. The RDP,
+# VNC, SPICE and Android helpers are signed components the app downloads into
+# ~/.nyaterm since 2.0.9. Hosts, keys, settings and the single-instance lock live
 # in ~/.nyaterm, which the home grant covers, so the data is the same as with
 # the upstream .deb.
 
@@ -20,11 +20,5 @@ set -eu
 # your own configuration, and lose the bundled fallback with it:
 #   flatpak override --user --env=NYATERM_FONTCONFIG_FILE=/path/to/fonts.conf com.kang.nyaterm
 export FONTCONFIG_FILE="${NYATERM_FONTCONFIG_FILE:-/app/etc/fonts/fonts.conf}"
-
-# Local terminal tabs run $SHELL, which inside the sandbox would be the
-# runtime's shell. nyaterm-host-shell opens the user's login shell on the host
-# instead; see the comments in it. A shell path set on a connection in the app
-# still runs inside the sandbox.
-export SHELL=/app/bin/nyaterm-host-shell
 
 exec /app/extra/nyaterm/nyaterm "$@"

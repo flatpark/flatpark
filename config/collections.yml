@@ -49,6 +49,7 @@ collections:
           en: Video and effects
           zh-Hans: 视频与特效
         apps:
+          - ai.storyteller.anicraft
           - ai.storyteller.filmcraft
           - ai.storyteller.effectcraft
       - title:
@@ -82,10 +83,12 @@ collections:
         TunaOS makes container-native Linux desktop tools and GNOME office apps:
         Tavern (browse and install Homebrew packages), Compass (a fast, extensible
         command palette), Blueshell (a container-native terminal powered by
-        Ghostty), and the Hanthor Office Suite: Letters (word processor), Tables
-        (spreadsheet), and Decks (presentations). Everything is open source and
-        maintained by its own developers.
-      zh-Hans: TunaOS 出品面向容器的 Linux 桌面工具与 GNOME 办公套件：Tavern（浏览并安装 Homebrew 软件包）、Compass（快速、可扩展的命令面板）、Blueshell（基于 Ghostty 的容器原生终端）以及 Hanthor 办公套件：Letters（文字处理）、Tables（电子表格）与 Decks（演示文稿）。全部开源，由开发者自己维护。
+        Ghostty), Valent (TunaOS's build of the KDE Connect client), GNOME
+        Extensions Store (find and manage GNOME Shell extensions), Agents
+        (chat with an AI assistant and choose the desktop's default agent),
+        and the Hanthor Office Suite: Letters (word processor), Tables
+        (spreadsheet), and Decks (presentations). Everything is open source.
+      zh-Hans: TunaOS 出品面向容器的 Linux 桌面工具与 GNOME 办公套件：Tavern（浏览并安装 Homebrew 软件包）、Compass（快速、可扩展的命令面板）、Blueshell（基于 Ghostty 的容器原生终端）、Valent（TunaOS 构建的 KDE Connect 客户端）、GNOME Extensions Store（查找和管理 GNOME Shell 扩展）、Agents（与 AI 助手对话并选择桌面默认代理）以及 Hanthor 办公套件：Letters（文字处理）、Tables（电子表格）与 Decks（演示文稿）。全部开源。
     groups:
       - title:
           en: Desktop Tools
@@ -94,6 +97,9 @@ collections:
           - org.tunaos.tavern
           - org.tunaos.compass
           - org.tunaos.blueshell
+          - org.tunaos.valent
+          - org.tunaos.ExtensionsStore
+          - org.tunaos.Agents
       - title:
           en: Office Suite
           zh-Hans: 办公套件
@@ -101,58 +107,19 @@ collections:
           - org.tunaos.letters
           - org.tunaos.tables
           - org.tunaos.decks
-  - slug: ely-office
-    name: Ely Office
-    upstream: https://office.elygpui.com
-    summary:
-      en: >-
-        Offline-first desktop apps written in Rust with GPUI: a word processor,
-        spreadsheet and presentation editor built on LibreOfficeKit, a PDF
-        editor with OCR, a Git client, a Markdown editor and a mail client.
-        Files stay in your folders; there is no Ely account and no cloud
-        service. FlatPark carries every released app, each installed from the
-        developer's own .deb.
-      zh-Hans: >-
-        一套用 Rust 和 GPUI 编写、离线优先的桌面应用：基于 LibreOfficeKit 的文字处理、
-        电子表格和演示文稿，带 OCR 的 PDF 编辑器，Git 客户端、Markdown 编辑器和邮件客户端。文件留在你自己的文件夹里，
-        不需要 Ely 账号，也没有云服务。FlatPark 收录了其中所有已发布的应用，每个都从开发者自己的 .deb 安装。
-    groups:
-      - title:
-          en: Office
-          zh-Hans: 办公
-        apps:
-          - ely.zacharyzhang.office.doc
-          - ely.zacharyzhang.office.table
-          - ely.zacharyzhang.office.show
-          - ely.zacharyzhang.office.pdf
-      - title:
-          en: Writing and code
-          zh-Hans: 写作与代码
-        apps:
-          - ely.zacharyzhang.office.mark
-          - ely.zacharyzhang.office.tree
-      - title:
-          en: Mail
-          zh-Hans: 邮件
-        apps:
-          - ely.zacharyzhang.office.mail
-    upcoming:
-      - name: ElyAgent
-        url: https://office.elygpui.com
   - slug: tangency-labs
     name: Tangency Labs
     upstream: https://github.com/tangency-labs
     summary:
       en: >-
         Open-source engineering apps built from scratch in pure Rust:
-        SolidCraft, a parametric 3D CAD application, and FieldCraft, one
-        modeler for structures, heat and fluids with its own meshing and
-        solvers. Both are scriptable from a CLI and an MCP server, and FlatPark
-        installs each from the developers' own Linux release.
+        SolidCraft for parametric 3D CAD, FieldCraft for modeling structures,
+        heat and fluids, and PCBCraft for editing schematics and PCB layouts.
+        FlatPark installs each from the developers' own Linux release.
       zh-Hans: >-
-        一套从零用纯 Rust 编写的开源工程应用：参数化 3D CAD 软件 SolidCraft，以及集结构、
-        传热与流体于一体、自带网格划分和求解器的建模工具 FieldCraft。两者都能通过 CLI 和
-        MCP 服务器脚本化操作，FlatPark 直接从开发者自己的 Linux 发行包安装。
+        一套从零用纯 Rust 编写的开源工程应用：用于参数化 3D CAD 的 SolidCraft、用于结构、
+        传热和流体建模的 FieldCraft，以及用于编辑原理图和 PCB 布局的 PCBCraft。
+        FlatPark 直接从开发者自己的 Linux 发行包安装这些应用。
     groups:
       - title:
           en: Engineering
@@ -160,19 +127,22 @@ collections:
         apps:
           - io.github.bherbruck.SolidCraft
           - io.github.jyviko.fieldcraft
-    upcoming:
-      - name: PCBCraft
-        url: https://github.com/tangency-labs/pcbcraft
+          - io.tangencylabs.pcbcraft
   - slug: wine-apps
     name: Wine Apps
     summary:
       en: >-
-        Windows apps packaged for Linux, each running its vendor's unmodified
-        installer under Wine. They share one Wine install, org.winehq.Wine from
-        Flathub, and each keeps its own prefix.
+        Windows apps packaged for Linux. Each one downloads its vendor's
+        unmodified installer and, on first launch, runs it under Wine in a
+        prefix of its own, kept in the app's data folder. They all use one
+        Wine install, org.winehq.Wine from Flathub, which the install button
+        brings along. Every app here is installed, updated and removed like any
+        other Flatpak, and Cellar manages all of them from one window.
       zh-Hans: >-
-        打包成 Linux 应用的 Windows 程序，每个都在 Wine 里运行厂商原版、未经修改的安装程序。
-        它们共用 Flathub 上的同一份 Wine（org.winehq.Wine），各自使用独立的前缀。
+        打包成 Linux 应用的 Windows 程序。每个应用都下载厂商原版、未经修改的安装程序，
+        第一次启动时在 Wine 里把它装进自己独立的前缀，前缀保存在应用自己的数据目录中。
+        它们共用 Flathub 上的同一份 Wine（org.winehq.Wine），点安装时会一并装上。
+        这里的每个应用都像普通 Flatpak 应用一样安装、更新和卸载，并且都可以在 Cellar 里统一管理。
     howto:
       label:
         en: How to package a Windows app with Wine
@@ -184,18 +154,46 @@ collections:
           zh-Hans: 管理工具
         summary:
           en: >-
-            Cellar manages Wine prefixes and the Windows programs in them, with
-            a GUI and a CLI. Every app below is launched by it.
+            Cellar is a Wine prefix manager with a GUI and a CLI, and the
+            launcher every app below is built on. Installed on its own, it
+            finds the Wine apps you have from FlatPark and lists them next to
+            its own prefixes: change an app's DPI, virtual desktop, locale,
+            Windows version and fonts, add winetricks dependencies, see its
+            logs and running processes, end them, or open winecfg and regedit
+            in its prefix. Changes made while the app runs reach it at once;
+            the rest apply on its next launch. An app shows up in Cellar after
+            it has been started once from its own launcher. Cellar is
+            optional: every app runs without it.
           zh-Hans: >-
-            Cellar 用来管理 Wine 前缀和其中的 Windows 程序，有图形界面也有命令行。下面每个应用都由它启动。
+            Cellar 是 Wine 前缀管理器，有图形界面也有命令行，下面每个应用都用它作为启动器。
+            单独安装 Cellar 后，它会找到你从 FlatPark 安装的 Wine 应用，和它自己的前缀列在一起：
+            可以调整应用的 DPI、虚拟桌面、区域、Windows 版本和字体，添加 winetricks 依赖，
+            查看日志和正在运行的进程并结束它们，或者在应用的前缀里打开 winecfg 和 regedit。
+            应用运行时做的修改会立即生效，其余的在应用下次启动时生效。应用需要先从自己的启动器启动一次，
+            之后才会出现在 Cellar 里。Cellar 不是必装的：没有它，每个应用也都能正常运行。
         apps:
           - org.flatpark.Cellar
       - title:
-          en: Apps
-          zh-Hans: 应用
+          en: Circuit simulation
+          zh-Hans: 电路仿真
+        apps:
+          - com.analog.LTspice
+          - com.qorvo.QSPICE
+          - de.qucsstudio.uSimmics
+      - title:
+          en: Engineering and electronics tools
+          zh-Hans: 工程与电子工具
+        apps:
+          - com.saturnpcb.PCBToolkit
+          - net.qsl._4nec2
+          - com.epri.OpenDSS
+          - com.loxone.Config
+      - title:
+          en: Everyday apps
+          zh-Hans: 日常工具
         apps:
           - com.foobar2000.Foobar2000
-          - com.analog.LTspice
+          - io.github.ip7z.SevenZipGUI
   - slug: icp-brasil
     name: ICP-Brasil digital signature
     summary:
@@ -278,15 +276,20 @@ collections:
       en: >-
         Open-source tools for architecture, engineering and construction from
         the OpenAEC Foundation and its community, built to exchange models in
-        the open IFCX format. FlatPark carries three of them so far: Open CAD
-        Studio, a DWG/DXF CAD application by Hakan
-        Seven, Open PDF Studio, a PDF editor for drawings, and Open Office
-        Studio, an office suite.
+        the open IFCX format. FlatPark carries nine of them so far: Open CAD
+        Studio, a DWG/DXF CAD application by Hakan Seven, Open BIM Suite for
+        viewing building models, Open Pointcloud Studio for laser scans, Open
+        Planner Studio for construction schedules, Open CalcSheet Studio for
+        structural calculations, Open Calc Studio for cost estimates, and Open
+        PDF Studio, Open Paint Studio and Open Office Studio for drawings,
+        images and documents.
       zh-Hans: >-
         OpenAEC 基金会及其社区出品的一套开源建筑、工程与施工（AEC）工具，各工具之间用开放的
-        IFCX 格式交换模型。FlatPark 目前收录了其中三个：Hakan Seven
-        开发的 DWG/DXF 制图软件 Open CAD Studio、面向图纸的 PDF 编辑器 Open PDF Studio，以及办公套件
-        Open Office Studio。
+        IFCX 格式交换模型。FlatPark 目前收录了其中九个：Hakan Seven
+        开发的 DWG/DXF 制图软件 Open CAD Studio、建筑模型查看器 Open BIM Suite、激光扫描点云工具
+        Open Pointcloud Studio、施工进度计划 Open Planner Studio、结构计算书 Open CalcSheet
+        Studio、工程造价估算 Open Calc Studio，以及面向图纸、图片和文档的 Open PDF Studio、Open Paint Studio 和办公套件 Open
+        Office Studio。
     groups:
       - title:
           en: Drawings and documents
@@ -294,4 +297,32 @@ collections:
         apps:
           - io.github.HakanSeven12.OpenCadStudio
           - org.openaec.OpenPdfStudio
+          - org.openaec.OpenPaintStudio
           - org.openaec.OpenOfficeStudio
+      - title:
+          en: Models and scans
+          zh-Hans: 模型与扫描
+        apps:
+          - org.openaec.Open3DViewer
+          - org.openaec.OpenPointcloudStudio
+      - title:
+          en: Planning and calculation
+          zh-Hans: 计划与计算
+        apps:
+          - org.openaec.planner
+          - org.openaec.OpenCalcSheetStudio
+          - org.openaec.OpenCalcStudio
+  - slug: jumplink
+    name: JumpLink
+    upstream: https://jumplink.eu
+    summary:
+      en: >-
+        Desktop apps by Pascal Garber (JumpLink), packaged by their developer:
+        Beifahrer, a browser bridge for AI agents under a per-site policy you
+        control, and Steuererklärung, an app for taxes and bookkeeping.
+    groups:
+      - title:
+          en: Apps
+        apps:
+          - eu.jumplink.beifahrer
+          - eu.jumplink.Steuererklaerung

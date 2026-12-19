@@ -1,0 +1,89 @@
+id: com.rokartur.rscode
+# RSCode draws its window with GPUI and shows webviews through WebKitGTK
+# (webkit2gtk-4.1, gtk-3, libsoup-3), which org.gnome.Platform 51 provides. The
+# Sdk of that runtime is used instead so git, ssh, python3, make and the
+# compilers are there for the editor's Git view, terminal, tasks and extensions.
+runtime: org.gnome.Sdk
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: rscode
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  - --share=ipc
+  # Open VSX extension gallery, extension downloads and the release check.
+  - --share=network
+  - --socket=wayland
+  - --socket=fallback-x11
+  # GPUI renders through Vulkan.
+  - --device=dri
+  # Editor sounds: the terminal bell and accessibility signals.
+  - --socket=pulseaudio
+  # Desktop notifications from the editor and its extensions.
+  - --talk-name=org.freedesktop.Notifications
+  # An editor is pointed at existing source trees, and RSCode keeps its user
+  # data in a hardcoded ~/.rscode and its shared storage in
+  # ~/.vscode-gpui-shared. Both need the real home: Flatpak redirects only the
+  # XDG dirs, and a folder reached through the file-chooser portal is not at
+  # the path the integrated terminal, tasks and git would have to agree on.
+  # Declared in flatpark.yml policy.dangerous_permissions.
+  - --filesystem=home
+  # git identity and settings for the Sdk's git are covered by the home grant;
+  # git over SSH uses the host's agent.
+  - --socket=ssh-auth
+  # Webviews (extension pages, Markdown preview, Welcome) paint in a
+  # GtkOffscreenWindow, which has no GL; WebKitGTK's default DMA-BUF frames
+  # then ask GDK for a GL context there and the editor aborts on Wayland.
+  # Shared-memory frames avoid it. Newer RSCode sets this itself unless the
+  # user has; 1.150.0.1 does not. Explained in the metainfo.
+  - --env=WEBKIT_DMABUF_RENDERER_FORCE_SHM=1
+  # mise tools installed for this app take precedence over the SDK's tools.
+  - --env=PATH=/app/lib/flatpark-mise/bin:/var/data/mise/shims:/app/bin:/usr/bin
+add-extensions:
+  org.flatpark.Mise:
+    directory: lib/flatpark-mise
+    version: '1'
+modules:
+  - name: rscode
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - mkdir -p /app/lib/flatpark-mise
+      - install -Dm755 rscode-wrapper /app/bin/rscode
+      - install -Dm755 sdk-extension-launcher.sh /app/bin/flatpark-sdk-extension-launcher
+      - install -Dm644 com.rokartur.rscode.desktop /app/share/applications/com.rokartur.rscode.desktop
+      - install -Dm644 com.rokartur.rscode.metainfo.xml /app/share/metainfo/com.rokartur.rscode.metainfo.xml
+      - install -Dm644 com.rokartur.rscode.xml /app/share/mime/packages/com.rokartur.rscode.xml
+      - install -Dm644 com.rokartur.rscode.png /app/share/icons/hicolor/512x512/apps/com.rokartur.rscode.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: rscode.tar.gz
+        only-arches:
+          - x86_64
+        url: https://github.com/rokartur/rscode/releases/download/v1.151.0.4/RSCode-1.151.0.4-linux-x64.tar.gz
+        sha256: 05c21ba73232dcd56264878a7eda32e0020eb8fa246ff6955e3a83e2b95165b2
+        size: 160574063
+      - type: extra-data
+        filename: rscode.tar.gz
+        only-arches:
+          - aarch64
+        url: https://github.com/rokartur/rscode/releases/download/v1.151.0.4/RSCode-1.151.0.4-linux-arm64.tar.gz
+        sha256: c2f8d305421788293f301305b2dea0ff8436479e1556edc044026302a591e0f9
+        size: 154812766
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: rscode-wrapper
+      - type: file
+        path: ../_shared/sdk-extension-launcher.sh
+      - type: file
+        path: com.rokartur.rscode.desktop
+      - type: file
+        path: com.rokartur.rscode.metainfo.xml
+      - type: file
+        path: com.rokartur.rscode.xml
+      - type: file
+        path: com.rokartur.rscode.png

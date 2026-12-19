@@ -1,0 +1,27 @@
+id: io.github.danieldaeschle.RustyTeams
+name: Rusty Teams
+summary: Native desktop client for Microsoft Teams
+website: https://rusty-teams.app/
+source_url: https://github.com/danieldaeschle/rusty-teams
+build:
+  manifest: io.github.danieldaeschle.RustyTeams.yml
+  mode: extra-data
+catalog:
+  category: Network
+  tags: [Microsoft Teams, Chat, Channels, Meetings, Video Calls, Calendar]
+upstream:
+  manifest: packaging/linux/flatpak/io.github.danieldaeschle.RustyTeams.yml
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --talk-name=org.freedesktop.Flatpak
+      reason: Rusty Teams starts and stops the browser it uses for Teams sign-in and the session on the host. This permission allows arbitrary host commands.
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: Rusty Teams stores CalDAV credentials in the desktop keyring.
+packaging:
+  - kind: host-command
+    detail:
+      en: "Rusty Teams uses flatpak-spawn to manage its session browser. This permission allows it to run commands on the host."
+      zh-Hans: "Rusty Teams 通过 flatpak-spawn 管理用于 Teams 会话的浏览器。此权限允许应用在宿主机上运行命令。"

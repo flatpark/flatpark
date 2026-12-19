@@ -17,9 +17,21 @@ catalog:
     - Modeling
 update:
   command: ./resolve-update.sh
+# The update sweep fetches this file from source_url's default branch and opens
+# an issue when its finish-args or modules differ. It does not edit this package.
+upstream:
+  manifest: packaging/flatpak/org.sculptforge.SculptForge.yml
 policy:
   proprietary: false
   dangerous_permissions:
-    # Models name textures and other files beside them. The portal grant covers
-    # only the file the user picks.
-    - --filesystem=home
+    - permission: --filesystem=home
+      reason: >-
+        A model names textures and other files beside it (.obj with .mtl, .gltf
+        with .bin, OpenUSD layers), which a file-chooser grant for the one file
+        you pick doesn't cover.
+    - permission: --device=all
+      reason: >-
+        SculptForge reads a SpaceMouse as a joystick from /dev/input. Broad
+        access is retained for compatibility with Flatpak before 1.16.
+        This also reaches every other device; upstream's own Flatpak grants the
+        same.

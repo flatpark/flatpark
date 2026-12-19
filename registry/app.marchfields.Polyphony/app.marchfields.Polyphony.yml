@@ -1,0 +1,72 @@
+id: app.marchfields.Polyphony
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: polyphony
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Apple Music API and streaming, plus the app's loopback service.
+  - --share=network
+  # Native GTK4/libadwaita app: Wayland with XWayland fallback, GPU rendering.
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # Playback audio.
+  - --socket=pulseaudio
+  # Saved Apple Music tokens go through the libsecret portal backend, which
+  # needs no Secret Service grant (the desktop portals serve it).
+  # Media keys and desktop integration.
+  - --talk-name=org.mpris.MediaPlayer2
+  - --talk-name=org.freedesktop.Notifications
+  # Discord rich presence: a setting in the app, on by default. The Discord
+  # client's RPC socket, native or Flatpak-installed.
+  - --filesystem=xdg-run/discord-ipc-0
+  - --filesystem=xdg-run/app/com.discordapp.Discord:create
+  # The vendor payload lives in /app/extra/polyphony; these point the app at
+  # its own data, locales and orchestrator assets there. The wrapper puts its
+  # share/ (GSettings schemas) in front of XDG_DATA_DIRS.
+  - --env=POLYPHONY_DATADIR=/app/extra/polyphony/share/polyphony
+  - --env=POLYPHONY_LOCALEDIR=/app/extra/polyphony/share/locale
+  - --env=POLYPHONY_ORCHESTRATOR_ASSETS=/app/extra/polyphony/share/orchestrator
+modules:
+  - name: polyphony
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 polyphony-wrapper /app/bin/polyphony
+      - install -Dm644 app.marchfields.Polyphony.desktop /app/share/applications/app.marchfields.Polyphony.desktop
+      - install -Dm644 app.marchfields.Polyphony.metainfo.xml /app/share/metainfo/app.marchfields.Polyphony.metainfo.xml
+      - install -Dm644 app.marchfields.Polyphony.svg /app/share/icons/hicolor/scalable/apps/app.marchfields.Polyphony.svg
+      - install -Dm644 app.marchfields.Polyphony.service /app/share/dbus-1/services/app.marchfields.Polyphony.service
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: polyphony.tar.xz
+        only-arches:
+          - x86_64
+        url: https://gitlab.gnome.org/api/v4/projects/36388/packages/generic/polyphony/2.1/polyphony-2.1-x86_64.tar.xz
+        sha256: 622a1e6cf0a5c9ace45f1c3f03252b1d6b2645381df63dd18c10eafe81003798
+        size: 263654420
+      - type: extra-data
+        filename: polyphony.tar.xz
+        only-arches:
+          - aarch64
+        url: https://gitlab.gnome.org/api/v4/projects/36388/packages/generic/polyphony/2.1/polyphony-2.1-aarch64.tar.xz
+        sha256: ea30d8769d191101c219abc998cf42e312d35a3e1be6a013066e8bb79f46bcf9
+        size: 260934920
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: polyphony-wrapper
+      - type: file
+        path: app.marchfields.Polyphony.desktop
+      - type: file
+        path: app.marchfields.Polyphony.metainfo.xml
+      - type: file
+        path: app.marchfields.Polyphony.svg
+      - type: file
+        path: app.marchfields.Polyphony.service

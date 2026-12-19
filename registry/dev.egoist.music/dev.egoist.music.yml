@@ -42,8 +42,8 @@ modules:
   # does not ship. Without it the app runs and only the tray icon is missing.
   # Prebuilt ayatana tray stack from https://github.com/flatpark/prebuilt,
   # built against org.gnome.Sdk//51; the tag's manifest records the sources.
-  # The ayatana-v2 release has no GNOME 51 aarch64 archive yet, so aarch64
-  # runs without the tray icon.
+  # Pinned for x86_64 only, so aarch64 runs without the tray icon. ayatana-v3
+  # has a GNOME 51 aarch64 archive; pinning it waits for an aarch64 test.
   - name: ayatana-stack
     only-arches: [x86_64]
     buildsystem: simple
@@ -51,8 +51,8 @@ modules:
       - cp -a ./. /app/
     sources:
       - type: archive
-        url: https://github.com/flatpark/prebuilt/releases/download/ayatana-v2/ayatana-stack-ayatana-v2-gnome-51-x86_64.tar.xz
-        sha256: 1051a537f22d335eb79557b8c5a610a12c326712dac74032de8e76e78b876fdc
+        url: https://github.com/flatpark/prebuilt/releases/download/ayatana-v3/ayatana-stack-ayatana-v3-gnome-51-x86_64.tar.xz
+        sha256: 21b02738793af6cd8d3355a1c5008697096b3000c9d2a4d7dfdbc43375a70056
   - name: mygo-music
     buildsystem: simple
     build-commands:
@@ -67,16 +67,16 @@ modules:
         filename: mygo-music.tar.gz
         only-arches:
           - x86_64
-        url: https://github.com/egoist/mygo-music/releases/download/v0.1.25/mygo-music-0.1.25-linux-amd64.tar.gz
-        sha256: b4688195ab31084ad306f036836de6e574c4ff33e567fd264c35f7841d64742b
-        size: 12891722
+        url: https://github.com/egoist/mygo-music/releases/download/v0.1.27/mygo-music-0.1.27-linux-amd64.tar.gz
+        sha256: 408b7b8da0812d9deb1471e16c56a96c68f2b4a686815089179d080a30392c8d
+        size: 14961246
       - type: extra-data
         filename: mygo-music.tar.gz
         only-arches:
           - aarch64
-        url: https://github.com/egoist/mygo-music/releases/download/v0.1.25/mygo-music-0.1.25-linux-arm64.tar.gz
-        sha256: d676b54ffc8aa2bdd44de41d60f47998eed53f338dff2c49fec85ea5d0a08573
-        size: 11726588
+        url: https://github.com/egoist/mygo-music/releases/download/v0.1.27/mygo-music-0.1.27-linux-arm64.tar.gz
+        sha256: c4f58b783c25ab7dc9bed842958c71fd17458695438d790bb40925ab4b75664b
+        size: 13566576
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

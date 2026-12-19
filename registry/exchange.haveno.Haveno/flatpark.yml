@@ -1,0 +1,35 @@
+id: exchange.haveno.Haveno
+name: RetoSwap
+summary: Decentralized peer-to-peer Monero exchange
+website: https://retoswap.com/
+source_url: https://github.com/retoaccess1/haveno-reto
+build:
+  manifest: exchange.haveno.Haveno.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64]
+catalog:
+  category: Finance
+  tags: [Monero, Cryptocurrency, Exchange]
+update:
+  command: ./resolve-update.sh
+# The update sweep fetches this file from source_url's default branch and opens
+# an issue when its finish-args or modules differ. It does not edit this package.
+upstream:
+  manifest: desktop/package/linux/exchange.haveno.Haveno.yml
+  accept_missing_modules:
+    # The Java runtime is bundled in the release .deb.
+    - openjdk
+    # The app module: another name here.
+    - Haveno
+  accept_extra_modules:
+    # The app module: wrapper plus the extra-data .deb.
+    - haveno
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        Granted because upstream's own Flatpak grants it; no RetoSwap feature
+        that stores secrets in the system keyring (GNOME Keyring and other
+        Secret Service keyrings) was found. It can reach the secrets kept there.

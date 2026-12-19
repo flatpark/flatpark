@@ -1,0 +1,27 @@
+id: io.github.horsicq.XPEViewer
+name: XPEViewer
+summary: PE file viewer and editor for Windows executables
+website: https://ntinfo.biz
+source_url: https://github.com/horsicq/XPEViewer
+build:
+  manifest: io.github.horsicq.XPEViewer.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64]
+catalog:
+  category: Development
+  tags:
+    - PE
+    - ReverseEngineering
+    - HexEditor
+    - Debugger
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --filesystem=home
+      reason: >-
+        XPEViewer's built-in Qt 5.2.1 open dialog predates the file chooser
+        portal, so it opens and saves executables straight from disk.
+        Read-write access to your whole home folder; no network access.

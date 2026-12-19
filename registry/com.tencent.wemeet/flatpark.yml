@@ -20,10 +20,11 @@ update:
 policy:
   proprietary: true
   dangerous_permissions:
-    # A video-conferencing client needs camera, microphone and GPU. --device=all
-    # is the pragmatic grant WeMeet's own build uses; scoping to --device=dri
-    # would drop camera/mic access that the core feature requires.
-    - --device=all
+    - permission: --device=all
+      reason: >-
+        The camera and GPU for video meetings; --device=dri alone would leave
+        out the camera. It also exposes every other device node, USB devices
+        included.
 
 # What this package does around the vendor's build; shown on the site as the
 # packaging level. See docs/packagers/playbook.md (golden rule 1).

@@ -1,0 +1,28 @@
+id: in.ashuchoudhury.nvgram
+name: NVGram
+summary: Accessible, keyboard-first Telegram desktop client
+website: https://github.com/ashu-choudhury/NvGram
+source_url: https://github.com/ashu-choudhury/NvGram
+build:
+  manifest: in.ashuchoudhury.nvgram.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64, aarch64]
+catalog:
+  category: Network
+  upstream_approved: true
+  tags:
+    - Telegram
+    - Messaging
+    - Accessibility
+    - Screen Reader
+    - Voice Calls
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        Stores and reads Telegram API credentials in the desktop Secret Service
+        keyring (falls back to local AES-256-GCM storage if unavailable).

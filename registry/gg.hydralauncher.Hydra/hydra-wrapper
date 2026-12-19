@@ -1,0 +1,44 @@
+#!/bin/sh
+set -eu
+
+# Hydra 5 (Hydra Neo) is a native Rust/GPUI app staged by apply_extra at
+# /app/extra/hydra from upstream's .deb; its sign-in and store pages use the
+# runtime's WebKitGTK. It finds its FFmpeg libraries through its own RPATH.
+
+# Hydra installs updates itself only when it runs from an AppImage ($APPIMAGE);
+# without it, it links to the release page. Updates come through Flatpak.
+unset APPIMAGE APPDIR
+
+# A user's own fontconfig rules can make GPUI (fontique) draw CJK text as boxes;
+# /app/etc/fonts/fonts.conf lists the font directories itself and leaves those
+# rules out (see the comments in it). This replaces a FONTCONFIG_FILE the user
+# may have set for all apps, since keeping theirs brings the boxes back. To use
+# your own anyway:
+#   flatpak override --user --env=HYDRA_FONTCONFIG_FILE=/path/to/fonts.conf gg.hydralauncher.Hydra
+export FONTCONFIG_FILE="${HYDRA_FONTCONFIG_FILE:-/app/etc/fonts/fonts.conf}"
+
+# fontconfig takes its language from LC_CTYPE, which is often C.UTF-8, and then
+# draws Chinese with Japanese glyph forms. The fonts.conf above picks the CJK
+# face by language, so give it the interface language. A user's FC_LANG wins.
+if [ -z "${FC_LANG:-}" ]; then
+    ui_lang="${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}"
+    case "$ui_lang" in
+        "" | C | C.* | POSIX) ;;
+        *) export FC_LANG="$ui_lang" ;;
+    esac
+fi
+
+# umu-run (Proton through UMU) puts the Steam Linux Runtime under the host's
+# ~/.local/share/umu when it detects Flatpak, and the UMU-Proton it downloads
+# under ~/.local/share/Steam/compatibilitytools.d. Neither is visible in this
+# sandbox, so the runtime landed in a throwaway home and every game failed with
+# "Could not find steamrt4_platform_*" (flatpark#1641). UMU_FOLDERS_PATH moves
+# both into the app's data folder, which pressure-vessel's sub-sandbox sees too.
+# A user override of UMU_FOLDERS_PATH wins.
+export UMU_FOLDERS_PATH="${UMU_FOLDERS_PATH:-${XDG_DATA_HOME}}"
+
+# apply_extra reads the launcher name from the .deb's desktop entry. exec keeps
+# this PID, which names the tray's D-Bus service (StatusNotifierItem-2-1).
+launcher="$(cat /app/extra/launcher 2>/dev/null || true)"
+[ -n "$launcher" ] || launcher=hydra
+exec "/app/extra/hydra/$launcher" "$@"

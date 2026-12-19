@@ -22,19 +22,23 @@ often the better choice.
 | AppImage | `appimage-tools` from prebuilt | freedesktop: it brings its own toolkit | [AppImages](appimage.md) |
 | `.rpm` | `bsdtar` | Same as `.deb` | [Debian packages](deb.md#rpm) |
 
+Anything else with a Linux build in it can be packaged too: a bare executable,
+a package that carries the build (a Velopack `.nupkg`), a JAR, a prebuilt web
+app ([below](#when-upstream-ships-something-else)).
+
 ## The Qt exception
 
 A Qt app's tarball or `.deb` is linked against a system Qt, so it needs
-`org.kde.Platform`. That is a large runtime most users don't have, and only one
-app in the catalog uses it. Worse, a Qt binary built for a distribution often
+`org.kde.Platform`. That is a large runtime most users don't have, and few
+apps in the catalog use it. Worse, a Qt binary built for a distribution often
 crashes on the KDE runtime's Qt (see the details below). If upstream also ships
 an AppImage that **carries its own Qt**, unpack that instead and run it on
 `org.freedesktop.Platform`: nothing Qt comes from the runtime, and the app needs
 only the small base every Flatpak user already has.
 
 The reference package is
-[Mark Shot](../../../registry/io.github.jswysnemc.MarkShot/io.github.jswysnemc.MarkShot.yml)
-(Qt 6); its manifest explains each choice.
+[Decodium](../../../registry/io.github.iu8lmc.Decodium/io.github.iu8lmc.Decodium.yml)
+(Qt 6); its manifest and unpack script explain each choice.
 
 ## For agents
 
@@ -46,6 +50,7 @@ The reference package is
 | Self-contained (its own toolkit or Qt) | `org.freedesktop.Platform` 26.08 | Mark Shot, [Compass](../../../registry/org.tunaos.compass/org.tunaos.compass.yml) |
 | GTK 3/4, libadwaita, WebKitGTK (Tauri, Wails) | `org.gnome.Platform` 51 | [Tabularis](../../../registry/dev.tabularis.Tabularis/dev.tabularis.Tabularis.yml), [Grab](../../../registry/io.github.linuxuser67.Grab/io.github.linuxuser67.Grab.yml) |
 | Linked to a system Qt, no self-contained build | `org.kde.Platform` 6.11, only after testing | [HeidiSQL](../../../registry/com.heidisql.HeidiSQL/com.heidisql.HeidiSQL.yml) |
+| IDEs, editors, coding agents, and other development tools that run git or a toolchain | The Sdk matching the Platform above: `org.freedesktop.Sdk`, `org.gnome.Sdk` or `org.kde.Sdk` ([below](#development-tools)) | [Claude Desktop](../../../registry/com.anthropic.ClaudeDesktop/com.anthropic.ClaudeDesktop.yml), [Trae CN](../../../registry/com.bytedance.TraeCN/com.bytedance.TraeCN.yml), [Cline](../../../registry/bot.cline.app/bot.cline.app.yml), [OpenModelica](../../../registry/org.openmodelica.OpenModelica/org.openmodelica.OpenModelica.yml) |
 
 Find what the binary links before choosing: unpack the download and run
 `readelf -d <binary> | grep NEEDED` on the main binary and its bundled
@@ -53,6 +58,51 @@ libraries. Every `NEEDED` library has to come from the runtime, the
 payload, or `flatpark/prebuilt`. Choose the smallest runtime that covers them;
 GNOME and KDE are both much larger than freedesktop, and an app is only worth
 one if it uses what they add.
+
+### Development tools
+
+An IDE, an editor or a coding agent whose features run `git` or a toolchain
+(a repository panel, diffs, an agent task that commits, a build) takes the Sdk
+that matches the Platform it would otherwise use: `org.freedesktop.Sdk` for
+Electron and self-contained payloads, `org.gnome.Sdk` for GTK and WebKitGTK
+(Tauri) ones. The Platform runtimes have no `git`; the Sdk ships it, with
+`ssh`, `python3`, `make` and the compilers, inside the sandbox. Tools from the
+Sdk work the same on every host and need no permission to leave the sandbox.
+The freedesktop one is shared with VS Code and the other freedesktop 26.08
+development packages, so most users already have it, and the larger download
+is worth it for an app that uses these tools. An app that doesn't stays on the
+Platform.
+
+Such a package:
+
+- doesn't bundle its own `git` (from Debian packages or elsewhere): the Sdk's
+  is maintained, and works on both architectures;
+- doesn't write a host bridge: no scripts on `PATH` that forward commands
+  through `flatpak-spawn --host`, and no `--talk-name=org.freedesktop.Flatpak`
+  for that. A bridge makes the app's tools whatever the host happens to have,
+  and on an Sdk runtime the sandbox's own copies would quietly win anyway
+  ([running commands on the host](../permissions.md#running-commands-on-the-host));
+- grants git its settings read-only, and the host's SSH agent, as
+  [Claude Desktop](../../../registry/com.anthropic.ClaudeDesktop/com.anthropic.ClaudeDesktop.yml)
+  does:
+
+  ```yaml
+  finish-args:
+    # git identity and settings for the Sdk's git. Read-only: `git config
+    # --global` writes by rename, which a bind-mounted single file can't take.
+    - --filesystem=~/.gitconfig:ro
+    - --filesystem=xdg-config/git:ro
+    # git over SSH with the host's agent.
+    - --socket=ssh-auth
+  ```
+
+Test it through the app before submitting: open a repository in its git panel,
+or have the agent run a task that commits, and push to an SSH remote.
+
+Some older packages forward every host command through a script of their own
+instead, or keep it as a fallback after the Sdk's own tools
+([host commands](../permissions.md#running-commands-on-the-host)); don't copy
+it into new packages.
 
 ### Why a distribution's Qt binary fails on the KDE runtime
 
@@ -63,18 +113,19 @@ of those instead of going through the GOT, so the two diverge: the process dies
 in `QApplication`'s constructor, and once past that, `qobject_cast` inside the
 Qt libraries stops matching — windows close as soon as they open. Environment
 variables don't reach it. A self-contained payload never consults the runtime's
-Qt and is unaffected. Mark Shot's manifest has the full trace.
+Qt and is unaffected.
 
 HeidiSQL works on the KDE runtime because it is a Lazarus app talking to Qt
-through `libQt6Pas`, not a C++ Qt program; it is the exception, not a model.
+through `libQt6Pas`, not a C++ Qt program. Corvus works because upstream
+builds its payload against the same KDE runtime.
 
 ### Things to check in a self-contained AppImage
 
 - **Which Qt platform plugins it ships.** Many carry only `xcb`. Then use
-  `--socket=x11` (not `fallback-x11`, which withholds X11 on a Wayland session),
-  `--unset-env=QT_QPA_PLATFORM` in `finish-args`, and
-  `QT_QPA_PLATFORM="${QT_QPA_PLATFORM:-xcb}"` in the wrapper, so a user override
-  still wins. Qt 5 bundles often ship the Wayland plugin without
+  `--socket=x11` (not `fallback-x11`, which withholds X11 on a Wayland session)
+  and `--env=QT_QPA_PLATFORM=xcb` in `finish-args`: a session-wide
+  `QT_QPA_PLATFORM=wayland` doesn't reach the app, and a user override still
+  wins ([environment variables](../basics.md#environment-variables-go-in-the-manifest)). Qt 5 bundles often ship the Wayland plugin without
   `libQt5WaylandClient`, which fails the same way; pin those to `xcb` too.
 - **What it deliberately leaves out.** AppImages leave the display, GL, fonts,
   glib and audio stacks to the host. Those are exactly what the freedesktop
@@ -91,6 +142,23 @@ through `libQt6Pas`, not a C++ Qt program; it is the exception, not a model.
   run, running it unmodified at first launch is not a change; if it only works
   with parts stood in for (a fake `df`, a patched check), the package is
   [Modified](../../project/trust.md#packaging-changes) and closed-source only.
+- **A bare executable:** pinned as it is; `apply_extra` only sets the
+  executable bit ([MSGA](../../../registry/com.nisdos.msga/apply_extra.sh)). One
+  per arch gets one source each with the same `filename`
+  ([Magpie](../../../registry/ai.usemagpie.Magpie/ai.usemagpie.Magpie.yml)).
+- **A Velopack `.nupkg`:** a zip; the Linux build is under `lib/app/`. Root's is
+  an AppImage, which `apply_extra` takes out with `bsdtar` and then opens as in
+  [AppImages](appimage.md)
+  ([Root](../../../registry/com.rootapp.Root/apply_extra.sh)).
+- **A JAR:** run with the JRE upstream ships beside it
+  ([PJeOffice Pro](../../../registry/br.jus.cnj.PJeOfficePro/pjeoffice-pro-wrapper)),
+  else a pinned one ([Java](../solutions/by-stack.md#java)).
+- **A prebuilt web app** (HTML, JavaScript, WebAssembly): on the GNOME runtime,
+  a small GJS launcher shows its local page in a GTK 4 WebKitGTK window
+  ([PDF.js](../../../registry/org.mozilla.PDFjs/pdfjs)).
+- **Python wheels** are dependencies, not the app's format: a
+  [bundled download](../basics.md#bundled-downloads) each
+  ([Python](../solutions/by-stack.md#python)).
 - **Only a Windows installer:** packaged on top of
   [Cellar](../../../registry/org.flatpark.Cellar/org.flatpark.Cellar.yml),
   FlatPark's Wine runner.

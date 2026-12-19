@@ -1,0 +1,83 @@
+id: com.stitchwright.stitchfoundry
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+command: stitchfoundry
+separate-locales: false
+build-options:
+  no-debuginfo: true
+# The official tarball is the editor and the command-line tool. They need
+# glibc 2.35 and load Vulkan, X11, Wayland and xkbcommon themselves. The
+# runtime provides those. Finish-args match upstream's release-bundle
+# manifest, including the second network line.
+finish-args:
+  # X11 shared memory (MIT-SHM). Without it the X11 fallback is slow or fails.
+  - --share=ipc
+  # Display: Wayland first; X11 only when no Wayland compositor is running.
+  - --socket=wayland
+  - --socket=fallback-x11
+  # GPU access for the wgpu renderer (Vulkan, or GL as a fallback).
+  - --device=dri
+  # Network for the update check against GitHub releases.
+  - --share=network
+  # Cursor theme: without the cursor-shape protocol (e.g. GNOME 46) winit loads the theme itself.
+  # The sandbox sets no XCURSOR_PATH and ships no cursor themes, so the pointer would turn invisible
+  # over the window. The host's themes are mounted under /run/host (#2450).
+  - --env=XCURSOR_PATH=/run/host/user-share/icons:/run/host/share/icons
+  # Open/Save dialogs use the file-chooser portal (rfd), and drag-and-drop uses the document
+  # portal, so broad filesystem access isn't needed. Pictures is granted for opening files by
+  # path from the command line.
+  - --filesystem=xdg-pictures
+  # Network: Embroidery › Design from Prompt sends its request to the AI service (only when the
+  # user generates a design). It also makes the optional --control server, which listens on
+  # 127.0.0.1, reachable by agents on the host, as in the other desktop builds.
+  - --share=network
+  # Font managers (FontBase and others) activate fonts into ~/.fonts, which Flatpak does not open
+  # to a sandbox: it exposes /usr/share/fonts and ~/.local/share/fonts, and nothing else. Without
+  # this the font list holds none of the activated families, while native apps see them.
+  - --filesystem=~/.fonts:ro
+modules:
+  - name: vectorcraft
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 stitchfoundry /app/bin/stitchfoundry
+      - install -Dm755 stitchfoundry-cli /app/bin/stitchfoundry-cli
+      - install -Dm644 com.stitchwright.stitchfoundry.desktop /app/share/applications/com.stitchwright.stitchfoundry.desktop
+      - install -Dm644 com.stitchwright.stitchfoundry.metainfo.xml /app/share/metainfo/com.stitchwright.stitchfoundry.metainfo.xml
+      - install -Dm644 com.stitchwright.stitchfoundry.mime.xml /app/share/mime/packages/com.stitchwright.stitchfoundry.xml
+      - install -Dm644 com.stitchwright.stitchfoundry.svg /app/share/icons/hicolor/scalable/apps/com.stitchwright.stitchfoundry.svg
+      - install -Dm644 com.stitchwright.stitchfoundry.png /app/share/icons/hicolor/512x512/apps/com.stitchwright.stitchfoundry.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: stitchfoundry.tar.gz
+        only-arches:
+          - x86_64
+        url: https://github.com/StitchFoundry/StitchFoundry/releases/download/v0.14.0/stitchfoundry-0.14.0-linux-x86_64.tar.gz
+        sha256: f73a7e0e69b00455cccadd1f3502383311233fd11277e0729286dabaf18c16e9
+        size: 158481991
+      - type: extra-data
+        filename: stitchfoundry.tar.gz
+        only-arches:
+          - aarch64
+        url: https://github.com/StitchFoundry/StitchFoundry/releases/download/v0.14.0/stitchfoundry-0.14.0-linux-aarch64.tar.gz
+        sha256: c76d37b17f63eccbb10707580dee0ab16cb070871f97635c0d89ed88333e0277
+        size: 151613248
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: stitchfoundry
+      - type: file
+        path: stitchfoundry-cli
+      - type: file
+        path: com.stitchwright.stitchfoundry.desktop
+      - type: file
+        path: com.stitchwright.stitchfoundry.metainfo.xml
+      - type: file
+        path: com.stitchwright.stitchfoundry.mime.xml
+      - type: file
+        path: com.stitchwright.stitchfoundry.svg
+      - type: file
+        path: com.stitchwright.stitchfoundry.png

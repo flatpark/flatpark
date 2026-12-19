@@ -79,6 +79,9 @@ bsdtar -xOf app.deb 'control.tar*' | bsdtar -xOf - ./postinst   # what install w
 - **Desktop entry, icons, metainfo** under `usr/share` are not used from here.
   Copy the icon into the package directory once, and write our own desktop
   entry and metainfo.
+- When the upstream desktop entry identifies the executable, read only the
+  main `Exec=` line, not those in `[Desktop Action]` groups
+  ([OpenIDEA](../../../registry/ai.l0ng.openidea/apply_extra.sh)).
 
 ### `Depends`
 
@@ -96,9 +99,10 @@ A Qt `.deb` linked against the system Qt is the case that usually fails; see
 ### Pinning a Debian package for a missing tool
 
 When the app shells out to a command neither the runtime nor its own package
-ships (a clipboard helper, Ghostscript, `sshpass`), look in this order:
-upstream's own Linux binary, then a Debian package pinned as extra-data, then
-a [prebuilt stack](../prebuilt.md).
+ships (a clipboard helper, Ghostscript, `sshpass`), look in this order: an
+[existing prebuilt stack](../prebuilt.md#the-stacks), upstream's own Linux
+binary, a Debian package pinned as extra-data, and only then a new prebuilt
+stack ([the full order](../prebuilt.md#when-to-use-one)).
 
 A Debian pin goes in its own managed block, which `debian-pins.yml` re-resolves
 from the suite's package index:
@@ -106,16 +110,16 @@ from the suite's package index:
 ```yaml
 # BEGIN MANAGED DEBIAN trixie main
 - type: extra-data
-  filename: xclip.deb          # filename minus .deb is the package name
+  filename: libc++1-19.deb      # filename minus .deb is the package name
   only-arches: [x86_64]
-  url: https://deb.debian.org/debian/pool/main/x/xclip/xclip_0.13-4_amd64.deb
-  sha256: 14203d9a…
-  size: 21328
+  url: https://deb.debian.org/debian/pool/main/l/llvm-toolchain-19/libc++1-19_19.1.7-3+b1_amd64.deb
+  sha256: 02caf405…
+  size: 303052
 # END MANAGED DEBIAN
 ```
 
-[Mark Shot](../../../registry/io.github.jswysnemc.MarkShot/apply_extra.sh) pins
-`wl-clipboard`, `xclip` and `libxmu6` this way. Lessons from doing it:
+[Gyroflow](../../../registry/xyz.gyroflow.Gyroflow/apply_extra.sh) pins
+`libc++1-19`, `libc++abi1-19` and `libunwind-19` this way. Lessons from doing it:
 
 - **A stable suite (`trixie`) moves far less than `sid`.** Debian deletes a
   superseded package from the pool at once, and from then until the re-pin job
@@ -130,7 +134,13 @@ from the suite's package index:
   `fonts-urw-base35`). Only running the tool finds them.
 - **Give each tool its own wrapper** that sets its library path; don't add the
   pinned libraries to the app's `LD_LIBRARY_PATH`, where a second fontconfig or
-  freetype would shadow the runtime's for the whole app.
+  freetype would shadow the runtime's for the whole app. The exception is a
+  library the app process itself loads, such as the dependencies of a JNI
+  library: those have to be on the app's path. This is fine when the runtime
+  has no library of that name, so nothing is shadowed. Pin only the sonames the
+  loader can't find (Autopsy pins the five `libtsk` needs: afflib, bfio, ewf,
+  vhdi, vmdk), and check that each pinned library's own `NEEDED` entries are in
+  the runtime.
 - **"Detected" is not "works."** Apps often only test that a command exists.
   Run the feature that uses it, inside the sandbox.
 

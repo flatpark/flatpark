@@ -17,6 +17,7 @@ build:
   arches: [x86_64, aarch64]
 catalog:
   category: Network
+  stars_repo: imputnet/helium
   tags:
     - Web Browser
     - Privacy
@@ -25,4 +26,19 @@ update:
   command: ./resolve-update.sh
 policy:
   proprietary: false
-  dangerous_permissions: []
+  dangerous_permissions:
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        Helium keeps the key that encrypts your saved passwords and cookies in
+        the system keyring (GNOME Keyring and other Secret Service keyrings).
+        Without it, Helium falls back to a fixed key anyone can read.
+    - permission: --talk-name=org.kde.kwalletd5
+      reason: >-
+        Helium keeps the key that encrypts your saved passwords and cookies in
+        the system keyring (KWallet on KDE Plasma 5). Without it, Helium falls
+        back to a fixed key anyone can read.
+    - permission: --talk-name=org.kde.kwalletd6
+      reason: >-
+        Helium keeps the key that encrypts your saved passwords and cookies in
+        the system keyring (KWallet on KDE Plasma 6). Without it, Helium falls
+        back to a fixed key anyone can read.

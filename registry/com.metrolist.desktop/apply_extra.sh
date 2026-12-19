@@ -2,12 +2,14 @@
 set -eu
 
 # Runs offline at install time inside org.gnome.Platform. Upstream's Linux
-# build is an AppImage holding a jpackage image: AppRun, the launcher script
-# bin/<name> and its native bin/<name>.bin, the app jars and the bundled Java
-# runtime under lib/. A type-2 AppImage is an ELF stub with a SquashFS appended;
-# it is unpacked directly, never executed or mounted, and the AppDir is kept
-# whole at /app/extra/metrolist. The desktop entry, icon and metainfo are
-# installed by the manifest at build time.
+# build is an AppImage: AppRun, the launcher bin/<name> and the app it starts.
+# Since 14.1.0 that app is a GraalVM native image at lib/native/<name>, with
+# the AWT and sound libraries beside it and no Java runtime; earlier releases
+# were a jpackage image whose native launcher started a bundled JVM. A type-2
+# AppImage is an ELF stub with a SquashFS appended; it is unpacked directly,
+# never executed or mounted, and the AppDir is kept whole at
+# /app/extra/metrolist. The desktop entry, icon and metainfo are installed by
+# the manifest at build time.
 extra_root="${EXTRA_ROOT:-/app/extra}"
 cd "$extra_root"
 
@@ -30,15 +32,21 @@ esac
 "$tools/unsquashfs" -q -no-xattrs -d squashfs-root -o "$offset" metrolist.AppImage >/dev/null
 
 # AppRun is the format's fixed entry point; it execs "$APPDIR/bin/<name>",
-# whose name upstream could change. Check the launcher it names, the bundled
-# Java runtime and the jpackage configuration, so a changed layout fails the
-# update check instead of shipping an app that can't start.
+# whose name upstream could change. bin/<name> is a script that sets
+# environment variables and execs "$DIR/<path>", relative to bin/: the
+# jpackage launcher bin/<name>.bin up to 14.0.1, the native image
+# ../lib/native/<name> since 14.1.0. Follow that chain to the program, so a
+# changed layout fails the update check instead of shipping an app that
+# can't start.
 [ -f squashfs-root/AppRun ] || { echo "AppRun missing from the AppImage" >&2; exit 1; }
 name="$(sed -n 's|^exec "\$APPDIR/bin/\([^"/]*\)".*|\1|p' squashfs-root/AppRun | head -n1)"
 [ -n "$name" ] || { echo "could not read the launcher name from AppRun" >&2; exit 1; }
-[ -x "squashfs-root/bin/$name" ] || { echo "launcher bin/$name from AppRun not executable" >&2; exit 1; }
-[ -f squashfs-root/lib/runtime/lib/server/libjvm.so ] || { echo "bundled Java runtime not found" >&2; exit 1; }
-ls squashfs-root/lib/app/*.cfg >/dev/null 2>&1 || { echo "jpackage app configuration not found" >&2; exit 1; }
+launcher="squashfs-root/bin/$name"
+[ -x "$launcher" ] || { echo "launcher bin/$name from AppRun not executable" >&2; exit 1; }
+target="$(sed -n 's|^exec "\$DIR/\([^"]*\)".*|\1|p' "$launcher" | tail -n1)"
+[ -n "$target" ] || { echo "could not read the program bin/$name starts" >&2; exit 1; }
+[ -f "squashfs-root/bin/$target" ] && [ -x "squashfs-root/bin/$target" ] \
+    || { echo "program bin/$target from bin/$name not executable" >&2; exit 1; }
 
 mv squashfs-root metrolist
 rm -rf appimage-tools metrolist.AppImage appimage-tools.tar.xz

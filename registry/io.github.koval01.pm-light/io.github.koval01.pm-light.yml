@@ -1,0 +1,63 @@
+id: io.github.koval01.pm-light
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: pm-light
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Proton, the DNS server, or Tor: docs/NETWORK.md upstream.
+  - --share=network
+  # The window and the web engine inside it are X11's, on a Wayland desktop through XWayland.
+  - --socket=x11
+  - --share=ipc
+  - --device=dri
+  # Sound of the attachments played in the viewer.
+  - --socket=pulseaudio
+  # The session is kept in the desktop's keyring, and nowhere else.
+  - --talk-name=org.freedesktop.secrets
+  - --talk-name=org.freedesktop.Notifications
+  # The tray icon.
+  - --talk-name=org.kde.StatusNotifierWatcher
+  # FLATPARK_ADD: libayatana-appindicator hands the tray host the icon as a file in $XDG_RUNTIME_DIR/tray-icon,
+  # which the host can only read when that folder is shared with it.
+  - --filesystem=xdg-run/tray-icon:create
+modules:
+  # The tray icon loads libayatana-appindicator, which GNOME 51 does not ship.
+  - name: ayatana-stack
+    buildsystem: simple
+    build-commands:
+      - cp -a ./. /app/
+    sources:
+      - type: archive
+        url: https://github.com/flatpark/prebuilt/releases/download/ayatana-v3/ayatana-stack-ayatana-v3-gnome-51-x86_64.tar.xz
+        sha256: 21b02738793af6cd8d3355a1c5008697096b3000c9d2a4d7dfdbc43375a70056
+  - name: pm-light
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 pm-light-wrapper /app/bin/pm-light
+      - install -Dm644 io.github.koval01.pm-light.desktop /app/share/applications/io.github.koval01.pm-light.desktop
+      - install -Dm644 io.github.koval01.pm-light.metainfo.xml /app/share/metainfo/io.github.koval01.pm-light.metainfo.xml
+      - install -Dm644 io.github.koval01.pm-light.png /app/share/icons/hicolor/512x512/apps/io.github.koval01.pm-light.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: pm-light.deb
+        only-arches:
+          - x86_64
+        url: https://github.com/koval01/pm-light/releases/download/v0.3.0/pm-light-v0.3.0-linux-x64.deb
+        sha256: 8dab3f5f934e6f705961bcd9953ffb2598f801bfbec97ed1b39418ad50ecfcf2
+        size: 25902300
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: pm-light-wrapper
+      - type: file
+        path: io.github.koval01.pm-light.desktop
+      - type: file
+        path: io.github.koval01.pm-light.metainfo.xml
+      - type: file
+        path: io.github.koval01.pm-light.png

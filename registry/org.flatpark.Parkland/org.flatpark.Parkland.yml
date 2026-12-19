@@ -1,0 +1,79 @@
+id: org.flatpark.Parkland
+runtime: org.gnome.Platform
+runtime-version: '51'
+sdk: org.gnome.Sdk
+# The release asset is the whole app: one Wails v3 (Go + GTK 4 / WebKitGTK 6)
+# binary, built by the release workflow of flatpark/parkland on Debian sid,
+# which links nothing newer than org.gnome.Platform//51 has.
+command: org.flatpark.Parkland
+separate-locales: false
+build-options:
+  no-debuginfo: true
+# The default profile: what Flatseal has, plus read-only views for the Disk
+# and About tabs, without org.freedesktop.Flatpak. The management profile
+# (uninstalling) is not granted here: the user turns it on in the app, which
+# writes --talk-name=org.freedesktop.Flatpak into its own user override.
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # The user installation, read and written: its overrides are what the app
+  # edits, and apps, runtimes and AppStream catalogues are what it shows.
+  # Writing overrides can give any app any permission, itself included, as
+  # Flatseal's grant can (declared in flatpark.yml).
+  - --filesystem=xdg-data/flatpak
+  # The system installation, read-only: the same, with its overrides shown.
+  - --filesystem=/var/lib/flatpak:ro
+  # Not --filesystem=xdg-run/.flatpak:ro: inside a sandbox that
+  # path is flatpak's symlink to the sandbox's own instance directory, and
+  # bwrap refuses to start the app ("Can't mount on symlink destination").
+  # Other apps' running instances cannot be seen from the default mode.
+  # Portal permissions (Background, Notifications, Camera, Location...).
+  - --talk-name=org.freedesktop.impl.portal.PermissionStore
+  # Disk tabs, read-only: app data in ~/.var/app (sizes, left-over data;
+  # deleting needs the management mode). The management mode (uninstalling)
+  # is not here: the user turns it on, and the app writes
+  # --talk-name=org.freedesktop.Flatpak into its own user override.
+  - --filesystem=~/.var/app:ro
+  # The Disk tabs' Open: the data directory itself in the desktop's file
+  # manager (ShowFolders), with an activation token so it comes to the
+  # front. Without it the portal's OpenFile opens the default app for
+  # inode/directory, which is often an editor rather than a file manager.
+  - --talk-name=org.freedesktop.FileManager1
+
+modules:
+  - name: parkland
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      # apply_extra stages the release binary at /app/extra/org.flatpark.Parkland.
+      - ln -s /app/extra/org.flatpark.Parkland /app/bin/org.flatpark.Parkland
+      - install -Dm644 org.flatpark.Parkland.desktop /app/share/applications/org.flatpark.Parkland.desktop
+      - install -Dm644 org.flatpark.Parkland.metainfo.xml /app/share/metainfo/org.flatpark.Parkland.metainfo.xml
+      - install -Dm644 org.flatpark.Parkland.svg /app/share/icons/hicolor/scalable/apps/org.flatpark.Parkland.svg
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: org.flatpark.Parkland
+        only-arches:
+          - x86_64
+        url: https://github.com/flatpark/parkland/releases/download/v0.12.0/org.flatpark.Parkland-x86_64
+        sha256: 056166b61dd0132d609b033b93ca9f9b0760661e26c84a90f73c116418ce86cd
+        size: 14591032
+      - type: extra-data
+        filename: org.flatpark.Parkland
+        only-arches:
+          - aarch64
+        url: https://github.com/flatpark/parkland/releases/download/v0.12.0/org.flatpark.Parkland-aarch64
+        sha256: f3d3e94d5d7182918df91d1311cbb55117b3e68e9acdabfa5da4906ea0948e31
+        size: 13452664
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: org.flatpark.Parkland.desktop
+      - type: file
+        path: org.flatpark.Parkland.metainfo.xml
+      - type: file
+        path: org.flatpark.Parkland.svg

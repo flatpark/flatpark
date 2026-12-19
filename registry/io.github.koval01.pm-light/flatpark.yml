@@ -1,0 +1,36 @@
+id: io.github.koval01.pm-light
+name: PM Light
+summary: Unofficial client for Proton Mail
+website: https://pm.koval-dev.org/
+source_url: https://github.com/koval01/pm-light
+build:
+  manifest: io.github.koval01.pm-light.yml
+  branch: stable
+  mode: extra-data
+catalog:
+  category: Office
+  upstream_approved: true
+  tags:
+    - Email
+    - Proton Mail
+    - OpenPGP
+    - Tor
+update:
+  command: ./resolve-update.sh
+upstream:
+  manifest: packaging/flatpak/io.github.koval01.pm-light.yml
+  # Upstream builds from source: its Rust toolchain and the tray library are modules there. Here the binary comes
+  # from upstream's own .deb, and the tray library from the shared ayatana-stack.
+  accept_missing_modules:
+    - rust
+    - libayatana-appindicator-gtk3
+  accept_extra_modules:
+    - ayatana-stack
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        PM Light keeps its Proton session sealed in the system keyring (GNOME
+        Keyring, KWallet or another Secret Service); without it, it keeps no
+        session and asks for a sign-in on every start.

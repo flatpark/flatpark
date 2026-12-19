@@ -24,7 +24,7 @@ What it is about (one per issue, set by the form or when sorting):
 |---|---|
 | `bug` | An app or install that doesn't work |
 | `app-request` | An app, or a set of apps, someone would like listed |
-| `app-discover` | A candidate from a scan ([finding apps](../packagers/finding-apps.md#recording-what-you-found)) |
+| `app-discover` | A scan's candidates, one table per scan ([finding apps](../packagers/finding-apps.md#recording-what-you-found)) |
 | `proposal` | A change to the rules, the process, or how FlatPark works |
 | `rule-question` | How a rule applies, or whether an app can be listed |
 | `site` | flatpark.org and these docs |
@@ -38,7 +38,7 @@ What it is waiting for (add and remove as the issue moves):
 | Label | Means | Remove when |
 |---|---|---|
 | `needs-info` | The reporter has to add something: an output, a step, which app | They answer |
-| `needs-testers` | Needs hardware or a setup we don't have (a GPU vendor, aarch64, a desktop) | Someone has tested |
+| `needs-testers` | Needs an account, hardware or a setup we don't have (a GPU vendor, aarch64, a desktop) | Someone has tested |
 | `report-to-upstream` | The cause is in the app itself, not the package | Never; link the developer's issue in a comment once it is filed |
 | `help wanted` | Open for anyone to pick up | Someone takes it (`/claim` removes it) |
 
@@ -56,19 +56,30 @@ kind of help: `app-request` + `help wanted` is an app anyone may package,
 
 ### Claims
 
-Commenting `/claim` on an open `app-request` or `app-discover` issue assigns it
-to the commenter, so two people don't package the same app; `/unclaim` gives
-it back. The comment must start with the command on its own line. A bot
-reacts 👍 when it worked; if someone else already holds the claim it replies
-with their name and assigns nobody. One claim per issue.
+Commenting `/claim` on an open `app-request` issue assigns it to the
+commenter, so two people don't package the same app; `/unclaim` gives it back.
+The comment must start with the command on its own line. A bot reacts 👍 when
+it worked; if someone else already holds the claim it replies with their name
+and assigns nobody. One claim per request.
+
+A scan issue (`app-discover`) lists many apps, so a claim there names the row,
+by its app or its number as the table gives them: `/claim Letter` or
+`/claim 3`, one row per comment. Nobody is assigned: the claim comments are
+the record, read in order, so several people can work through one scan and one
+person can take row after row. A claim on a row someone already holds, by
+either name, gets the same reply, and so does one naming a row the table
+doesn't have. `/unclaim` gives back every row the commenter holds,
+`/unclaim <App>` or `/unclaim <#>` just that one.
 
 When an issue first gets either label, a bot comments once: it thanks the
-requester (app requests only) and explains `/claim`, so whoever reads the issue
-later knows to claim before starting.
+requester (app requests only), explains `/claim` and links the README's
+[package an app with your agent](../../README.md#package-an-app-with-your-agent),
+so whoever reads the issue later knows to claim before starting and how to
+start.
 
 A claim that has gone quiet (no PR, no answer when asked) is released by a
 maintainer: unassign the person, say why in a comment, and add `help wanted`
-back. Maintainers can still assign by hand; the command is for everyone else.
+back. On a scan issue, delete the claim comment or edit its first line instead. Maintainers can still assign by hand; the command is for everyone else.
 
 Closing: `duplicate` with a link to the earlier issue; GitHub's "not planned"
 for an app that can't be listed or a proposal that was declined, with the
@@ -84,7 +95,7 @@ directly, or by a bot.
 |---|---|
 | `bug` | `[Bug] <app-id>: <what goes wrong>` |
 | `app-request` | `[App Request] <Name>` |
-| `app-discover` | `[App Discover] <Name>` |
+| `app-discover` | `[App Discover] Scan <YYYY-MM-DD>: <n> candidates` |
 | `proposal` | `[Proposal] <what changes>` |
 | `rule-question` | `[Question] <the question>` |
 | `site` | `[Site] <page or area>: <what>` |

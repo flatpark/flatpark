@@ -27,30 +27,39 @@ their own yet. Where this page and a linked page disagree, the linked page wins.
    or upstream messages ([step 6](#6-tell-upstream)).
 5. **When workarounds start stacking, stop.** If a package needs a second or
    third workaround to run, report what you found and let the maintainer
-   decide; don't keep adding them.
+   decide; don't keep adding them. The same goes for upkeep you can see
+   before starting ([maintenance cost](can-it-be-packaged.md#maintenance-cost)).
 6. **De-list on request, no argument.** If upstream says "please don't," remove
-   it right away and don't re-post.
+   it right away, record it in [de-listed apps](../reference/delisted.md), and
+   don't re-post.
 
 ---
 
 ## 1. Find a candidate
 
-[Finding apps](finding-apps.md): the channels (GitHub popular apps, Flathub's
-closed submissions, Flathub packages that fell behind, requests), the Flathub
-checks, and how to rank by fit. Record demand and prior attempts for each
-candidate; the PR and any upstream message use them. Re-run the searches
-periodically to catch new releases and new Flathub rejections.
+[Finding apps](finding-apps.md): what counts as demand (a Flatpak request on
+the app's tracker, 1000+ stars and not on Flathub, Flathub users left behind),
+the channels, the Flathub checks, and how to rank by fit. Record demand and prior attempts for
+each candidate; the PR and any upstream message use them. Re-run the searches
+periodically to catch new requests and releases.
 
-Before packaging an app that has an `[App Request]` or `[App Discover]` issue,
-check it isn't assigned to someone else, then comment `/claim` on it
-([claims](../reviewers/issues.md#claims)). Link the issue from the PR
-(`Closes #<n>`).
+Check the app isn't handled already: not in `registry/`, and not in
+[de-listed apps](../reference/delisted.md) unless the condition for its
+section is met. A developer who declined, or whose upstream didn't back the
+listing, is not asked again; only their own public yes brings the app back.
+
+Before packaging an app from an `[App Request]` issue, check it isn't assigned
+to someone else, then comment `/claim` on it; for a row of an `[App Discover]`
+scan, comment `/claim <App>` or `/claim <#>`
+([claims](../reviewers/issues.md#claims)). Link the issue from the PR:
+`Closes #<n>` for a request, `Refs #<n>` for a scan.
 
 ## 2. Check it can be packaged
 
 [Can it be packaged?](can-it-be-packaged.md): the official download, what
-works in the sandbox, Flathub overlap, the app id. Record what you found; the
-PR and any upstream message use it.
+works in the sandbox, Flathub overlap, the app id, the upkeep
+([maintenance cost](can-it-be-packaged.md#maintenance-cost)). Record what you
+found; the PR and any upstream message use it.
 
 ## 3. Package
 
@@ -66,10 +75,11 @@ problems are in [common problems](solutions/README.md). In particular:
 - **Stack recipes and known problems** → [common problems](solutions/README.md),
   and the checklist for the app's stack in [by stack](solutions/by-stack.md).
 - **metainfo** → [what a package is](basics.md#the-metainfo-and-the-version).
-- **Screenshots are part of the package, not an extra.** Look on the official
-  website and the upstream README before writing the metainfo, and check what
-  you find against [what fits](basics.md#the-metainfo-and-the-version). If
-  nothing does, keep a screenshot from step 4 and commit it in the app's
+- **Screenshots are part of the package, not an extra.** Look for official
+  images first (website, upstream README, store listings) before writing the
+  metainfo: another platform's screenshots and promotional images count
+  ([what fits](basics.md#the-metainfo-and-the-version)). Only if upstream
+  publishes none, keep a screenshot from step 4 and commit it in the app's
   registry directory.
 
 ## 4. Test / verify — every run, no exceptions
@@ -200,6 +210,14 @@ a no.
   `update.command` in `registry/<id>/` with `GITHUB_TOKEN=$(gh auth token)`;
   without a token, resolvers that call the GitHub API share an anonymous
   60-per-hour budget and fail. The full `check-updates.sh` downloads payloads.
+- **A resolver that quietly picks an old release is reported too.** When
+  upstream renames a tag or an asset, a resolver that walks the release list
+  can settle on the release already pinned and exit 0. The sweep compares each
+  GitHub-hosted pick with upstream's newer releases and lists the ones that are
+  behind in `update-check/stale`, rewritten every run like the resolver alert.
+  Fix the resolver for the new naming, or, when those releases are skipped on
+  purpose, set `update.stale_ignore`
+  ([resolve-update.sh](basics.md#resolve-updatesh)).
 - **Runtime majors are not bumped by CI.** `runtime-version` and `base-version`
   are pinned by hand; moving the catalog to a new major is a
   [batch change](../reviewers/batch-changes.md).

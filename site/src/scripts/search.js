@@ -1,3 +1,6 @@
+import { ICON_BOOK_TEXT, ICONS } from '../lib/icons.mjs';
+import { acquireScrollLock } from './scroll-lock.js';
+
 // Header type-ahead: results drop out of the search box itself, on every page.
 //
 // The catalog is small (tens of apps), so the whole index ships as one JSON
@@ -22,6 +25,8 @@
 
 const APP_LIMIT = 8; // rows before the panel starts saying "+N more"
 const CATEGORY_LIMIT = 3;
+const DOC_LIMIT = 4;
+const DOC_LIMIT_ONLY = 8;
 
 const escapeHtml = (s) =>
   String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -136,7 +141,7 @@ function scoreToken(app, tok) {
  * dropdown only ever offers sections that actually have something in them.
  * `sections` maps a section slug to its label in the reader's language.
  */
-export function buildIndex(apps, sections = {}) {
+export function buildIndex(apps, sections = {}, docs = []) {
   const label = (slug) => sections[slug] || slug;
   const list = apps.map((a) => ({
     ...a,
@@ -160,13 +165,103 @@ export function buildIndex(apps, sections = {}) {
     labelL: label(slug).toLowerCase(),
   }));
 
-  return { apps: list, categories };
+  const docList = (docs || []).map((d) => ({
+    ...d,
+    titleL: (d.title || '').toLowerCase(),
+    sectionL: (d.section || '').toLowerCase(),
+    slugL: (d.slug || '').toLowerCase(),
+    descL: (d.description || '').toLowerCase(),
+    headingsL: (d.headings || []).map((h) => h.toLowerCase()),
+    bodyL: (d.body || '').toLowerCase(),
+    titleWords: wordsOf((d.title || '').toLowerCase()),
+  }));
+
+  return { apps: list, categories, docs: docList };
 }
 
-/** Everything one query turns into: its tokens, matching categories, ranked apps. */
+function scoreDocToken(doc, tok) {
+  let best = 0;
+  const bump = (n) => {
+    if (n > best) best = n;
+  };
+
+  if (doc.titleL === tok) bump(900);
+  else if (doc.titleL.startsWith(tok)) bump(420);
+  else if (wordStart(doc.titleL, tok)) bump(320);
+  else if (doc.titleL.includes(tok)) bump(220);
+
+  if (doc.sectionL === tok) bump(200);
+  else if (doc.sectionL.includes(tok)) bump(130);
+
+  for (const h of doc.headingsL) {
+    if (h === tok) bump(280);
+    else if (wordStart(h, tok)) bump(210);
+    else if (h.includes(tok)) bump(150);
+  }
+
+  if (wordStart(doc.descL, tok)) bump(120);
+  else if (doc.descL.includes(tok)) bump(85);
+
+  if (wordStart(doc.slugL, tok)) bump(110);
+
+  if (wordStart(doc.bodyL, tok)) bump(75);
+  else if (tok.length >= 2 && doc.bodyL.includes(tok)) bump(45);
+
+  if (best) return best;
+
+  if (tok.length >= 3) {
+    const byTitle = fuzzyWords(doc.titleWords, tok);
+    if (byTitle >= 0) bump(35 + byTitle);
+  }
+  return best;
+}
+
+function docSnippet(doc, tokens) {
+  // Prefer a matching heading if the hit came from a section inside the doc.
+  for (let i = 0; i < doc.headingsL.length; i++) {
+    if (tokens.some((tok) => doc.headingsL[i].includes(tok))) {
+      return doc.headings[i];
+    }
+  }
+  if (doc.description && tokens.some((tok) => doc.descL.includes(tok))) {
+    return doc.description;
+  }
+  // Extract a short contextual slice from body around the first matched token.
+  for (const tok of tokens) {
+    const idx = doc.bodyL.indexOf(tok);
+    if (idx >= 0) {
+      const start = Math.max(0, idx - 36);
+      const end = Math.min(doc.body.length, idx + 96);
+      const prefix = start > 0 ? '…' : '';
+      const suffix = end < doc.body.length ? '…' : '';
+      return `${prefix}${doc.body.slice(start, end).trim()}${suffix}`;
+    }
+  }
+  return doc.description || '';
+}
+
+function matchDocs(docs, tokens) {
+  if (!docs?.length) return [];
+  const hits = [];
+  for (const doc of docs) {
+    let total = 0;
+    for (const tok of tokens) {
+      const score = scoreDocToken(doc, tok);
+      if (!score) {
+        total = 0;
+        break;
+      }
+      total += score;
+    }
+    if (total) hits.push({ doc, score: total, snippet: docSnippet(doc, tokens) });
+  }
+  return hits.sort((a, b) => b.score - a.score || a.doc.title.localeCompare(b.doc.title));
+}
+
+/** Everything one query turns into: its tokens, matching categories, ranked apps, and ranked docs. */
 export function runQuery(index, raw) {
   const tokens = raw.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  if (!tokens.length) return { tokens, categories: [], apps: [] };
+  if (!tokens.length) return { tokens, categories: [], apps: [], docs: [] };
 
   const hits = [];
   for (const app of index.apps) {
@@ -183,7 +278,12 @@ export function runQuery(index, raw) {
   }
   hits.sort((a, b) => b.score - a.score || a.app.name.localeCompare(b.app.name));
 
-  return { tokens, categories: matchCategories(index.categories, tokens), apps: hits };
+  return {
+    tokens,
+    categories: matchCategories(index.categories, tokens),
+    apps: hits,
+    docs: matchDocs(index.docs, tokens),
+  };
 }
 
 /** Categories a token names outright — the "type `ai`, get the AI section" path. */
@@ -227,7 +327,7 @@ function highlight(text, tokens) {
   let out = '';
   let at = 0;
   for (const [start, end] of merged) {
-    out += `${escapeHtml(text.slice(at, start))}<b class="text-brand">${escapeHtml(
+    out += `${escapeHtml(text.slice(at, start))}<b class="font-semibold text-brand">${escapeHtml(
       text.slice(start, end),
     )}</b>`;
     at = end;
@@ -235,11 +335,52 @@ function highlight(text, tokens) {
   return out + escapeHtml(text.slice(at));
 }
 
-export function initSearch(strings) {
+let cachedAppsPromise = null;
+const cachedDocsPromises = new Map();
+
+function fetchCatalogApps() {
+  if (!cachedAppsPromise) {
+    cachedAppsPromise = fetch('/search-index.json')
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .catch(() => {
+        cachedAppsPromise = null;
+        return null;
+      });
+  }
+  return cachedAppsPromise;
+}
+
+function fetchDocsIndex(base) {
+  const url = `${base}docs-index.json`;
+  if (!cachedDocsPromises.has(url)) {
+    const p = fetch(url)
+      .then((r) => (r.ok ? r.json() : []))
+      .catch(() => {
+        cachedDocsPromises.delete(url);
+        return [];
+      });
+    cachedDocsPromises.set(url, p);
+  }
+  return cachedDocsPromises.get(url);
+}
+
+const VROW_H = 60; // virtual modal row slot height (px); card height is VROW_H - 4
+const VLIST_PAD_Y = 8;
+const VOVERSCAN = 6;
+const MODAL_OPEN_EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
+const MODAL_CLOSE_EASE = 'cubic-bezier(0.4, 0, 0.2, 1)';
+
+const svgIcon = (paths, size = 16, cls = '', strokeWidth = 2) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="${strokeWidth}" stroke-linecap="round" stroke-linejoin="round"${cls ? ` class="${cls}"` : ''} aria-hidden="true">${paths}</svg>`;
+
+export function initSearch(strings, { signal } = {}) {
   const root = document.querySelector('[data-search-root]');
   const input = document.querySelector('[data-search]');
   const panel = document.querySelector('[data-search-panel]');
-  if (!root || !input || !panel) return;
+  const body = panel?.querySelector('[data-search-body]') || panel;
+  const kbd = root?.querySelector('[data-search-kbd]');
+  const clearBtn = root?.querySelector('[data-search-clear]');
+  if (!root || !input || !panel || !body) return;
 
   // Locale-dependent bits the index itself cannot carry: the category labels in
   // the reader's language, and the path prefix their pages live under.
@@ -249,33 +390,51 @@ export function initSearch(strings) {
   } catch {}
   const appPath = (id) => `${meta.base}apps/${id}/`;
   const categoryPath = (slug) => `${meta.base}apps/?section=${encodeURIComponent(slug)}`;
+  const docPath = (slug) => (slug ? `${meta.base}docs/${slug}/` : `${meta.base}docs/`);
+  const onDocsPage = /(?:^|\/)docs(?:\/|$)/.test(location.pathname);
 
   let index = null;
   let loading = null;
   let rows = [];
   let active = -1;
+  let isOpen = false;
 
-  // One fetch per session; a failure clears the promise so the next keystroke
-  // retries rather than wedging the box permanently.
+  const syncClear = () => {
+    const hasValue = input.value.length > 0;
+    if (clearBtn) clearBtn.hidden = !hasValue;
+    if (kbd) kbd.classList.toggle('!hidden', hasValue);
+  };
+
+  // One fetch per session across SPA navigations; a failure clears the shared
+  // promise so the next keystroke retries rather than wedging the box.
   function load() {
     if (index) return Promise.resolve(index);
     if (!loading) {
-      loading = fetch('/search-index.json')
-        .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-        .then((apps) => {
-          index = buildIndex(apps, meta.sections);
-          return index;
-        })
-        .catch(() => {
+      loading = Promise.all([fetchCatalogApps(), fetchDocsIndex(meta.base)]).then(([apps, docs]) => {
+        if (!apps) {
           loading = null;
           return null;
-        });
+        }
+        index = buildIndex(apps, meta.sections, docs || []);
+        return index;
+      });
     }
     return loading;
   }
 
+  function openPanel() {
+    isOpen = true;
+    panel.classList.add('is-open');
+    panel.setAttribute('aria-hidden', 'false');
+    panel.inert = false;
+    input.setAttribute('aria-expanded', 'true');
+  }
+
   function close() {
-    panel.hidden = true;
+    isOpen = false;
+    panel.classList.remove('is-open');
+    panel.setAttribute('aria-hidden', 'true');
+    panel.inert = true;
     input.setAttribute('aria-expanded', 'false');
     input.removeAttribute('aria-activedescendant');
     rows = [];
@@ -287,29 +446,32 @@ export function initSearch(strings) {
     active = (i + rows.length) % rows.length;
     rows.forEach((row, n) => {
       const on = n === active;
-      row.classList.toggle('bg-canvas', on);
+      row.classList.toggle('bg-surface', on);
       row.setAttribute('aria-selected', String(on));
     });
     input.setAttribute('aria-activedescendant', rows[active].id);
-    rows[active].scrollIntoView?.({ block: 'nearest' });
+    rows[active].scrollIntoView?.({
+      block: 'nearest',
+      behavior: reducedMotion() ? 'auto' : 'smooth',
+    });
   }
 
-  function group(label) {
-    return `<p class="px-3 pt-2 pb-1 text-[11px] font-extrabold tracking-widest text-muted uppercase">${escapeHtml(
+  function group(label, spaced = false) {
+    return `<p class="px-2.5 ${spaced ? 'pt-3' : 'pt-1'} pb-1 text-[11.5px] font-medium text-muted">${escapeHtml(
       label,
     )}</p>`;
   }
 
   function render(query) {
-    const { tokens, categories: catHits, apps: appHits } = runQuery(index, query);
-    const shown = appHits.slice(0, APP_LIMIT);
+    const { tokens, categories: catHits, apps: appHits, docs: docHits } = runQuery(index, query);
+    const shownApps = appHits.slice(0, APP_LIMIT);
+    const shownDocs = docHits.slice(0, shownApps.length ? DOC_LIMIT : DOC_LIMIT_ONLY);
 
-    if (!catHits.length && !appHits.length) {
-      panel.innerHTML = `<p class="px-4 py-6 text-center text-sm text-muted">${escapeHtml(
+    if (!catHits.length && !shownApps.length && !shownDocs.length) {
+      body.innerHTML = `<p class="px-3 py-6 text-center text-[13px] text-muted">${escapeHtml(
         fill(strings.searchEmpty, { q: query }),
       )}</p>`;
-      panel.hidden = false;
-      input.setAttribute('aria-expanded', 'true');
+      openPanel();
       rows = [];
       active = -1;
       return;
@@ -317,60 +479,694 @@ export function initSearch(strings) {
 
     let n = 0;
     let html = '';
+    let hasSection = false;
 
-    if (catHits.length) {
-      html += group(strings.searchCategories);
+    const renderDocsSection = () => {
+      if (!shownDocs.length) return;
+      html += group(strings.searchDocs || 'Docs', hasSection);
+      hasSection = true;
+      html += '<div class="flex flex-col gap-0.5">';
+      for (const { doc, snippet } of shownDocs) {
+        html += `<a id="sr-${n++}" role="option" aria-selected="false" data-hit href="${escapeHtml(
+          docPath(doc.slug),
+        )}" class="flex items-center gap-3 rounded-xl px-2.5 py-2 transition-colors duration-140 hover:bg-surface">
+          <span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-surface text-muted" aria-hidden="true">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON_BOOK_TEXT}</svg>
+          </span>
+          <span class="min-w-0 flex-1">
+            <span class="block truncate text-[13.5px] font-medium leading-snug text-ink">${highlight(doc.title, tokens)}</span>
+            ${snippet ? `<span class="block truncate text-[12px] leading-snug text-muted">${highlight(snippet, tokens)}</span>` : ''}
+          </span>
+          ${doc.section ? `<span class="shrink-0 text-[11.5px] text-muted/85">${escapeHtml(doc.section)}</span>` : ''}
+        </a>`;
+      }
+      html += '</div>';
+    };
+
+    const renderCategoriesSection = () => {
+      if (!catHits.length) return;
+      html += group(strings.searchCategories, hasSection);
+      hasSection = true;
+      html += '<div class="flex flex-col gap-0.5">';
       for (const cat of catHits) {
         html += `<a id="sr-${n++}" role="option" aria-selected="false" data-hit href="${escapeHtml(
           categoryPath(cat.slug),
-        )}" class="flex items-center justify-between gap-3 px-3 py-2 text-sm hover:bg-canvas">
-          <span class="flex items-center gap-2 truncate">
-            <span class="chip chip-mode">${highlight(cat.label, tokens)}</span>
-          </span>
-          <span class="shrink-0 text-xs text-muted">${escapeHtml(
+        )}" class="flex items-center justify-between gap-3 rounded-xl px-2.5 py-2 text-[13.5px] transition-colors duration-140 hover:bg-surface">
+          <span class="truncate font-medium text-ink">${highlight(cat.label, tokens)}</span>
+          <span class="shrink-0 text-[11.5px] text-muted tabular-nums">${escapeHtml(
             fill(strings.searchCount, { n: cat.n }),
           )}</span>
         </a>`;
       }
-    }
+      html += '</div>';
+    };
 
-    if (shown.length) {
-      html += group(strings.searchApps);
-      for (const { app } of shown) {
+    const renderAppsSection = () => {
+      if (!shownApps.length) return;
+      html += group(strings.searchApps, hasSection);
+      hasSection = true;
+      html += '<div class="flex flex-col gap-0.5">';
+      for (const { app } of shownApps) {
         const icon = app.icon
           ? `<img src="${escapeHtml(app.icon)}" alt="" width="32" height="32"
-               class="h-8 w-8 shrink-0 rounded-lg border border-line bg-canvas object-contain p-0.5" />`
-          : `<span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-brand text-xs font-black text-white"
+               class="app-icon h-8 w-8 shrink-0 object-contain" />`
+          : `<span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-brand/12 text-xs font-bold text-brand"
                aria-hidden="true">${escapeHtml(app.name.slice(0, 1).toUpperCase())}</span>`;
         html += `<a id="sr-${n++}" role="option" aria-selected="false" data-hit href="${escapeHtml(
           appPath(app.id),
-        )}" class="flex items-center gap-3 px-3 py-2 hover:bg-canvas">
+        )}" class="flex items-center gap-3 rounded-xl px-2.5 py-2 transition-colors duration-140 hover:bg-surface">
           ${icon}
           <span class="min-w-0 flex-1">
-            <span class="block truncate text-sm font-bold">${highlight(app.name, tokens)}</span>
-            <span class="block truncate text-xs text-muted">${highlight(app.summary, tokens)}</span>
+            <span class="block truncate text-[13.5px] font-medium leading-snug text-ink">${highlight(app.name, tokens)}</span>
+            <span class="block truncate text-[12px] leading-snug text-muted">${highlight(app.summary, tokens)}</span>
           </span>
-          <span class="chip chip-mode shrink-0">${escapeHtml(app.label)}</span>
+          <span class="shrink-0 text-[11.5px] text-muted/85">${escapeHtml(app.label)}</span>
         </a>`;
+      }
+      html += '</div>';
+      if (appHits.length > shownApps.length) {
+        html += `<button type="button" data-search-expand class="mt-1 flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-[12px] font-medium text-brand transition-colors duration-140 hover:bg-surface">
+          <span>${escapeHtml(fill(strings.searchMore, { n: appHits.length - shownApps.length }))}</span>
+          <span class="shrink-0 font-mono text-[11px] opacity-80" aria-hidden="true">↵</span>
+        </button>`;
+      }
+    };
+
+    if (onDocsPage) {
+      renderDocsSection();
+      renderCategoriesSection();
+      renderAppsSection();
+    } else {
+      renderCategoriesSection();
+      renderAppsSection();
+      renderDocsSection();
+    }
+
+    body.innerHTML = html;
+    openPanel();
+    rows = Array.from(body.querySelectorAll('[data-hit]'));
+    // Leave rows unselected until arrow keys move: Enter opens the centered
+    // virtual-scroll modal by default so every matching app is browsable.
+    active = -1;
+    input.removeAttribute('aria-activedescendant');
+  }
+
+  // ---------- Centered virtual-scroll modal (wenruo SearchModal style) ----------
+  const sClear = strings.searchClear || 'Clear search';
+  const sClose = strings.searchClose || 'Close search';
+  const sSelect = strings.searchHintSelect || 'Select';
+  const sHintClose = strings.searchHintClose || 'Close';
+  const sOpen = strings.searchHintOpen || 'Open';
+  const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const kbdCls =
+    'inline-flex h-5 min-w-5 items-center justify-center rounded-md border border-line/80 bg-surface px-1.5 font-sans text-[11px] font-medium leading-none text-muted';
+
+  let mRoot = null;
+  let mBackdrop = null;
+  let mSheet = null;
+  let mInput = null;
+  let mCount = null;
+  let mClear = null;
+  let mEscKbd = null;
+  let mScroller = null;
+  let mSpacer = null;
+  let mEmpty = null;
+  let mOpen = false;
+  let mClosing = false;
+  let mItems = []; // [{ kind: 'app'|'doc', app?, doc?, snippet?, href }]
+  let mTokens = [];
+  let mActive = -1;
+  let mActiveSource = null; // 'keyboard' | 'pointer' | null
+  let mLastStart = -1;
+  let mLastEnd = -1;
+  let mRafId = null;
+  let mScrollRafId = null;
+  let mScrollStartTop = 0;
+  let mScrollTargetTop = 0;
+  let mScrollStartedAt = 0;
+  let mScrollDuration = 150;
+  let mAnims = [];
+  let mReleaseScroll = null;
+  let mResizeObserver = null;
+  let mLastMouseX = -1;
+  let mLastMouseY = -1;
+
+  const cancelModalAnims = () => {
+    for (const a of mAnims) a.cancel();
+    mAnims = [];
+  };
+
+  const unlockModalScroll = () => {
+    mReleaseScroll?.();
+    mReleaseScroll = null;
+  };
+
+  const syncModalClear = () => {
+    if (!mInput) return;
+    const has = mInput.value.length > 0;
+    if (mClear) mClear.hidden = !has;
+    if (mEscKbd) mEscKbd.classList.toggle('!hidden', has);
+  };
+
+  const renderModalRow = (item, i) => {
+    const on = i === mActive;
+    const top = VLIST_PAD_Y + i * VROW_H;
+    const cls = `flex items-center gap-3.5 rounded-xl px-3 transition-colors duration-100${
+      on ? ' bg-surface' : ''
+    }`;
+    const style = `position:absolute;top:${top}px;left:8px;right:8px;height:${VROW_H - 4}px`;
+
+    if (item.kind === 'doc') {
+      const { doc, snippet } = item;
+      return `<a id="sm-${i}" role="option" aria-selected="${on}" data-vidx="${i}" href="${escapeHtml(
+        item.href,
+      )}" style="${style}" class="${cls}">
+        <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-surface text-muted" aria-hidden="true">
+          ${svgIcon(ICON_BOOK_TEXT, 16)}
+        </span>
+        <span class="min-w-0 flex-1">
+          <span class="block truncate text-[14px] font-semibold leading-snug text-ink">${highlight(doc.title, mTokens)}</span>
+          ${snippet ? `<span class="block truncate text-[12.5px] leading-snug text-muted">${highlight(snippet, mTokens)}</span>` : ''}
+        </span>
+        ${doc.section ? `<span class="shrink-0 text-[11.5px] text-muted/85">${escapeHtml(doc.section)}</span>` : ''}
+      </a>`;
+    }
+
+    const { app } = item;
+    const icon = app.icon
+      ? `<img src="${escapeHtml(app.icon)}" alt="" width="36" height="36" decoding="async"
+           class="app-icon h-9 w-9 shrink-0 object-contain" />`
+      : `<span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand/12 text-xs font-bold text-brand"
+           aria-hidden="true">${escapeHtml(app.name.slice(0, 1).toUpperCase())}</span>`;
+    return `<a id="sm-${i}" role="option" aria-selected="${on}" data-vidx="${i}" href="${escapeHtml(
+      item.href,
+    )}" style="${style}" class="${cls}">
+      ${icon}
+      <span class="min-w-0 flex-1">
+        <span class="block truncate text-[14px] font-semibold leading-snug text-ink">${highlight(app.name, mTokens)}</span>
+        <span class="block truncate text-[12.5px] leading-snug text-muted">${highlight(app.summary, mTokens)}</span>
+      </span>
+      <span class="shrink-0 text-[11.5px] text-muted/85">${escapeHtml(app.label)}</span>
+    </a>`;
+  };
+
+  const paintModalWindow = (force = false) => {
+    if (!mScroller || !mSpacer) return;
+    if (!mItems.length) {
+      mSpacer.style.height = '0px';
+      mSpacer.innerHTML = '';
+      mLastStart = -1;
+      mLastEnd = -1;
+      return;
+    }
+    const viewportH = mScroller.clientHeight || 480;
+    const scrollTop = mScroller.scrollTop;
+    const start = Math.max(0, Math.floor((scrollTop - VLIST_PAD_Y) / VROW_H) - VOVERSCAN);
+    const end = Math.min(mItems.length, Math.ceil((scrollTop - VLIST_PAD_Y + viewportH) / VROW_H) + VOVERSCAN);
+    if (!force && start === mLastStart && end === mLastEnd) return;
+    mLastStart = start;
+    mLastEnd = end;
+
+    const totalH = mItems.length * VROW_H + VLIST_PAD_Y * 2 - 4;
+    mSpacer.style.height = `${totalH}px`;
+    let html = '';
+    for (let i = start; i < end; i++) {
+      html += renderModalRow(mItems[i], i);
+    }
+    mSpacer.innerHTML = html;
+  };
+
+  const scheduleModalPaint = () => {
+    if (mRafId !== null) return;
+    mRafId = requestAnimationFrame(() => {
+      mRafId = null;
+      paintModalWindow(false);
+    });
+  };
+
+  const cancelModalScroll = () => {
+    if (mScrollRafId !== null) {
+      cancelAnimationFrame(mScrollRafId);
+      mScrollRafId = null;
+    }
+  };
+
+  const smoothScrollModalTo = (targetTop) => {
+    if (!mScroller) return;
+    const viewH = mScroller.clientHeight || 480;
+    const maxScroll = Math.max(0, mScroller.scrollHeight - viewH);
+    const clamped = Math.max(0, Math.min(maxScroll, targetTop));
+    mScrollTargetTop = clamped;
+
+    const startTop = mScroller.scrollTop;
+    const dist = Math.abs(clamped - startTop);
+    if (dist < 1) {
+      cancelModalScroll();
+      return;
+    }
+    if (reducedMotion() || dist > viewH * 2.5) {
+      cancelModalScroll();
+      mScroller.scrollTop = clamped;
+      paintModalWindow(false);
+      return;
+    }
+
+    mScrollStartTop = startTop;
+    mScrollStartedAt = performance.now();
+    mScrollDuration = dist <= VROW_H * 2 ? 150 : Math.min(260, 150 + (dist / viewH) * 80);
+
+    if (mScrollRafId !== null) return;
+    const step = (now) => {
+      mScrollRafId = null;
+      if (!mScroller || !mOpen) return;
+      const t = Math.min(1, (now - mScrollStartedAt) / mScrollDuration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      mScroller.scrollTop = mScrollStartTop + (mScrollTargetTop - mScrollStartTop) * eased;
+      paintModalWindow(false);
+      if (t < 1) {
+        mScrollRafId = requestAnimationFrame(step);
+      }
+    };
+    mScrollRafId = requestAnimationFrame(step);
+  };
+
+  const ensureModalActiveVisible = () => {
+    if (!mScroller || !mItems.length || mActive < 0) return;
+    const itemTop = VLIST_PAD_Y + mActive * VROW_H;
+    const itemBottom = itemTop + (VROW_H - 4);
+    const viewTop = mScrollRafId !== null ? mScrollTargetTop : mScroller.scrollTop;
+    const viewH = mScroller.clientHeight || 480;
+    const viewBottom = viewTop + viewH;
+    const pad = 8;
+    if (itemTop - pad < viewTop) {
+      smoothScrollModalTo(itemTop - pad);
+    } else if (itemBottom + pad > viewBottom) {
+      smoothScrollModalTo(itemBottom + pad - viewH);
+    }
+  };
+
+  const clearModalActive = () => {
+    mActive = -1;
+    mActiveSource = null;
+    mInput?.removeAttribute('aria-activedescendant');
+    if (!mSpacer) return;
+    for (const row of mSpacer.querySelectorAll('[data-vidx]')) {
+      row.setAttribute('aria-selected', 'false');
+      row.classList.remove('bg-surface');
+    }
+  };
+
+  const setModalActive = (nextIdx, { scroll = true, source = 'keyboard' } = {}) => {
+    if (!mItems.length) return;
+    mActive = (nextIdx + mItems.length) % mItems.length;
+    mActiveSource = source;
+    mInput?.setAttribute('aria-activedescendant', `sm-${mActive}`);
+    if (scroll) ensureModalActiveVisible();
+    if (mActive >= mLastStart && mActive < mLastEnd && mSpacer) {
+      for (const row of mSpacer.querySelectorAll('[data-vidx]')) {
+        const idx = Number(row.dataset.vidx);
+        const on = idx === mActive;
+        row.setAttribute('aria-selected', String(on));
+        row.classList.toggle('bg-surface', on);
+      }
+    } else {
+      paintModalWindow(true);
+    }
+  };
+
+  const renderModal = (rawQuery) => {
+    if (!mRoot || !mScroller || !mSpacer || !mEmpty || !mCount) return;
+    const query = rawQuery.trim();
+    syncModalClear();
+
+    if (!index) {
+      mItems = [];
+      mTokens = [];
+      mActive = -1;
+      mCount.hidden = true;
+      mSpacer.innerHTML = '';
+      mSpacer.style.height = '0px';
+      mEmpty.innerHTML = `<span class="text-[13.5px] text-muted">${escapeHtml(strings.loading || 'Loading…')}</span>`;
+      mEmpty.hidden = false;
+      mScroller.hidden = true;
+      return;
+    }
+
+    if (!query) {
+      mTokens = [];
+      mItems = index.apps.map((app) => ({ kind: 'app', app, href: appPath(app.id) }));
+    } else {
+      const { tokens, apps: appHits, docs: docHits } = runQuery(index, query);
+      mTokens = tokens;
+      if (appHits.length) {
+        mItems = appHits.map(({ app }) => ({ kind: 'app', app, href: appPath(app.id) }));
+      } else if (docHits.length) {
+        mItems = docHits.map(({ doc, snippet }) => ({
+          kind: 'doc',
+          doc,
+          snippet,
+          href: docPath(doc.slug),
+        }));
+      } else {
+        mItems = [];
       }
     }
 
-    if (appHits.length > shown.length) {
-      html += `<p class="px-3 py-2 text-xs text-muted">${escapeHtml(
-        fill(strings.searchMore, { n: appHits.length - shown.length }),
-      )}</p>`;
+    if (mItems.length) {
+      mCount.textContent =
+        mItems[0].kind === 'app'
+          ? fill(strings.searchCount, { n: mItems.length })
+          : String(mItems.length);
+      mCount.hidden = false;
+      mEmpty.hidden = true;
+      mScroller.hidden = false;
+      cancelModalScroll();
+      mScroller.scrollTop = 0;
+      mActive = 0;
+      mActiveSource = 'keyboard';
+      mInput?.setAttribute('aria-activedescendant', 'sm-0');
+      paintModalWindow(true);
+    } else {
+      mCount.hidden = true;
+      mActive = -1;
+      mActiveSource = null;
+      mInput?.removeAttribute('aria-activedescendant');
+      mSpacer.innerHTML = '';
+      mSpacer.style.height = '0px';
+      mScroller.hidden = true;
+      mEmpty.innerHTML = `
+        <span class="text-[13.5px] text-muted">${escapeHtml(fill(strings.searchEmpty, { q: query }))}</span>
+        <button type="button" data-search-modal-reset class="cursor-pointer rounded-full bg-surface px-3.5 py-1.5 text-[12.5px] font-medium text-ink transition-colors hover:bg-surface-hover">
+          ${escapeHtml(sClear)}
+        </button>`;
+      mEmpty.hidden = false;
+    }
+  };
+
+  const navigateFromModal = (href) => {
+    if (!href) return;
+    closeModal(true);
+    const a = document.createElement('a');
+    a.href = href;
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  };
+
+  const closeModal = (immediate = false) => {
+    if (!mRoot || (!mOpen && !mClosing)) return;
+    if (mRafId !== null) {
+      cancelAnimationFrame(mRafId);
+      mRafId = null;
+    }
+    cancelModalScroll();
+    cancelModalAnims();
+    mOpen = false;
+
+    if (immediate || reducedMotion() || typeof mSheet?.animate !== 'function') {
+      mClosing = false;
+      mRoot.hidden = true;
+      unlockModalScroll();
+      return;
     }
 
-    panel.innerHTML = html;
-    panel.hidden = false;
-    input.setAttribute('aria-expanded', 'true');
-    rows = Array.from(panel.querySelectorAll('[data-hit]'));
-    rows.forEach((row, i) => row.addEventListener('mousemove', () => setActive(i)));
-    // The top hit starts selected so Enter is always "open the obvious one".
-    setActive(0);
-  }
+    mClosing = true;
+    const exitAnim = mSheet.animate(
+      [
+        { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)' },
+        { opacity: 0, transform: 'translate3d(0, 10px, 0) scale(0.97)' },
+      ],
+      { duration: 180, easing: MODAL_CLOSE_EASE, fill: 'forwards' },
+    );
+    mAnims.push(exitAnim);
+    if (mBackdrop) {
+      mAnims.push(
+        mBackdrop.animate([{ opacity: 1 }, { opacity: 0 }], {
+          duration: 180,
+          easing: MODAL_CLOSE_EASE,
+          fill: 'forwards',
+        }),
+      );
+    }
+    exitAnim.onfinish = () => {
+      mClosing = false;
+      if (mRoot) mRoot.hidden = true;
+      unlockModalScroll();
+      cancelModalAnims();
+    };
+  };
+
+  const ensureModal = () => {
+    if (mRoot) return;
+    const el = document.createElement('div');
+    el.hidden = true;
+    el.tabIndex = -1;
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-modal', 'true');
+    el.setAttribute('aria-label', strings.searchApps || 'Search apps');
+    el.setAttribute('data-search-modal', '');
+    el.className = 'fixed inset-0 z-50 flex items-center justify-center p-4 outline-none sm:p-6';
+    el.innerHTML = `
+      <div data-search-modal-backdrop class="fixed inset-0 bg-black/30 backdrop-blur-[4px] dark:bg-black/60" aria-hidden="true"></div>
+      <div data-search-modal-sheet class="relative z-10 flex h-[min(620px,calc(100vh-48px))] w-full max-w-[720px] flex-col overflow-hidden rounded-2xl border border-line/80 bg-surface-elevated shadow-[0_0_0_0.5px_rgba(0,0,0,0.06),0_12px_32px_-6px_rgba(0,0,0,0.12),0_28px_64px_-14px_rgba(0,0,0,0.2)] dark:shadow-2xl">
+        <div class="flex shrink-0 items-center gap-3 border-b border-line/70 px-5 py-3.5">
+          ${svgIcon(ICONS.search, 17, 'shrink-0 text-muted/80')}
+          <input
+            type="search"
+            data-search-modal-input
+            autocomplete="off"
+            spellcheck="false"
+            role="combobox"
+            aria-expanded="true"
+            aria-controls="search-modal-list"
+            aria-autocomplete="list"
+            aria-label="${escapeHtml(input.getAttribute('aria-label') || strings.searchApps || 'Search')}"
+            placeholder="${escapeHtml(input.getAttribute('placeholder') || '')}"
+            class="min-w-0 flex-1 bg-transparent text-[16px] leading-snug text-ink placeholder:text-muted/75 outline-none"
+          />
+          <span data-search-modal-count hidden class="shrink-0 rounded-full bg-surface px-2.5 py-0.5 text-[12px] font-medium text-muted tabular-nums"></span>
+          <button
+            type="button"
+            data-search-modal-clear
+            hidden
+            aria-label="${escapeHtml(sClear)}"
+            class="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted transition-colors duration-140 hover:bg-surface hover:text-ink"
+          >${svgIcon(ICONS.x, 14, '', 2.1)}</button>
+          <kbd data-search-modal-esc aria-hidden="true" class="${kbdCls} hidden sm:inline-flex">Esc</kbd>
+          <button
+            type="button"
+            data-search-modal-close
+            aria-label="${escapeHtml(sClose)}"
+            class="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted transition-colors duration-140 hover:bg-surface hover:text-ink sm:hidden"
+          >${svgIcon(ICONS.x, 16, '', 2.1)}</button>
+        </div>
+        <div id="search-modal-list" data-search-modal-scroller role="listbox" aria-label="${escapeHtml(strings.searchApps || 'Search results')}" class="relative mr-1 mb-2.5 min-h-0 flex-1 overflow-y-auto overscroll-contain sm:mb-0">
+          <div data-search-modal-spacer style="position:relative;width:100%;height:0px;"></div>
+        </div>
+        <div data-search-modal-empty hidden class="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 px-6 py-12 text-center"></div>
+        <footer aria-hidden="true" class="hidden shrink-0 items-center justify-between gap-3 border-t border-line/70 px-5 py-2.5 text-[12px] text-muted sm:flex">
+          <div class="flex items-center gap-4">
+            <span class="inline-flex items-center gap-1.5">
+              <kbd class="${kbdCls}">↑</kbd>
+              <kbd class="${kbdCls}">↓</kbd>
+              <span>${escapeHtml(sSelect)}</span>
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <kbd class="${kbdCls}">Esc</kbd>
+              <span>${escapeHtml(sHintClose)}</span>
+            </span>
+          </div>
+          <span class="inline-flex items-center gap-1.5">
+            <kbd class="${kbdCls}">↵</kbd>
+            <span>${escapeHtml(sOpen)}</span>
+          </span>
+        </footer>
+      </div>`;
+
+    document.body.appendChild(el);
+    mRoot = el;
+    mBackdrop = el.querySelector('[data-search-modal-backdrop]');
+    mSheet = el.querySelector('[data-search-modal-sheet]');
+    mInput = el.querySelector('[data-search-modal-input]');
+    mCount = el.querySelector('[data-search-modal-count]');
+    mClear = el.querySelector('[data-search-modal-clear]');
+    mEscKbd = el.querySelector('[data-search-modal-esc]');
+    mScroller = el.querySelector('[data-search-modal-scroller]');
+    mSpacer = el.querySelector('[data-search-modal-spacer]');
+    mEmpty = el.querySelector('[data-search-modal-empty]');
+
+    el.addEventListener('click', (e) => {
+      if (e.target === mRoot || e.target === mBackdrop) closeModal(false);
+    });
+    el.querySelector('[data-search-modal-close]')?.addEventListener('click', () => closeModal(false));
+
+    mClear?.addEventListener('click', () => {
+      if (!mInput) return;
+      mInput.value = '';
+      input.value = '';
+      syncClear();
+      renderModal('');
+      mInput.focus();
+    });
+
+    mEmpty?.addEventListener('click', (e) => {
+      if (!(e.target instanceof Element) || !e.target.closest('[data-search-modal-reset]')) return;
+      if (!mInput) return;
+      mInput.value = '';
+      input.value = '';
+      syncClear();
+      renderModal('');
+      mInput.focus();
+    });
+
+    mInput?.addEventListener('input', () => {
+      input.value = mInput.value;
+      syncClear();
+      if (!index) {
+        renderModal(mInput.value);
+        load().then((ok) => {
+          if (ok && mOpen && mInput) renderModal(mInput.value);
+        });
+        return;
+      }
+      renderModal(mInput.value);
+    });
+
+    mScroller?.addEventListener('scroll', scheduleModalPaint, { passive: true });
+    mScroller?.addEventListener('wheel', cancelModalScroll, { passive: true });
+    mScroller?.addEventListener('touchstart', cancelModalScroll, { passive: true });
+    mScroller?.addEventListener('pointerdown', cancelModalScroll, { passive: true });
+    mScroller?.addEventListener('mouseleave', () => {
+      mLastMouseX = -1;
+      mLastMouseY = -1;
+      if (mActiveSource === 'pointer') clearModalActive();
+    });
+
+    mSpacer?.addEventListener('mousemove', (e) => {
+      if (e.clientX === mLastMouseX && e.clientY === mLastMouseY) return;
+      mLastMouseX = e.clientX;
+      mLastMouseY = e.clientY;
+      const link = e.target instanceof Element ? e.target.closest('a[data-vidx]') : null;
+      if (!link) return;
+      const idx = Number(link.dataset.vidx);
+      if (!Number.isFinite(idx)) return;
+      if (idx !== mActive) {
+        setModalActive(idx, { scroll: false, source: 'pointer' });
+      } else {
+        mActiveSource = 'pointer';
+      }
+    });
+
+    mSpacer?.addEventListener('click', (e) => {
+      const link = e.target instanceof Element ? e.target.closest('a[data-vidx]') : null;
+      if (!link) return;
+      // Leave default navigation intact so Astro's ClientRouter handles it cleanly.
+      closeModal(true);
+    });
+
+    el.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        closeModal(false);
+        return;
+      }
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        if (!mItems.length) return;
+        e.preventDefault();
+        const next = mActive === -1
+          ? (e.key === 'ArrowDown' ? 0 : mItems.length - 1)
+          : mActive + (e.key === 'ArrowDown' ? 1 : -1);
+        setModalActive(next, { source: 'keyboard' });
+      } else if (e.key === 'PageDown' || e.key === 'PageUp') {
+        if (!mItems.length || !mScroller) return;
+        e.preventDefault();
+        const step = Math.max(1, Math.floor((mScroller.clientHeight || 480) / VROW_H) - 1);
+        const base = mActive === -1 ? 0 : mActive;
+        const next = e.key === 'PageDown'
+          ? Math.min(mItems.length - 1, base + step)
+          : Math.max(0, base - step);
+        setModalActive(next, { source: 'keyboard' });
+      } else if (e.key === 'Home' || e.key === 'End') {
+        if (!mItems.length || e.target === mInput) return;
+        e.preventDefault();
+        setModalActive(e.key === 'Home' ? 0 : mItems.length - 1, { source: 'keyboard' });
+      } else if (e.key === 'Enter') {
+        if (mItems.length && mActive >= 0 && mItems[mActive]) {
+          e.preventDefault();
+          navigateFromModal(mItems[mActive].href);
+        }
+      }
+    });
+
+    if (typeof ResizeObserver === 'function' && mScroller) {
+      mResizeObserver = new ResizeObserver(() => {
+        if (mOpen) paintModalWindow(true);
+      });
+      mResizeObserver.observe(mScroller);
+    }
+  };
+
+  const openModal = (initialQuery) => {
+    ensureModal();
+    close();
+    cancelModalAnims();
+    mClosing = false;
+    mOpen = true;
+    mLastMouseX = -1;
+    mLastMouseY = -1;
+    if (!mReleaseScroll) mReleaseScroll = acquireScrollLock();
+
+    mInput.value = initialQuery;
+    mRoot.hidden = false;
+    renderModal(initialQuery);
+
+    if (!index) {
+      load().then((ok) => {
+        if (ok && mOpen && mInput) renderModal(mInput.value);
+      });
+    }
+
+    requestAnimationFrame(() => {
+      if (!mOpen || !mInput) return;
+      mInput.focus({ preventScroll: true });
+      try {
+        const len = mInput.value.length;
+        mInput.setSelectionRange(len, len);
+      } catch {}
+    });
+
+    if (reducedMotion() || typeof mSheet?.animate !== 'function') return;
+    mAnims.push(
+      mSheet.animate(
+        [
+          { opacity: 0, transform: 'translate3d(0, 14px, 0) scale(0.97)' },
+          { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)' },
+        ],
+        { duration: 250, easing: MODAL_OPEN_EASE },
+      ),
+    );
+    if (mBackdrop) {
+      mAnims.push(
+        mBackdrop.animate([{ opacity: 0 }, { opacity: 1 }], {
+          duration: 220,
+          easing: MODAL_OPEN_EASE,
+        }),
+      );
+    }
+  };
+
+  signal?.addEventListener('abort', () => {
+    closeModal(true);
+    mResizeObserver?.disconnect();
+    mResizeObserver = null;
+    mRoot?.remove();
+    mRoot = null;
+  }, { once: true });
 
   function update() {
+    syncClear();
     const query = input.value.trim();
     if (!query) return close();
     if (!index) {
@@ -382,48 +1178,83 @@ export function initSearch(strings) {
     render(query);
   }
 
-  input.addEventListener('input', update);
+  clearBtn?.addEventListener('click', () => {
+    input.value = '';
+    syncClear();
+    close();
+    input.focus();
+  }, { signal });
+
+  input.addEventListener('input', update, { signal });
   input.addEventListener('focus', () => {
     load();
+    syncClear();
     if (input.value.trim()) update();
-  });
+  }, { signal });
 
   input.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-      if (panel.hidden) {
+      if (!isOpen) {
         update();
         return;
       }
       e.preventDefault();
-      setActive(active + (e.key === 'ArrowDown' ? 1 : -1));
+      setActive(
+        active === -1
+          ? (e.key === 'ArrowDown' ? 0 : rows.length - 1)
+          : active + (e.key === 'ArrowDown' ? 1 : -1),
+      );
     } else if (e.key === 'Enter') {
-      if (!panel.hidden && rows[active]) {
-        e.preventDefault();
-        window.location.href = rows[active].href;
+      e.preventDefault();
+      if (isOpen && active >= 0 && rows[active]) {
+        rows[active].click();
+        return;
       }
+      const query = input.value.trim();
+      if (!query) return;
+      openModal(query);
     } else if (e.key === 'Escape') {
-      if (panel.hidden) input.value = '';
-      else close();
+      if (!isOpen) {
+        input.value = '';
+        syncClear();
+      } else {
+        close();
+      }
     }
-  });
+  }, { signal });
+
+  syncClear();
+
+  // Collapse the dropdown immediately when a result link is tapped, or open
+  // the full virtual-scroll modal when clicking the "+N more" row.
+  body.addEventListener('click', (e) => {
+    if (!(e.target instanceof Element)) return;
+    if (e.target.closest('[data-search-expand]')) {
+      e.preventDefault();
+      openModal(input.value.trim());
+      return;
+    }
+    if (e.target.closest('a[data-hit]')) close();
+  }, { signal });
 
   // The panel is anchored to the box, so anything outside dismisses it. Clicks
   // *inside* land on a row, which navigates on its own.
   document.addEventListener('click', (e) => {
     if (!root.contains(e.target)) close();
-  });
+  }, { signal });
 
   // The form only exists so the box reads as a search landmark; there is
   // nowhere to submit to, since results are the dropdown.
-  input.closest('form')?.addEventListener('submit', (e) => e.preventDefault());
+  input.closest('form')?.addEventListener('submit', (e) => e.preventDefault(), { signal });
 
   // "/" focuses the box, the way every catalog people already use behaves.
   document.addEventListener('keydown', (e) => {
+    if (mOpen) return;
     if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
     const el = document.activeElement;
     if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return;
     e.preventDefault();
     input.focus();
     input.select();
-  });
+  }, { signal });
 }

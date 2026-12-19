@@ -10,18 +10,30 @@ build:
   arches: [x86_64, aarch64]
 catalog:
   category: AudioVideo
-  upstream_approved: false
+  upstream_approved: true
   tags:
     - Music
     - Player
     - Streaming
     - YouTube Music
     - Compose
+    - Lyrics
 update:
   command: ./resolve-update.sh
 policy:
   proprietary: false
-  dangerous_permissions: []
+  dangerous_permissions:
+    # Upstream #5583.
+    - permission: --filesystem=xdg-run/pipewire-0
+      reason: >-
+        Metrolist plays audio as a native PipeWire client, connecting to
+        PipeWire's own socket; without it, it falls back to a degraded output.
+        The socket also reaches every camera and every other app's audio and
+        video streams, screen shares included, without a portal asking.
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        Metrolist keeps the credentials of your signed-in YouTube Music account
+        in the system keyring (GNOME Keyring and other Secret Service keyrings).
 upstream:
   # Upstream's own Flatpak manifest builds from source; this package pins the
   # official AppImage as extra-data, so module names differ on purpose. The
@@ -29,11 +41,6 @@ upstream:
   manifest: flatpak/com.metrolist.desktop.yaml
   accept_missing_modules:
     # Upstream compiles the app with a JDK module; the official AppImage
-    # pinned here carries its own Java runtime.
+    # pinned here is already compiled (a GraalVM native image since 14.1.0,
+    # a jpackage image with its own Java runtime before).
     - openjdk
-  accept_extra_permissions:
-    # The tray icon: upstream's manifest doesn't grant the StatusNotifierItem
-    # names, and without them the bundled tray library's name is refused and
-    # no icon shows (seen with --log-session-bus).
-    - --talk-name=org.kde.StatusNotifierWatcher
-    - --own-name=org.kde.StatusNotifierItem-2-1

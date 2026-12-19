@@ -98,6 +98,10 @@ for (const id of ids) {
     else if ((m = /^url:\s*(.+)$/.exec(t))) cur.url = m[1].trim();
     else if ((m = /^sha256:\s*(.+)$/.exec(t))) cur.sha256 = m[1].trim();
     else if ((m = /^size:\s*(.+)$/.exec(t))) cur.size = m[1].trim();
+    // only-arches as a block list or in flow style (`only-arches: [x86_64]`).
+    else if ((m = /^only-arches:\s*\[(.*)\]$/.exec(t))) {
+      cur.arches.push(...m[1].split(',').map((a) => a.trim().replace(/^["'](.*)["']$/, '$1')).filter(Boolean));
+    }
     else if ((m = /^-\s*(\S+)$/.exec(t))) cur.arches.push(m[1].trim());
   }
 

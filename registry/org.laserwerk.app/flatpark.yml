@@ -1,0 +1,27 @@
+id: org.laserwerk.app
+name: KizamuBeam
+summary: Design for a laser and drive the machine
+website: https://kizamubeam.github.io/kizamubeam/
+source_url: https://github.com/KizamuBeam/kizamubeam
+build:
+  manifest: org.laserwerk.app.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64]
+catalog:
+  category: Graphics
+  upstream_approved: false
+  tags:
+    - Laser
+    - CAM
+    - CAD
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --device=all
+      reason: >-
+        KizamuBeam drives GRBL and other serial laser controllers over
+        /dev/ttyUSB* and /dev/ttyACM*. Flatpak has no narrower grant for serial
+        ports, so this also reaches every other device.

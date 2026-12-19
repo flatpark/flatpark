@@ -17,7 +17,12 @@ update:
 policy:
   proprietary: true
   dangerous_permissions:
-    - --talk-name=org.freedesktop.Flatpak
+    - permission: --talk-name=org.freedesktop.Flatpak
+      reason: >-
+        Enpass checks which browser is behind its extension with lsof and
+        /proc, which only work on the host; the package runs lsof, readlink and
+        cat there through flatpak-spawn. The permission would let the app run
+        any command on the host.
 
 # What this package does around the vendor's build; shown on the site as the
 # packaging level. See docs/packagers/playbook.md (golden rule 1).

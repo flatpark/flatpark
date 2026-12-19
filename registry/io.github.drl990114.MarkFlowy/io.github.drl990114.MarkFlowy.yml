@@ -22,6 +22,9 @@ finish-args:
   # (~/notes, a git checkout, ...) are opt-in via `flatpak override`; the
   # commands are in the AppStream description.
   - --filesystem=xdg-documents
+  # WebKitGTK's DMABUF renderer paints a blank window under many drivers inside the
+  # Flatpak sandbox. Disabling it is the reliable default for a WebKitGTK app.
+  - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
   # No tray: the binary carries no StatusNotifier/appindicator dependency, so
   # neither the ayatana-stack module nor xdg-run/tray-icon is needed here.
 modules:
@@ -39,9 +42,9 @@ modules:
         filename: markflowy.deb
         only-arches:
           - x86_64
-        url: https://github.com/drl990114/MarkFlowy/releases/download/v1.3.1/MarkFlowy_v1.3.1_amd64.deb
-        sha256: 237cc050a4603935a5d76f22daa0ecd323a0f769303241b0e170af9707bce7f3
-        size: 33291418
+        url: https://github.com/drl990114/MarkFlowy/releases/download/v1.5.0/MarkFlowy_v1.5.0_amd64.deb
+        sha256: 05fc196fc934c60332300aef9a90078a07f785fc13df5e9df7aac8b357ee8452
+        size: 34303492
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

@@ -11,14 +11,19 @@ build:
 catalog:
   interface: cli
   category: AudioVideo
-  tags: [Video, Audio, Conversion, Terminal]
+  tags: [Video, Audio, Conversion, Terminal, Transcoder, FFprobe, Video Converter]
   stars_repo: FFmpeg/FFmpeg
 update:
   command: ./resolve-update.sh
+  # flatpark/prebuilt carries one tag line per library; only ffmpeg-full-v*
+  # is this package.
+  stale_ignore: '^(?!ffmpeg-full-)'
 policy:
   proprietary: false
   dangerous_permissions:
-    # A command-line tool takes files as paths in its arguments, with no file
-    # chooser; a working directory outside the grant is silently replaced by
-    # the sandbox's empty home (docs/packagers/solutions/command-line-tools.md).
-    - --filesystem=home
+    # See docs/packagers/solutions/command-line-tools.md.
+    - permission: --filesystem=home
+      reason: >-
+        ffmpeg and ffprobe read and write the files you name on the command
+        line, relative to the folder you run them in, so they reach your whole
+        home folder.
