@@ -1,28 +1,64 @@
 ---
 // Render the ordered blocks enrich.mjs parses out of an AppStream
-// <description> — { type: 'p', runs } and { type: 'list', items } — used for
-// both the About prose and a release's notes.
+// <description> — { type: 'p', runs } and { type: 'list', ordered?, items } —
+// used for both the About prose and a release's notes.
 const { blocks = [] } = Astro.props;
 
 // Inline <code> runs sit on the canvas background, so the chip uses surface + a
 // border to read as a distinct code token, and breaks rather than overflowing.
 const codeRun =
   'rounded-md border border-line bg-surface-elevated px-1.5 py-0.5 font-mono text-[13px] text-ink break-words';
+const linkRun =
+  'font-medium text-brand underline decoration-brand/40 underline-offset-2 break-words transition hover:decoration-brand';
 ---
 
 {
   blocks.map((block) =>
     block.type === 'list' ? (
-      <ul class="list-disc pl-5">
-        {block.items.map((item, idx) => (
-          <li data-about-targets={block.itemTargets?.[idx] || undefined}>
-            {item.map((run) => ('code' in run ? <code class={codeRun}>{run.code}</code> : run.text))}
-          </li>
-        ))}
-      </ul>
+      block.ordered ? (
+        <ol class="list-decimal space-y-1.5 pl-5">
+          {block.items.map((item, idx) => (
+            <li data-about-targets={block.itemTargets?.[idx] || undefined}>
+              {item.map((run) =>
+                'code' in run ? (
+                  <code class={codeRun}>{run.code}</code>
+                ) : 'href' in run ? (
+                  <a href={run.href} target="_blank" rel="noopener noreferrer" class={linkRun}>{run.text}</a>
+                ) : (
+                  run.text
+                ),
+              )}
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <ul class="list-disc space-y-1.5 pl-5">
+          {block.items.map((item, idx) => (
+            <li data-about-targets={block.itemTargets?.[idx] || undefined}>
+              {item.map((run) =>
+                'code' in run ? (
+                  <code class={codeRun}>{run.code}</code>
+                ) : 'href' in run ? (
+                  <a href={run.href} target="_blank" rel="noopener noreferrer" class={linkRun}>{run.text}</a>
+                ) : (
+                  run.text
+                ),
+              )}
+            </li>
+          ))}
+        </ul>
+      )
     ) : (
       <p data-about-targets={block.targets || undefined}>
-        {block.runs.map((run) => ('code' in run ? <code class={codeRun}>{run.code}</code> : run.text))}
+        {block.runs.map((run) =>
+          'code' in run ? (
+            <code class={codeRun}>{run.code}</code>
+          ) : 'href' in run ? (
+            <a href={run.href} target="_blank" rel="noopener noreferrer" class={linkRun}>{run.text}</a>
+          ) : (
+            run.text
+          ),
+        )}
       </p>
     ),
   )

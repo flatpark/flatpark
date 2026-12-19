@@ -146,8 +146,15 @@ A SIGSEGV before any window, with `FT_Set_Var_Design_Coordinates` and
 runtime's fontconfig ends up mixing two FreeTypes. Ordinary fonts work;
 variable fonts crash.
 
-Ship a `fonts.conf` that includes `/etc/fonts/fonts.conf` and rejects variable
-fonts (`<rejectfont>` with globs `*-VF.*`, `*_VF.*`, `*[*]*`, `*Variable*`),
-point `FONTCONFIG_FILE` at it, and run `fc-cache` before the app starts:
-`<rejectfont>` only applies when fonts are added to the set, and the sandbox
-rescans host fonts whose cache it can't use.
+The same mix can also crash later, inside cairo or pango while the window
+draws text, once the desktop's font is variable.
+
+Give the app only static fonts: pin the `noto-fonts` [prebuilt stack](../prebuilt.md),
+ship a `fonts.conf` that lists only `/app/extra/noto-fonts/share/fonts` (no
+include of `/etc/fonts/fonts.conf`), with `<cachedir prefix="xdg">fontconfig</cachedir>`
+and strong generic aliases, point `FONTCONFIG_FILE` at it, and run the
+runtime's `fc-cache` before the app starts so the app never scans a font file
+itself ([CrealityPrint](../../../registry/io.github.crealityofficial.CrealityPrint/fonts.conf)).
+Rejecting variable fonts by file name (`<rejectfont>` globs such as `*-VF.*`)
+is not enough: GNOME's default Adwaita Sans is variable with a plain file name
+([CrealityPrint#629](https://github.com/CrealityOfficial/CrealityPrint/issues/629)).

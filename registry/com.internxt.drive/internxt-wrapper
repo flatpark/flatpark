@@ -21,6 +21,13 @@ unset ELECTRON_RUN_AS_NODE
 # variable, so it can't go in finish-args.
 export TMPDIR="${XDG_RUNTIME_DIR}/app/${FLATPAK_ID}"
 
+# The database lives in <appData>/internxt-drive, which nothing in the app
+# creates: TypeORM used to make it when opening the file, but 2.7.x first opens
+# it with plain better-sqlite3 (migrateLegacyRemoteSyncSchemaOnDisk), which
+# throws on a missing directory. On a fresh install the database then never
+# initializes and the virtual drive stays empty. Upstream bug, any install type.
+mkdir -p "${XDG_CONFIG_HOME:-$HOME/.config}/internxt-drive"
+
 # apply_extra reads the launcher name from the .deb's desktop entry and records
 # it beside the app tree.
 launcher="$(cat /app/extra/launcher 2>/dev/null || true)"

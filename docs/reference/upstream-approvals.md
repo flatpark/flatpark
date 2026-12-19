@@ -27,6 +27,7 @@ Developers who said no to a listing are recorded in
 
 | App | ID | Approval | Date |
 |-----|----|----------|------|
+| Gitify | `io.gitify.Gitify` | [gitify-app/gitify#3374 (comment)](https://github.com/gitify-app/gitify/issues/3374#issuecomment-7808271313) — afonsojramos (Gitify maintainer): "We're happy to approve Gitify's distribution through FlatPark. Feel free to add the developer-approved badge and feature Gitify on the homepage."; packaging-specific support stays with FlatPark, upstream issues go upstream | 2026-12-17 |
 | GNOME Extensions Store | `org.tunaos.ExtensionsStore` | Approved by construction — submitted and maintained by its own developer ([flatpark#2165](https://github.com/flatpark/flatpark/pull/2165)) | 2026-12-17 |
 | PM Light | `io.github.koval01.pm-light` | Approved by construction — submitted and maintained by its own developer ([flatpark#2170](https://github.com/flatpark/flatpark/pull/2170)) | 2026-12-16 |
 | Agents | `org.tunaos.Agents` | Approved by construction — submitted and maintained by its own developer ([flatpark#2152](https://github.com/flatpark/flatpark/pull/2152)) | 2026-12-16 |
@@ -160,3 +161,4 @@ Developers who said no to a listing are recorded in
 | Appseal | `io.github.tamikhui.Appseal` | Approved by construction — submitted and maintained by its own developer ([flatpark#1965](https://github.com/flatpark/flatpark/pull/1965)) | 2026-12-10 |
 | Depot | `io.github.jedace07.Depot` | Approved by construction — submitted and maintained by its own developer ([flatpark#1983](https://github.com/flatpark/flatpark/pull/1983)) | 2026-12-10 |
 | Stickler | `ng.tshia.Stickler` | Approved by construction — submitted and maintained by its own developer ([flatpark#1984](https://github.com/flatpark/flatpark/pull/1984)) | 2026-12-10 |
+| Bluefin Hardening | `io.github.d0s1s.BluefinHardening` | Approved by construction — submitted and maintained by its own developer ([flatpark#2249](https://github.com/flatpark/flatpark/pull/2249)) | 2026-12-18 |

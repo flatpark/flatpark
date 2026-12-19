@@ -112,6 +112,17 @@ packaging:                    # anything beyond a plain launch
   map in `scripts/catalog-sections.mjs`. Flathub's "Productivity" is its label
   for `Office`, and mail clients are `Office` too. Whether an app is a
   command-line tool isn't a category: its category stays what the tool is for.
+- `catalog.tags` helps users find the app in the site's search. Include relevant
+  core features, common abbreviations, supported formats (e.g. GGUF, DOCX),
+  integrations and recognizable aliases. Use terms users would actually search
+  for, not unrelated keywords or exhaustive lists.
+  The desktop launcher has its own search metadata: `.desktop` `Keywords=`
+  is a semicolon-separated list (with a trailing semicolon). Keep useful
+  upstream keywords and localized entries; add terms where they help users find
+  the app. Neither desktop nor AppStream keywords replace `catalog.tags`.
+  When changing search metadata, check representative queries in the site or
+  desktop launcher (e.g. `Gio.DesktopAppInfo.search()` on GLib), and run
+  `desktop-file-validate` on any edited desktop files.
 - `catalog.interface` says how the app is used: `gui` (the default, leave it
   out), `cli` for a command-line tool, `web` for a local server used through
   the page it serves in a browser (llama.cpp). It is required when the
@@ -353,10 +364,17 @@ and any disclosed change go.
 
 The rest of the metainfo:
 
+- **Lead with what the app does.** Start the first description paragraph with
+  a concise sentence explaining the app's main purpose: the site shows it in
+  "About this app". Put packaging disclosures and usage instructions after it.
 - **Say it is a community package**: it repackages the official upstream build
   unmodified. A closed-source package that injects code says what it injects
   instead of "unmodified". A package from a [build repository](#build-repositories)
   names that repository and points its support links there.
+- **Wrap commands in `<code>` tags.** Put each complete command, including its
+  arguments, in its own tag, with surrounding prose and punctuation outside.
+  The site uses this markup to detect `flatpak run` and `flatpak override`
+  commands for the CLI and optional overrides hints.
 - **Support links** go where someone knows about the package. The metainfo
   `bugtracker` is not only for our site: GNOME Software and KDE Discover show
   it as their "Report an issue" button. `help` is the site's Support row.

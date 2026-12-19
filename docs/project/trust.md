@@ -97,6 +97,15 @@ at first launch. Running the installer with parts stood in for is a change: thin
 and IBKR Desktop run their vendor's installer with a stand-in `df` so it
 accepts the sandbox, and their pages say so.
 
+Some vendors' install guides are a list of manual steps: install these
+libraries, install this second official package, then run the setup script that
+comes with the app. A package may carry out those steps at install time, with
+official downloads, so you don't have to. That is Adapted, not Modified, even
+when the vendor's setup script replaces or writes a file in the app's folder,
+because that is what the vendor's own instructions do. Autopsy is an example:
+its Linux setup script swaps in The Sleuth Kit's Linux library and records the
+Java runtime, and its page says so.
+
 ## Community package, not endorsement
 
 FlatPark is independent and **not affiliated with the apps it packages**. An

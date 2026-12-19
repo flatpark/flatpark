@@ -11,8 +11,8 @@ build-options:
 # its own; GTK 3, WebKitGTK 4.1, libsoup 3, GStreamer and the GL stack it links
 # come from the GNOME runtime (verified against the binary's NEEDED set — only
 # libbz2.so.1.0 and libdeflate.so.0 are not satisfied, see the wrapper). Its
-# statically linked FreeType needs fontconfig kept away from variable fonts;
-# see fonts.conf.
+# statically linked FreeType crashes on variable fonts, so the app gets only
+# two static Noto faces; see fonts.conf.
 #
 # The permissions follow the finish-args of upstream's own Flatpak manifest for
 # this same app id (flatpak/io.github.crealityofficial.CrealityPrint.yml), so
@@ -35,10 +35,14 @@ finish-args:
   # 3D mice through spacenavd.
   - --filesystem=/run/spnav.sock:ro
   - --env=SPNAV_SOCKET=/run/spnav.sock
-  # Theme and font settings, read-only.
+  # Theme settings, read-only. Unlike upstream, not the user's fontconfig:
+  # fonts.conf is the app's whole font configuration and never reads it.
   - --filesystem=xdg-config/gtk-3.0
   - --filesystem=xdg-config/gtk-4.0
-  - --filesystem=xdg-config/fontconfig:ro
+  # FLATPARK_DROP: fonts.conf is the app's whole font configuration and never
+  # includes the user's; the app's statically linked FreeType crashes on the
+  # variable fonts a user configuration can bring in.
+  # - --filesystem=xdg-config/fontconfig:ro
   # Lets a second launch hand its files to the running instance.
   - --talk-name=io.github.crealityofficial.CrealityPrint.InstanceCheck.*
   # Ejecting an SD card or USB stick after exporting G-code.
@@ -78,6 +82,16 @@ modules:
         url: https://github.com/flatpark/prebuilt/releases/download/appimage-tools-v3/appimage-tools-appimage-tools-v3-fd-26.08-x86_64.tar.xz
         sha256: 2ad7847e871c2f7f24506ecf202ea971ab684aaa457e2f6a594f6bfac96f1297
         size: 57508
+      # The app's entire font set (see fonts.conf): Noto Sans and Noto Sans
+      # CJK, both static, from the noto-fonts prebuilt stack. Also outside the
+      # managed block.
+      - type: extra-data
+        filename: noto-fonts.tar.xz
+        only-arches:
+          - x86_64
+        url: https://github.com/flatpark/prebuilt/releases/download/noto-fonts-v1/noto-fonts-noto-fonts-v1-noarch.tar.xz
+        sha256: b736ac362d9fad5c53f7d29aa3a868c53c610319a2aff5ece295449e53700259
+        size: 11197404
       # BEGIN MANAGED EXTRA-DATA
       - type: extra-data
         filename: crealityprint.AppImage

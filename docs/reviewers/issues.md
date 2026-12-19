@@ -64,11 +64,12 @@ and assigns nobody. One claim per request.
 
 A scan issue (`app-discover`) lists many apps, so a claim there names the row,
 by its app or its number as the table gives them: `/claim Letter` or
-`/claim 3`, one row per comment. Each claimer is added to the assignees, so
-several people can work through one scan; a claim on a row someone already
-holds, by either name, gets the same reply, and so does one naming a row the
-table doesn't have. `/unclaim` gives back every
-row the commenter holds.
+`/claim 3`, one row per comment. Nobody is assigned: the claim comments are
+the record, read in order, so several people can work through one scan and one
+person can take row after row. A claim on a row someone already holds, by
+either name, gets the same reply, and so does one naming a row the table
+doesn't have. `/unclaim` gives back every row the commenter holds,
+`/unclaim <App>` or `/unclaim <#>` just that one.
 
 When an issue first gets either label, a bot comments once: it thanks the
 requester (app requests only), explains `/claim` and links the README's
@@ -78,7 +79,7 @@ start.
 
 A claim that has gone quiet (no PR, no answer when asked) is released by a
 maintainer: unassign the person, say why in a comment, and add `help wanted`
-back. Maintainers can still assign by hand; the command is for everyone else.
+back. On a scan issue, delete the claim comment or edit its first line instead. Maintainers can still assign by hand; the command is for everyone else.
 
 Closing: `duplicate` with a link to the earlier issue; GitHub's "not planned"
 for an app that can't be listed or a proposal that was declined, with the

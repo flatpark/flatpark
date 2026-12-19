@@ -1,0 +1,64 @@
+id: io.github.aaryanverma.Inkrail
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: inkrail
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Self-contained .NET host with a small GTK 3 + WebKitGTK 4.1 shim
+  # (libinkrail-gtk.so) around an HTML editor; GTK, WebKitGTK and GStreamer all
+  # come from org.gnome.Platform. dri for WebKit's accelerated rendering.
+  # No network: the app works offline and serves its UI from a custom URI
+  # scheme. Letters live in $XDG_DATA_HOME/Inkrail (the per-app data dir);
+  # import, export and "Change Location" use GtkFileChooserNative, i.e. the
+  # file chooser portal.
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # Documents, so a library folder moved there with "Change Location" and
+  # letters exported there keep real host paths that survive restarts.
+  - --filesystem=xdg-documents
+  # Typewriter key, bell and carriage sounds (WebKit plays them via GStreamer).
+  - --socket=pulseaudio
+  # WebKitGTK's DMABUF renderer leaves the window blank on some GPUs in the
+  # sandbox; the metainfo explains how to turn it back on.
+  - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
+modules:
+  - name: inkrail
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 inkrail-wrapper /app/bin/inkrail
+      - install -Dm644 io.github.aaryanverma.Inkrail.desktop /app/share/applications/io.github.aaryanverma.Inkrail.desktop
+      - install -Dm644 io.github.aaryanverma.Inkrail.metainfo.xml /app/share/metainfo/io.github.aaryanverma.Inkrail.metainfo.xml
+      - install -Dm644 io.github.aaryanverma.Inkrail.png /app/share/icons/hicolor/512x512/apps/io.github.aaryanverma.Inkrail.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: inkrail.tar.gz
+        only-arches:
+          - x86_64
+        url: https://github.com/Aaryanverma/inkrail/releases/download/v0.1.3/Inkrail-Linux-x64.tar.gz
+        sha256: 0993c3132ff88fe5abdb3c1ee617488b428a313c7a9d98366664ab28fe85cf08
+        size: 38803993
+      - type: extra-data
+        filename: inkrail.tar.gz
+        only-arches:
+          - aarch64
+        url: https://github.com/Aaryanverma/inkrail/releases/download/v0.1.3/Inkrail-Linux-arm64.tar.gz
+        sha256: 2155d59f838a563b2297494e04a594d543322039e6d0394e0d00bf72883a79d3
+        size: 36669982
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: inkrail-wrapper
+      - type: file
+        path: io.github.aaryanverma.Inkrail.desktop
+      - type: file
+        path: io.github.aaryanverma.Inkrail.metainfo.xml
+      - type: file
+        path: io.github.aaryanverma.Inkrail.png

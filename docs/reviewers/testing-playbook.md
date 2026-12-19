@@ -72,7 +72,8 @@ Downloads the real pinned files, checks `sha256` and `size`, and runs
 `apply_extra.sh` as root without capabilities, offline, with only the runtime
 and `/app/extra` visible: what a system-wide install does and a `--user`
 install never shows. CI runs it on every PR that changes a pin and before every
-automatic update. Then install with `publish.sh --verify`.
+automatic update. Then install with `publish.sh --verify`, or from a build
+[in the CI image](../packagers/submitting.md#in-the-ci-image).
 
 ### It starts and draws
 
@@ -192,6 +193,14 @@ would use:
   it again with `--nofilesystem=xdg-run/pipewire-0`, and the PR says what
   broke; if nothing did, the grant goes
   ([the PipeWire socket](../packagers/permissions.md#the-pipewire-socket)).
+- **GPU compute:** run a real workload (e.g. inference or image generation)
+  with the package's default device permissions, without broader overrides.
+  Check the backend's logs or GPU monitoring during the workload to confirm
+  that computation actually runs on the intended GPU. Startup or GPU detection
+  alone is not enough; silent CPU fallback is a failed GPU test. Record the GPU,
+  Flatpak version, backend and result in the PR. If suitable hardware is
+  unavailable, report it as untested
+  ([GPU compute permissions](../packagers/permissions.md#gpu-compute)).
 - **Saved passwords:** check an item was created over Secret Service, and delete
   test items afterwards.
 - **Helpers the app shells out to** (`ffmpeg`, `gs`, `git`): run the feature

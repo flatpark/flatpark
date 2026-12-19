@@ -45,6 +45,11 @@ const clientStrings = {
   searchCount: t('search.count'),
   searchMore: t('search.more'),
   searchEmpty: t('search.empty'),
+  searchClear: t('search.clear'),
+  searchClose: t('search.close'),
+  searchHintSelect: t('search.hint.select'),
+  searchHintClose: t('search.hint.close'),
+  searchHintOpen: t('search.hint.open'),
   loading: t('nav.loading'),
 };
 
@@ -799,11 +804,14 @@ const searchMeta = {
         );
       }
 
-      // Detail-page install pill: single crisp critically-damped tactile press &
-      // release (no double-bounce), plus wenruo-style pure vertical unfurl/roll-up
-      // dropdown (.fp-popover).
+      // Detail-page install pill: zero-dependency damped spring so quick taps,
+      // holds, and interrupted clicks preserve velocity instead of snapping or
+      // stalling, paired with the vertical unfurl/roll-up dropdown (.fp-popover).
       const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
       const FLUID_EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
+      const PILL_PRESS_SCALE = 0.96;
+      const PILL_PRESS_SPRING = { stiffness: 600, damping: 32, mass: 0.7 };
+      const PILL_RELEASE_SPRING = { stiffness: 420, damping: 22, mass: 0.75 };
 
       for (const root of document.querySelectorAll<HTMLElement>('[data-install]')) {
         const pill = root.querySelector<HTMLElement>('[data-install-pill]');
@@ -814,30 +822,60 @@ const searchMeta = {
         const original = label?.textContent || S.install;
 
         let labelTimer: ReturnType<typeof setTimeout> | undefined;
-        let pillAnim: Animation | null = null;
+        let pillRaf = 0;
+        let pillLastTs = 0;
+        let pillScale = 1;
+        let pillVelocity = 0;
+        let pillTarget = 1;
         let pressed = false;
         let menuOpen = false;
 
+        const applyPillTransform = () => {
+          if (!pill) return;
+          pill.style.transform =
+            pillScale === 1 && pillTarget === 1 && pillVelocity === 0
+              ? ''
+              : `scale(${pillScale.toFixed(4)})`;
+        };
+
+        const tickPillSpring = (now: number) => {
+          let dt = (now - pillLastTs) / 1000;
+          pillLastTs = now;
+          if (dt > 0.064) dt = 0.064;
+          const cfg = pillTarget < 1 ? PILL_PRESS_SPRING : PILL_RELEASE_SPRING;
+          const steps = 8;
+          const h = dt / steps;
+          for (let i = 0; i < steps; i++) {
+            const accel = (-cfg.stiffness * (pillScale - pillTarget) - cfg.damping * pillVelocity) / cfg.mass;
+            pillVelocity += accel * h;
+            pillScale += pillVelocity * h;
+          }
+          if (Math.abs(pillScale - pillTarget) < 0.0005 && Math.abs(pillVelocity) < 0.005) {
+            pillScale = pillTarget;
+            pillVelocity = 0;
+            pillRaf = 0;
+            applyPillTransform();
+            return;
+          }
+          applyPillTransform();
+          pillRaf = requestAnimationFrame(tickPillSpring);
+        };
+
         const setPillPress = (down: boolean) => {
-          if (!pill || reducedMotion() || typeof pill.animate !== 'function') return;
+          if (!pill || reducedMotion()) return;
           if (down) {
             pressed = true;
-            pillAnim?.cancel();
-            pillAnim = pill.animate(
-              [{ transform: 'scale(1)' }, { transform: 'scale(0.97)' }],
-              { duration: 85, easing: 'cubic-bezier(0.2, 0, 0, 1)', fill: 'forwards' },
-            );
+            pillTarget = PILL_PRESS_SCALE;
           } else if (pressed) {
             pressed = false;
-            const current = getComputedStyle(pill).transform;
-            pillAnim?.cancel();
-            pillAnim = pill.animate(
-              [
-                { transform: current && current !== 'none' ? current : 'scale(0.97)' },
-                { transform: 'scale(1)' },
-              ],
-              { duration: 220, easing: FLUID_EASE },
-            );
+            pillTarget = 1;
+          } else {
+            return;
+          }
+          // Loop already running: only update target so current velocity carries over.
+          if (!pillRaf) {
+            pillLastTs = performance.now();
+            pillRaf = requestAnimationFrame(tickPillSpring);
           }
         };
 
@@ -872,6 +910,7 @@ const searchMeta = {
         for (const btn of root.querySelectorAll<HTMLElement>('[data-install-copy]')) {
           const copiedSlot = btn.querySelector<HTMLElement>('[data-install-copied]');
           btn.addEventListener('click', async () => {
+            setMenu(false);
             try { navigator.vibrate?.(5); } catch {}
             let ok = true;
             try {
@@ -936,6 +975,10 @@ const searchMeta = {
           }, { signal });
         }
 
+        for (const btn of root.querySelectorAll<HTMLElement>('[data-install-cmd-open]')) {
+          btn.addEventListener('click', () => setMenu(false), { signal });
+        }
+
         if (menu && toggle) {
           toggle.addEventListener('click', (e) => {
             e.stopPropagation();
@@ -965,7 +1008,11 @@ const searchMeta = {
           clearTimeout(labelTimer);
           for (const id of menuTimers.values()) clearTimeout(id);
           menuTimers.clear();
-          pillAnim?.cancel();
+          if (pillRaf) {
+            cancelAnimationFrame(pillRaf);
+            pillRaf = 0;
+          }
+          if (pill) pill.style.transform = '';
         }, { once: true });
       }
 

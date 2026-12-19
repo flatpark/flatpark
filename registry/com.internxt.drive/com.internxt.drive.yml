@@ -36,11 +36,15 @@ finish-args:
   # fusermount3 can set up: /app/bin/fusermount3 runs it through flatpak-spawn
   # (see that script). This lets the app run any host command.
   - --talk-name=org.freedesktop.Flatpak
-  # The mount point. It must be the same path on the host (where fusermount3
-  # mounts) and in the sandbox (where the app and file dialogs see it). This is
-  # the app's default; a different folder chosen in its settings needs its own
-  # override (see the metainfo).
-  - --filesystem=~/Internxt Drive:create
+  # Home, for three things the app does with your files. The mount point
+  # (~/Internxt Drive by default, or another folder picked in its settings)
+  # must be the same path on the host, where fusermount3 mounts, and in the
+  # sandbox: a folder the sandbox can't see comes back from the file dialog as
+  # a document portal path, which the host's setuid fusermount3 can't mount on
+  # (flatpark#2145). Backups are kept by the folders' real paths, and the
+  # antivirus scans your files. The Flatpak permission above already lets the
+  # app reach the host, so this adds no real exposure.
+  - --filesystem=home
   # Keep a leaked ELECTRON_RUN_AS_NODE away from zypak's zygote children too,
   # which the wrapper's own unset can't reach.
   - --unset-env=ELECTRON_RUN_AS_NODE
@@ -60,9 +64,9 @@ modules:
         filename: internxt.deb
         only-arches:
           - x86_64
-        url: https://github.com/internxt/drive-desktop-linux/releases/download/v2.7.1/internxt_2.7.1_amd64.deb
-        sha256: ce8ea1bd0db2ec7af057919b888684340dc8f38b5f4ef28235431f7deebfc03c
-        size: 191469936
+        url: https://github.com/internxt/drive-desktop-linux/releases/download/v2.7.2/internxt_2.7.2_amd64.deb
+        sha256: cd13b9a913a82f75f301cea34af8c97df7861e69db560507b03b3a8ff7153ba1
+        size: 203732004
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

@@ -38,7 +38,9 @@ cat > "$one_dir/io.flatpark.TestOne.metainfo.xml" <<'EOF'
   <developer id="io.flatpark"><name>FlatPark Test Dev</name></developer>
   <description>
     <p>A test application for FlatPark.</p>
+    <p>See the <a href="https://github.com/flatpark/flatpark/issues">issue tracker</a> or https://flatpark.org/docs/users/setup/.</p>
     <ul><li>Bullet feature one</li><li>Bullet feature two</li></ul>
+    <ol><li>First ordered step</li><li>Second ordered step</li></ol>
   </description>
 </component>
 EOF
@@ -191,8 +193,16 @@ assert_contains "$detail" "Permissions"
 assert_contains "$detail" "Network access"
 assert_contains "$detail" "FlatPark Test Dev"
 assert_contains "$detail" "A test application for FlatPark."
-# description <ul> list items render as <li> in the About section
+# description <ul>/<ol> lists and explicit/plain links render cleanly in the About section
 assert_contains "$detail" "<li>Bullet feature one</li>"
+assert_contains "$detail" "<ol class=\"list-decimal"
+assert_contains "$detail" "<li>First ordered step</li>"
+assert_contains "$detail" 'href="https://github.com/flatpark/flatpark/issues"'
+assert_contains "$detail" 'href="https://flatpark.org/docs/users/setup/"'
+# Install menu exposes a manual View install command modal alongside .flatpakref
+assert_contains "$detail" "data-install-cmd-open"
+assert_contains "$detail" "data-install-cmd-modal"
+assert_contains "$detail" "View install command"
 assert_contains "$detail" "io.flatpark.TestOne.flatpakref"
 assert_contains "$detail" "/docs/users/setup/"
 # Category tiles on home link into the browse page with that section preselected,
