@@ -193,6 +193,10 @@ assert_contains "$detail" "FlatPark Test Dev"
 assert_contains "$detail" "A test application for FlatPark."
 # description <ul> list items render as <li> in the About section
 assert_contains "$detail" "<li>Bullet feature one</li>"
+# Install menu exposes a manual View install command modal alongside .flatpakref
+assert_contains "$detail" "data-install-cmd-open"
+assert_contains "$detail" "data-install-cmd-modal"
+assert_contains "$detail" "View install command"
 assert_contains "$detail" "io.flatpark.TestOne.flatpakref"
 assert_contains "$detail" "/docs/users/setup/"
 # Category tiles on home link into the browse page with that section preselected,
