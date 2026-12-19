@@ -112,6 +112,17 @@ packaging:                    # anything beyond a plain launch
   map in `scripts/catalog-sections.mjs`. Flathub's "Productivity" is its label
   for `Office`, and mail clients are `Office` too. Whether an app is a
   command-line tool isn't a category: its category stays what the tool is for.
+- `catalog.tags` helps users find the app in the site's search. Include relevant
+  core features, common abbreviations, supported formats (e.g. GGUF, DOCX),
+  integrations and recognizable aliases. Use terms users would actually search
+  for, not unrelated keywords or exhaustive lists.
+  The desktop launcher has its own search metadata: `.desktop` `Keywords=`
+  is a semicolon-separated list (with a trailing semicolon). Keep useful
+  upstream keywords and localized entries; add terms where they help users find
+  the app. Neither desktop nor AppStream keywords replace `catalog.tags`.
+  When changing search metadata, check representative queries in the site or
+  desktop launcher (e.g. `Gio.DesktopAppInfo.search()` on GLib), and run
+  `desktop-file-validate` on any edited desktop files.
 - `catalog.interface` says how the app is used: `gui` (the default, leave it
   out), `cli` for a command-line tool, `web` for a local server used through
   the page it serves in a browser (llama.cpp). It is required when the
