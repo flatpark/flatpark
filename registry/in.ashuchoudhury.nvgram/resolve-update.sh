@@ -8,7 +8,8 @@ need() { command -v "$1" >/dev/null 2>&1 || { echo "missing command: $1" >&2; ex
 need curl; need jq
 
 rel="$(curl -fsSL ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} \
-        "https://api.github.com/repos/$repo/releases/latest")"
+        "https://api.github.com/repos/$repo/releases?per_page=20" \
+      | jq -c '[.[] | select((.draft | not) and (.prerelease | not) and (.tag_name | test("^v[0-9]")))] | .[0] // empty')"
 
 version="$(jq -r '.tag_name | ltrimstr("v")' <<<"$rel")"
 date="$(jq -r '.published_at' <<<"$rel" | cut -c1-10)"
