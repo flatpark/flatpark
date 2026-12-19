@@ -18,6 +18,8 @@
       <li>Run Codex sessions in the same app, with its history kept in the sandbox.</li>
       <li>Sign in with an existing ChatGPT account.</li>
     </ul>
+    <p>Codex requires bubblewrap for restricted shell execution, even with the legacy Landlock option. Flatpak blocks the nested namespaces bubblewrap needs, causing shell commands to fail in <code>workspace-write</code> mode. Selecting Full Access in Codex works around this shell execution limitation by disabling its inner sandbox, while the outer Flatpak sandbox continues to enforce its permissions.</p>
+    <p>Managed control of the built-in browser can fail before navigation. The browser helper tests whether Codex can enforce a read-only filesystem. When that check fails, the helper reports <code>Managed execution requires a usable CODEX_CLI_PATH</code> even when the bundled CLI is executable. FlatPark issue #2199 tracks both limitations.</p>
     <p>This is a community package of the ChatGPT desktop app, maintained independently and unaffiliated with OpenAI. It repackages OpenAI's official Linux Debian package unmodified.</p>
     <p>Permissions: this package grants network, display, GPU, audio, tray and keyring access, plus the two directories Codex owns on the host — ~/.codex for its configuration, credentials and session history, and ~/.cache/codex-runtimes for the runtimes it downloads — so the app and a Codex CLI installed on the host share one login and one runtime cache. Nothing else in your home directory is visible. To let Codex work on a project, grant that directory yourself, one at a time:</p>
     <p><code>flatpak override --user --filesystem=~/code/myproject com.openai.ChatGPT</code></p>
