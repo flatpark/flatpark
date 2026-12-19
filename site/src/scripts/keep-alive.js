@@ -146,6 +146,7 @@ export function initKeepAlive() {
       }
 
       if (outgoingBody && outgoingBody !== document.body && fromKey) {
+        window.__fpRestoreNavTab?.(outgoingBody, fromKey);
         parkBody(fromKey, outgoingBody, outgoingMeta);
       }
     };

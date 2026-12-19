@@ -956,9 +956,19 @@ html[data-vt-dir="skeleton"]::view-transition-new(root) {
 
 /* Hide Chrome/Safari's default blue cancel X inside the header search input
    so our custom monochrome clear button swaps cleanly with the `/` badge. */
-[data-search]::-webkit-search-cancel-button {
+[data-search]::-webkit-search-cancel-button,
+[data-search-modal-input]::-webkit-search-cancel-button {
   -webkit-appearance: none;
   appearance: none;
+}
+
+/* Unlayered so [hidden] always wins over Tailwind display utilities (flex/inline-flex). */
+[data-search-modal][hidden],
+[data-search-modal-empty][hidden],
+[data-search-modal-clear][hidden],
+[data-search-modal-scroller][hidden],
+[data-search-modal-count][hidden] {
+  display: none;
 }
 
 /* Pure vertical unfurl/roll-up dropdown (ported 1:1 from wenruo motion.css):
@@ -1079,11 +1089,13 @@ html[data-vt-dir="skeleton"]::view-transition-new(root) {
   transform: scale(0.8);
 }
 
-@media (hover: none) and (pointer: coarse) {
-  a[data-app-card],
-  main a[href*="/apps/"]:not([data-back-link]) {
-    -webkit-tap-highlight-color: transparent;
-  }
+/* Remove the browser's generic dark tap-highlight flash on interactive controls. */
+button,
+a,
+summary,
+input,
+[role="option"] {
+  -webkit-tap-highlight-color: transparent;
 }
 
 @media (prefers-reduced-motion: reduce) {
