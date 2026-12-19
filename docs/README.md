@@ -42,6 +42,11 @@ combined documentation at [llms-full.txt](https://flatpark.org/llms-full.txt).
   below it; a page with no agent detail has no such heading. Before adding a
   section, look for the page and heading that already cover the topic and
   extend that one, so a rule lives in one place and other pages link to it.
+- Writing style: use clear, concise and natural language. Avoid unnecessary
+  em dashes, rhetorical language, repetition and promotional wording. Write
+  Chinese translations idiomatically while preserving the original meaning.
+  Wording-only edits must preserve technical requirements, project policies,
+  document structure and agent instructions.
 - Link between pages with relative `.md` paths. The site rewrites them, and the
   build fails on a link to a page that doesn't exist.
 - An example package cited in a page is one with `catalog.upstream_approved: true`,
