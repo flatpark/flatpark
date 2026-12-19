@@ -1,0 +1,60 @@
+id: io.github.danieldaeschle.RustyTeams
+runtime: org.freedesktop.Platform
+runtime-version: '26.08'
+sdk: org.freedesktop.Sdk
+command: teams
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Display and X11 shared memory.
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --share=ipc
+  # Teams services and the session browser's loopback connection.
+  - --share=network
+  # FLATPARK_DROP: Direct camera access is an opt-in override.
+  # - --device=all
+  # FLATPARK_ADD: Allow GPU acceleration without granting access to other devices.
+  - --device=dri
+  # Microphone and speakers for calls.
+  - --socket=pulseaudio
+  # Desktop notifications and tray icon.
+  - --talk-name=org.freedesktop.Notifications
+  - --talk-name=org.kde.StatusNotifierWatcher
+  # Rusty Teams launches and manages its session browser on the host.
+  - --talk-name=org.freedesktop.Flatpak
+  # CalDAV credentials and the Microsoft single sign-on broker.
+  - --talk-name=org.freedesktop.secrets
+  - --talk-name=com.microsoft.identity.broker1
+  # Idle detection for presence on GNOME.
+  - --talk-name=org.gnome.Mutter.IdleMonitor
+  # Downloaded files and attachments.
+  - --filesystem=xdg-download
+modules:
+  - name: rusty-teams
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 teams-wrapper /app/bin/teams
+      - install -Dm644 io.github.danieldaeschle.RustyTeams.desktop /app/share/applications/io.github.danieldaeschle.RustyTeams.desktop
+      - install -Dm644 io.github.danieldaeschle.RustyTeams.metainfo.xml /app/share/metainfo/io.github.danieldaeschle.RustyTeams.metainfo.xml
+      - install -Dm644 io.github.danieldaeschle.RustyTeams.png /app/share/icons/hicolor/256x256/apps/io.github.danieldaeschle.RustyTeams.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: rusty-teams.tar.gz
+        url: https://github.com/danieldaeschle/rusty-teams/releases/download/v0.11.0/rusty-teams-0.11.0-linux-amd64.tar.gz
+        sha256: cd90f7ba954dfd2d562c745fef59460b56d1094e9887bc47634b336816ce35f2
+        size: 100154111
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: teams-wrapper
+      - type: file
+        path: io.github.danieldaeschle.RustyTeams.desktop
+      - type: file
+        path: io.github.danieldaeschle.RustyTeams.metainfo.xml
+      - type: file
+        path: io.github.danieldaeschle.RustyTeams.png
