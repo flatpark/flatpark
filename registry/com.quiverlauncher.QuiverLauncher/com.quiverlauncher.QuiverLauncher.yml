@@ -1,0 +1,93 @@
+id: com.quiverlauncher.QuiverLauncher
+# The freedesktop base: Quiver Launcher's AppImage is a sharun bundle that
+# carries its own glibc, GTK, Mesa, the Vulkan loader and CEF (Chromium), so
+# nothing of the GNOME runtime upstream's own Flatpak bundle uses is needed.
+# The display, GPU device nodes, fonts and flatpak-spawn come from the runtime
+# and the sandbox. The app id is upstream's own, from their Flatpak manifest
+# (apps/launcher/flatpak/), which Quiver's code also names when it starts its
+# next copy on the host (sandbox.rs).
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+command: quiver-launcher
+separate-locales: false
+build-options:
+  no-debuginfo: true
+# The same grants as upstream's own Flatpak bundle, without its
+# QUIVER_FLATPAK_BUNDLE: that variable makes the updater install the next
+# release's .flatpak over this one (update.rs). Without it Quiver sees a
+# Flatpak from a repository and leaves updating to FlatPark.
+finish-args:
+  - --share=ipc
+  - --share=network
+  # CEF draws through Chromium's X11 backend, XWayland on a Wayland desktop.
+  # A fallback-x11 socket would leave X11 out whenever Wayland is there, so
+  # it's X11 alone, as upstream's.
+  - --socket=x11
+  # The GPU, and controllers, which SDL reads from /dev/input and hidraw.
+  - --device=all
+  # Controllers plugged in while it runs.
+  - --filesystem=/run/udev:ro
+  # The apps folder, wherever the player puts it; Steam's shortcuts; desktop
+  # shortcuts; and Quiver Launcher 3's library. SD cards and other drives too.
+  - --filesystem=home
+  - --filesystem=/run/media
+  - --filesystem=/media
+  - --filesystem=/mnt
+  # Steam's Flatpak, for Add to Steam and its Protons (home leaves ~/.var/app out).
+  - --filesystem=~/.var/app/com.valvesoftware.Steam
+  # Discord's socket, for Rich Presence (discord.rs): Discord installed on the
+  # system, or as a Flatpak itself.
+  - --filesystem=xdg-run/discord-ipc-0
+  - --filesystem=xdg-run/app/com.discordapp.Discord:create
+  # Games, Wine, Proton, Steam, xdg-open and flatpak itself start on the host
+  # through flatpak-spawn --host (sandbox.rs): inside the sandbox they would
+  # run on the runtime's libraries, without Wine, Proton or Steam.
+  - --talk-name=org.freedesktop.Flatpak
+  # The sign-in, kept in the system's keyring.
+  - --talk-name=org.freedesktop.secrets
+  # On KDE, Steam's keyboard over a full-screen launcher: a KWin script (keyboard.rs).
+  - --talk-name=org.kde.KWin
+modules:
+  - name: quiver-launcher
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 quiver-launcher-wrapper /app/bin/quiver-launcher
+      - install -Dm644 com.quiverlauncher.QuiverLauncher.desktop /app/share/applications/com.quiverlauncher.QuiverLauncher.desktop
+      - install -Dm644 com.quiverlauncher.QuiverLauncher.metainfo.xml /app/share/metainfo/com.quiverlauncher.QuiverLauncher.metainfo.xml
+      - install -Dm644 com.quiverlauncher.QuiverLauncher.png /app/share/icons/hicolor/512x512/apps/com.quiverlauncher.QuiverLauncher.png
+    sources:
+      # Kept outside the managed block, which update-pins rebuilds from the
+      # resolver's output.
+      - type: extra-data
+        # dwarfsextract, from upstream DwarFS's static release tarball: the
+        # AppImage carries its AppDir as a DwarFS image, which the runtime and
+        # the appimage-tools prebuilt stack (SquashFS only) cannot open. Not the
+        # single-file dwarfs-fuse-extract: that is a self-extracting wrapper
+        # that re-reads /proc/self/exe, and apply_extra runs without /proc.
+        filename: dwarfs.tar.xz
+        only-arches:
+          - x86_64
+        url: https://github.com/mhx/dwarfs/releases/download/v0.15.10/dwarfs-0.15.10-Linux-x86_64.tar.xz
+        sha256: cf90c6fca3b0a069bf5f0a2b66ca613ed78f53f0a9d1bc4a73c08330492cd4b3
+        size: 4153856
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: quiver.AppImage
+        only-arches:
+          - x86_64
+        url: https://github.com/QuiverLauncher/quiver-launcher/releases/download/v4.3.0/QuiverLauncher_4.3.0_amd64.AppImage
+        sha256: 195f5728749d4bae8f03bdc8f8b0d234a52b70c4fd7afe4cb0903fa6819e8188
+        size: 208329740
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: quiver-launcher-wrapper
+      - type: file
+        path: com.quiverlauncher.QuiverLauncher.desktop
+      - type: file
+        path: com.quiverlauncher.QuiverLauncher.metainfo.xml
+      - type: file
+        path: com.quiverlauncher.QuiverLauncher.png
