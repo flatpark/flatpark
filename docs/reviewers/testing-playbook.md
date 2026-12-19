@@ -195,6 +195,12 @@ would use:
   Flatpak version, backend and result in the PR. If suitable hardware is
   unavailable, report it as untested
   ([GPU compute permissions](../packagers/permissions.md#gpu-compute)).
+- **USB and input devices:** test the actual hardware feature, not just launch
+  or device detection. When offering narrower device access, test the metainfo's
+  device flags with `flatpak run` instead of a persistent override. Record the
+  hardware, Flatpak version and result. If the
+  optional override was not tested, say so; don't claim it works
+  ([USB and input devices](../packagers/permissions.md#usb-and-input-devices)).
 - **Saved passwords:** check an item was created over Secret Service, and delete
   test items afterwards.
 - **Helpers the app shells out to** (`ffmpeg`, `gs`, `git`): run the feature

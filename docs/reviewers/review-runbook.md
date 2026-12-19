@@ -159,6 +159,9 @@ artifact provenance tier (1/2/3).
   Check the metainfo for the opt-in fallback. ROCm and mixed CUDA/ROCm
   packages may still need the broad grant on older Flatpak versions
   ([GPU compute](../packagers/permissions.md#gpu-compute)).
+  For USB and input devices, check the actual device nodes and compatibility
+  justification, and whether an applicable narrower override is documented
+  ([USB and input devices](../packagers/permissions.md#usb-and-input-devices)).
 - **Development tools on the Sdk:** an IDE, editor or coding agent whose
   features run git or a toolchain should be on the Sdk matching its Platform,
   with read-only git config and `--socket=ssh-auth`, not bundling git and not
@@ -373,7 +376,7 @@ open source · 2 = closed source · ★ = all.
 | 3.1 | Manifest | Source types: extra-data with sha256 + size≠0; archive only for an existing archive-consumed prebuilt stack; file→local; no git | ★ | | |
 | 3.1b | Manifest | Only a shared `flatpark/prebuilt` stack lands remote bytes in `/app`; app payload + single-app deps are `extra-data`, not built into the ref | ★ | | |
 | 3.1c | Manifest | A support library or tool that an [existing prebuilt stack](../packagers/prebuilt.md#the-stacks) provides is pinned from that stack, not as a Debian package or second download (unless the stack lacks the part the app uses, said in a manifest comment); a new consumer is added to the stack's "Used by" | 1 | | |
-| 3.2 | Manifest | finish-args has no escape perms (or: declared in `dangerous_permissions` + justified → needs-human); broad perms justified | ★ | | |
+| 3.2 | Manifest | finish-args has no escape perms (or: declared in `dangerous_permissions` + justified → needs-human); broad perms justified; applicable narrower device overrides documented | ★ | | |
 | 3.3 | Manifest | `policy:` block honest: `proprietary` accurate, `dangerous_permissions` vs actual, each reason true | ★ | | |
 | 3.4 | Manifest | build-commands install-only; no patch/recompile of vendor payload (external wrapper/module/`PATH`-script adaptation OK, reviewed as code); injected code (`LD_PRELOAD` shim etc.) → reject if open-source, metainfo disclosure required if proprietary | ★ | | |
 | 3.4b | Manifest | `packaging:` declares what the scripts do (`audit-descriptor.mjs` enforces injected-code / host-command / sandbox-off); detail text is plain and accurate in en + zh-Hans | ★ | | |

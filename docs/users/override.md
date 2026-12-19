@@ -60,12 +60,17 @@ flatpak override --user --filesystem=/run/media com.foobar2000.Foobar2000     # 
 the keys; prefer it when the app supports an agent. `--filesystem=~/.ssh:ro`
 lets it read the key files.
 
-**Serial ports, security keys, cameras.** Flatpak can't grant a single device;
-it is `--device=all` or nothing, so grant it only to apps that need it:
+**Devices.** On Flatpak 1.16 or later, `--device=usb` grants raw USB device
+access and `--device=input` grants input device access. Apps supporting the
+USB portal can ask for individual USB devices. Serial ports, hidraw or direct
+camera access may still require `--device=all`; grant it only to apps that need
+it:
 
 ```sh
 flatpak override --user --device=all io.github.binaricat.Netcatty
 ```
+
+Some app pages give narrower override commands to try and how to undo them.
 
 **Keeping an app offline.** `--unshare=network` cuts it off; update checks,
 sign-in and online features stop. `--share=network` undoes it.
