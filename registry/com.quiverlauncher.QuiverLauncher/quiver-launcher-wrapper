@@ -1,0 +1,11 @@
+#!/bin/sh
+# Quiver Launcher is upstream's AppImage, unpacked by apply_extra into the
+# AppDir at /app/extra/quiver. Starting its AppRun is how the AppImage itself
+# starts: the sharun launcher runs upstream's hooks (the bundle's hardcoded
+# paths linked under the sandbox's private /tmp, Vulkan checks) and then
+# bin/quiver-launcher, which loads the bundle's own libraries. Nothing is
+# added to LD_LIBRARY_PATH here, so the bundle's libraries stay inside it.
+#
+# Quiver turns Chromium's own sandbox off itself (lib.rs), in every Linux
+# build, so CEF's helpers start as plain children and need no zypak.
+exec /app/extra/quiver/AppRun "$@"

@@ -33,8 +33,11 @@ bsdtar --no-same-owner -xf dwarfs.tar.xz -C dwarfs-tools \
     --strip-components 2 '*/bin/dwarfsextract'
 [ -x dwarfs-tools/dwarfsextract ] || { echo "dwarfsextract missing from dwarfs.tar.xz" >&2; exit 1; }
 
+# --log-level=error: dwarfsextract restores each file's recorded owner and,
+# where it can't (every file of a --user install, which runs unprivileged),
+# logs a warning per file and carries on. Errors still show.
 dwarfs-tools/dwarfsextract --image-offset=auto -i stud.AppImage -o stud \
-    --log-level=warn
+    --log-level=error
 
 # Fail with a clear message when upstream changes its layout, instead of
 # shipping an app that cannot start: the AppImage's fixed entry point, the
