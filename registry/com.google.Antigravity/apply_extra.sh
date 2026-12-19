@@ -22,6 +22,8 @@ d="$(echo Antigravity-*)"
 [ -d "$d" ] || { echo "Antigravity app dir not found in tarball" >&2; exit 1; }
 rm -rf antigravity
 mv "$d" antigravity
-[ -x antigravity/antigravity ] || { echo "antigravity binary not found" >&2; exit 1; }
+# The Electron executable is antigravity-app (2.42.0 renamed it from
+# antigravity); the wrapper execs it by this name.
+[ -x antigravity/antigravity-app ] || { echo "antigravity-app binary not found" >&2; exit 1; }
 
 rm -f Antigravity.tar.gz
