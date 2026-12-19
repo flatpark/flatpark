@@ -353,10 +353,17 @@ and any disclosed change go.
 
 The rest of the metainfo:
 
+- **Lead with what the app does.** Start the first description paragraph with
+  a concise sentence explaining the app's main purpose: the site shows it in
+  "About this app". Put packaging disclosures and usage instructions after it.
 - **Say it is a community package**: it repackages the official upstream build
   unmodified. A closed-source package that injects code says what it injects
   instead of "unmodified". A package from a [build repository](#build-repositories)
   names that repository and points its support links there.
+- **Wrap commands in `<code>` tags.** Put each complete command, including its
+  arguments, in its own tag, with surrounding prose and punctuation outside.
+  The site uses this markup to detect `flatpak run` and `flatpak override`
+  commands for the CLI and optional overrides hints.
 - **Support links** go where someone knows about the package. The metainfo
   `bugtracker` is not only for our site: GNOME Software and KDE Discover show
   it as their "Report an issue" button. `help` is the site's Support row.
