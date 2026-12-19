@@ -45,6 +45,11 @@ finish-args:
   # The 3D mouse (upstream #108): spacenavd serves it on this socket.
   # Read-only, as upstream.
   - --filesystem=/run/spnav.sock:ro
+  # FLATPARK_DROP: Upstream grants every device node for gamepad navigation
+  # (upstream #1913), which reads /dev/input/js*. That is a side feature of a
+  # modeler, and all devices include cameras and raw USB; the metainfo
+  # documents the narrower --device=input override (Flatpak 1.15.6 or later).
+  # - --device=all
 modules:
   - name: ingetrazo
     buildsystem: simple
