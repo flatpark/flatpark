@@ -1,0 +1,52 @@
+id: io.github.d0s1s.BluefinHardening
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: bluefin-hardening-gui
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # IPC and Wayland/X11 display sockets with DRI acceleration for the GTK4 / Libadwaita GUI
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # Required to execute harden.sh on the host system via flatpak-spawn --host and pkexec
+  - --talk-name=org.freedesktop.Flatpak
+  # Desktop portal access for system color-scheme detection and native notifications
+  - --talk-name=org.freedesktop.portal.Desktop
+modules:
+  - name: bluefin-hardening
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 bluefin-hardening-gui /app/bin/bluefin-hardening-gui
+      - install -Dm644 io.github.d0s1s.BluefinHardening.desktop /app/share/applications/io.github.d0s1s.BluefinHardening.desktop
+      - install -Dm644 io.github.d0s1s.BluefinHardening.metainfo.xml /app/share/metainfo/io.github.d0s1s.BluefinHardening.metainfo.xml
+      - install -Dm644 io.github.d0s1s.BluefinHardening.png /app/share/icons/hicolor/128x128/apps/io.github.d0s1s.BluefinHardening.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: bluefin-hardening.tar.gz
+        only-arches: [x86_64]
+        url: https://github.com/d0s1s/bluefin-hardening/archive/refs/tags/v0.8.7.tar.gz
+        sha256: 6fe78b0eb08a19d9b12c17d3d189031ef1bd28ee986cbcb3362214e3cb26bdba
+        size: 38464
+      - type: extra-data
+        filename: bluefin-hardening.tar.gz
+        only-arches: [aarch64]
+        url: https://github.com/d0s1s/bluefin-hardening/archive/refs/tags/v0.8.7.tar.gz
+        sha256: 6fe78b0eb08a19d9b12c17d3d189031ef1bd28ee986cbcb3362214e3cb26bdba
+        size: 38464
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: bluefin-hardening-gui
+      - type: file
+        path: io.github.d0s1s.BluefinHardening.desktop
+      - type: file
+        path: io.github.d0s1s.BluefinHardening.metainfo.xml
+      - type: file
+        path: io.github.d0s1s.BluefinHardening.png

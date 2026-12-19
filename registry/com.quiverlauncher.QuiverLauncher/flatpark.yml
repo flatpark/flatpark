@@ -1,0 +1,68 @@
+# FlatPark catalog descriptor for Quiver Launcher.
+#
+# Requested in #1413. Upstream publishes its own .flatpak bundle on the
+# releases page but no repository; the app id is upstream's own, from their
+# Flatpak manifest, so this package and that bundle are the same application
+# rather than rival refs.
+#
+# Licence: Quiver Launcher 4 is under the Business Source License 1.1 (each
+# version becomes MIT a year after release), so it counts as proprietary here.
+# The licence gives production use to official releases, and TRADEMARKS.md
+# allows sharing "the official, unmodified builds from this repository's
+# releases, under their own name": this package downloads that AppImage
+# unchanged at install time.
+#
+# read-descriptor.mjs in flatpark/flatpark is a line scanner, not a YAML parser,
+# so keep the plain two-space block style below exactly as it is.
+id: com.quiverlauncher.QuiverLauncher
+name: Quiver Launcher
+summary: Find, install and play games, emulators and mods
+website: https://quiverlauncher.com
+source_url: https://github.com/QuiverLauncher/quiver-launcher
+build:
+  manifest: com.quiverlauncher.QuiverLauncher.yml
+  branch: stable
+  mode: extra-data
+catalog:
+  category: Game
+  tags:
+    - Game Launcher
+    - Emulation
+    - Mods
+    - Steam Deck
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: true
+  dangerous_permissions:
+    - permission: --talk-name=org.freedesktop.Flatpak
+      reason: >-
+        Games, Wine, Proton, Steam and flatpak itself start on the host through
+        flatpak-spawn, as Quiver's own Flatpak does. This permission lets the
+        app run any command on the host with your user's access.
+    - permission: --device=all
+      reason: >-
+        The GPU, and game controllers, which SDL reads directly from
+        /dev/input and hidraw.
+    - permission: --filesystem=home
+      reason: >-
+        The apps folder wherever you put it, Steam's shortcuts, desktop
+        shortcuts and Quiver Launcher 3's library.
+    - permission: --filesystem=~/.var/app/com.valvesoftware.Steam
+      reason: >-
+        Steam's Flatpak, for Add to Steam and its Proton versions.
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        Keeps your Quiver sign-in in the system keyring.
+
+# What this package does around the vendor's build; shown on the site as the
+# packaging level. See docs/packagers/playbook.md (golden rule 1).
+packaging:
+  - kind: host-command
+    detail:
+      en: "Games, Wine, Proton, Steam and flatpak start on the host through flatpak-spawn with your user's access, as in Quiver's own Flatpak."
+      zh-Hans: "游戏、Wine、Proton、Steam 和 flatpak 通过 flatpak-spawn 在宿主系统上启动，拥有当前用户的权限，与 Quiver 官方 Flatpak 相同。"
+  - kind: sandbox-off
+    detail:
+      en: "Quiver turns off the sandbox of its embedded browser (CEF) itself, in every Linux build, so the Flatpak sandbox is the only boundary."
+      zh-Hans: "Quiver 在所有 Linux 版本中都自行关闭了内置浏览器（CEF）的沙箱，因此 Flatpak 沙箱是唯一的边界。"

@@ -1,0 +1,26 @@
+id: io.github.d0s1s.BluefinHardening
+name: Bluefin Hardening
+summary: Modular, reversible /etc hardening utility for immutable Linux desktops
+website: https://github.com/d0s1s/bluefin-hardening
+source_url: https://github.com/d0s1s/bluefin-hardening
+build:
+  manifest: io.github.d0s1s.BluefinHardening.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64, aarch64]
+catalog:
+  category: System
+  tags: [Security, Hardening, Bluefin, Immutable, Firewall]
+  upstream_approved: true
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --talk-name=org.freedesktop.Flatpak
+      reason: Uses flatpak-spawn --host at startup to read host GNOME color-scheme, for unprivileged status audit and --dry-run preview, and with pkexec to run harden.sh (verified at runtime against its own SHA-256 over stdin) to apply or roll back /etc drop-ins and firewalld rules.
+packaging:
+  - kind: host-command
+    detail:
+      en: "Uses flatpak-spawn --host for host color-scheme detection, unprivileged status/preview checks, and privileged harden.sh execution via pkexec (verified against the runtime file SHA-256 over stdin)."
+      zh-Hans: "使用 flatpak-spawn --host 读取宿主机配色方案、执行非特权状态/预览检查，并通过 pkexec 运行 harden.sh（通过标准输入校验运行时文件 SHA-256 摘要）。"

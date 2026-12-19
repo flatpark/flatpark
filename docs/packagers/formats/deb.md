@@ -134,7 +134,13 @@ from the suite's package index:
   `fonts-urw-base35`). Only running the tool finds them.
 - **Give each tool its own wrapper** that sets its library path; don't add the
   pinned libraries to the app's `LD_LIBRARY_PATH`, where a second fontconfig or
-  freetype would shadow the runtime's for the whole app.
+  freetype would shadow the runtime's for the whole app. The exception is a
+  library the app process itself loads, such as the dependencies of a JNI
+  library: those have to be on the app's path. This is fine when the runtime
+  has no library of that name, so nothing is shadowed. Pin only the sonames the
+  loader can't find (Autopsy pins the five `libtsk` needs: afflib, bfio, ewf,
+  vhdi, vmdk), and check that each pinned library's own `NEEDED` entries are in
+  the runtime.
 - **"Detected" is not "works."** Apps often only test that a command exists.
   Run the feature that uses it, inside the sandbox.
 

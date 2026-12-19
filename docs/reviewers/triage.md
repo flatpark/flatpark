@@ -77,6 +77,8 @@ up there, which makes problems much easier to track down.
 
 **Sharing how it went.** A comment on the PR is all it takes. Short is fine,
 and "it works" counts: often that is exactly the answer the PR is waiting for.
+For GPU compute, report the actual workload and evidence it ran on the GPU
+with the default permissions ([testing the main feature](testing-playbook.md#the-main-feature)).
 Something like this helps a maintainer see your setup at a glance:
 
 ```md

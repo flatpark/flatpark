@@ -199,6 +199,10 @@ assert_contains "$detail" "<ol class=\"list-decimal"
 assert_contains "$detail" "<li>First ordered step</li>"
 assert_contains "$detail" 'href="https://github.com/flatpark/flatpark/issues"'
 assert_contains "$detail" 'href="https://flatpark.org/docs/users/setup/"'
+# Install menu exposes a manual View install command modal alongside .flatpakref
+assert_contains "$detail" "data-install-cmd-open"
+assert_contains "$detail" "data-install-cmd-modal"
+assert_contains "$detail" "View install command"
 assert_contains "$detail" "io.flatpark.TestOne.flatpakref"
 assert_contains "$detail" "/docs/users/setup/"
 # Category tiles on home link into the browse page with that section preselected,
