@@ -1,0 +1,49 @@
+id: io.github.yuriireal.Lull
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: lull
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  - --share=ipc
+  # Needed so /proc/net/dev exposes host network interfaces rather than only lo.
+  - --share=network
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # Needed to invoke Suspend, PowerOff, and Reboot via systemd-logind.
+  - --system-talk-name=org.freedesktop.login1
+modules:
+  - name: lull
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 lull-wrapper /app/bin/lull
+      - install -Dm644 io.github.yuriireal.Lull.desktop /app/share/applications/io.github.yuriireal.Lull.desktop
+      - install -Dm644 io.github.yuriireal.Lull.metainfo.xml /app/share/metainfo/io.github.yuriireal.Lull.metainfo.xml
+      - install -Dm644 io.github.yuriireal.Lull.svg /app/share/icons/hicolor/scalable/apps/io.github.yuriireal.Lull.svg
+      - install -Dm644 io.github.yuriireal.Lull-symbolic.svg /app/share/icons/hicolor/symbolic/apps/io.github.yuriireal.Lull-symbolic.svg
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: lull-linux-x86_64.tar.gz
+        only-arches:
+          - x86_64
+        url: https://github.com/yuriireal/lull/releases/download/v1.0/lull-v1.0-linux-x86_64.tar.gz
+        sha256: 81827d9542cacea72ce0c4e1a1bbb146153f0a682be76fa64c0fd0686fb1c324
+        size: 69741
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: lull-wrapper
+      - type: file
+        path: io.github.yuriireal.Lull.desktop
+      - type: file
+        path: io.github.yuriireal.Lull.metainfo.xml
+      - type: file
+        path: io.github.yuriireal.Lull.svg
+      - type: file
+        path: io.github.yuriireal.Lull-symbolic.svg

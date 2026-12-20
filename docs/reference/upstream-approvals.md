@@ -27,6 +27,7 @@ Developers who said no to a listing are recorded in
 
 | App | ID | Approval | Date |
 |-----|----|----------|------|
+| Lull | `io.github.yuriireal.Lull` | Approved by construction — submitted and maintained by its own developer, who added `flatpark/publish-action` to upstream releases ([yuriireal/lull@9e0e369](https://github.com/yuriireal/lull/commit/9e0e369e1cb6709a1b08bcabf168f349b35e68f8125ce2bf80a9b6ea2b025cc5)) | 2026-12-20 |
 | Gitify | `io.gitify.Gitify` | [gitify-app/gitify#3374 (comment)](https://github.com/gitify-app/gitify/issues/3374#issuecomment-7808271313) — afonsojramos (Gitify maintainer): "We're happy to approve Gitify's distribution through FlatPark. Feel free to add the developer-approved badge and feature Gitify on the homepage."; packaging-specific support stays with FlatPark, upstream issues go upstream | 2026-12-17 |
 | NVGram | `in.ashuchoudhury.nvgram` | Approved by construction — submitted and maintained by its own developer ([flatpark#2272](https://github.com/flatpark/flatpark/pull/2272)) | 2026-12-18 |
 | GNOME Extensions Store | `org.tunaos.ExtensionsStore` | Approved by construction — submitted and maintained by its own developer ([flatpark#2165](https://github.com/flatpark/flatpark/pull/2165)) | 2026-12-17 |
