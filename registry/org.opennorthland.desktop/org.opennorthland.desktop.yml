@@ -22,15 +22,26 @@ finish-args:
   - --socket=fallback-x11
   - --device=dri
   - --socket=pulseaudio
-  # Online play and the app's own local window serving its web contents.
+  # Online multiplayer and community services. The optional editor-agent
+  # bridge also listens on loopback (127.0.0.1), which needs this share too.
+  # The app window loads its own content through Electron's internal app://
+  # protocol, which is not a network use.
   - --share=network
-  # Read-only access to the usual native Steam directories, so Open Northland
-  # finds an original Cultures install there at first start. Other locations
-  # (Flatpak Steam, custom Steam libraries, GOG, Heroic) are picked with the
-  # file chooser or set with the override in the metainfo.
-  - --filesystem=~/.local/share/Steam:ro
-  - --filesystem=~/.steam:ro
-  - --filesystem=~/snap/steam/common/.local/share/Steam:ro
+  # Read-only access to Steam's game data in the default Steam folders
+  # (steamapps and config/libraryfolders.vdf), so Open Northland finds an
+  # original Cultures install there at first start. Other locations (Flatpak
+  # Steam, custom Steam libraries, GOG, Heroic) are picked with the file
+  # chooser or set with the override in the metainfo.
+  - --filesystem=~/.local/share/Steam/steamapps:ro
+  - --filesystem=~/.local/share/Steam/config/libraryfolders.vdf:ro
+  - --filesystem=~/.steam/steam/steamapps:ro
+  - --filesystem=~/.steam/steam/config/libraryfolders.vdf:ro
+  - --filesystem=~/.steam/root/steamapps:ro
+  - --filesystem=~/.steam/root/config/libraryfolders.vdf:ro
+  - --filesystem=~/.steam/debian-installation/steamapps:ro
+  - --filesystem=~/.steam/debian-installation/config/libraryfolders.vdf:ro
+  - --filesystem=~/snap/steam/common/.local/share/Steam/steamapps:ro
+  - --filesystem=~/snap/steam/common/.local/share/Steam/config/libraryfolders.vdf:ro
   # Strip a leaked ELECTRON_RUN_AS_NODE from the sandbox env so the binary — and
   # zypak's spawned zygote children, which the wrapper's own `unset` cannot
   # reach — always start as the GUI app rather than as plain Node.
