@@ -1,0 +1,91 @@
+id: org.opennorthland.desktop
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+# Electron app: layer in the Electron base app, which ships zypak. zypak
+# redirects Chromium's sandbox onto the Flatpak sandbox so the app keeps an
+# internal sandbox (the wrapper runs it via zypak-wrapper). The base is merged
+# into the app at build time; the payload itself is still the vendor's own
+# release, fetched as extra-data.
+base: org.electronjs.Electron2.BaseApp
+base-version: "26.08"
+command: opennorthland
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Electron (Chromium) game window: display through Wayland or X11, GPU
+  # acceleration for the game renderer, sound, and the IPC namespace Chromium
+  # expects.
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  - --socket=pulseaudio
+  # Online multiplayer and community services. The optional editor-agent
+  # bridge also listens on loopback (127.0.0.1), which needs this share too.
+  # The app window loads its own content through Electron's internal app://
+  # protocol, which is not a network use.
+  - --share=network
+  # Read-only access to Steam's game data in the default Steam folders
+  # (steamapps and config/libraryfolders.vdf), so Open Northland finds an
+  # original Cultures install there at first start. Other locations (Flatpak
+  # Steam, custom Steam libraries, GOG, Heroic) are picked with the file
+  # chooser or set with the override in the metainfo.
+  - --filesystem=~/.local/share/Steam/steamapps:ro
+  - --filesystem=~/.local/share/Steam/config/libraryfolders.vdf:ro
+  - --filesystem=~/.steam/steam/steamapps:ro
+  - --filesystem=~/.steam/steam/config/libraryfolders.vdf:ro
+  - --filesystem=~/.steam/root/steamapps:ro
+  - --filesystem=~/.steam/root/config/libraryfolders.vdf:ro
+  - --filesystem=~/.steam/debian-installation/steamapps:ro
+  - --filesystem=~/.steam/debian-installation/config/libraryfolders.vdf:ro
+  - --filesystem=~/snap/steam/common/.local/share/Steam/steamapps:ro
+  - --filesystem=~/snap/steam/common/.local/share/Steam/config/libraryfolders.vdf:ro
+  # Strip a leaked ELECTRON_RUN_AS_NODE from the sandbox env so the binary — and
+  # zypak's spawned zygote children, which the wrapper's own `unset` cannot
+  # reach — always start as the GUI app rather than as plain Node.
+  - --unset-env=ELECTRON_RUN_AS_NODE
+modules:
+  - name: opennorthland
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 opennorthland-wrapper /app/bin/opennorthland
+      - install -Dm644 org.opennorthland.desktop.desktop /app/share/applications/org.opennorthland.desktop.desktop
+      - install -Dm644 org.opennorthland.desktop.metainfo.xml /app/share/metainfo/org.opennorthland.desktop.metainfo.xml
+      - install -Dm644 org.opennorthland.desktop.png /app/share/icons/hicolor/512x512/apps/org.opennorthland.desktop.png
+    sources:
+      # The offline AppImage extractor (appimage-offset + unsquashfs) from
+      # https://github.com/flatpark/prebuilt. A second extra-data source rather
+      # than an archive module, because apply_extra runs in a sandbox that binds
+      # only the runtime /usr and /app/extra (scripts/check-apply-extra.sh
+      # reproduces this). Kept OUTSIDE the managed block: update-pins.mjs
+      # rebuilds that block from the resolver output and would drop anything
+      # else in it.
+      - type: extra-data
+        filename: appimage-tools.tar.xz
+        only-arches:
+          - x86_64
+        url: https://github.com/flatpark/prebuilt/releases/download/appimage-tools-v3/appimage-tools-appimage-tools-v3-fd-26.08-x86_64.tar.xz
+        sha256: 2ad7847e871c2f7f24506ecf202ea971ab684aaa457e2f6a594f6bfac96f1297
+        size: 57508
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: OpenNorthland.AppImage
+        only-arches:
+          - x86_64
+        url: https://opennorthland.org/downloads/0.9.0/OpenNorthland-0.9.0-x86_64.AppImage
+        sha256: 1a3c0b486f6ce2179fd0cd89d3fd429ef263f5421840a1b6e03bfc3bb0a90fbf
+        size: 870679325
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: opennorthland-wrapper
+      - type: file
+        path: org.opennorthland.desktop.desktop
+      - type: file
+        path: org.opennorthland.desktop.metainfo.xml
+      - type: file
+        path: org.opennorthland.desktop.png
