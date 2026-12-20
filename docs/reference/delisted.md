@@ -109,6 +109,7 @@ never comes back.
 | `ely.zacharyzhang.office.mail` | `ely.zacharyzhang.office` (upstream ships the suite as one package since v0.1.17) | [#1590](https://github.com/flatpark/flatpark/pull/1590), 2026-11-26 |
 | `dev.luminusos.ZapTide` | `org.luminusos.ZapTide` (upstream renamed the app in 1.0.0) | [#2030](https://github.com/flatpark/flatpark/pull/2030), 2026-12-12 |
 | `org.videolan.VLCBeta` | `org.videolan.VLCNightly` (the build repo now follows VLC master whatever its version, not only 4.0) | [#2032](https://github.com/flatpark/flatpark/pull/2032), 2026-12-12 |
+| `io.github.d0s1s.BluefinHardening` | `io.github.d0s1s.ImmutableShield` (renamed upstream to drop a distro trademark; installed copies don't move by themselves: `flatpak install flatpark io.github.d0s1s.ImmutableShield`) | [#2309](https://github.com/flatpark/flatpark/pull/2309), 2026-12-20 |
 
 ## Stopped or broken
 
