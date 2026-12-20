@@ -34,10 +34,16 @@ finish-args:
   - --filesystem=xdg-run/podman
   # Host PTS namespace and container sockets, as upstream's manifest.
   - --device=all
-  # Ghostty registers its GTK application under its upstream app id; without
+  # Blueshell registers its GTK application under its own app id; without
   # owning that name the single-instance guard fails and the app exits, as
-  # upstream's manifest says.
+  # upstream's manifest says (tuna-os/blueshell#323).
+  - --own-name=org.tunaos.blueshell
+  - --talk-name=org.tunaos.blueshell
+  # FLATPARK_ADD: The pinned v1.3.1.4 predates tuna-os/blueshell#323 and its
+  # Ghostty still uses Ghostty's own app id; drop both once a release with
+  # that change is pinned.
   - --own-name=com.mitchellh.ghostty
+  # FLATPARK_ADD: As above, Ghostty's app id in releases before #323.
   - --talk-name=com.mitchellh.ghostty
   # FLATPARK_DROP: The wrapper sets it to where apply_extra unpacks the tree.
   # - --env=GHOSTTY_RESOURCES_DIR=/app/share/ghostty
