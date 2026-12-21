@@ -816,6 +816,11 @@ async function enrichOne(file) {
         };
       }).filter((r) => r.version);
       out.developer = sourceText(comp.developer?.name) || sourceText(comp.developer_name) || '';
+      // The Simplified Chinese name upstream ships, for Chinese apps whose
+      // English name nobody searches for (企业微信, not WeCom). Page titles
+      // and the search index carry it next to the English one.
+      const zhName = textOf(toArray(comp.name).find((n) => /^zh([-_](cn|hans(-cn)?))?$/i.test(langOf(n) ?? '')) ?? '');
+      if (zhName && zhName !== base.name) out.nameZh = zhName;
       const lic = parseLicense(textOf(comp.project_license));
       if (lic) out.license = lic;
       for (const u of toArray(comp.url)) {

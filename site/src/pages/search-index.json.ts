@@ -16,7 +16,8 @@ export function GET() {
     name: a.name,
     summary: a.summary || '',
     section: a.section || a.category || 'utilities',
-    tags: a.tags ?? [],
+    // The Chinese name rides along as a tag: tags are matched, never shown.
+    tags: a.nameZh && !(a.tags ?? []).includes(a.nameZh) ? [...(a.tags ?? []), a.nameZh] : (a.tags ?? []),
     icon: a.iconThumb || a.icon || '',
     approved: a.upstreamApproved ? 1 : 0,
   }));
