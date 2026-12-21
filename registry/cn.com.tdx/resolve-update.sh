@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Update resolver for TDX (通达信金融终端, 64-bit) for Windows.
+#
+# The download page (https://www.tdx.com.cn/soft.html) loads its list from
+# products/singledown.html, which names the release next to an unversioned
+# installer URL:
+#   ★ 金融终端V7.73（64位，推荐） ... https://data.tdx.com.cn/level2/new_tdx64.exe
+# The version comes from that label, the release date from the installer's
+# Last-Modified. Between re-pins the terminal keeps itself current with its
+# own updater (AutoUpEx.exe). Prints
+#   { "version": "7.73", "releaseDate": "YYYY-MM-DD",
+#     "sources": [ { "filename": "new_tdx64.exe", "url": "..." } ] }
+# and logs to stderr.
+set -euo pipefail
+
+need() { command -v "$1" >/dev/null 2>&1 || { echo "missing command: $1" >&2; exit 1; }; }
+need curl; need jq; need date; need grep
+
+page="https://www.tdx.com.cn/products/singledown.html"
+url="https://data.tdx.com.cn/level2/new_tdx64.exe"
+
+html="$(curl -fsSL -A 'Mozilla/5.0' "$page")"
+version="$(printf '%s' "$html" | grep -oE '金融终端V[0-9]+(\.[0-9]+)+（64位' | head -n1 | grep -oE '[0-9]+(\.[0-9]+)+')"
+[ -n "$version" ] || { echo "no 64-bit 金融终端 version on $page" >&2; exit 1; }
+printf '%s' "$html" | grep -qF "$url" || { echo "$url not linked from $page" >&2; exit 1; }
+
+last_modified="$(curl -fsSI "$url" | sed -nE 's/^[Ll]ast-[Mm]odified:[[:space:]]*(.+)\r?$/\1/p' | tr -d '\r' | head -n1)"
+[ -n "$last_modified" ] || { echo "no Last-Modified header from $url" >&2; exit 1; }
+date="$(date -u -d "$last_modified" +%Y-%m-%d)"
+echo "resolved TDX $version ($date)" >&2
+
+jq -n --arg v "$version" --arg d "$date" --arg u "$url" \
+  '{version:$v, releaseDate:$d, sources:[{filename:"new_tdx64.exe", url:$u}]}'
