@@ -1,0 +1,33 @@
+id: io.github.noahhaasis.negs
+name: Negs
+summary: Develop photographs with a physical simulation of film
+website: https://getnegs.com
+source_url: https://github.com/noahhaasis/negs
+build:
+  manifest: io.github.noahhaasis.negs.yml
+  branch: stable
+  mode: extra-data
+  # Upstream publishes a Linux archive for x86_64 only.
+  arches: [x86_64]
+catalog:
+  category: Graphics
+  upstream_approved: false
+  tags:
+    - Photography
+    - Film simulation
+    - Film negative
+    - Negative inversion
+    - Spektrafilm
+    - RAW
+    - LUT
+update:
+  command: ./resolve-update.sh
+upstream:
+  manifest: linux/flatpak/io.github.noahhaasis.negs.json
+  accept_missing_modules:
+    # Upstream builds OpenBLAS for the engine; the release archive this
+    # package unpacks carries the same libopenblas.so.0 in lib/negs/.
+    - openblas
+policy:
+  proprietary: false
+  dangerous_permissions: []
