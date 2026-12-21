@@ -32,6 +32,7 @@ cat > "$app/io.flatpark.TestOne.metainfo.xml" <<'EOF'
 <component type="desktop-application">
   <id>io.flatpark.TestOne</id>
   <name>Test One</name>
+  <name xml:lang="zh-CN">测试一号</name>
   <summary>First test app</summary>
   <project_license>MIT</project_license>
   <developer id="io.flatpark"><name>FlatPark Test Dev</name><name xml:lang="zh-Hans">FlatPark 测试开发者</name></developer>
@@ -137,6 +138,8 @@ if ("reason" in by("talk_name.secrets") || "reason" in by("device.dri")) throw n
 ' "$out"
 # metainfo-derived fields
 assert_contains "$out" "\"FlatPark Test Dev\""
+# The Simplified Chinese <name> is kept for page titles; the developer's is not.
+assert_contains "$out" "\"nameZh\": \"测试一号\""
 assert_contains "$out" "A test application for FlatPark."
 # description is parsed into ordered blocks: paragraphs + list items
 assert_contains "$out" "\"type\": \"list\""

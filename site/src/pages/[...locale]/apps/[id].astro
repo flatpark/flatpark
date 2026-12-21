@@ -9,6 +9,7 @@ import ProseBlocks from '../../../components/ProseBlocks.astro';
 import { isExtension, loadApps, loadCatalog } from '../../../lib/data.mjs';
 import { collectionsOf } from '../../../lib/collections.mjs';
 import { jsonForScript } from '../../../lib/json-script.mjs';
+import { runsWithWine, titleName } from '../../../lib/app-name.mjs';
 import { pathsForLocales } from '../../../i18n/paths.mjs';
 import { getLangFromUrl, localizePath, sectionLabel, useTranslations } from '../../../i18n';
 
@@ -125,6 +126,7 @@ const ld = {
   '@context': 'https://schema.org',
   '@type': 'SoftwareApplication',
   name: app.name,
+  ...(app.nameZh ? { alternateName: app.nameZh } : {}),
   description: app.summary,
   applicationCategory: sectionLabel(lang, app.section) || app.category,
   operatingSystem: 'Linux',
@@ -365,8 +367,8 @@ const heroStats = [
 ---
 
 <Base
-  title={t('detail.title', { app: app.name, repo: repo.title })}
-  description={t('detail.meta', { app: app.name, summary: app.summary })}
+  title={t(runsWithWine(app) ? 'detail.title.wine' : 'detail.title', { app: titleName(app, lang), repo: repo.title })}
+  description={t('detail.meta', { app: titleName(app, lang), summary: app.summary })}
   image={app.icon ? `/og/${app.id}.png` : undefined}
   imageWidth={app.icon ? 1200 : undefined}
   imageHeight={app.icon ? 630 : undefined}
