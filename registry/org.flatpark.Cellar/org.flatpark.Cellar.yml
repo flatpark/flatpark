@@ -102,10 +102,9 @@ modules:
       # WebKitGTK 6) binary carrying both the GUI and the CLI. apply_extra
       # stages it at /app/extra/cellar.
       - ln -s /app/extra/cellar /app/bin/cellar
-      # 7-Zip unpacks installers and Microsoft's core fonts, winetricks verbs
-      # need cabextract; apply_extra stages both from the Debian packages.
-      - ln -s /app/extra/tools/bin/7z /app/bin/7z
-      - ln -s /app/extra/tools/bin/cabextract /app/bin/cabextract
+      # 7-Zip and cabextract (installers, Microsoft's core fonts, winetricks
+      # verbs) come inside the binary since cellar 1.0.0, unpacked into its
+      # data dir on first use.
       - install -Dm644 org.flatpark.Cellar.desktop /app/share/applications/org.flatpark.Cellar.desktop
       - install -Dm644 org.flatpark.Cellar.metainfo.xml /app/share/metainfo/org.flatpark.Cellar.metainfo.xml
       - install -Dm644 org.flatpark.Cellar.svg /app/share/icons/hicolor/scalable/apps/org.flatpark.Cellar.svg
@@ -121,29 +120,6 @@ modules:
         sha256: 8aaf11825ff6e256c55d1faf7878c22aebe3d19e781261416ad5953dbf89a133
         size: 17964088
       # END MANAGED EXTRA-DATA
-      # BEGIN MANAGED DEBIAN trixie main
-      - type: extra-data
-        filename: 7zip.deb
-        only-arches:
-          - x86_64
-        url: https://deb.debian.org/debian/pool/main/7/7zip/7zip_25.01+dfsg-1~deb13u2_amd64.deb
-        sha256: b2cb210bee3be6a10230b38b8645d71846d19364b157f44fd08e1a54cae1652f
-        size: 1573700
-      - type: extra-data
-        filename: cabextract.deb
-        only-arches:
-          - x86_64
-        url: https://deb.debian.org/debian/pool/main/c/cabextract/cabextract_1.11-2_amd64.deb
-        sha256: f66dfa011a39a82c1c601b308ef031ef65b29c856cd13a3d3eb194b947c5326d
-        size: 36064
-      - type: extra-data
-        filename: libmspack0t64.deb
-        only-arches:
-          - x86_64
-        url: https://deb.debian.org/debian/pool/main/libm/libmspack/libmspack0t64_0.11-1.1+b1_amd64.deb
-        sha256: b6039006e2758fa91a0e02ea1cbeded53ae0a5955298e1b0dddbe5a91784b510
-        size: 53004
-      # END MANAGED DEBIAN
       - type: file
         path: apply_extra.sh
       - type: file
