@@ -43,18 +43,17 @@ finish-args:
   # Strip a leaked ELECTRON_RUN_AS_NODE from the sandbox environment so Electron
   # and zypak's spawned Chromium processes start as the GUI app, not plain Node.
   - --unset-env=ELECTRON_RUN_AS_NODE
-  # App state uses PI_DESKTOP_DATA_DIR under XDG_DATA_HOME. Global ~/.pi and
-  # ~/.agents access is opt-in; grant only these paths (created if needed):
-  #   --filesystem=~/.pi:create --filesystem=~/.agents:create
-  # Broader home access is deliberately not granted by default:
-  #   --filesystem=home -> open arbitrary projects and share host agent configs
+  # AI agent app (docs/packagers/permissions.md#ai-agent-apps): the agents work
+  # on projects wherever they live and share the real ~/.pi, ~/.agents,
+  # ~/.claude and ~/.codex with agent tools on the host. The app's own state
+  # stays under XDG_DATA_HOME through PI_DESKTOP_DATA_DIR (see the wrapper).
+  - --filesystem=home
+  # Deliberately not granted by default:
   #   --talk-name=org.freedesktop.secrets -> the system keyring. The app uses
   #                           Electron's safeStorage only for remote-host
   #                           pairing tokens and refuses to save them without
   #                           it; provider credentials are encrypted by the
   #                           host core with a key in its own data dir.
-  # Projects picked through the file-chooser portal are reachable without any
-  # of these.
   # mise tools installed for this app take precedence over the SDK's tools.
   - --env=PATH=/app/lib/flatpark-mise/bin:/var/data/mise/shims:/app/bin:/usr/bin
 add-extensions:

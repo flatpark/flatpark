@@ -20,4 +20,10 @@ update:
   command: ./resolve-update.sh
 policy:
   proprietary: false
-  dangerous_permissions: []
+  dangerous_permissions:
+    - permission: --filesystem=home
+      reason: >-
+        Cline is an AI agent: a task can touch whatever in your home folder
+        it needs, your projects, documents and the agents' own settings, so
+        it can read and change any file there, SSH keys and shell startup
+        files included.

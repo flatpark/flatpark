@@ -44,9 +44,10 @@ finish-args:
   # zypak's spawned child/zygote processes, which the wrapper's own `unset`
   # can't reach — always start as the GUI app rather than as plain Node.
   - --unset-env=ELECTRON_RUN_AS_NODE
+  # AI agent app (docs/packagers/permissions.md#ai-agent-apps): the agents in
+  # its team chats work on the user's files at their real paths.
+  - --filesystem=home
   # Deliberately not granted by default:
-  #   --filesystem=home / =host  -> attachments are picked and saved through the
-  #                                 desktop portal, so no directory is needed
   #   --device=all               -> --device=dri covers the GPU alone; the app
   #                                 uses no camera or microphone
   #   --talk-name=org.freedesktop.secrets -> the app does not use safeStorage

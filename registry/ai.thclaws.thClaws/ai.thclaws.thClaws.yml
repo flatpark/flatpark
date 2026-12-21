@@ -26,12 +26,11 @@ finish-args:
   # WebKitGTK's DMABUF renderer paints a blank window under many drivers inside
   # the Flatpak sandbox; the compositing path is the reliable default here.
   - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
-  # No standing filesystem grant. thClaws works inside a project directory, and
-  # by default the only directory it can see is its own sandboxed home, so a
-  # user who wants it to work on real code opts in explicitly — the metainfo
-  # carries the exact `flatpak override` commands. Nothing here reaches host
-  # commands either: the package grants no org.freedesktop.Flatpak access, so
-  # the agent's shell tools run against the sandbox, not the host.
+  # AI agent app (docs/packagers/permissions.md#ai-agent-apps): thClaws works
+  # inside project directories wherever they live. Nothing here reaches host
+  # commands: the package grants no org.freedesktop.Flatpak access, so the
+  # agent's shell tools run against the sandbox, not the host.
+  - --filesystem=home
 modules:
   - name: thclaws
     buildsystem: simple

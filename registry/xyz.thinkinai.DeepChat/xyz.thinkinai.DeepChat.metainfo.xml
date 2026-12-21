@@ -21,8 +21,8 @@
     </ul>
     <p>This is a community package of DeepChat, maintained independently and unaffiliated with DeepChat or ThinkInAI. It repackages the official upstream Linux build unmodified.</p>
     <p>MCP runtime: stdio MCP servers need a Node and uv runtime, which the app downloads on first use — with the versions and checksums it pins itself — into its own data directory inside the sandbox. That step needs network access; nothing is taken from the host.</p>
-    <p>Sandbox: display, GPU, network, audio, notifications, a system tray name and the Secret Service for credential storage. There is no filesystem grant — conversations and settings live in the app's own data directory, and attaching files goes through the desktop portal. To let the built-in file tools work on a directory of yours, grant it explicitly:</p>
-    <p><code>flatpak override --user --filesystem=~/Projects xyz.thinkinai.DeepChat</code></p>
+    <p>Sandbox: display, GPU, network, audio, notifications, a system tray name and the Secret Service for credential storage, and read-write access to your home folder, where the built-in file tools and agents do their work. Conversations and settings live in the app's own data directory. To limit it to one folder:</p>
+    <p><code>flatpak override --user --nofilesystem=home --filesystem=~/Projects xyz.thinkinai.DeepChat</code></p>
     <p>Replace the path with your own, repeat the flag for more directories, and undo everything with:</p>
     <p><code>flatpak override --user --reset xyz.thinkinai.DeepChat</code></p>
   </description>

@@ -36,16 +36,14 @@ finish-args:
   - --talk-name=org.kde.StatusNotifierWatcher
   # Encrypt the stored account session with the login keyring when present.
   - --talk-name=org.freedesktop.secrets
-  # Codex keeps its config, credentials and session history in ~/.codex, and
-  # unpacks the runtimes it downloads into ~/.cache/codex-runtimes. Flatpak
-  # redirects only the XDG directories, so both would land on the throwaway
-  # tmpfs $HOME and be lost on every restart. Bind the two real host paths —
-  # they are the same directories the Codex CLI uses, so the app and a host
-  # codex share one login and one runtime cache. `:create` is required: without
-  # it a first run on a machine that has never used Codex finds no directory to
-  # bind and loses everything it writes.
-  - --filesystem=~/.codex:create
-  - --filesystem=~/.cache/codex-runtimes:create
+  # AI agent app (docs/packagers/permissions.md#ai-agent-apps): Codex works on
+  # projects wherever they live. It also keeps its config, credentials and
+  # session history in ~/.codex and the runtimes it downloads in
+  # ~/.cache/codex-runtimes; Flatpak redirects only the XDG directories, so
+  # without the real home both would be lost on every restart. They are the
+  # same directories the Codex CLI uses, so the app and a host codex share one
+  # login and one runtime cache.
+  - --filesystem=home
   # git identity and settings for the Sdk's git. Read-only: `git config
   # --global` writes by rename, which a bind-mounted single file can't take
   # (EBUSY), and the sandbox shouldn't rewrite host config anyway.
@@ -58,13 +56,8 @@ finish-args:
   # can't reach — always start as the GUI app rather than as plain Node.
   - --unset-env=ELECTRON_RUN_AS_NODE
   # Deliberately not granted by default:
-  #   --filesystem=home / =host       -> the agent sees no user files until a
-  #                                      user grants a directory explicitly
   #   --talk-name=org.freedesktop.Flatpak -> host command execution
   #   --device=all                    -> --device=dri covers the GPU alone
-  # Chat, sign-in and the bundled Codex tooling work with the app's own data
-  # under Flatpak's redirected HOME; the metainfo documents the per-directory
-  # overrides for working on projects.
   # mise tools installed for this app take precedence over the SDK's tools.
   - --env=PATH=/app/lib/flatpark-mise/bin:/var/data/mise/shims:/app/bin:/usr/bin
 add-extensions:

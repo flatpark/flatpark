@@ -172,7 +172,11 @@ artifact provenance tier (1/2/3).
   the app's *core* feature doesn't need must be absent from `finish-args` and
   instead documented as a `flatpak override` command in the metainfo description
   (see `org.electerm.Electerm`). A broad grant kept in `finish-args` needs a
-  written justification in the PR body → warn if missing.
+  written justification in the PR body → warn if missing. AI agent apps (AI
+  IDEs, coding agents, general agent workspaces) are the exception: they get
+  `--filesystem=home` by default, declared
+  ([AI agent apps](../packagers/permissions.md#ai-agent-apps)); a missing
+  `home` there → request changes.
 - **Extensions** (`build.extends`): the audit checks the parent, the extension
   point and the source types ([extensions](../packagers/extensions.md)). Read
   the parent's `finish-args` too: the extension's code runs with all of them, so

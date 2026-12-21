@@ -53,8 +53,10 @@ finish-args:
   # SAND_DISABLE_UPDATES=1 (disabled-by-env) so its built-in updater stays inert
   # inside a read-only Flatpak install.
   - --env=SAND_DISABLE_UPDATES=1
+  # AI agent app (docs/packagers/permissions.md#ai-agent-apps): local commands
+  # and file tools work on the user's files at their real paths.
+  - --filesystem=home
   # Deliberately NOT granted by default (documented as opt-in in the metainfo):
-  #   --filesystem=~/Projects or =home     -> local project/file access
   #   --talk-name=org.freedesktop.Flatpak  -> running host commands via flatpak-spawn
   # The core app works with its cloud computer and keeps all local state under
   # Flatpak's redirected XDG directories (SAND_DATA_ROOT=$XDG_DATA_HOME/grokbot).

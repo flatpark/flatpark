@@ -49,8 +49,13 @@
       restart Muteki; to switch it back on, use <code>FLATPARK_MISE=on</code>.
     </p>
     <p>
-      To let agents work in a project on your disk, grant it and restart
-      Muteki: <code>flatpak override --user --filesystem="/absolute/path/to/project" codes.muteki.Muteki</code>.
+      Muteki can read and change your home folder: agents work on your
+      projects where they are, and the agent CLIs use their usual sign-ins in
+      <code>~/.claude</code>, <code>~/.codex</code> and the like, shared with
+      the same CLIs on your system. Earlier versions of this package kept those
+      sign-ins in <code>~/.var/app/codes.muteki.Muteki/</code>; sign in again or
+      move them from there. To limit it to one folder:
+      <code>flatpak override --user --nofilesystem=home --filesystem=~/Projects codes.muteki.Muteki</code>.
     </p>
     <p>
       Muteki runs real commands and reaches real targets. Upstream asks that

@@ -22,10 +22,10 @@
       <li>Scheduled and long-running jobs, plus session resume from plain JSONL transcripts.</li>
     </ul>
     <p>This is a community package of thClaws, maintained independently and unaffiliated with thClaws or ThaiGPT Co., Ltd. It repackages the official upstream Linux build unmodified.</p>
-    <p>Sandbox: this package ships a tight default — display, GPU, network and the Secret Service for API-key storage. It grants no host command access, so the agent's shell and file tools act inside the sandbox.</p>
+    <p>Sandbox: this package grants display, GPU, network, the Secret Service for API-key storage and read-write access to your home folder, so the agent works on your projects where they are. It grants no host command access, so the agent's shell and file tools act inside the sandbox.</p>
     <p>The sandbox includes development tools from the GNOME SDK, including Git, GCC, G++, Make, CMake and Python. Node.js and Rust's Cargo are not included by default.</p>
-    <p>Because of that, the only directory thClaws can see out of the box is its own sandboxed home. To let it work on real projects, grant the directories you want it to have, for example:</p>
-    <p><code>flatpak override --user --filesystem=~/Projects ai.thclaws.thClaws</code></p>
+    <p>To limit it to one folder:</p>
+    <p><code>flatpak override --user --nofilesystem=home --filesystem=~/Projects ai.thclaws.thClaws</code></p>
     <p>Replace the path with your own, repeat the flag for more directories, and undo everything with:</p>
     <p><code>flatpak override --user --reset ai.thclaws.thClaws</code></p>
     <p>This package sets <code>WEBKIT_DISABLE_DMABUF_RENDERER=1</code>, which avoids a blank window on some GPUs but takes a slower rendering path. To try the faster one: <code>flatpak override --user --env=WEBKIT_DISABLE_DMABUF_RENDERER=0 ai.thclaws.thClaws</code>. To go back: <code>flatpak override --user --reset ai.thclaws.thClaws</code>.</p>

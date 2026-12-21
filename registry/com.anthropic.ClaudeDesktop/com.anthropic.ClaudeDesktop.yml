@@ -53,13 +53,15 @@ finish-args:
   # zypak's spawned child/zygote processes, which the wrapper's own `unset`
   # can't reach — always start as the GUI app rather than as plain Node.
   - --unset-env=ELECTRON_RUN_AS_NODE
-  # Deliberately not granted by default:
-  #   --filesystem=home            -> broad project/workspace access for Code
-  #   --device=all, --filesystem=host-os:ro and
-  #   --talk-name=org.freedesktop.Flatpak -> Cowork, an opt-in through
-  #   `flatpak override` (COWORK.md); the wrapper only loads cowork-shim.so
-  #   when all three are present.
-  # The core desktop app starts with its data under Flatpak's redirected HOME.
+  # AI agent app (docs/packagers/permissions.md#ai-agent-apps): Code works on
+  # projects wherever they live, and Claude Code keeps its sessions and settings
+  # in ~/.claude and ~/.claude.json, which persist only in the real home
+  # (flatpark#2326).
+  - --filesystem=home
+  # Deliberately not granted by default: --device=all, --filesystem=host-os:ro
+  # and --talk-name=org.freedesktop.Flatpak -> Cowork, an opt-in through
+  # `flatpak override` (COWORK.md); the wrapper only loads cowork-shim.so when
+  # all three are present.
   # mise tools installed for this app take precedence over the SDK's tools.
   - --env=PATH=/app/lib/flatpark-mise/bin:/var/data/mise/shims:/app/bin:/usr/bin
 add-extensions:

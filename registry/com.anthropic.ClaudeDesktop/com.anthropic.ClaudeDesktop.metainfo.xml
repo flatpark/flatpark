@@ -20,7 +20,7 @@
       <li>Review changes, terminal output and previews in one app.</li>
     </ul>
     <p>This is a community package of Claude Desktop, maintained independently and unaffiliated with Anthropic. It repackages Anthropic's official Linux Debian package unmodified.</p>
-    <p>Permissions: this package grants network, display, GPU, audio, notifications and keyring access for the core desktop app. It does not grant broad home-directory or host-device access by default; Code project access may require additional user-granted overrides.</p>
+    <p>Permissions: this package grants network, display, GPU, audio, notifications and keyring access for the core desktop app, and read-write access to your home folder: Code works on your projects where they are and keeps its sessions and settings in ~/.claude, shared with Claude Code on your system. To limit it to one folder: <code>flatpak override --user --nofilesystem=home --filesystem=~/.claude:create --filesystem=~/Projects com.anthropic.ClaudeDesktop</code></p>
     <p>Cowork is off by default. It runs a QEMU virtual machine, so it needs QEMU, UEFI firmware (OVMF) and virtiofsd installed on your system and three overrides. Together they give the app your devices, a read-only view of your system's files and the right to run any command on your system: the app is then no longer really sandboxed. Turn them on only if you want Cowork:</p>
     <ul>
       <li>Enable Cowork: <code>flatpak override --user --device=all --filesystem=host-os:ro --talk-name=org.freedesktop.Flatpak com.anthropic.ClaudeDesktop</code></li>

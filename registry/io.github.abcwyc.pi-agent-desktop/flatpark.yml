@@ -21,6 +21,12 @@ update:
 policy:
   proprietary: false
   dangerous_permissions:
+    - permission: --filesystem=home
+      reason: >-
+        Pi Agent is an AI agent: a task can touch whatever in your home folder
+        it needs, your projects, documents and the agents' own settings, so
+        it can read and change any file there, SSH keys and shell startup
+        files included.
     - permission: --talk-name=org.freedesktop.Flatpak
       reason: >-
         Tools unavailable in the sandbox can run on the host through flatpak-spawn.

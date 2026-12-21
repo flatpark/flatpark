@@ -21,11 +21,11 @@ finish-args:
   # Tray icon (StatusNotifierItem).
   - --talk-name=org.kde.StatusNotifierWatcher
   - --filesystem=xdg-run/tray-icon:create
-  # Cline stores its own sign-in, settings and session data in ~/.cline, not
-  # in an XDG dir Flatpak would redirect. :create makes that directory on a
-  # first run and keeps it across launches. Projects elsewhere are not granted;
-  # the metainfo documents the override.
-  - --filesystem=~/.cline:create
+  # AI agent app (docs/packagers/permissions.md#ai-agent-apps): the agent works
+  # on projects wherever they live. Cline also stores its sign-in, settings and
+  # session data in ~/.cline, not in an XDG dir Flatpak would redirect, so it
+  # persists only in the real home.
+  - --filesystem=home
   # mise tools installed for this app take precedence over the SDK's tools.
   - --env=PATH=/app/lib/flatpark-mise/bin:/var/data/mise/shims:/app/bin:/usr/bin
 add-extensions:

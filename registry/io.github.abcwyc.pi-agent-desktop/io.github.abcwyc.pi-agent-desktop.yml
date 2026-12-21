@@ -25,22 +25,17 @@ finish-args:
   # Tray icon with Show/Quit, and the close-to-tray behaviour behind it.
   - --talk-name=org.kde.StatusNotifierWatcher
   - --filesystem=xdg-run/tray-icon:create
-  # Pi keeps its agent data in a hardcoded ~/.pi (sessions under
-  # agent/sessions/, model configuration and credentials), which is also where
-  # the Pi CLI reads and writes, so an existing terminal setup is picked up.
-  # Flatpak redirects only the XDG dirs, so without this the directory lands on
-  # the ephemeral home overlay and every launch starts with no history and no
-  # credentials; :create makes it on a fresh first run.
-  - --filesystem=~/.pi:create
+  # AI agent app (docs/packagers/permissions.md#ai-agent-apps): the agent works
+  # on projects wherever they live, at the same paths the host commands below
+  # see. Pi also keeps its agent data in a hardcoded ~/.pi (sessions, model
+  # configuration and credentials), where the Pi CLI reads and writes too;
+  # Flatpak redirects only the XDG dirs, so it persists only in the real home.
+  - --filesystem=home
   # Keep host forwarding for tools the sandbox does not provide.
   - --talk-name=org.freedesktop.Flatpak
   # WebKitGTK's DMABUF renderer paints a blank window under many drivers inside
   # the Flatpak sandbox; disabling it is the reliable default.
   - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
-  # Deliberately NOT granted by default (documented as opt-in in the metainfo):
-  #   --filesystem=home        -> open existing host projects at their real paths
-  #   --filesystem=~/.ssh:ro   -> reuse host SSH keys for git remotes
-  # Pi's own data stays under ~/.pi either way.
   # App-local tools installed with mise are available to child processes.
   - --env=PATH=/app/lib/flatpark-mise/bin:/var/data/mise/shims:/app/bin:/usr/bin
 add-extensions:

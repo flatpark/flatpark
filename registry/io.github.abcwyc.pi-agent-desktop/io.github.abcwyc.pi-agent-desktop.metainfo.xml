@@ -23,16 +23,10 @@
     <p>This is a community package of Pi Agent, maintained independently. It repackages the official upstream Linux Debian build unmodified.</p>
     <p>Pi Agent reads pi's own data directory, <code>~/.pi/agent</code>, so an existing terminal setup — sessions, models and authentication — is picked up on first launch. Installing this package does not install a global <code>pi</code> command; the CLI is a separate install from the pi project.</p>
     <p>A provider account or API key is required for the agent itself; the app is free to install.</p>
-    <p>Permissions: this package grants network, display, GPU, audio, notifications and tray access, plus its own <code>~/.pi</code> directory. It does not grant broad home-directory access by default.</p>
+    <p>Permissions: this package grants network, display, GPU, audio, notifications and tray access, and read-write access to your home folder: the agent works on your projects where they are, and Pi keeps its sessions and credentials in <code>~/.pi</code>, shared with the Pi CLI. To limit it to one folder: <code>flatpak override --user --nofilesystem=home --filesystem=~/.pi:create --filesystem=~/Projects io.github.abcwyc.pi-agent-desktop</code></p>
     <p>Pi Agent uses the GNOME SDK for sandbox-native Git, including worktrees, Python and native build tools. The existing host-command bridge remains available for commands the sandbox does not provide.</p>
     <p>Use <code>flatpak run --command=mise io.github.abcwyc.pi-agent-desktop use -g node</code> to install Node.js for this app. See https://flatpark.org/docs/users/mise/ for project toolchains. To switch mise off, run <code>flatpak override --user --env=FLATPARK_MISE=off io.github.abcwyc.pi-agent-desktop</code> and restart the app. Set <code>FLATPARK_MISE=on</code> to switch it on again.</p>
     <p>To activate an installed Freedesktop SDK extension for branch 26.08, set <code>FLATPAK_ENABLE_SDK_EXT</code> to its extension name, for example <code>node26</code>, or use a comma-separated list.</p>
-    <p>Because host commands run against real host paths, grant access to where your projects live so the app and those commands agree on what a path means:</p>
-    <ul>
-      <li>Open host projects at their real paths: <code>flatpak override --user --filesystem=home io.github.abcwyc.pi-agent-desktop</code></li>
-      <li>Or scope it to one directory: <code>flatpak override --user --filesystem=~/Projects io.github.abcwyc.pi-agent-desktop</code></li>
-      <li>Reuse your host SSH keys for Git remotes: <code>flatpak override --user --filesystem=~/.ssh:ro io.github.abcwyc.pi-agent-desktop</code></li>
-    </ul>
     <p>Updates come through Flatpak: this package tracks upstream's GitHub releases, so use <code>flatpak update</code> rather than the in-app upgrade button, which installs into a location the sandbox does not own.</p>
     <p>This package sets <code>WEBKIT_DISABLE_DMABUF_RENDERER=1</code>, which avoids a blank window on some GPUs but takes a slower rendering path. To try the faster one: <code>flatpak override --user --env=WEBKIT_DISABLE_DMABUF_RENDERER=0 io.github.abcwyc.pi-agent-desktop</code>. To go back: <code>flatpak override --user --reset io.github.abcwyc.pi-agent-desktop</code>.</p>
   </description>

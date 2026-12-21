@@ -15,6 +15,12 @@ finish-args:
   - --device=dri
   # Agent services, remote connections, and project networking.
   - --share=network
+  # AI agent app (docs/packagers/permissions.md#ai-agent-apps): the agents work
+  # on repositories wherever they live, and the agent CLIs it drives keep their
+  # sign-ins and sessions in ~/.codex, ~/.claude and the like, which persist only
+  # in the real home. T3 Code's own state stays under XDG_DATA_HOME (T3CODE_HOME
+  # in the wrapper).
+  - --filesystem=home
   # Keep the SDK Git identity without granting write access to host settings.
   - --filesystem=~/.gitconfig:ro
   - --filesystem=xdg-config/git:ro

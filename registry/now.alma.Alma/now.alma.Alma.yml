@@ -37,10 +37,11 @@ finish-args:
   # ayatana-stack module supplies).
   - --talk-name=org.kde.StatusNotifierWatcher
   - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
-  # Deliberately NOT granted by default (the chat/memory/tool core works
-  # without them; users opt in per the metainfo notes via `flatpak override`):
-  #   --filesystem=home -> let the agent's file and terminal skills act on real
-  #                        files instead of the sandboxed private home
+  # AI agent app (docs/packagers/permissions.md#ai-agent-apps): the agent's file
+  # and terminal skills act on real files instead of the sandboxed private home.
+  - --filesystem=home
+  # Deliberately NOT granted by default (users opt in per the metainfo notes via
+  # `flatpak override`):
   #   --device=all      -> webcam for the camera-based skills
 modules:
   # The launcher dlopens libayatana-appindicator3.so.1 for its tray and skips

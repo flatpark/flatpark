@@ -35,13 +35,13 @@ finish-args:
   # Sign-in tokens and extension credentials go to the system keyring when one
   # is available; without this every launch starts signed out.
   - --talk-name=org.freedesktop.secrets
-  # CodeBuddy keeps its extensions, CLI state and agent data in a hardcoded
-  # ~/.codebuddycn (product.json dataFolderName); user settings go to the
-  # XDG-redirected ~/.config/buddycn. Granted user-accessible rather than
-  # --persist so the editor and the bundled agent CLI — which the command
-  # bridge below runs on the host — read and write the same directory; :create
-  # makes it on a fresh first run.
-  - --filesystem=~/.codebuddycn:create
+  # AI agent app (docs/packagers/permissions.md#ai-agent-apps): the editor and
+  # its agent open projects wherever they live, at the same paths the host
+  # command bridge below sees. CodeBuddy also keeps its extensions, CLI state
+  # and agent data in a hardcoded ~/.codebuddycn (product.json dataFolderName),
+  # which Flatpak doesn't redirect; user settings go to the XDG-redirected
+  # ~/.config/buddycn.
+  - --filesystem=home
   # Host command bridge: the wrapper generates a runtime PATH directory whose
   # entries forward through flatpak-spawn --host, so the developer tools the
   # integrated terminal and the agent shell out to — git, language toolchains,
@@ -55,12 +55,8 @@ finish-args:
   # zypak's spawned child/zygote processes, which the wrapper's own `unset`
   # cannot reach — never start as plain Node.
   - --unset-env=ELECTRON_RUN_AS_NODE
-  # Deliberately NOT granted by default (documented as opt-in in the metainfo):
-  #   --filesystem=home        -> open existing host projects at their real paths
-  #   --filesystem=~/.ssh:ro   -> reuse host SSH keys for git remotes
+  # Deliberately NOT granted by default:
   #   --device=all             -> broad local device access
-  # Projects picked through the file-chooser portal are reachable without any of
-  # these; CodeBuddy's own state stays under the redirected HOME.
 modules:
   - name: codebuddy
     buildsystem: simple
