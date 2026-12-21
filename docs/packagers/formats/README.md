@@ -12,8 +12,10 @@ runtime follows from what that download brings with it.
 own directory on any distribution, so it unpacks into one tree that works where
 it lands. A `.deb` is the next choice: usually the same files, laid out for a
 distribution. An AppImage carries the most with it and needs an extra tool to
-open, so it comes last, with one exception: **Qt apps**, where the AppImage is
-often the better choice.
+open, so it comes after those, with one exception: **Qt apps**, where the
+AppImage is often the better choice. A standalone Linux executable is also
+an option. Use a `.rpm` or a Snap (the Snapcraft `.snap` format) only as a
+last resort, when upstream offers no other suitable Linux build.
 
 | Format | Unpack | Runtime it usually needs | Page |
 |---|---|---|---|
@@ -21,9 +23,10 @@ often the better choice.
 | `.deb` | `bsdtar` twice | Same; GNOME for Tauri | [Debian packages](deb.md) |
 | AppImage | `appimage-tools` from prebuilt | freedesktop: it brings its own toolkit | [AppImages](appimage.md) |
 | `.rpm` | `bsdtar` | Same as `.deb` | [Debian packages](deb.md#rpm) |
+| Snap | `appimage-tools` from prebuilt | Depends on the app's libraries | [Snaps](snap.md) |
 
-Anything else with a Linux build in it can be packaged too: a bare executable,
-a package that carries the build (a Velopack `.nupkg`), a JAR, a prebuilt web
+Anything else with a Linux build in it can be packaged too: a package
+that carries the build (a Velopack `.nupkg`), a JAR, a prebuilt web
 app ([below](#when-upstream-ships-something-else)).
 
 ## The Qt exception

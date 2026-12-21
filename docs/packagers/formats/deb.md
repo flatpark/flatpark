@@ -146,6 +146,11 @@ from the suite's package index:
 
 ### rpm
 
-Treat an `.rpm` like a `.deb`: `bsdtar --no-same-owner -xf app.rpm -C stage`
-unpacks its payload directly. Use it only when upstream publishes nothing else;
-the layout and the `Requires` need the same checks as above.
+Treat an `.rpm` like a `.deb`, but `bsdtar` unpacks the payload directly:
+`mkdir -p stage && bsdtar --no-same-owner -xf app.rpm -C stage`. Check the
+layout, `Requires` and install scripts as above; don't run the scripts or
+install its dependencies with RPM. Keep the needed files and generate any
+required caches in their extra-data tree, as
+[Bloom](../../../registry/io.github.oatbiscuit.bloom/apply_extra.sh) does for
+GSettings. Its [resolver](../../../registry/io.github.oatbiscuit.bloom/resolve-update.sh)
+matches one RPM per arch. Use RPMs only as a [last resort](README.md).
