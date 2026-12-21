@@ -1,0 +1,44 @@
+id: io.github.childtimekeeper.ChildTimeKeeper
+name: Child Time Keeper
+summary: Blocks the computer when the screen time is over
+website: https://child-time-keeper.quelltext.eu/
+source_url: https://github.com/niccokunzmann/restricted-screen-time
+build:
+  manifest: io.github.childtimekeeper.ChildTimeKeeper.yml
+  branch: stable
+  mode: extra-data
+catalog:
+  category: Utility
+  # Submitted and maintained by the app's own developer.
+  upstream_approved: true
+  tags:
+    - Parental controls
+    - Screen time
+    - Kids
+    - Timer
+    - TOTP
+    - Lock screen
+update:
+  command: ./resolve-update.sh
+upstream:
+  manifest: packaging/flatpak/io.github.childtimekeeper.ChildTimeKeeper.yml
+  accept_missing_modules:
+    # Built by upstream's release workflow and shipped inside the pinned
+    # archive, with the app and its Python wheels.
+    - portaudio
+    - python3-deps
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --talk-name=org.freedesktop.Flatpak
+      reason: >-
+        Only when the system refuses its D-Bus calls (Ubuntu's AppArmor rules,
+        for example), Child Time Keeper locks, suspends or shuts down the
+        computer with loginctl or systemctl on the host, and installs its own
+        update with flatpak update. This permission lets the app run any
+        command on the host with your user's access.
+packaging:
+  - kind: host-command
+    detail:
+      en: "When the system refuses its D-Bus calls, the app runs loginctl, systemctl and flatpak update on the host (flatpak-spawn) with your user's access."
+      zh-Hans: "当系统拒绝其 D-Bus 调用时，应用会通过 flatpak-spawn 在宿主系统上以当前用户的权限运行 loginctl、systemctl 和 flatpak update。"
