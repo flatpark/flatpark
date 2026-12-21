@@ -22,14 +22,8 @@
     </ul>
     <p>This is a community package of CodeBuddy CN, maintained independently and unaffiliated with Tencent. It repackages the official upstream Linux Debian build unmodified.</p>
     <p>This is the CN build — the only one Tencent ships for Linux. Its interface is Chinese-first and the AI features require signing in with a Tencent Cloud account; the editor itself is free to install. x86_64 only.</p>
-    <p>Permissions: this package grants network, display, GPU, audio, notifications and keyring access, plus its own <code>~/.codebuddycn</code> directory, where CodeBuddy keeps your extensions, agent data and CLI state (user settings go to the sandboxed <code>~/.config</code>). It does not grant broad home-directory access — pick a project through the file-chooser portal and CodeBuddy can work in it.</p>
+    <p>Permissions: this package grants network, display, GPU, audio, notifications and keyring access, and read-write access to your home folder: the editor and its agent work on your projects where they are, and CodeBuddy keeps your extensions, agent data and CLI state in <code>~/.codebuddycn</code> (user settings go to the sandboxed <code>~/.config</code>). To limit it to one folder: <code>flatpak override --user --nofilesystem=home --filesystem=~/.codebuddycn:create --filesystem=~/Projects com.tencent.codebuddycn</code></p>
     <p>The editor and its agent shell out to developer tools that no Flatpak runtime ships. This package puts a bridge on the app's PATH that forwards those commands to the same tools on your host, so your existing Git, language toolchains and test runners — and the credentials you have already authorized there — are what run in the integrated terminal and under the agent. FlatPark does not bundle or authenticate any of them. Commands that the sandbox provides itself, including the shell and coreutils, keep running inside it.</p>
-    <p>Because host commands run against real host paths, a project opened through the portal is visible to the editor but not at the same path on the host. To let the two line up, grant access to where your projects live:</p>
-    <ul>
-      <li>Open host projects at their real paths: <code>flatpak override --user --filesystem=home com.tencent.codebuddycn</code></li>
-      <li>Or scope it to one directory: <code>flatpak override --user --filesystem=~/Projects com.tencent.codebuddycn</code></li>
-      <li>Reuse your host SSH keys for Git remotes: <code>flatpak override --user --filesystem=~/.ssh:ro com.tencent.codebuddycn</code></li>
-    </ul>
     <p>Updates come through Flatpak: this package tracks upstream's own version feed, so a new upstream build arrives with <code>flatpak update</code>. CodeBuddy's built-in updater stays switched off here.</p>
   </description>
   <content_rating type="oars-1.1"/>

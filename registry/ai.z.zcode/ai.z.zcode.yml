@@ -31,26 +31,21 @@ finish-args:
   - --talk-name=org.freedesktop.Notifications
   # Electron safeStorage for the stored API key / session when a keyring exists.
   - --talk-name=org.freedesktop.secrets
-  # ZCode keeps all of its own state in a hardcoded ~/.zcode: credentials and
-  # config under v2/, the task index, and the bundled agent CLI's db, logs and
-  # plugins under cli/. Flatpak redirects only the XDG dirs, so without this the
-  # directory lands on the ephemeral home overlay and every launch starts signed
-  # out. Granted user-accessible rather than --persist so the GUI and the agent
-  # CLI — which runs on the host through the command bridge below — read and
-  # write the same directory; :create makes it on a fresh first run.
-  - --filesystem=~/.zcode:create
+  # AI agent app (docs/packagers/permissions.md#ai-agent-apps): the agent works
+  # on projects wherever they live, at the same paths the host commands below
+  # see. ZCode also keeps all of its own state in a hardcoded ~/.zcode
+  # (credentials, config, the task index and the bundled agent CLI's db, logs
+  # and plugins), which Flatpak doesn't redirect; the real home keeps it across
+  # launches and shares it with the agent CLI running on the host.
+  - --filesystem=home
   # Keep host forwarding for tools the sandbox does not provide.
   - --talk-name=org.freedesktop.Flatpak
   # Strip a leaked ELECTRON_RUN_AS_NODE from the sandbox env so the GUI — and
   # zypak's spawned child/zygote processes, which the wrapper's own `unset`
   # cannot reach — never start as plain Node.
   - --unset-env=ELECTRON_RUN_AS_NODE
-  # Deliberately NOT granted by default (documented as opt-in in the metainfo):
-  #   --filesystem=home        -> open existing host projects at their real paths
-  #   --filesystem=~/.ssh:ro   -> reuse host SSH keys for git remotes
+  # Deliberately NOT granted by default:
   #   --device=all             -> broad local device access
-  # Projects picked through the file-chooser portal are reachable without any
-  # of these; ZCode's own state stays under the redirected HOME.
   # App-local tools installed with mise are available to child processes.
   - --env=PATH=/app/lib/flatpark-mise/bin:/var/data/mise/shims:/app/bin:/usr/bin
 add-extensions:

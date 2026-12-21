@@ -22,11 +22,10 @@
     <p>This is a community package of Hermes Light, maintained independently. Upstream publishes no Linux desktop packages yet, so the pinned AppImage is built from upstream's source at each release tag by the <a href="https://github.com/tunix/hermes-desktop-light">tunix/hermes-desktop-light</a> repository and repackaged here unmodified — it is not upstream's own build. Packaging problems belong on the <a href="https://github.com/flatpark/flatpark/issues">FlatPark issue tracker</a>, not on upstream's.</p>
     <p>The app can minimize to the tray instead of quitting; the tray icon appears only after enabling that in its settings, and it shows on GNOME only with the AppIndicator extension installed.</p>
     <p>The app ships no updater of its own on Linux; this package follows the packaging repository's releases automatically, so updating the app is the regular flatpak update.</p>
+    <p>The package has read-write access to your home folder, so files go to and from the agent without picking a folder each time, and the config of a Hermes agent CLI on the same machine (~/.hermes) is visible. To limit it to Downloads: <code>flatpak override --user --nofilesystem=home --filesystem=xdg-download com.nousresearch.hermes-light</code></p>
     <p>A few optional capabilities are not granted by default; enable the ones you need with "flatpak override":</p>
     <ul>
       <li>Sound, for notification sounds and UI audio: <code>flatpak override --user --socket=pulseaudio com.nousresearch.hermes-light</code></li>
-      <li>Saving files from the client without confirming a folder each time: <code>flatpak override --user --filesystem=xdg-download com.nousresearch.hermes-light</code></li>
-      <li>Reading the config of a Hermes agent CLI installed on the same machine (~/.hermes, read-only — the client is remote-first and works without it): <code>flatpak override --user --filesystem=~/.hermes:ro com.nousresearch.hermes-light</code></li>
       <li>Undo all of these: <code>flatpak override --user --reset com.nousresearch.hermes-light</code></li>
     </ul>
   </description>

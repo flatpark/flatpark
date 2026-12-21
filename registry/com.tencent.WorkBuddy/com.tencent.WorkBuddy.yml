@@ -42,31 +42,18 @@ finish-args:
   # watcher talk grant alone the item registers; without it the app logs a
   # successful tray init and no icon ever reaches the panel.
   - --talk-name=org.kde.StatusNotifierWatcher
-  # WorkBuddy keeps its account state, plugins, skills, per-session logs and the
-  # Node/Python runtimes it downloads in a hardcoded ~/.workbuddy (os.homedir),
-  # and it creates every task workspace under a hardcoded ~/WorkBuddy. Flatpak
-  # redirects only the XDG directories, so both would land on the throwaway
-  # tmpfs $HOME and be lost on every restart. Granted user-accessible rather
-  # than --persist so the files the agent produces are reachable from the host
-  # file manager; `:create` is required or a fresh first run has no directory to
-  # write into.
-  - --filesystem=~/.workbuddy:create
-  - --filesystem=~/WorkBuddy:create
-  # Connector credentials are sealed with a key that WorkBuddy keeps in the
-  # system keyring when it can and otherwise writes to a hardcoded
-  # ~/.workbuddy-key-fallback. Without this grant that key lands on the tmpfs
-  # $HOME and is gone on the next launch, so the stored session can no longer be
-  # decrypted and the app opens at the sign-in screen every time.
-  - --filesystem=~/.workbuddy-key-fallback:create
+  # AI agent app (docs/packagers/permissions.md#ai-agent-apps): the agent works
+  # on the user's files at their real paths. WorkBuddy also hardcodes three
+  # paths under os.homedir that Flatpak doesn't redirect and that persist only
+  # in the real home: ~/.workbuddy (account state, plugins, skills, session logs
+  # and downloaded Node/Python runtimes), ~/WorkBuddy (a workspace per task) and
+  # ~/.workbuddy-key-fallback (the key that unseals stored connector
+  # credentials when there is no keyring; losing it signs the app out).
+  - --filesystem=home
   # Strip a leaked ELECTRON_RUN_AS_NODE from the sandbox env so the app — and
   # zypak's spawned child/zygote processes, which the wrapper's own `unset`
   # cannot reach — never start as plain Node.
   - --unset-env=ELECTRON_RUN_AS_NODE
-  # Deliberately NOT granted by default (documented as opt-in in the metainfo):
-  #   --filesystem=home            -> let the agent read and write existing
-  #                                   host files at their real paths
-  #   --filesystem=xdg-documents   -> the same, scoped to Documents
-  # Files picked through the file-chooser portal are reachable without either.
   # mise tools installed for this app take precedence over the SDK's tools.
   - --env=PATH=/app/lib/flatpark-mise/bin:/var/data/mise/shims:/app/bin:/usr/bin
 add-extensions:

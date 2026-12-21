@@ -10,8 +10,6 @@ set -eu
 #
 # The agent engine and the ripgrep binary the app uses for file search are
 # bundled in the upstream build, so nothing here reaches for a host toolchain.
-# Flatpak redirects the XDG base directories, so sessions and settings stay
-# inside the sandbox.
 #
 # Defensively clear ELECTRON_RUN_AS_NODE: if it leaks in from the launching
 # environment (e.g. a terminal inside VS Code/Electron), the binary would start
@@ -23,19 +21,6 @@ unset ELECTRON_RUN_AS_NODE
 # can't read them. Point TMPDIR at the per-app runtime dir, which is the same
 # path inside and outside.
 export TMPDIR="${XDG_RUNTIME_DIR}/app/${FLATPAK_ID}"
-
-# The app keeps its sessions, skills, MCP servers and provider settings in the
-# Claude Code config directory, which defaults to ~/.claude — under $HOME rather
-# than under the XDG base directories Flatpak redirects, and $HOME here is a
-# tmpfs, so that default would be discarded at every exit. CLAUDE_CONFIG_DIR is
-# the app's own knob for that location; point it inside the per-app data
-# directory, which persists and needs no filesystem grant.
-#
-# Assigned only when unset, so `flatpak override --env=CLAUDE_CONFIG_DIR=...`
-# (paired with a --filesystem grant for that path) can point the app at a
-# directory shared with other Claude Code tooling instead.
-: "${CLAUDE_CONFIG_DIR:=${XDG_DATA_HOME:-$HOME/.local/share}/claude}"
-export CLAUDE_CONFIG_DIR
 
 # apply_extra resolves the launcher's upstream name from the .deb's own .desktop
 # file and records it next to the app tree, so an upstream rename does not need

@@ -42,12 +42,12 @@ finish-args:
   # zypak's spawned child/zygote processes, which the wrapper's own `unset`
   # can't reach — always start as the GUI app rather than as plain Node.
   - --unset-env=ELECTRON_RUN_AS_NODE
-  # No filesystem grant. Conversations, provider settings, MCP configuration and
-  # the downloaded MCP runtime all live under the XDG directories Flatpak
-  # redirects into the per-app data directory. Attaching a file goes through the
-  # desktop portal. Letting the built-in file tools work on a real directory is
-  # an explicit opt-in; the metainfo carries the exact `flatpak override`
-  # commands.
+  # AI agent app (docs/packagers/permissions.md#ai-agent-apps): the built-in
+  # file tools, MCP servers and agents work on the user's files at their real
+  # paths. Conversations, provider settings, MCP configuration and the
+  # downloaded MCP runtime live under the XDG directories Flatpak redirects into
+  # the per-app data directory.
+  - --filesystem=home
 modules:
   - name: deepchat
     buildsystem: simple

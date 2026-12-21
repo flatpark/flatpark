@@ -41,16 +41,13 @@ finish-args:
   # zypak's spawned child/zygote processes, which the wrapper's own `unset`
   # can't reach — always start as the GUI app rather than as plain Node.
   - --unset-env=ELECTRON_RUN_AS_NODE
-  # No filesystem grant at all. The app's own state would default to ~/.claude,
-  # which is under $HOME rather than under the XDG base directories Flatpak
-  # redirects; the wrapper sets CLAUDE_CONFIG_DIR — the app's own knob for that
-  # path — into the per-app data directory instead, so the state persists
-  # without opening any host directory. Workspaces are opened on directories the
-  # user names, and by default the only one visible is the sandboxed home, so
-  # pointing the app at real code is an explicit opt-in; the metainfo carries
-  # the exact `flatpak override` commands, including the pair that puts the
-  # config directory back on a shared ~/.claude. No host command access is
-  # granted either: the bundled engine and ripgrep run inside the sandbox.
+  # AI agent app (docs/packagers/permissions.md#ai-agent-apps): workspaces are
+  # opened on projects wherever they live, and the app keeps its sessions,
+  # skills, MCP servers and provider settings in the real ~/.claude, shared with
+  # Claude Code on the host; Flatpak doesn't redirect it, so it persists only in
+  # the real home. No host command access is granted: the bundled engine and
+  # ripgrep run inside the sandbox.
+  - --filesystem=home
   # mise tools installed for this app take precedence over the SDK's tools.
   - --env=PATH=/app/lib/flatpark-mise/bin:/var/data/mise/shims:/app/bin:/usr/bin
 add-extensions:

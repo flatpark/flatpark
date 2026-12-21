@@ -21,16 +21,10 @@
     </ul>
     <p>This is a community package of ZCode, maintained independently and unaffiliated with Z.ai. It repackages the official upstream Linux Debian build unmodified.</p>
     <p>An account with Z.ai is required for the agent features; the app itself is free to install.</p>
-    <p>Permissions: this package grants network, display, GPU, audio, notifications and keyring access, plus its own <code>~/.zcode</code> directory, where ZCode keeps your sign-in, settings and task history. It does not grant broad home-directory access — pick a project through the file-chooser portal and ZCode can work in it.</p>
+    <p>Permissions: this package grants network, display, GPU, audio, notifications and keyring access, and read-write access to your home folder: the agent works on your projects where they are, and ZCode keeps your sign-in, settings and task history in <code>~/.zcode</code>. To limit it to one folder: <code>flatpak override --user --nofilesystem=home --filesystem=~/.zcode:create --filesystem=~/Projects ai.z.zcode</code></p>
     <p>ZCode uses the Freedesktop SDK for sandbox-native Git, Python and native build tools. The existing host-command bridge remains available for commands the sandbox does not provide.</p>
     <p>Use <code>flatpak run --command=mise ai.z.zcode use -g node</code> to install Node.js for this app. See https://flatpark.org/docs/users/mise/ for project toolchains. To switch mise off, run <code>flatpak override --user --env=FLATPARK_MISE=off ai.z.zcode</code> and restart the app. Set <code>FLATPARK_MISE=on</code> to switch it on again.</p>
     <p>To activate an installed Freedesktop SDK extension for branch 26.08, set <code>FLATPAK_ENABLE_SDK_EXT</code> to its extension name, for example <code>node26</code>, or use a comma-separated list.</p>
-    <p>Because host commands run against real host paths, a project opened through the portal is visible to the app but not at the same path on the host. To let the two line up, grant access to where your projects live:</p>
-    <ul>
-      <li>Open host projects at their real paths: <code>flatpak override --user --filesystem=home ai.z.zcode</code></li>
-      <li>Or scope it to one directory: <code>flatpak override --user --filesystem=~/Projects ai.z.zcode</code></li>
-      <li>Reuse your host SSH keys for Git remotes: <code>flatpak override --user --filesystem=~/.ssh:ro ai.z.zcode</code></li>
-    </ul>
   </description>
   <content_rating type="oars-1.1"/>
   <categories>

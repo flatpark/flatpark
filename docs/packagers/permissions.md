@@ -14,7 +14,8 @@ description, so each user decides. Permissions show on every app's page.
   for a screenshot tool, `xdg-music` for a player), not `home`. Files opened
   through the file chooser need no grant at all. A command-line tool is the
   exception: it is given files by path, with no file chooser, so it gets
-  `home` ([command-line tools](solutions/command-line-tools.md)). Check where the app saves
+  `home` ([command-line tools](solutions/command-line-tools.md)). AI agent apps
+  are the other exception ([below](#ai-agent-apps)). Check where the app saves
   *without* a dialog, too: a quick-save or export default (one screenshot tool
   writes to `~/Desktop`) needs that directory, or the file lands in the sandbox and is
   lost.
@@ -52,6 +53,32 @@ that undoes them:
 Adapted from [Electerm](../../registry/org.electerm.Electerm/org.electerm.Electerm.metainfo.xml).
 That other apps on Flathub grant `home` makes a broad grant acceptable, not
 necessary; ship the narrow one.
+
+### AI agent apps
+
+AI agent apps get `--filesystem=home` by default: AI IDEs and coding agents
+(Cursor, Claude Desktop, the ChatGPT/Codex app, Cline), and general agent
+workspaces that do tasks on the user's files (WorkBuddy, OpenWork, Alma). The
+agent decides at run time which files a task needs; the user can't name them in
+advance, and a sandbox that shows it only a few folders breaks the tasks it
+exists for. The same grant shares the agent CLIs' own directories (`~/.claude`,
+`~/.codex`, `~/.pi`) with the host, so sessions and sign-ins persist and match a
+native install.
+
+- Declare it under `policy.dangerous_permissions` with the reason: an AI agent
+  works on whatever in your home folder a task needs, so the app can read and
+  change any file there, SSH keys and shell startup files included.
+- Don't add grants that `home` already covers (`~/.app:create`), nor `--persist`,
+  which Flatpak ignores once `home` is granted.
+- Don't point an agent CLI's config directory into the sandbox
+  (`CLAUDE_CONFIG_DIR`, `CODEX_HOME`): let it use the real one. The app's own
+  state can stay in `XDG_DATA_HOME`.
+- In the metainfo, say the app can read and change your home folder, and give
+  the override that narrows it:
+  `flatpak override --user --nofilesystem=home --filesystem=~/Projects <id>`.
+
+A plain chat client, which only attaches the files the user picks, is not an
+agent app: it gets no file grant.
 
 ### USB and input devices
 

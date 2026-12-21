@@ -17,16 +17,11 @@ finish-args:
   - --filesystem=xdg-config/git:ro
   # git and ssh to remote hosts with the host's agent.
   - --socket=ssh-auth
-  # Agent CLIs keep their sign-ins under these home directories. Keep them in
-  # the app's own data folder so a sign-in made for this app survives restarts.
-  - --persist=.claude
-  - --persist=.codex
-  - --persist=.pi
-  - --persist=.omp
-  - --persist=.kimi-code
-  - --persist=.grok
-  - --persist=.factory
-  - --persist=.cursor
+  # AI agent app (docs/packagers/permissions.md#ai-agent-apps): agents work on
+  # projects wherever they live, and the agent CLIs keep their sign-ins in
+  # ~/.claude, ~/.codex, ~/.pi and the like, which persist only in the real home
+  # and are shared with the same CLIs on the host.
+  - --filesystem=home
   # mise tools installed for this app take precedence over the SDK's tools.
   - --env=PATH=/app/lib/flatpark-mise/bin:/var/data/mise/shims:/app/bin:/usr/bin
 add-extensions:
