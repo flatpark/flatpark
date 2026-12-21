@@ -1,0 +1,48 @@
+id: com.gamejolt.GameJolt
+runtime: org.freedesktop.Platform
+runtime-version: '26.08'
+sdk: org.freedesktop.Sdk
+command: game-jolt-client
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # NW.js renders the client through X11 and shared memory.
+  - --share=ipc
+  - --socket=x11
+  # Audio and graphics for the client and games.
+  - --socket=pulseaudio
+  - --device=dri
+  # Client installation, sign-in, game downloads and updates.
+  - --share=network
+
+modules:
+  - name: game-jolt-client
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 game-jolt-wrapper /app/bin/game-jolt-client
+      - install -Dm644 "$FLATPAK_ID.desktop" -t /app/share/applications/
+      - install -Dm644 "$FLATPAK_ID.metainfo.xml" -t /app/share/metainfo/
+      - install -Dm644 "$FLATPAK_ID.png" -t /app/share/icons/hicolor/512x512/apps/
+    sources:
+      # Game Jolt signs links for 24 hours. Pin the community installer,
+      # which checks the official tarball's SHA-256 before extraction.
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: game-jolt-client.sh
+        only-arches: [x86_64]
+        url: https://raw.githubusercontent.com/jedace07/com.gamejolt.GameJolt/56e0eed95f0424e70a7a72d9ae680e473ae32ec1/game-jolt-client.sh
+        sha256: 431d9066d9a336ea882f75eea7bbb5bb4e8acbeb4a6f724d8ab7d44043c9e041
+        size: 2462
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: game-jolt-wrapper
+      - type: file
+        path: com.gamejolt.GameJolt.desktop
+      - type: file
+        path: com.gamejolt.GameJolt.metainfo.xml
+      - type: file
+        path: com.gamejolt.GameJolt.png
