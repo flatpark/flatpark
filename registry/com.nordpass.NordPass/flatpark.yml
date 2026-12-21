@@ -1,0 +1,26 @@
+id: com.nordpass.NordPass
+name: NordPass
+summary: Store passwords, passkeys, secure notes and documents
+website: https://nordpass.com/download/
+build:
+  manifest: com.nordpass.NordPass.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64]
+catalog:
+  category: Security
+  tags:
+    - Passwords
+    - Passkeys
+    - Security
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: true
+  dangerous_permissions:
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: NordPass uses the system keyring to store and retrieve local sign-in data.
+    - permission: --talk-name=org.kde.kwalletd5
+      reason: Electron can use the Plasma 5 wallet to protect locally stored session data.
+    - permission: --talk-name=org.kde.kwalletd6
+      reason: Electron can use the Plasma 6 wallet to protect locally stored session data.
