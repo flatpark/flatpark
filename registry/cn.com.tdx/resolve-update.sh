@@ -20,9 +20,11 @@ page="https://www.tdx.com.cn/products/singledown.html"
 url="https://data.tdx.com.cn/level2/new_tdx64.exe"
 
 html="$(curl -fsSL -A 'Mozilla/5.0' "$page")"
-version="$(printf '%s' "$html" | grep -oE '金融终端V[0-9]+(\.[0-9]+)+（64位' | head -n1 | grep -oE '[0-9]+(\.[0-9]+)+')"
+# Here-strings, not `printf | grep -q`: an early-exiting reader makes printf
+# hit SIGPIPE, and pipefail then fails the whole pipeline.
+version="$(grep -oE '金融终端V[0-9]+(\.[0-9]+)+（64位' <<<"$html" | head -n1 | grep -oE '[0-9]+(\.[0-9]+)+' || true)"
 [ -n "$version" ] || { echo "no 64-bit 金融终端 version on $page" >&2; exit 1; }
-printf '%s' "$html" | grep -qF "$url" || { echo "$url not linked from $page" >&2; exit 1; }
+grep -qF "$url" <<<"$html" || { echo "$url not linked from $page" >&2; exit 1; }
 
 last_modified="$(curl -fsSI "$url" | sed -nE 's/^[Ll]ast-[Mm]odified:[[:space:]]*(.+)\r?$/\1/p' | tr -d '\r' | head -n1)"
 [ -n "$last_modified" ] || { echo "no Last-Modified header from $url" >&2; exit 1; }
