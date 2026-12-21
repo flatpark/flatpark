@@ -1,0 +1,49 @@
+# FlatPark catalog descriptor for Eastmoney (东方财富).
+#
+# FlatPark (https://flatpark.org/) is a signed Flatpak remote that repackages
+# official vendor downloads as extra-data - it does not build from source. This
+# file is the catalog entry; com.eastmoney.Eastmoney.yml is the Flatpak
+# manifest it points at.
+#
+# read-descriptor.mjs in flatpark/flatpark is a line scanner, not a YAML parser,
+# so keep the plain two-space block style below exactly as it is.
+id: com.eastmoney.Eastmoney
+name: Eastmoney
+summary: Chinese stock market terminal, the Windows client run with Wine
+website: https://www.eastmoney.com
+source_url: https://emdesk.eastmoney.com/pc_activity/AHome/Index
+build:
+  manifest: com.eastmoney.Eastmoney.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64]
+catalog:
+  category: Office
+  tags:
+    - Finance
+    - Stocks
+    - Wine
+    - 东方财富
+    - 股票
+# Other Flatpak apps it runs with, installed alongside by the site's install
+# command (Flatpak has no dependency between apps). Wine is read from where
+# flatpak installed it (the manifest's read-only grants).
+requires:
+  - remote: flathub
+    ref: org.winehq.Wine//stable-26.08
+    name: Wine
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: true
+  dangerous_permissions:
+    - permission: --allow=multiarch
+      reason: >-
+        Lets Wine run the terminal's 32-bit Windows code: Flatpak's default
+        system-call filter otherwise kills it, even though Wine needs no 32-bit
+        Linux libraries. It opens no files or devices.
+packaging:
+  - kind: seeded-config
+    detail:
+      en: "Before the installer first runs, the Wine prefix is set to never start stockway.exe, a helper process the terminal otherwise launches; Eastmoney's own updater stays on."
+      zh-Hans: "首次运行安装程序之前，Wine 环境就设为不启动终端附带的 stockway.exe 进程；东方财富自带的更新程序保持开启。"

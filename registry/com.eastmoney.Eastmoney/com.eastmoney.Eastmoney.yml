@@ -1,0 +1,71 @@
+id: com.eastmoney.Eastmoney
+runtime: org.freedesktop.Platform
+runtime-version: '26.08'
+sdk: org.freedesktop.Sdk
+# Wine is org.winehq.Wine as the user installed it from Flathub, not bundled
+# (flatpark.yml requires it; the launcher says how to install it when it is
+# missing). The launcher is cellar's static CLI: it builds the user's Wine
+# prefix from /app/share/cellar/cellar.toml, runs Eastmoney's installer there
+# on first launch (and again when the package brings a newer one), then starts
+# the terminal. --dialog in the .desktop file shows that first-launch setup in
+# a progress window.
+command: cellar
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  - --share=ipc
+  - --share=network
+  # Wine draws through its X11 driver (XWayland on Wayland desktops).
+  - --socket=x11
+  - --device=dri
+  # Alert sounds: Wine's winepulse driver.
+  - --socket=pulseaudio
+  # Where exported data and screenshots are saved.
+  - --filesystem=xdg-download
+  # New-WoW64 Wine runs the terminal's 32-bit code with no 32-bit Linux
+  # libraries, but Flatpak's default seccomp filter still kills it without this.
+  - --allow=multiarch
+  # org.winehq.Wine where flatpak installs it, per user and system-wide: the
+  # Wine cellar runs. An app, so it can't be mounted as an extension.
+  - --filesystem=~/.local/share/flatpak/app/org.winehq.Wine:ro
+  - --filesystem=/var/lib/flatpak/app/org.winehq.Wine:ro
+modules:
+  - name: eastmoney
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - ln -s /app/extra/cellar /app/bin/cellar
+      - install -Dm644 cellar.toml /app/share/cellar/cellar.toml
+      - install -Dm644 com.eastmoney.Eastmoney.desktop /app/share/applications/com.eastmoney.Eastmoney.desktop
+      - install -Dm644 com.eastmoney.Eastmoney.metainfo.xml /app/share/metainfo/com.eastmoney.Eastmoney.metainfo.xml
+      - install -Dm644 com.eastmoney.Eastmoney.png /app/share/icons/hicolor/256x256/apps/com.eastmoney.Eastmoney.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: dfcft8.exe
+        only-arches:
+          - x86_64
+        url: https://swdlcdn.eastmoney.com/swc8_free_new/dfcft8.exe
+        sha256: e4edbfdb4d2a4f2c514433b19e903da7536e8ab79ef1637851693fbccbd71388
+        size: 170930256
+      # END MANAGED EXTRA-DATA
+      # cellar's static CLI (github.com/jing2uo/cellar), the launcher shared by
+      # FlatPark's Wine packages. Pinned by hand, outside the managed block.
+      - type: extra-data
+        filename: cellar-cli-x86_64
+        only-arches:
+          - x86_64
+        url: https://github.com/jing2uo/cellar/releases/download/v0.10.0/cellar-cli-x86_64
+        sha256: 63d4a3a72b028c98f50dd8af8fe01847f6f6b26ae67f98c639c1fbf658c3dddc
+        size: 11157664
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: cellar.toml
+      - type: file
+        path: com.eastmoney.Eastmoney.desktop
+      - type: file
+        path: com.eastmoney.Eastmoney.metainfo.xml
+      - type: file
+        path: com.eastmoney.Eastmoney.png
