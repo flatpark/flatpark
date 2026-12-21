@@ -1,0 +1,25 @@
+id: com.microsoft.Microsoft365
+name: Microsoft 365
+summary: Microsoft Word, Excel, and PowerPoint through Wine
+website: https://www.microsoft.com/en-us/microsoft-365/business/microsoft-365-apps-for-business
+source_url: https://www.microsoft.com/en-us/download/details.aspx?id=49117
+build:
+  manifest: com.microsoft.Microsoft365.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64]
+catalog:
+  category: Office
+  tags: [Office, Word, Excel, PowerPoint, DOCX, XLSX, PPTX, Wine]
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: true
+  dangerous_permissions:
+    - permission: --allow=multiarch
+      reason: Lets Wine run the 32-bit Windows helpers used by the installer and its dependencies.
+packaging:
+  - kind: seeded-config
+    detail:
+      en: Supplies a Cellar prefix configuration for Soda and a Microsoft Office Deployment Tool configuration for the 64-bit English business edition.
+      zh-Hans: 为 Soda 提供 Cellar 环境配置，并为 64 位英语商业版提供 Microsoft Office 部署工具配置。

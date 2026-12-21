@@ -1,0 +1,106 @@
+id: com.microsoft.Microsoft365
+runtime: org.freedesktop.Platform
+runtime-version: '26.08'
+sdk: org.freedesktop.Sdk
+command: office-launcher
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Wine uses shared memory with X11.
+  - --share=ipc
+  # Soda, Windows dependencies, and Office are downloaded on first launch.
+  - --share=network
+  # Office runs through Soda’s X11 driver.
+  - --socket=x11
+  # Hardware rendering through Wine.
+  - --device=dri
+  # Flatpak permits the 32-bit Windows setup helpers in Soda’s WoW64 mode.
+  - --allow=multiarch
+  # Office opens and saves documents here.
+  - --filesystem=xdg-documents
+
+modules:
+  - name: microsoft365
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 office-launcher /app/bin/office-launcher
+      - ln -s /app/extra/cellar /app/bin/cellar
+      - install -Dm644 cellar.toml /app/share/cellar/cellar.toml
+      - install -Dm644 office-business.xml /app/share/microsoft365/office-business.xml
+      - |
+        for launcher in com.microsoft.Microsoft365*.desktop; do
+          install -Dm644 "$launcher" "/app/share/applications/$launcher"
+        done
+        for icon in com.microsoft.Microsoft365*.svg; do
+          install -Dm644 "$icon" "/app/share/icons/hicolor/scalable/apps/$icon"
+        done
+      - install -Dm644 com.microsoft.Microsoft365.metainfo.xml /app/share/metainfo/com.microsoft.Microsoft365.metainfo.xml
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: office-deployment-tool.exe
+        only-arches: [x86_64]
+        url: https://download.microsoft.com/download/6c1eeb25-cf8b-41d9-8d0d-cc1dbc032140/officedeploymenttool_20527-20150.exe
+        sha256: 28bc762075c758b5ef841fe94487565168deeed59f78ded5d5dfdfb08a9e827a
+        size: 3308152
+      # END MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: cellar-cli-x86_64
+        only-arches:
+          - x86_64
+        url: https://github.com/jing2uo/cellar/releases/download/v1.0.0/cellar-cli-x86_64
+        sha256: 2f81ee907a1119fed5b1e6b8ea096c146f77e83a96d15f24b5a1044ba55624cd
+        size: 13414560
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: cellar.toml
+      - type: file
+        path: office-business.xml
+      - type: file
+        path: office-launcher
+      - type: file
+        path: com.microsoft.Microsoft365.metainfo.xml
+      - type: file
+        path: com.microsoft.Microsoft365.desktop
+      - type: file
+        path: com.microsoft.Microsoft365.svg
+      - type: file
+        path: com.microsoft.Microsoft365.Word.svg
+      - type: file
+        path: com.microsoft.Microsoft365.Excel.desktop
+      - type: file
+        path: com.microsoft.Microsoft365.Excel.svg
+      - type: file
+        path: com.microsoft.Microsoft365.PowerPoint.desktop
+      - type: file
+        path: com.microsoft.Microsoft365.PowerPoint.svg
+      - type: file
+        path: com.microsoft.Microsoft365.Outlook.desktop
+      - type: file
+        path: com.microsoft.Microsoft365.Outlook.svg
+      - type: file
+        path: com.microsoft.Microsoft365.OneNote.desktop
+      - type: file
+        path: com.microsoft.Microsoft365.OneNote.svg
+      - type: file
+        path: com.microsoft.Microsoft365.Access.desktop
+      - type: file
+        path: com.microsoft.Microsoft365.Access.svg
+      - type: file
+        path: com.microsoft.Microsoft365.Publisher.desktop
+      - type: file
+        path: com.microsoft.Microsoft365.Publisher.svg
+      - type: file
+        path: com.microsoft.Microsoft365.OneDrive.desktop
+      - type: file
+        path: com.microsoft.Microsoft365.OneDrive.svg
+      - type: file
+        path: com.microsoft.Microsoft365.Skype.desktop
+      - type: file
+        path: com.microsoft.Microsoft365.Skype.svg
+      - type: file
+        path: com.microsoft.Microsoft365.StickyNotes.desktop
+      - type: file
+        path: com.microsoft.Microsoft365.StickyNotes.svg
