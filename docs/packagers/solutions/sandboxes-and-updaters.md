@@ -41,7 +41,10 @@ sub-sandbox (the Spawn portal), so the app keeps a sandbox:
   Chromium-based app, browsers included; `org.chromium.Chromium.BaseApp` has
   no zypak.
 - Start the app with `zypak-wrapper <binary>`. Never `--no-sandbox` for an
-  Electron or Chromium app.
+  Electron or Chromium app. zypak works by preloading itself into the app,
+  but the base app's stock `zypak-wrapper` doesn't count as injected code:
+  it needs no `packaging:` entry and is fine for open-source apps. Patching
+  or rebuilding zypak for one app does count.
 - For browsers, the wrapper also sets what a Chromium launcher would:
   `CHROME_WRAPPER=<this wrapper>` and `ZYPAK_SPAWN_LATEST_ON_REEXEC=1` (so a
   restart from `chrome://restart` comes back through the wrapper), and

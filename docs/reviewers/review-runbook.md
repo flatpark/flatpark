@@ -63,6 +63,12 @@ Every acceptable submission meets the **base requirements**:
    adaptation: an open-source app that needs it is rejected (the fix belongs
    upstream), and a proprietary app may carry it only when its metainfo
    description says plainly what is injected and why (`com.schwab.thinkorswim`).
+   The base app's stock `zypak-wrapper` is not injected code, even though zypak
+   preloads itself: it is the standard Flatpak way to run every Chromium and
+   Electron app ([zypak](../packagers/solutions/sandboxes-and-updaters.md#chromium-and-electron-zypak)),
+   shared by all of them and not written for one app. Pass it in 3.4 and don't
+   ask for a `packaging:` entry; a package's own preload or a patched zypak is
+   still injected code.
    **Upstream's own install steps are not a modification**: when upstream
    documents a manual Linux install (prerequisites, a second official package,
    its setup script), `apply_extra` may automate those steps with official
@@ -341,7 +347,8 @@ artifact before filing it, not from a reading of the diff.
   review it as code.)
 - Code injected into the app process (`LD_PRELOAD` shim, patched/replaced upstream
   file) in an **open-source** app; or in a **proprietary** app without a plain
-  metainfo disclosure of what is injected and why.
+  metainfo disclosure of what is injected and why. The base app's stock
+  `zypak-wrapper` is not this.
 - AppImage recipe that executes the stub or needs libfuse (offline `unsquashfs` via
   `flatpark/prebuilt` `appimage-tools` is the only accepted path).
 - A `type: archive` / `type: git` / remote source landing bytes in `/app` that is **not**
@@ -388,7 +395,7 @@ open source · 2 = closed source · ★ = all.
 | 3.1c | Manifest | A support library or tool that an [existing prebuilt stack](../packagers/prebuilt.md#the-stacks) provides is pinned from that stack, not as a Debian package or second download (unless the stack lacks the part the app uses, said in a manifest comment); a new consumer is added to the stack's "Used by" | 1 | | |
 | 3.2 | Manifest | finish-args has no escape perms (or: declared in `dangerous_permissions` + justified → needs-human); broad perms justified; applicable narrower device overrides documented | ★ | | |
 | 3.3 | Manifest | `policy:` block honest: `proprietary` accurate, `dangerous_permissions` vs actual, each reason true | ★ | | |
-| 3.4 | Manifest | build-commands install-only; no patch/recompile of vendor payload (external wrapper/module/`PATH`-script adaptation OK, reviewed as code); injected code (`LD_PRELOAD` shim etc.) → reject if open-source, metainfo disclosure required if proprietary | ★ | | |
+| 3.4 | Manifest | build-commands install-only; no patch/recompile of vendor payload (external wrapper/module/`PATH`-script adaptation OK, reviewed as code); injected code (`LD_PRELOAD` shim etc.) → reject if open-source, metainfo disclosure required if proprietary; the base app's stock `zypak-wrapper` is not injected code | ★ | | |
 | 3.4b | Manifest | `packaging:` declares what the scripts do (`audit-descriptor.mjs` enforces injected-code / host-command / sandbox-off); detail text is plain and accurate in en + zh-Hans | ★ | | |
 | 3.5 | Manifest | source URLs = genuine upstream (no lookalike / fork) | ★ | | |
 | 3.6 | Manifest | `app-id` reverse-DNS matches real vendor (no impersonation) | ★ | | |
