@@ -1,0 +1,78 @@
+id: dev.ardia.Ardia
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+# Ardia is a Chromium browser, so it needs zypak: Flatpak refuses the
+# namespace syscalls Chromium's own sandbox is built on, and zypak redirects
+# that sandbox onto the Flatpak sandbox instead of falling back to
+# --no-sandbox. The Electron base app is where zypak ships prebuilt, matching
+# the rest of this catalog's Chromium-family packages.
+base: org.electronjs.Electron2.BaseApp
+base-version: "26.08"
+command: ardia
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # zypak spawns sandboxed children through flatpak-spawn --expose-pids.
+  - --require-version=1.8.2
+  - --share=ipc
+  - --share=network
+  - --socket=wayland
+  # Ardia's GPUI shell hosts Chromium windows over X11/XWayland even on Wayland sessions.
+  - --socket=x11
+  - --device=dri
+  - --socket=pulseaudio
+  - --socket=cups
+  - --socket=pcsc
+  - --talk-name=org.freedesktop.Notifications
+  - --talk-name=org.freedesktop.secrets
+  - --talk-name=org.kde.kwalletd5
+  - --talk-name=org.kde.kwalletd6
+  - --talk-name=org.freedesktop.FileManager1
+  - --talk-name=org.freedesktop.ScreenSaver
+  - --talk-name=org.gnome.ScreenSaver
+  - --talk-name=org.cinnamon.ScreenSaver
+  - --talk-name=org.mate.ScreenSaver
+  - --talk-name=org.xfce.ScreenSaver
+  - --system-talk-name=org.freedesktop.UPower
+  - --own-name=org.mpris.MediaPlayer2.chromium.*
+  - --filesystem=xdg-download
+  - --persist=.pki
+  - --env=CHROME_VERSION_EXTRA=flatpark
+  # chrome://restart re-execs the browser; CHROME_WRAPPER keeps it going through
+  # the launcher script (zypak README, "Usage with a wrapper script").
+  - --env=CHROME_WRAPPER=/app/bin/ardia
+  - --env=ZYPAK_SPAWN_LATEST_ON_REEXEC=1
+  # Hardware access beyond DRI (--device=all), direct PipeWire access, and
+  # read-only access to other browsers' profile folders for import are left off
+  # by default and documented as flatpak overrides in the metainfo.
+modules:
+  - name: ardia
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 ardia-wrapper /app/bin/ardia
+      - install -Dm644 dev.ardia.Ardia.desktop /app/share/applications/dev.ardia.Ardia.desktop
+      - install -Dm644 dev.ardia.Ardia.metainfo.xml /app/share/metainfo/dev.ardia.Ardia.metainfo.xml
+      - install -Dm644 dev.ardia.Ardia.png -t /app/share/icons/hicolor/256x256/apps
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: ardia-x86_64.tar.xz
+        only-arches:
+          - x86_64
+        url: https://github.com/ardia-browser/ardia/releases/download/v0.2.51/Ardia-0.2.51-linux-x64.tar.xz
+        sha256: fa6aefa51ff6bab3ed9955c96435d95367622e8c0c9746675f9e15fbf7658a48
+        size: 199061864
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: ardia-wrapper
+      - type: file
+        path: dev.ardia.Ardia.desktop
+      - type: file
+        path: dev.ardia.Ardia.metainfo.xml
+      - type: file
+        path: dev.ardia.Ardia.png
