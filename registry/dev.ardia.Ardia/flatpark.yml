@@ -1,0 +1,45 @@
+# FlatPark catalog descriptor for Ardia.
+#
+# This repackages Ardia's official Linux x86_64 tarball. The browser payload is
+# fetched as extra-data at install time; the manifest and launcher keep the
+# desktop integration and sandbox policy reviewable here. Upstream ships a
+# standalone .flatpak bundle on GitHub Releases but is not yet on Flathub
+# (ardia-browser/ardia#3645).
+id: dev.ardia.Ardia
+name: Ardia
+summary: Browse with tabs in a sidebar
+website: https://ardia.dev
+source_url: https://github.com/ardia-browser/ardia
+build:
+  manifest: dev.ardia.Ardia.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64]
+catalog:
+  category: Network
+  stars_repo: ardia-browser/ardia
+  tags:
+    - Web Browser
+    - Sidebar
+    - Chromium
+    - Privacy
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        Ardia keeps the key that encrypts your saved passwords and cookies in
+        the system keyring (GNOME Keyring and other Secret Service keyrings).
+        Without it, Ardia falls back to a fixed key anyone can read.
+    - permission: --talk-name=org.kde.kwalletd5
+      reason: >-
+        Ardia keeps the key that encrypts your saved passwords and cookies in
+        the system keyring (KWallet on KDE Plasma 5). Without it, Ardia falls
+        back to a fixed key anyone can read.
+    - permission: --talk-name=org.kde.kwalletd6
+      reason: >-
+        Ardia keeps the key that encrypts your saved passwords and cookies in
+        the system keyring (KWallet on KDE Plasma 6). Without it, Ardia falls
+        back to a fixed key anyone can read.
