@@ -1,0 +1,57 @@
+id: io.flown.airdash
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+command: airdash
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # GTK and Flutter use Wayland or X11 and accelerated rendering.
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # Pairing, signaling and WebRTC transfers.
+  - --share=network
+  # The bundled WebRTC library initializes PulseAudio even for file transfers.
+  - --socket=pulseaudio
+  # AirDash writes incoming files directly to Downloads.
+  - --filesystem=xdg-download
+  # Use the GTK file chooser portal for selecting files to send.
+  - --env=GTK_USE_PORTAL=1
+modules:
+  - name: airdash
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 airdash-wrapper /app/bin/airdash
+      - install -Dm644 io.flown.airdash.desktop /app/share/applications/io.flown.airdash.desktop
+      - install -Dm644 io.flown.airdash.metainfo.xml /app/share/metainfo/io.flown.airdash.metainfo.xml
+      - install -Dm644 io.flown.airdash.png /app/share/icons/hicolor/256x256/apps/io.flown.airdash.png
+    sources:
+      # Static SquashFS extractor shared by the AppImage packages.
+      - type: extra-data
+        filename: appimage-tools.tar.xz
+        only-arches: [x86_64]
+        url: https://github.com/flatpark/prebuilt/releases/download/appimage-tools-v3/appimage-tools-appimage-tools-v3-fd-26.08-x86_64.tar.xz
+        sha256: 2ad7847e871c2f7f24506ecf202ea971ab684aaa457e2f6a594f6bfac96f1297
+        size: 57508
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: airdash.snap
+        only-arches: [x86_64]
+        url: https://api.snapcraft.io/api/v1/snaps/download/BH5ewnL3RUo5yYN1lGrPVTKZAVET94l5_13.snap
+        sha256: d02eec9d2432078f7bcdb110cabf32131cac88b3a89f8f08368a6b76ad0ec570
+        size: 17399808
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: airdash-wrapper
+      - type: file
+        path: io.flown.airdash.desktop
+      - type: file
+        path: io.flown.airdash.metainfo.xml
+      - type: file
+        path: io.flown.airdash.png
