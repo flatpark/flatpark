@@ -1,0 +1,62 @@
+id: com.nordpass.NordPass
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+base: org.electronjs.Electron2.BaseApp
+base-version: "26.08"
+command: nordpass
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  - --require-version=1.8.2
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  - --share=network
+  # The vault uses the system keyring for sign-in data.
+  - --talk-name=org.freedesktop.secrets
+  - --talk-name=org.kde.kwalletd5
+  - --talk-name=org.kde.kwalletd6
+  # Desktop tray integration.
+  - --talk-name=org.kde.StatusNotifierWatcher
+  - --unset-env=ELECTRON_RUN_AS_NODE
+modules:
+  - name: nordpass
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 nordpass-wrapper /app/bin/nordpass
+      - install -Dm644 com.nordpass.NordPass.desktop /app/share/applications/com.nordpass.NordPass.desktop
+      - install -Dm644 com.nordpass.NordPass.metainfo.xml /app/share/metainfo/com.nordpass.NordPass.metainfo.xml
+      - install -Dm644 com.nordpass.NordPass.png /app/share/icons/hicolor/512x512/apps/com.nordpass.NordPass.png
+    sources:
+      # apply_extra can access the runtime and extra-data. Keep the extractor
+      # pin outside the managed block so the updater only replaces the Snap.
+      - type: extra-data
+        filename: appimage-tools.tar.xz
+        only-arches:
+          - x86_64
+        url: https://github.com/flatpark/prebuilt/releases/download/appimage-tools-v3/appimage-tools-appimage-tools-v3-fd-26.08-x86_64.tar.xz
+        sha256: 2ad7847e871c2f7f24506ecf202ea971ab684aaa457e2f6a594f6bfac96f1297
+        size: 57508
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: nordpass.snap
+        only-arches:
+          - x86_64
+        url: https://api.snapcraft.io/api/v1/snaps/download/00CQ2MvSr0Ex7zwdGhCYTa0ZLMw3H6hf_237.snap
+        sha256: c981b1de0e5be7d18c2560c2cb3dad3dabea042543ceee4f00cc46fc34813a84
+        size: 118153216
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: nordpass-wrapper
+      - type: file
+        path: com.nordpass.NordPass.desktop
+      - type: file
+        path: com.nordpass.NordPass.metainfo.xml
+      - type: file
+        path: com.nordpass.NordPass.png
