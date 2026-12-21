@@ -14,8 +14,8 @@ it lands. A `.deb` is the next choice: usually the same files, laid out for a
 distribution. An AppImage carries the most with it and needs an extra tool to
 open, so it comes after those, with one exception: **Qt apps**, where the
 AppImage is often the better choice. A standalone Linux executable is also
-an option. Use a `.rpm` or Snap only as a last resort, when upstream offers
-no other suitable Linux build.
+an option. Use a `.rpm` or a Snap (the Snapcraft `.snap` format) only as a
+last resort, when upstream offers no other suitable Linux build.
 
 | Format | Unpack | Runtime it usually needs | Page |
 |---|---|---|---|
