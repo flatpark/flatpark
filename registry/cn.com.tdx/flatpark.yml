@@ -1,0 +1,44 @@
+# FlatPark catalog descriptor for TDX (通达信金融终端).
+#
+# FlatPark (https://flatpark.org/) is a signed Flatpak remote that repackages
+# official vendor downloads as extra-data - it does not build from source. This
+# file is the catalog entry; cn.com.tdx.yml is the Flatpak
+# manifest it points at.
+#
+# read-descriptor.mjs in flatpark/flatpark is a line scanner, not a YAML parser,
+# so keep the plain two-space block style below exactly as it is.
+id: cn.com.tdx
+name: TDX
+summary: Chinese stock market terminal, the Windows client run with Wine
+website: https://www.tdx.com.cn
+source_url: https://www.tdx.com.cn/soft.html
+build:
+  manifest: cn.com.tdx.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64]
+catalog:
+  category: Office
+  tags:
+    - Finance
+    - Stocks
+    - Wine
+    - 通达信
+    - 股票
+# Other Flatpak apps it runs with, installed alongside by the site's install
+# command (Flatpak has no dependency between apps). Wine is read from where
+# flatpak installed it (the manifest's read-only grants).
+requires:
+  - remote: flathub
+    ref: org.winehq.Wine//stable-26.08
+    name: Wine
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: true
+  dangerous_permissions:
+    - permission: --allow=multiarch
+      reason: >-
+        Lets Wine run the installer's and the terminal's 32-bit Windows code:
+        Flatpak's default system-call filter otherwise kills it, even though
+        Wine needs no 32-bit Linux libraries. It opens no files or devices.
