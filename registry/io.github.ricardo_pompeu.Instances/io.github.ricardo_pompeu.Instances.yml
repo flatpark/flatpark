@@ -1,0 +1,47 @@
+id: io.github.ricardo_pompeu.Instances
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: instances
+separate-locales: false
+finish-args:
+  # Locate the upstream payload and its Python modules.
+  - --env=INSTANCES_PAYLOAD=/app/extra
+  - --env=PYTHONPATH=/app/extra/lib/python3.14/site-packages
+  # Local Ollama API and model downloads.
+  - --share=network
+  # Wayland and X11 fallback, including shared memory for X11.
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --share=ipc
+  # Microphone for local dictation and accelerated GTK rendering.
+  - --socket=pulseaudio
+  - --device=dri
+modules:
+  - name: instances
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 instances-wrapper /app/bin/instances
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm644 io.github.ricardo_pompeu.Instances.desktop /app/share/applications/io.github.ricardo_pompeu.Instances.desktop
+      - install -Dm644 io.github.ricardo_pompeu.Instances.metainfo.xml /app/share/metainfo/io.github.ricardo_pompeu.Instances.metainfo.xml
+      - install -Dm644 io.github.ricardo_pompeu.Instances.svg /app/share/icons/hicolor/scalable/apps/io.github.ricardo_pompeu.Instances.svg
+    sources:
+      - type: file
+        path: instances-wrapper
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: io.github.ricardo_pompeu.Instances.desktop
+      - type: file
+        path: io.github.ricardo_pompeu.Instances.metainfo.xml
+      - type: file
+        path: io.github.ricardo_pompeu.Instances.svg
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: instances.tar.gz
+        only-arches: [x86_64]
+        url: https://github.com/ricardo-pompeu/Instances/releases/download/v0.1/instances-0.1-linux-x86_64.tar.gz
+        sha256: 971b8d3673317371e92bb5c07ac25b14bae8f637fc2e3fd29286a702767a6790
+        size: 3315907
+      # END MANAGED EXTRA-DATA
