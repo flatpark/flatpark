@@ -17,11 +17,8 @@ finish-args:
   # X11-only sessions work.
   - --socket=wayland
   - --socket=x11
-  # Hardware-accelerated Qt and Alacritty rendering.
+  # Hardware-accelerated Qt rendering.
   - --device=dri
-  # The app stores the downloaded immich-go binary in ~/.immich-go-gui, which
-  # Flatpak does not redirect; keep it under ~/.var/app/<id>/ across restarts.
-  - --persist=.immich-go-gui
   # Store the Immich API keys in the system keyring. Declared under
   # policy.dangerous_permissions in flatpark.yml.
   - --talk-name=org.freedesktop.secrets
@@ -34,7 +31,6 @@ modules:
     build-commands:
       - install -Dm755 apply_extra.sh /app/bin/apply_extra
       - install -Dm755 immich-go-gui-wrapper /app/bin/immich-go-gui
-      - install -Dm755 alacritty-wrapper /app/bin/alacritty
       - install -Dm644 io.github.shitan198u.immich-go-gui.desktop /app/share/applications/io.github.shitan198u.immich-go-gui.desktop
       - install -Dm644 io.github.shitan198u.immich-go-gui.metainfo.xml /app/share/metainfo/io.github.shitan198u.immich-go-gui.metainfo.xml
       - install -Dm644 io.github.shitan198u.immich-go-gui.png /app/share/icons/hicolor/512x512/apps/io.github.shitan198u.immich-go-gui.png
@@ -54,29 +50,14 @@ modules:
         filename: immich-go-gui.AppImage
         only-arches:
           - x86_64
-        url: https://github.com/shitan198u/immich-go-gui/releases/download/v1.6.0/Immich-Go-GUI-1.6.0-x86_64.AppImage
-        sha256: be9fe0684a18f6fa268c76119745bee2e174dd9654794e4e7c649934a6b42c06
-        size: 58325496
+        url: https://github.com/shitan198u/immich-go-gui/releases/download/v1.7.0/Immich-Go-GUI-1.7.0-x86_64.AppImage
+        sha256: 38d99402d215bab5adac27cbb02a473267291ad9b1f2dc273702d032abd7db48
+        size: 59120120
       # END MANAGED EXTRA-DATA
-      # The app launches immich-go in an external terminal and the runtime
-      # ships no terminal emulator. Debian's alacritty is bundled as a support
-      # tool; scripts/update-debian-pins.mjs refreshes this block from the
-      # trixie index. filename minus .deb is the package name.
-      # BEGIN MANAGED DEBIAN trixie main
-      - type: extra-data
-        filename: alacritty.deb
-        only-arches:
-          - x86_64
-        url: https://deb.debian.org/debian/pool/main/r/rust-alacritty/alacritty_0.15.1-3_amd64.deb
-        sha256: 0566e9c94869c0adae79bb8968087f157ef6bd4166bb48be85cfbd4f2f1d5623
-        size: 2434848
-      # END MANAGED DEBIAN
       - type: file
         path: apply_extra.sh
       - type: file
         path: immich-go-gui-wrapper
-      - type: file
-        path: alacritty-wrapper
       - type: file
         path: io.github.shitan198u.immich-go-gui.desktop
       - type: file

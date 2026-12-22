@@ -19,13 +19,10 @@
       <li>Extensive filtering options for dates, albums, tags, and camera models.</li>
     </ul>
     <p>
-      This is a community FlatPark package of Immich-Go GUI. It repackages the official upstream Linux AppImage unmodified. Because the app launches immich-go in an external terminal and the runtime ships no terminal emulator, the package also carries Debian's Alacritty package as a support tool. The immich-go CLI itself is downloaded from GitHub by the app's binary manager (with SHA256 verification) when you install it in the Config tab, as in a native install.
+      This is a community FlatPark package of Immich-Go GUI. It repackages the official upstream Linux AppImage unmodified. Runs use the app's embedded PTY Runs view, so no external terminal is needed and no host terminal is required. The immich-go CLI itself is downloaded from GitHub by the app's binary manager (with SHA256 verification) when you install it in the Config tab, as in a native install.
     </p>
     <p>
-      Permissions: this package grants network access (for your Immich server, GitHub downloads and the app's update check), display access with X11 fallback and GPU rendering, and the system keyring. It keeps ~/.immich-go-gui across restarts, because Flatpak redirects only the XDG directories and the app stores its downloaded immich-go there. No part of your home directory is visible to the app; folders and files are chosen through the desktop portal's file chooser. The keyring grant lets the app store your Immich API keys in GNOME Keyring, KWallet or another Secret Service; without it the app warns and falls back to a plain-text secrets.toml in its config folder. To opt out of the keyring grant: <code>flatpak override --user --no-talk-name=org.freedesktop.secrets io.github.shitan198u.immich-go-gui</code>.
-    </p>
-    <p>
-      The terminal opened by the app is the bundled Alacritty running inside the sandbox; commands and the shell it leaves open see the runtime's tools, not programs installed on the host. The app's in-app update check can report newer GitHub releases, but a Flatpak cannot update itself: updates arrive through FlatPark and flatpak update.
+      Permissions: this package grants network access (for your Immich server, GitHub downloads and the app's update check), Wayland and X11 display access with GPU rendering, and the system keyring. No part of your home directory is visible to the app; folders and files are chosen through the desktop portal's file chooser. The app stores its downloaded immich-go under <code>~/.var/app/io.github.shitan198u.immich-go-gui/data/immich-go-gui/bin</code>, which Flatpak redirects from the app's XDG data directory and keeps across restarts. The keyring grant lets the app store your Immich API keys in GNOME Keyring, KWallet or another Secret Service; without it the app warns and falls back to a plain-text secrets.toml in its config folder. To opt out of the keyring grant: <code>flatpak override --user --no-talk-name=org.freedesktop.secrets io.github.shitan198u.immich-go-gui</code>. The app's in-app update check can report newer GitHub releases, but a Flatpak cannot update itself: updates arrive through FlatPark and flatpak update.
     </p>
   </description>
   <launchable type="desktop-id">io.github.shitan198u.immich-go-gui.desktop</launchable>
@@ -53,20 +50,20 @@
   <screenshots>
     <screenshot type="default">
       <caption>Configure the Immich server connection, keyring storage and managed immich-go binary</caption>
-      <image>https://raw.githubusercontent.com/shitan198u/immich-go-gui/v1.6.0/docs/assets/screenshot-1.png</image>
+      <image>https://raw.githubusercontent.com/shitan198u/immich-go-gui/v1.7.0/docs/assets/screenshot-1.png</image>
     </screenshot>
     <screenshot>
       <caption>Select a folder or ZIP archive to upload and choose album and stacking options</caption>
-      <image>https://raw.githubusercontent.com/shitan198u/immich-go-gui/v1.6.0/docs/assets/screenshot-2.png</image>
+      <image>https://raw.githubusercontent.com/shitan198u/immich-go-gui/v1.7.0/docs/assets/screenshot-2.png</image>
     </screenshot>
     <screenshot>
       <caption>Preview the generated immich-go command before running it</caption>
-      <image>https://raw.githubusercontent.com/shitan198u/immich-go-gui/v1.6.0/docs/assets/screenshot-3.png</image>
+      <image>https://raw.githubusercontent.com/shitan198u/immich-go-gui/v1.7.0/docs/assets/screenshot-3.png</image>
     </screenshot>
   </screenshots>
   <releases>
-    <release version="1.6.0" date="2026-12-17">
-      <url type="details">https://github.com/shitan198u/immich-go-gui/releases/tag/v1.6.0</url>
+    <release version="1.7.0" date="2026-12-20">
+      <url type="details">https://github.com/shitan198u/immich-go-gui/releases/tag/v1.7.0</url>
     </release>
   </releases>
   <content_rating type="oars-1.1"/>
