@@ -1,0 +1,66 @@
+id: io.github.fastrizwaan.PopcornBox
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: popcornbox
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # The same grants as PopcornBox's own Flatpak manifest.
+  - --share=ipc
+  - --share=network
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # Sound for the built-in mpv player.
+  - --socket=pulseaudio
+  # mpv parses numbers with the C locale.
+  - --env=LC_NUMERIC=C
+  # The unpacked tarball is the app's /app tree; this tells the app where it is.
+  - --env=POPCORNBOX_PREFIX=/app/extra/popcornbox
+modules:
+  - name: popcornbox
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 popcornbox-wrapper /app/bin/popcornbox
+      - install -Dm644 io.github.fastrizwaan.PopcornBox.desktop /app/share/applications/io.github.fastrizwaan.PopcornBox.desktop
+      - install -Dm644 io.github.fastrizwaan.PopcornBox.service /app/share/dbus-1/services/io.github.fastrizwaan.PopcornBox.service
+      - install -Dm644 io.github.fastrizwaan.PopcornBox.metainfo.xml /app/share/metainfo/io.github.fastrizwaan.PopcornBox.metainfo.xml
+      - install -Dm644 io.github.fastrizwaan.PopcornBox.svg /app/share/icons/hicolor/scalable/apps/io.github.fastrizwaan.PopcornBox.svg
+      - install -Dm644 io.github.fastrizwaan.PopcornBox-symbolic.svg /app/share/icons/hicolor/symbolic/apps/io.github.fastrizwaan.PopcornBox-symbolic.svg
+      # Its libraries and Python modules, where the runtime's loader and
+      # Python look for them.
+      - ln -s /app/extra/popcornbox/lib /app/lib
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: popcornbox.tar.gz
+        only-arches:
+          - x86_64
+        url: https://github.com/fastrizwaan/PopcornBox/releases/download/5.1.1/popcornbox-5.1.1-x86_64.tar.gz
+        sha256: 8c8517b18c2104e1231d59ea8ce6a02e47fa8a110f70f9d06cbaa761a1772620
+        size: 156700146
+      - type: extra-data
+        filename: popcornbox.tar.gz
+        only-arches:
+          - aarch64
+        url: https://github.com/fastrizwaan/PopcornBox/releases/download/5.1.1/popcornbox-5.1.1-aarch64.tar.gz
+        sha256: a3e41710ba4238dfa608ec6977154e582f32cc33fedb8b3ffab412ab400cfbb7
+        size: 152279705
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: popcornbox-wrapper
+      - type: file
+        path: io.github.fastrizwaan.PopcornBox.desktop
+      - type: file
+        path: io.github.fastrizwaan.PopcornBox.service
+      - type: file
+        path: io.github.fastrizwaan.PopcornBox.metainfo.xml
+      - type: file
+        path: io.github.fastrizwaan.PopcornBox.svg
+      - type: file
+        path: io.github.fastrizwaan.PopcornBox-symbolic.svg
