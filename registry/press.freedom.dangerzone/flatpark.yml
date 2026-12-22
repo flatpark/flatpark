@@ -1,0 +1,27 @@
+id: press.freedom.dangerzone
+name: Dangerzone
+summary: Convert untrusted documents to safer PDFs
+website: https://dangerzone.rocks/
+source_url: https://github.com/freedomofpress/dangerzone
+build:
+  manifest: press.freedom.dangerzone.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64]
+catalog:
+  category: Office
+  tags: [PDF, OCR, Security]
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --talk-name=org.freedesktop.Flatpak
+      reason: >-
+        Runs the signed document converter through native rootless Podman.
+        This permission lets the app run arbitrary commands as the host user.
+packaging:
+  - kind: host-command
+    detail:
+      en: Dangerzone uses host Podman to run the signed converter in a rootless container.
+      zh-Hans: Dangerzone 使用宿主机上的 Podman 在无根容器中运行已签名的转换器。
