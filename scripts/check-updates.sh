@@ -49,6 +49,16 @@ record_resolved() {
 }
 errf="$(mktemp)"; trap 'rm -f "$errf"' EXIT
 
+# Last non-blank stderr line of the failed step, or its exit code when it
+# printed nothing. `|| true`: grep finds no line in an empty $errf, and under
+# pipefail that killed the whole sweep (update-check run 50933919453, a
+# resolver whose `jq -e` failed without a word).
+last_err() {
+    local line
+    line="$(grep -v '^[[:space:]]*$' "$errf" | tail -n1 || true)"
+    printf '%s' "${line:-exit $1}"
+}
+
 changed=()
 for id in "${apps[@]}"; do
     load_app "$id"
@@ -68,7 +78,7 @@ for id in "${apps[@]}"; do
         cat "$errf" >&2
         case "$rc" in
             124|137) reason="timed out after ${RESOLVER_TIMEOUT}s" ;;
-            *)       reason="$(grep -v '^[[:space:]]*$' "$errf" | tail -n1)" ;;
+            *)       reason="$(last_err "$rc")" ;;
         esac
         warn "$id: resolver failed ($reason)"
         record_failure "$id" "resolver failed: $reason"
@@ -87,7 +97,7 @@ for id in "${apps[@]}"; do
         0)  log "$id: pins updated -> ${version:-?}"; changed+=("$id") ;;
         10) log "$id: up to date" ;;
         *)  warn "$id: update-pins failed (exit $rc)"
-            record_failure "$id" "update-pins failed (exit $rc): $(grep -v '^[[:space:]]*$' "$errf" | tail -n1)" ;;
+            record_failure "$id" "update-pins failed: $(last_err "$rc")" ;;
     esac
 done
 
