@@ -8,7 +8,7 @@ set -eu
 
 cd "${EXTRA_ROOT:-/app/extra}"
 
-for f in cellar-cli-x86_64 new_tdx64.exe; do
+for f in cellar-cli-x86_64 new_tdx.exe; do
     [ -f "$f" ] || { echo "missing extra-data: $f" >&2; exit 1; }
 done
 mv cellar-cli-x86_64 cellar
