@@ -20,9 +20,18 @@ rel="$(curl -fsSL ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} \
 version="$(jq -r '.tag_name | ltrimstr("v")' <<<"$rel")"
 date="$(jq -r '.published_at' <<<"$rel" | cut -c1-10)"
 # The Linux x86_64 build is the `DBX_<version>_amd64.deb` asset (the arm64 .deb,
-# the .rpm/.AppImage and the macOS/Windows builds are skipped).
-asset="$(jq -r '.assets[] | select(.name | test("_amd64\\.deb$")) | .name' <<<"$rel" | head -n1)"
-url="$(jq -r '.assets[] | select(.name | test("_amd64\\.deb$")) | .browser_download_url' <<<"$rel" | head -n1)"
+# the .rpm/.AppImage and the macOS/Windows builds are skipped). Since 0.6.84 the
+# same release also carries `dbx-kylin_*_amd64.deb`, a GTK3/WebKitGTK 4.0 build
+# for Kylin/UOS laid out differently, so anchor on the `DBX_` prefix. Prefer the
+# exact `DBX_<version>_amd64.deb`; some releases only carry the beta-named copy
+# of the same bytes (`DBX_<version>-beta.<date>.<n>_amd64.deb`).
+pick() {
+  jq -r --arg v "$version" '
+    [.assets[] | select(.name | test("^DBX_.*_amd64\\.deb$"))]
+    | (map(select(.name == "DBX_\($v)_amd64.deb")) + .)[0] // empty
+    | .name + "\t" + .browser_download_url' <<<"$rel"
+}
+IFS=$'\t' read -r asset url < <(pick) || true
 
 [ -n "$version" ] && [ -n "$url" ] || { echo "failed to resolve dbx release" >&2; exit 1; }
 
