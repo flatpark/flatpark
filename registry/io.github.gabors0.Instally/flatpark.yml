@@ -1,0 +1,42 @@
+id: io.github.gabors0.Instally
+name: Instally
+summary: Drag-and-drop installer for Linux AppImages
+website: https://github.com/gabors0/instally
+source_url: https://github.com/gabors0/instally
+build:
+  manifest: io.github.gabors0.Instally.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64]
+catalog:
+  category: System
+  upstream_approved: true
+  tags:
+    - AppImage
+    - Installer
+    - Desktop
+    - Launcher
+    - Drag and Drop
+update:
+  command: ./resolve-update.sh
+upstream:
+  manifest: packaging/flatpak/io.github.gabors0.Instally.yml
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --filesystem=home
+      reason: >-
+        Reads AppImages dragged or opened from anywhere in your home folder,
+        moves or copies them into ~/Applications or another chosen directory,
+        and writes extracted icons and .desktop entries into ~/.local/share.
+    - permission: --talk-name=org.freedesktop.Flatpak
+      reason: >-
+        Runs flatpak-spawn --host to launch newly installed AppImages on the
+        host (AppImages cannot mount inside the sandbox), refresh the host
+        desktop database via update-desktop-database, and open project links
+        with xdg-open.
+packaging:
+  - kind: host-command
+    detail:
+      en: "Instally uses flatpak-spawn --host to launch installed AppImages on the host, refresh the desktop database with update-desktop-database, and open project links via host xdg-open, running those commands outside the sandbox with your user privileges."
+      zh-Hans: "Instally 通过 flatpak-spawn --host 在宿主环境中启动已安装的 AppImage、使用 update-desktop-database 刷新桌面数据库并通过宿主 xdg-open 打开项目链接，这些命令会在沙盒之外以你的用户权限运行。"
