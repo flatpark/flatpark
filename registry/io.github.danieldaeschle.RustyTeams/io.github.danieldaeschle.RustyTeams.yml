@@ -31,6 +31,13 @@ finish-args:
   - --talk-name=org.gnome.Mutter.IdleMonitor
   # Downloaded files and attachments.
   - --filesystem=xdg-download
+  # FLATPARK_DROP: ~/snap belongs to snapd, not to this app; with :create every
+  # user without snap gets an empty ~/snap in their home.
+  # - --filesystem=~/snap:create
+  # FLATPARK_ADD: Snap Firefox keeps the sign-in session profile under
+  # ~/snap/firefox/common, which the app prepares and sign-out erases. snapd
+  # creates ~/snap when a snap first runs, so the grant needs no :create.
+  - --filesystem=~/snap
 modules:
   - name: rusty-teams
     buildsystem: simple
