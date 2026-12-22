@@ -16,8 +16,9 @@ class Links(html.parser.HTMLParser):
             if m and re.fullmatch(r"https://dd6um\.darc\.de/QucsStudio/uSimmics-[A-Za-z0-9.]+\.zip", self.href): self.matches.append((m.group(1), self.href))
             self.href = None
 p = Links(); p.feed(sys.stdin.read())
-if len(p.matches) != 1: sys.exit("expected one official uSimmics download")
-v, u = p.matches[0]
+# The page keeps the previous release listed under the new one; take the newest.
+if not p.matches: sys.exit("no official uSimmics download on the page")
+v, u = max(p.matches, key=lambda m: tuple(map(int, m[0].split("."))))
 print(json.dumps({"version":v,"sources":[{"filename":"usimmics.zip","url":u}]}))
 ' <<<"$html")"
 url="$(jq -er '.sources[0].url' <<<"$result")"

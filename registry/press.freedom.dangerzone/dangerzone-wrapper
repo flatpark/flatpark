@@ -1,0 +1,49 @@
+#!/usr/bin/python3 -Is
+import json
+import os
+import re
+import sys
+from pathlib import Path
+
+PREFIX = Path("/app/extra/dangerzone/usr")
+
+
+def main():
+    release = Path("/run/host/os-release").read_text()
+    ids = re.findall(r"^[ \t]*ID[ \t]*=[ \t]*(.*)$", release, re.MULTILINE)
+    if len(ids) != 1:
+        raise ValueError("Dangerzone requires a known non-Tails host.")
+    host_id = re.fullmatch(r"""(["']?)([a-z0-9._-]+)\1""", ids[0].strip())
+    if not host_id:
+        raise ValueError("Dangerzone requires a known non-Tails host.")
+    if host_id[2] == "tails":
+        raise ValueError("Tor routing for host Podman pulls on Tails is unverified.")
+
+    config = Path(os.environ["XDG_CONFIG_HOME"]) / "dangerzone/settings.json"
+    try:
+        settings = json.loads(config.read_text())
+    except FileNotFoundError:
+        settings = {}
+    if "container_runtime" in settings or any(
+        arg.split("=", 1)[0] == "--set-container-runtime" for arg in sys.argv[1:]
+    ):
+        raise ValueError(
+            "Custom container runtimes are unsupported in the Dangerzone Flatpak. "
+            "Remove the container_runtime key from settings.json to use host Podman."
+        )
+
+    # Force app entry points and multiprocessing workers to use the payload
+    # prefix and the packaged dependencies, with the upstream verifier enabled.
+    os.environ.pop("PYTHONHOME", None)
+    os.environ.pop("DANGERZONE_DEV", None)
+    os.environ["PYTHONPATH"] = str(PREFIX / "lib/python3/dist-packages")
+    os.environ["PATH"] = "/app/bin:/usr/bin"
+    python = str(PREFIX / "bin/python3")
+    script = str(PREFIX / "bin" / Path(sys.argv[0]).name)
+    os.execv(python, [python, "-s", script, *sys.argv[1:]])
+
+
+try:
+    main()
+except (OSError, KeyError, ValueError, TypeError) as error:
+    sys.exit(f"Dangerzone: {error}")
