@@ -1,4 +1,4 @@
-# TDX (通达信金融终端, 64-bit): the official Windows installer, unmodified
+# TDX (通达信金融终端, 32-bit): the official Windows installer, unmodified
 # (extra-data). On first launch cellar starts it in the user's prefix, and
 # again whenever the package brings a newer installer. The registry below is
 # written before the installer runs.
@@ -14,12 +14,12 @@ virtual_desktop = "1920x1080"
 dependencies = ["vcrun6", "vcrun2005", "mfc42", "riched20"]
 
 [install]
-source = "new_tdx64.exe"         # the extra-data filename
+source = "new_tdx.exe"           # the extra-data filename
 method = "run"
 # No args: the installer's own window opens and the user clicks 安装 in it.
 # Its only unattended switch, -force (AutoUpEx's in-place upgrade), installs
 # into InfoClient beside the installer's folder, a name it fixes; shown, the
-# window keeps its default folder, C:\new_tdx64, which [[apps]] below uses.
+# window keeps its default folder, C:\new_tdx, which [[apps]] below uses.
 
 [registry.'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders']
 # The installer's desktop shortcuts stay in the prefix, not on the host's desktop.
@@ -31,5 +31,5 @@ Desktop = 'C:\users\Public\Desktop'
 [[apps]]
 id = "tdxw"
 name = "TDX"
-exe = 'C:\new_tdx64\TdxW.exe'
-workdir = 'C:\new_tdx64'
+exe = 'C:\new_tdx\TdxW.exe'
+workdir = 'C:\new_tdx'
