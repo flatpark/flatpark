@@ -155,7 +155,9 @@ builds its payload against the same KDE runtime.
   ([Root](../../../registry/com.rootapp.Root/apply_extra.sh)).
 - **A JAR:** run with the JRE upstream ships beside it
   ([PJeOffice Pro](../../../registry/br.jus.cnj.PJeOfficePro/pjeoffice-pro-wrapper)),
-  else a pinned one ([Java](../solutions/by-stack.md#java)).
+  else a pinned one: [Jmol](../../../registry/net.sourceforge.jmol.Jmol/apply_extra.sh)
+  extracts `Jmol.jar` from its binary zip and runs it with Temurin
+  ([Java](../solutions/by-stack.md#java)).
 - **A prebuilt web app** (HTML, JavaScript, WebAssembly): on the GNOME runtime,
   a small GJS launcher shows its local page in a GTK 4 WebKitGTK window
   ([PDF.js](../../../registry/org.mozilla.PDFjs/pdfjs)).
