@@ -12,13 +12,14 @@ finish-args:
   - --share=network
   # Shared memory for X11 rendering when the app uses the X11 socket.
   - --share=ipc
-  # Native Wayland when available. X11 is granted alongside it, not only as
-  # fallback-x11, so QT_QPA_PLATFORM=xcb can be forced on a Wayland session and
-  # X11-only sessions work.
+  # Native Wayland when available with X11 fallback for X11-only sessions.
   - --socket=wayland
-  - --socket=x11
+  - --socket=fallback-x11
   # Hardware-accelerated Qt rendering.
   - --device=dri
+  # Allow reading, globbing, monitoring, and Archive writes inside your home directory.
+  # App config and managed immich-go binaries remain in Flatpak's XDG app directories.
+  - --filesystem=home
   # Store the Immich API keys in the system keyring. Declared under
   # policy.dangerous_permissions in flatpark.yml.
   - --talk-name=org.freedesktop.secrets
