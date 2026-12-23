@@ -1,16 +1,17 @@
 #!/usr/bin/env bash
-# Follow the versioned installer on the packaging repo's flatpark branch.
-# Resolve the commit once so the metadata and installer always match.
+# FlatPark tracks the community installer. Game Jolt updates the client itself.
 set -euo pipefail
+
 repo=jedace07/com.gamejolt.GameJolt
-commit=$(curl -fsSL ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} \
-    "https://api.github.com/repos/$repo/commits/flatpark" | jq -er .sha)
-base="https://raw.githubusercontent.com/$repo/$commit"
-curl -fsSL "$base/com.gamejolt.GameJolt.metainfo.xml" |
-    python3 -c '
-import json, sys, xml.etree.ElementTree as ET
-release = ET.parse(sys.stdin).find("./releases/release")
-name = "game-jolt-client.sh"
-print(json.dumps({"version": release.attrib["version"], "releaseDate": release.attrib["date"],
-                  "sources": [{"filename": name, "url": sys.argv[1] + "/" + name, "arch": "x86_64"}]}))
-' "$base"
+curl -fsSL --retry 3 ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} \
+    "https://api.github.com/repos/$repo/releases/latest" |
+    jq -e '
+        (.tag_name | ltrimstr("v")) as $version
+        | [.assets[] | select(.name == "game-jolt-installer-\($version).tar.gz")] as $assets
+        | if ($assets | length) != 1 or $assets[0].size <= 0 then
+            error("Expected one installer archive for \(.tag_name)")
+          else
+            {version: $version, releaseDate: .published_at[:10],
+             sources: [{filename: "game-jolt-installer.tar.gz", arch: "x86_64",
+                        url: $assets[0].browser_download_url, size: $assets[0].size}]}
+          end'
