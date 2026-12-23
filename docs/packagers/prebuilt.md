@@ -43,7 +43,7 @@ ones.
 | `sql-clients` | `sql-clients-v1` | fd 25.08 | 0.5 MB | `libmariadb.so.3` with its auth plugins, `libpq.so.5`, `libsybdb.so.5`, `sshpass` | extra-data | [HeidiSQL](../../registry/com.heidisql.HeidiSQL/com.heidisql.HeidiSQL.yml) (on KDE 6.11, a 25.08 base) |
 | `opencv-imgproc` | `opencv-imgproc-v3` | fd 26.08 | 4.4 MB | OpenCV 4.13 core and imgproc | extra-data | WeMeet (loaded by the screen-share hook) |
 | `wemeet-screenshare-hook` | `wemeet-screenshare-hook-v2` | fd 26.08 | 0.1 MB | libportal and the XWayland screen-share hook | archive | WeMeet |
-| `openssl-1.1-compat` | `openssl-1.1-compat-v2` | fd 26.08 | 1.3 MB | `libssl.so.1.1` and `libcrypto.so.1.1` for payloads that predate OpenSSL 3. **1.1.1 is end-of-life**: a last resort | extra-data | Tonghuashun (THS) |
+| `openssl-1.1-compat` | `openssl-1.1-compat-v2` | fd 26.08 | 1.3 MB | `libssl.so.1.1` and `libcrypto.so.1.1` for payloads that predate OpenSSL 3. **1.1.1 is end-of-life**: a last resort | extra-data | None at the moment |
 | `openssl-4` | `openssl-4-v1` | fd 26.08 | 2.3 MB | `libssl.so.4` and `libcrypto.so.4` (OpenSSL 4.1) for payloads linked on an OpenSSL 4 host, plus its own `etc/openssl.cnf`: set `OPENSSL_CONF` to it, since the runtime's loads an engine OpenSSL 4 lacks and every TLS connection fails | extra-data | Mixtapes |
 | `krb5-gss` | `krb5-gss-v2` | fd 26.08 | 0.5 MB | `libgssapi_krb5.so.2` and its load-time closure, for a bundled Qt built with GSSAPI | extra-data | IBKR Desktop, Ely Office, Euro-Office, ITK-SNAP, NectarLink |
 | `libvips` | `libvips-v1` | fd 26.08 | 1.1 MB | libvips 8.17 linked against the runtime's GLib, for sharp before 0.33, whose own libvips carries a second GLib and aborts in Electron; JPEG, PNG, WebP, TIFF, GIF load only | extra-data | WPS协作 |

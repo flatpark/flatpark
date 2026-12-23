@@ -84,6 +84,17 @@ back if the Flathub package stops following upstream or is marked end-of-life.
 |-----|----|-----------------|-----------|
 | Epic Games Launcher | `com.epicgames.eglv2` | [`com.epicgames.launcher`](https://flathub.org/apps/com.epicgames.launcher) (not verified), listed 2026-11-13 and maintained by experienced community packagers (CommandMC of Heroic, with commits from GloriousEggroll), who say Epic's team approved it in private ([flathub/flathub#11033](https://github.com/flathub/flathub/pull/11033)); new installs here dropped off once it was up | [#1883](https://github.com/flatpark/flatpark/pull/1883), 2026-12-07 |
 
+## Replaced by another package here
+
+The maintainer chose a different package of the same vendor's software, already
+in FlatPark, over this one. It is a different app, not a new id for the same
+one. It comes back only if the maintainer decides the replacement no longer
+does the job.
+
+| App | ID | Replaced by | De-listed |
+|-----|----|-------------|-----------|
+| THS (同花顺) | `cn.com._10jqka.THS` | THS Hevo (同花顺远航版, `cn.com._10jqka.Hevo`), the vendor's Windows terminal run with Wine, which has more features than the Linux client. Maintainer's decision; installed copies don't move by themselves: `flatpak install flatpark cn.com._10jqka.Hevo` | PRLINK, 2026-12-23 |
+
 ## Renamed
 
 The app is still listed, under a new id; only the old id is gone. The old id
