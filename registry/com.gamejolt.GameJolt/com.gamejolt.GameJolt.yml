@@ -7,17 +7,20 @@ separate-locales: false
 build-options:
   no-debuginfo: true
 finish-args:
-  # NW.js renders the client through X11 and shared memory.
+  # NW.js requires X11 even on Wayland desktops. Games can use either display server.
   - --share=ipc
   - --socket=x11
+  - --socket=wayland
   # Audio and graphics for the client and games.
   - --socket=pulseaudio
   - --device=dri
   # Client installation, sign-in, game downloads and updates.
   - --share=network
-  # The client installs and launches games by absolute path. Libraries can
-  # live anywhere in the home directory or on a mounted drive.
-  - --filesystem=host
+  # Game Jolt installs, updates and launches games from these library locations.
+  - --filesystem=~/Games:create
+  - --filesystem=/run/media
+  - --filesystem=/media
+  - --filesystem=/mnt
   # Read the desktop theme settings without letting the client change them.
   - --filesystem=xdg-config/gtk-3.0:ro
   - --filesystem=xdg-config/gtk-4.0:ro
