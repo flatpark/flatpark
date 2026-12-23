@@ -86,14 +86,15 @@ back if the Flathub package stops following upstream or is marked end-of-life.
 
 ## Replaced by another package here
 
-The maintainer chose a different package of the same vendor's software, already
-in FlatPark, over this one. It is a different app, not a new id for the same
-one. It comes back only if the maintainer decides the replacement no longer
-does the job.
+The maintainer chose a different package already in FlatPark over this one:
+another package of the same vendor's software, or another app that does the same
+job. It is a different app, not a new id for the same one. It comes back only if
+the maintainer decides the replacement no longer does the job.
 
 | App | ID | Replaced by | De-listed |
 |-----|----|-------------|-----------|
 | THS (同花顺) | `cn.com._10jqka.THS` | THS Hevo (同花顺远航版, `cn.com._10jqka.Hevo`), the vendor's Windows terminal run with Wine, which has more features than the Linux client. Maintainer's decision; installed copies don't move by themselves: `flatpak install flatpark cn.com._10jqka.Hevo` | [#2416](https://github.com/flatpark/flatpark/pull/2416), 2026-12-23 |
+| Snipaste | `com.snipaste.Snipaste` | Mark Shot (`io.github.jswysnemc.MarkShot`), an open-source screenshot, annotation and pinning tool with native Wayland support. Snipaste's updates kept failing here; most recently its download and website hosts didn't resolve in CI. Maintainer's decision; installed copies don't move by themselves: `flatpak install flatpark io.github.jswysnemc.MarkShot` | [#2422](https://github.com/flatpark/flatpark/pull/2422), 2026-12-23 |
 
 ## Renamed
 

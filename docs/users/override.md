@@ -76,7 +76,7 @@ Some app pages give narrower override commands to try and how to undo them.
 sign-in and online features stop. `--share=network` undoes it.
 
 ```sh
-flatpak override --user --unshare=network com.snipaste.Snipaste
+flatpak override --user --unshare=network io.github.jswysnemc.MarkShot
 ```
 
 **Size and drawing problems.** The app's page names the setting that fixes it,
