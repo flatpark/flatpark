@@ -1,0 +1,44 @@
+id: io.github.antux912012.PyMOLGTK
+runtime: org.gnome.Platform
+runtime-version: "50"
+sdk: org.gnome.Sdk
+command: pymol-gtk
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  - --share=ipc
+  - --share=network
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  - --filesystem=home
+modules:
+  - name: pymol-gtk
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 pymol-gtk-wrapper /app/bin/pymol-gtk
+      - install -Dm644 io.github.antux912012.PyMOLGTK.desktop /app/share/applications/io.github.antux912012.PyMOLGTK.desktop
+      - install -Dm644 io.github.antux912012.PyMOLGTK.metainfo.xml /app/share/metainfo/io.github.antux912012.PyMOLGTK.metainfo.xml
+      - install -Dm644 io.github.antux912012.PyMOLGTK.svg /app/share/icons/hicolor/scalable/apps/io.github.antux912012.PyMOLGTK.svg
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: pymol-gtk-flatpak.tar.gz
+        only-arches:
+          - x86_64
+        url: https://github.com/Antux912012/Pymol-gtk/releases/download/v0.0.7/io.github.antux912012.PyMOLGTK-flatpak-x86_64.tar.gz
+        sha256: 1a2bf16e4f92f95659f671fe83d4c414eb5629a4f806da2ce2f3edd3870136fe
+        size: 28715338
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: pymol-gtk-wrapper
+      - type: file
+        path: io.github.antux912012.PyMOLGTK.desktop
+      - type: file
+        path: io.github.antux912012.PyMOLGTK.metainfo.xml
+      - type: file
+        path: io.github.antux912012.PyMOLGTK.svg

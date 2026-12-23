@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+extra_root="${EXTRA_ROOT:-/app/extra}"
+for d in "$extra_root"/lib/python3.*/site-packages; do
+  if [ -d "$d" ]; then
+    export PYTHONPATH="${d}${PYTHONPATH:+:${PYTHONPATH}}"
+  fi
+done
+
+if [ -z "${PYMOL_PATH:-}" ]; then
+  for d in "$extra_root"/lib/python3.*/site-packages/pymol/pymol_path; do
+    if [ -d "$d" ]; then
+      export PYMOL_PATH="$d"
+      break
+    fi
+  done
+fi
+
+exec /usr/bin/python3 -m pymol -N pmg_gtk "$@"
