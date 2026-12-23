@@ -188,7 +188,8 @@ before the PR. Each item links to the page that explains it.
 
 - Use the JRE upstream bundles, if it does; otherwise pin Temurin as a second
   extra-data download and point the launcher at it. Use Zulu if Temurin is
-  unsuitable. A JRE is enough unless the app needs a JDK tool; test the one you pin.
+  unsuitable, for example when the app needs a JRE with JavaFX included. A JRE
+  is enough unless the app needs a JDK tool; test the one you pin.
 - A JRE that follows its releases is a
   [bundled download](../basics.md#bundled-downloads). Temurin publishes on
   GitHub (`adoptium/temurin<major>-binaries`): take the latest release of the
@@ -200,8 +201,9 @@ before the PR. Each item links to the page that explains it.
   follows its SourceForge binary archive and Temurin 11 JRE independently.
   [yt-dlp's Deno pins](../../../registry/io.github.yt_dlp.yt_dlp/resolve-update.sh)
   are the pattern for a GitHub lookup with one source per arch.
-- A JRE held to a specific release stays fixed with a comment saying why:
-  PJe-Calc's Zulu 8
+- An app that needs an old Java major can still follow that major's releases,
+  as Jmol does. Pin one exact release only when following isn't possible or
+  safe, with a comment saying why: PJe-Calc's Zulu 8
   ([resolver](../../../registry/br.jus.trt8.PJeCalc/resolve-update.sh)).
 - `user.home` is the real `$HOME`, not redirected: settings in a `~/.app` or
   `~/.config/<app>` directory need `--persist` or a grant
