@@ -269,9 +269,11 @@ before the PR. Each item links to the page that explains it.
   go through DirectWrite, which only sees fonts registered under
   `HKLM\Software\Microsoft\Windows NT\CurrentVersion\Fonts`. Cellar registers
   the fonts it installs; a font copied into `C:\windows\Fonts` by hand isn't.
-- WPF falls back to a physical Arial and crashes in `TypefaceMap` without one,
-  so a WPF app's prefix needs the Microsoft core fonts, not Liberation
-  (`[fonts] core = "microsoft"`). If it flickers under wined3d, set
+- WPF crashes in `TypefaceMap` when it finds neither the font it asks for nor
+  Arial, and it reads Wine's font replacements, not `FontSubstitutes`. From
+  v1.3.0 Cellar writes those for the free fonts of `font_sets`, bold and italic
+  included, so a WPF app needs no Microsoft fonts; with an older `cellar-cli`
+  it does (`[fonts] core = "microsoft"`). If it flickers under wined3d, set
   `HKCU\Software\Microsoft\Avalon.Graphics` `DisableHWAcceleration=1`.
 - Hebrew, Thai and Sinhala drawn as boxes under a CJK UI font is a Wine
   limit, not the package: GDI shapes complex scripts against the base font only
