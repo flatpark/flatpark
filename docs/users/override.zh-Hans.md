@@ -54,7 +54,7 @@ flatpak override --user --device=all io.github.binaricat.Netcatty
 **让应用保持离线。**`--unshare=network` 切断网络；检查更新、登录、在线功能都会停止。`--share=network` 恢复。
 
 ```sh
-flatpak override --user --unshare=network com.snipaste.Snipaste
+flatpak override --user --unshare=network io.github.jswysnemc.MarkShot
 ```
 
 **大小和显示问题。**应用页面会写出修复用的设置，通常是一个环境变量。`--unset-env=变量名` 去掉。
