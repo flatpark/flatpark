@@ -1,4 +1,4 @@
-id: io.github.childtimekeeper.ChildTimeKeeper
+id: io.github.niccokunzmann.ChildTimeKeeper
 # Child Time Keeper is a Python app (Kivy). The extra-data is upstream's own
 # release asset, child-time-keeper-<version>-flatpark-x86_64.tar.xz: the app,
 # its Python dependencies (wheels for the runtime's Python 3.14) and PortAudio,
@@ -35,10 +35,11 @@ finish-args:
   - --talk-name=org.kde.ksmserver
   - --talk-name=org.xfce.SessionManager
   - --talk-name=org.freedesktop.PowerManagement
-  # Last resort: systemctl / loginctl on the computer itself (flatpak-spawn
-  # --host), for systems that refuse D-Bus calls from sandboxed apps, for
-  # example Ubuntu's AppArmor rules. This lets the app run commands outside
-  # its sandbox.
+  # Last resort when the D-Bus calls above or the Flatpak portal fail, for
+  # example under Ubuntu's AppArmor rules: loginctl, systemctl, xdg-screensaver,
+  # dm-tool, gnome-session-quit and xfce4-session-logout, and flatpak update,
+  # info and run for its own update, on the computer itself (flatpak-spawn
+  # --host). This lets the app run commands outside its sandbox.
   - --talk-name=org.freedesktop.Flatpak
   # Icon in the system tray (StatusNotifierItem)
   - --talk-name=org.kde.StatusNotifierWatcher
@@ -52,9 +53,9 @@ modules:
     build-commands:
       - install -Dm755 apply_extra.sh /app/bin/apply_extra
       - install -Dm755 child-time-keeper-wrapper /app/bin/child-time-keeper
-      - install -Dm644 io.github.childtimekeeper.ChildTimeKeeper.desktop /app/share/applications/io.github.childtimekeeper.ChildTimeKeeper.desktop
-      - install -Dm644 io.github.childtimekeeper.ChildTimeKeeper.metainfo.xml /app/share/metainfo/io.github.childtimekeeper.ChildTimeKeeper.metainfo.xml
-      - install -Dm644 io.github.childtimekeeper.ChildTimeKeeper.svg /app/share/icons/hicolor/scalable/apps/io.github.childtimekeeper.ChildTimeKeeper.svg
+      - install -Dm644 io.github.niccokunzmann.ChildTimeKeeper.desktop /app/share/applications/io.github.niccokunzmann.ChildTimeKeeper.desktop
+      - install -Dm644 io.github.niccokunzmann.ChildTimeKeeper.metainfo.xml /app/share/metainfo/io.github.niccokunzmann.ChildTimeKeeper.metainfo.xml
+      - install -Dm644 io.github.niccokunzmann.ChildTimeKeeper.svg /app/share/icons/hicolor/scalable/apps/io.github.niccokunzmann.ChildTimeKeeper.svg
     sources:
       # BEGIN MANAGED EXTRA-DATA
       - type: extra-data
@@ -70,8 +71,8 @@ modules:
       - type: file
         path: child-time-keeper-wrapper
       - type: file
-        path: io.github.childtimekeeper.ChildTimeKeeper.desktop
+        path: io.github.niccokunzmann.ChildTimeKeeper.desktop
       - type: file
-        path: io.github.childtimekeeper.ChildTimeKeeper.metainfo.xml
+        path: io.github.niccokunzmann.ChildTimeKeeper.metainfo.xml
       - type: file
-        path: io.github.childtimekeeper.ChildTimeKeeper.svg
+        path: io.github.niccokunzmann.ChildTimeKeeper.svg
