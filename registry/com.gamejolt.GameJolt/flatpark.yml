@@ -17,3 +17,16 @@ update:
   command: ./resolve-update.sh
 policy:
   proprietary: false
+  dangerous_permissions:
+    - permission: --filesystem=/run/media
+      reason: >-
+        Game Jolt installs and updates games on removable drives that the
+        desktop mounts under /run/media. Games run from the same directory.
+    - permission: --filesystem=/media
+      reason: >-
+        Some desktops mount external drives under /media. Game Jolt needs
+        write access there to install and update games on those drives.
+    - permission: --filesystem=/mnt
+      reason: >-
+        Players keep libraries on secondary drives mounted under /mnt.
+        Game Jolt needs the original path to update and launch installed games.
