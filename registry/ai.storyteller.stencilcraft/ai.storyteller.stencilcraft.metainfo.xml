@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>ai.storyteller.stencilcraft</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT OR Apache-2.0</project_license>
+  <name>StencilCraft</name>
+  <summary>Prepare vector art, kerf offsets, tiled sheets and cut jobs</summary>
+  <developer id="ai.storyteller">
+    <name>ArtCraft Team</name>
+  </developer>
+  <url type="vcs-browser">https://github.com/storytold/stencilcraft</url>
+  <description>
+    <p>
+      StencilCraft is an open-source, native stencil and cut-preparation studio written in pure
+      Rust. Import or draw vector artwork, preview kerf compensation, tile oversized designs across
+      sheets with registration marks, inspect a safe dry-run in Make mode, and export clean SVG,
+      DXF or G-code files for laser, vinyl and blade cutters.
+    </p>
+    <ul>
+      <li>Kerf compensation with miter, round or bevel joins, path offsets, boolean path operations and node editing in millimetres</li>
+      <li>Layered cut, score and engrave operations with per-material profiles, cutting mats and live kerf preview</li>
+      <li>Sheet tiling for oversized designs with configurable overlap, corner registration marks and page or artwork bounds</li>
+      <li>SVG, DXF R2000, G-code, PDF and raster exports, plus direct copy-paste with other Craft apps</li>
+      <li>Every edit is an undoable command, reachable from the headless CLI, a JSON-lines control channel and an MCP server</li>
+    </ul>
+    <p>This community package is maintained independently of the StencilCraft project and uses its official Linux release.</p>
+    <p>FlatPark supplies updates. Broad device access is granted so USB and serial cutters and laser engravers work out of the box, including on Flatpak releases older than 1.16. If you only export files and do not connect hardware directly, revoke broad device access while keeping GPU acceleration with <code>flatpak override --user --nodevice=all --device=dri ai.storyteller.stencilcraft</code>. On Flatpak 1.16 or later, you can try narrowing hardware access to USB devices (which does not include serial ports) with <code>flatpak override --user --nodevice=all --device=usb --device=dri ai.storyteller.stencilcraft</code>. Restore broad device access with <code>flatpak override --user --device=all ai.storyteller.stencilcraft</code>.</p>
+    <p>The command-line tool (<code>flatpak run --command=stencilcraft-cli ai.storyteller.stencilcraft</code>) can access Documents and Pictures; to use paths elsewhere in your home directory, run <code>flatpak override --user --filesystem=home ai.storyteller.stencilcraft</code>. Undo this with <code>flatpak override --user --nofilesystem=home ai.storyteller.stencilcraft</code>.</p>
+  </description>
+  <launchable type="desktop-id">ai.storyteller.stencilcraft.desktop</launchable>
+  <icon type="stock">ai.storyteller.stencilcraft</icon>
+  <url type="homepage">https://getartcraft.com/apps/stencilcraft</url>
+  <url type="bugtracker">https://github.com/flatpark/flatpark/issues</url>
+  <url type="help">https://craft.wiki/apps/stencilcraft/overview/</url>
+  <categories>
+    <category>Graphics</category>
+    <category>2DGraphics</category>
+    <category>VectorGraphics</category>
+  </categories>
+  <keywords>
+    <keyword>stencil</keyword>
+    <keyword>vinyl</keyword>
+    <keyword>cutter</keyword>
+    <keyword>laser</keyword>
+    <keyword>kerf</keyword>
+    <keyword>tiling</keyword>
+    <keyword>svg</keyword>
+    <keyword>dxf</keyword>
+    <keyword>gcode</keyword>
+  </keywords>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Art Deco rosette across four layered vinyl cut operations in dark mode</caption>
+      <image>https://raw.githubusercontent.com/storytold/stencilcraft/main/docs/images/stencilcraft-editor-rosette-dark.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Botanical stencil with 33 closed cut paths in a single cut operation</caption>
+      <image>https://raw.githubusercontent.com/storytold/stencilcraft/main/docs/images/stencilcraft-botanical-stencil-dark.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Fresh Herbs label in light theme with Geometry, Operations and Transform panels</caption>
+      <image>https://raw.githubusercontent.com/storytold/stencilcraft/main/docs/images/stencilcraft-editor-herbs-label-light.png</image>
+    </screenshot>
+  </screenshots>
+  <branding>
+    <color type="primary" scheme_preference="light">#d89ef0</color>
+    <color type="primary" scheme_preference="dark">#702387</color>
+  </branding>
+  <requires>
+    <display_length compare="ge">760</display_length>
+  </requires>
+  <supports>
+    <control>keyboard</control>
+    <control>pointing</control>
+    <control>tablet</control>
+  </supports>
+  <provides>
+    <binary>stencilcraft</binary>
+    <binary>stencilcraft-cli</binary>
+    <mediatype>application/x-stencilcraft</mediatype>
+    <mediatype>image/svg+xml</mediatype>
+  </provides>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.1.0" date="2026-12-22"/>
+  </releases>
+</component>

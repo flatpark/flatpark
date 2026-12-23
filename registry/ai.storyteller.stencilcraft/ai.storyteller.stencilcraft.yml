@@ -1,0 +1,71 @@
+id: ai.storyteller.stencilcraft
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+command: stencilcraft
+separate-locales: false
+build-options:
+  no-debuginfo: true
+# The app id and finish-args follow upstream's own Flatpak manifest
+# (packaging/linux/flatpak/ai.storyteller.stencilcraft.yml in storytold/stencilcraft),
+# so this package and the single-file bundle upstream builds are the same application.
+finish-args:
+  # Window display, X11 shared memory and GPU rendering.
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --share=ipc
+  - --device=dri
+  # Direct USB and serial cutter/laser transport (/dev/bus/usb, /dev/ttyUSB*,
+  # /dev/ttyACM*), as upstream. Retained for serial devices and Flatpak <1.16.
+  - --device=all
+  # Bluetooth vinyl cutter transport via BlueZ, as upstream.
+  - --allow=bluetooth
+  - --system-talk-name=org.bluez
+  # Documents and placed raster images, plus the shared Craft font store.
+  - --filesystem=xdg-documents
+  - --filesystem=xdg-pictures
+  - --filesystem=xdg-data/craft-fonts:ro
+  # Update checks and the optional --control automation socket, as upstream.
+  - --share=network
+modules:
+  - name: stencilcraft
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 stencilcraft-wrapper /app/bin/stencilcraft
+      - install -Dm755 stencilcraft-cli-wrapper /app/bin/stencilcraft-cli
+      - install -Dm644 ai.storyteller.stencilcraft.desktop /app/share/applications/ai.storyteller.stencilcraft.desktop
+      - install -Dm644 ai.storyteller.stencilcraft.metainfo.xml /app/share/metainfo/ai.storyteller.stencilcraft.metainfo.xml
+      - install -Dm644 ai.storyteller.stencilcraft.mime.xml /app/share/mime/packages/ai.storyteller.stencilcraft.xml
+      - install -Dm644 ai.storyteller.stencilcraft.png /app/share/icons/hicolor/512x512/apps/ai.storyteller.stencilcraft.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: stencilcraft.tar.gz
+        only-arches:
+          - x86_64
+        url: https://github.com/storytold/stencilcraft/releases/download/v0.1.0/stencilcraft-0.1.0-linux-x86_64.tar.gz
+        sha256: 8085f94ecf6d4a619b85b78e9c5e2e2704b90db130cac37986c2d79f2fa3c24e
+        size: 157475813
+      - type: extra-data
+        filename: stencilcraft.tar.gz
+        only-arches:
+          - aarch64
+        url: https://github.com/storytold/stencilcraft/releases/download/v0.1.0/stencilcraft-0.1.0-linux-aarch64.tar.gz
+        sha256: e8b57a63359f4e84ff732ef87eb6900ad8be25a03dca2284135bb0b734adadd8
+        size: 149992132
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: stencilcraft-wrapper
+      - type: file
+        path: stencilcraft-cli-wrapper
+      - type: file
+        path: ai.storyteller.stencilcraft.desktop
+      - type: file
+        path: ai.storyteller.stencilcraft.metainfo.xml
+      - type: file
+        path: ai.storyteller.stencilcraft.mime.xml
+      - type: file
+        path: ai.storyteller.stencilcraft.png
