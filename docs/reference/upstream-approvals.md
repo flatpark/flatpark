@@ -167,4 +167,4 @@ Developers who said no to a listing are recorded in
 | Depot | `io.github.jedace07.Depot` | Approved by construction — submitted and maintained by its own developer ([flatpark#1983](https://github.com/flatpark/flatpark/pull/1983)) | 2026-12-10 |
 | Stickler | `ng.tshia.Stickler` | Approved by construction — submitted and maintained by its own developer ([flatpark#1984](https://github.com/flatpark/flatpark/pull/1984)) | 2026-12-10 |
 | Immutable Shield | `io.github.d0s1s.ImmutableShield` | Approved by construction — submitted and maintained by its own developer ([flatpark#2249](https://github.com/flatpark/flatpark/pull/2249)) | 2026-12-18 |
-| Marmota Office | `net.wi7.MarmotaOffice` | [flatpark#2395](https://github.com/flatpark/flatpark/issues/2395) — the developer asked for the listing, submits the package and added `flatpark/publish-action` to the releases | 2026-12-23 |
+| Marmota Office | `net.wi7.MarmotaOffice` | Approved by construction — submitted and maintained by its own developer ([flatpark#2409](https://github.com/flatpark/flatpark/pull/2409), asked for in [flatpark#2395](https://github.com/flatpark/flatpark/issues/2395)) | 2026-12-23 |
