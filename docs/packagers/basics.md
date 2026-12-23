@@ -140,13 +140,12 @@ packaging:                    # anything beyond a plain launch
   their own, name it here so the audit knows it is meant. Extensions never show
   stars. The PR audit warns about a `source_url` that looks like a build or
   packaging repository and has no `stars_repo`.
-- `source_url` is where the app comes from: upstream's source if it is open,
-  the [build repository](#build-repositories) if one makes the release, the
+- `source_url` is where the app comes from: upstream's source if it is open, the
+  [build repository](#build-repositories) if one makes the release, the
   contributor's packaging repository if the package came from one. A closed app
-  without any of these points at the vendor's download page. Never an
-  unrelated packaging repository, such as a Flathub manifest the package was
-  once modelled on: FlatPark's package doesn't come from it, and the
-  Packaging row already links the registry.
+  without any of these points at the vendor's download page. Never an unrelated
+  packaging repository, such as a Flathub manifest the package was once modelled
+  on.
 - `requires` lists other Flatpak apps the app runs with. Flatpak has no
   dependency between apps, so the site's install command installs them too,
   and the app page says they are needed; a `.flatpakref` can't bring them.
@@ -255,8 +254,6 @@ What it must do:
   directory, or the launcher binary itself. Updates are merged without a
   human, so read the name out of the archive (a `.deb`'s own desktop entry
   `Exec=` is the authority for Electron builds) and fail if it is ambiguous.
-  tldraw renamed its launcher in 1.12 and the refreshed pin shipped an app
-  nobody could install ([#130](https://github.com/flatpark/flatpark/issues/130)).
 - Check the binary it is about to hand to the wrapper exists, and fail with a
   clear message if not. An upstream that changes its archive layout then fails
   the update check instead of shipping a broken app.
@@ -301,10 +298,9 @@ packager reads the wrapper first.
 Set a variable with a fixed value in `finish-args` as `--env=NAME=value`, with
 a comment saying why, not as an `export` in the wrapper:
 
-- **The user can change it.** `flatpak override --env=NAME=…` and
-  `flatpak run --env=NAME=…` win over `finish-args`. An `export` in the wrapper
-  runs after both and overwrites them, so a user can't turn a workaround off
-  ([#1754](https://github.com/flatpark/flatpark/issues/1754)).
+- **The user can change it.** `flatpak override --env=NAME=…` and `flatpak run
+  --env=NAME=…` win over `finish-args`. An `export` in the wrapper runs after
+  both and overwrites them, so a user can't turn a workaround off.
 - **It can be seen.** `flatpak info --show-permissions` and override editors
   such as Flatseal list it; nobody has to read a script.
 
@@ -324,11 +320,9 @@ a comment saying why it isn't in the manifest:
 
 #### Workaround variables are explained in the metainfo
 
-A variable that works around a bug (a renderer, a display backend, a locale)
-is right for the app and driver versions it was tested with. When either
-changes, it can stop being needed or start doing harm: dbx sets
-`WEBKIT_DISABLE_DMABUF_RENDERER` itself per GPU, and the package's forced value
-broke its window on GNOME ([#1754](https://github.com/flatpark/flatpark/issues/1754)).
+A variable that works around a bug (a renderer, a display backend, a locale) is
+right for the app and driver versions it was tested with. When either changes,
+it can stop being needed or start doing harm.
 
 - Grep the app's startup code for the variable first. An app that sets it
   itself needs nothing from the package.

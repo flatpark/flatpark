@@ -53,7 +53,7 @@ The reference package is
 | Self-contained (its own toolkit or Qt) | `org.freedesktop.Platform` 26.08 | Mark Shot, [Compass](../../../registry/org.tunaos.compass/org.tunaos.compass.yml) |
 | GTK 3/4, libadwaita, WebKitGTK (Tauri, Wails) | `org.gnome.Platform` 51 | [Tabularis](../../../registry/dev.tabularis.Tabularis/dev.tabularis.Tabularis.yml), [Grab](../../../registry/io.github.linuxuser67.Grab/io.github.linuxuser67.Grab.yml) |
 | Linked to a system Qt, no self-contained build | `org.kde.Platform` 6.11, only after testing | [HeidiSQL](../../../registry/com.heidisql.HeidiSQL/com.heidisql.HeidiSQL.yml) |
-| IDEs, editors, coding agents, and other development tools that run git or a toolchain | The Sdk matching the Platform above: `org.freedesktop.Sdk`, `org.gnome.Sdk` or `org.kde.Sdk` ([below](#development-tools)) | [Claude Desktop](../../../registry/com.anthropic.ClaudeDesktop/com.anthropic.ClaudeDesktop.yml), [Trae CN](../../../registry/com.bytedance.TraeCN/com.bytedance.TraeCN.yml), [Cline](../../../registry/bot.cline.app/bot.cline.app.yml), [OpenModelica](../../../registry/org.openmodelica.OpenModelica/org.openmodelica.OpenModelica.yml) |
+| IDEs, editors, coding agents, and other development tools that run git or a toolchain | The Sdk matching the Platform above: `org.freedesktop.Sdk`, `org.gnome.Sdk` or `org.kde.Sdk` ([below](#development-tools)) | [Claude Desktop](../../../registry/com.anthropic.ClaudeDesktop/com.anthropic.ClaudeDesktop.yml) |
 
 Find what the binary links before choosing: unpack the download and run
 `readelf -d <binary> | grep NEEDED` on the main binary and its bundled
@@ -102,11 +102,6 @@ Such a package:
 Test it through the app before submitting: open a repository in its git panel,
 or have the agent run a task that commits, and push to an SSH remote.
 
-Some older packages forward every host command through a script of their own
-instead, or keep it as a fallback after the Sdk's own tools
-([host commands](../permissions.md#running-commands-on-the-host)); don't copy
-it into new packages.
-
 ### Why a distribution's Qt binary fails on the KDE runtime
 
 A Qt executable built by a distribution carries `R_X86_64_COPY` relocations for
@@ -118,9 +113,8 @@ Qt libraries stops matching — windows close as soon as they open. Environment
 variables don't reach it. A self-contained payload never consults the runtime's
 Qt and is unaffected.
 
-HeidiSQL works on the KDE runtime because it is a Lazarus app talking to Qt
-through `libQt6Pas`, not a C++ Qt program. Corvus works because upstream
-builds its payload against the same KDE runtime.
+An app that isn't a C++ Qt program, or that upstream builds against the same KDE
+runtime, does work there.
 
 ### Things to check in a self-contained AppImage
 

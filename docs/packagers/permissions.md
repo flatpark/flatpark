@@ -56,14 +56,13 @@ necessary; ship the narrow one.
 
 ### AI agent apps
 
-AI agent apps get `--filesystem=home` by default: AI IDEs and coding agents
-(Cursor, Claude Desktop, the ChatGPT/Codex app, Cline), and general agent
-workspaces that do tasks on the user's files (WorkBuddy, OpenWork, Alma). The
-agent decides at run time which files a task needs; the user can't name them in
-advance, and a sandbox that shows it only a few folders breaks the tasks it
-exists for. The same grant shares the agent CLIs' own directories (`~/.claude`,
-`~/.codex`, `~/.pi`) with the host, so sessions and sign-ins persist and match a
-native install.
+AI agent apps get `--filesystem=home` by default: AI IDEs, coding agents, and
+general agent workspaces that do tasks on the user's files. The agent decides at
+run time which files a task needs; the user can't name them in advance, and a
+sandbox that shows it only a few folders breaks the tasks it exists for. The
+same grant shares the agent CLIs' own directories (`~/.claude`, `~/.codex`,
+`~/.pi`) with the host, so sessions and sign-ins persist and match a native
+install.
 
 - Declare it under `policy.dangerous_permissions` with the reason: an AI agent
   works on whatever in your home folder a task needs, so the app can read and
@@ -101,12 +100,9 @@ flatpak override --user --device=all <app-id> # restore broad access if needed
 ```
 
 Choose only the grants the app needs. Explain the version requirement and
-restoration command; describe untested alternatives as options to try, not
-as verified replacements. See the metainfo of Android Platform Tools,
-scrcpy, QtScrcpy, Universal Android Debloater NG, calibre, Dokument, HiresTI,
-SculptForge or PipeWire Soundpad (flatpark#2244). In `dangerous_permissions`,
-explain why broad access is retained rather than claiming no narrower grant
-exists when one does.
+restoration command; describe untested alternatives as options to try, not as
+verified replacements. In `dangerous_permissions`, explain why broad access is
+retained rather than claiming no narrower grant exists when one does.
 
 ### GPU compute
 
@@ -118,10 +114,7 @@ For ROCm and mixed CUDA/ROCm packages, keep `--device=all` where needed for
 older Flatpak versions: only since Flatpak 1.18 does `--device=dri` also expose
 `/dev/kfd`. Declare the broad grant as a high-risk permission as usual.
 
-For a new CUDA package, follow the manifest and metainfo of any of these
-existing packages in `registry/`: `io.github.ggml_org.LlamaCpp.CUDA13`,
-`io.github._0xShug0.AudioCpp.CUDA`, `io.github.LostRuins.koboldcpp.CUDA`,
-`com.ollama.Ollama` or `org.comfy.ComfyDesktop`.
+For a new CUDA package, follow the manifest and metainfo of `com.ollama.Ollama`.
 
 ### Home-directory dotdirs
 
@@ -149,8 +142,7 @@ after a restart.
   Goose) is never read through a grant alone, since Flatpak points that variable
   into the sandbox; set the tool's own variable to the real path instead.
 
-This is the most common severe bug in our history: four apps lost settings or
-data on every restart for this reason before it was understood.
+This is the most common severe bug in our history.
 
 ### Single files
 
@@ -200,16 +192,8 @@ itself any permission) is granted only when it is declared, argued in the PR,
 needed by the app's feature, and reviewed by a maintainer. Read-only access to
 those directories is not an escape.
 
-[Enpass](../../registry/io.enpass.Enpass/io.enpass.Enpass.yml) is the example.
-It checks which browser is behind its extension's local connection by running
-`lsof` and reading `/proc`, which can't work in the sandbox. Instead of
-patching Enpass, the package puts small `lsof`, `readlink` and `cat` scripts on
-`PATH` that run the real commands on the host through `flatpak-spawn --host`.
-Nothing is injected into Enpass, but the package needs
-`--talk-name=org.freedesktop.Flatpak`, which lets the app run any host command:
-it declares that, and its page says so. See
-[running commands on the host](#running-commands-on-the-host) for when this
-applies.
+See [running commands on the host](#running-commands-on-the-host) for when
+`--talk-name=org.freedesktop.Flatpak` applies.
 
 ### Running commands on the host
 
@@ -229,11 +213,13 @@ development tools. In order of preference:
 3. **A script for one or two host tools.** When the feature needs a specific
    program only the host can have (`lsof` on host processes, a CLI the app
    manages), put a small script on `PATH` for each of those commands that runs
-   it through `flatpak-spawn --host`, as [Enpass](#declaring-high-risk-permissions)
-   does. The package then needs `--talk-name=org.freedesktop.Flatpak`, declared
-   in `policy.dangerous_permissions`, argued for in the PR, with a
-   `host-command` entry in `packaging:`. Forward only what the feature needs:
-   not every command on the host's `PATH`.
+   it through `flatpak-spawn --host`, as
+   [Enpass](../../registry/io.enpass.Enpass/io.enpass.Enpass.yml) does. An app
+   that calls `flatpak-spawn` itself needs no script. The package then needs
+   `--talk-name=org.freedesktop.Flatpak`, declared in
+   `policy.dangerous_permissions`, argued for in the PR, with a `host-command`
+   entry in `packaging:`. Forward only what the feature needs: not every command
+   on the host's `PATH`.
 
 A few agent packages forward every host command through a script of their own.
 That was a shortcut: the ones moved to the Sdk keep it only as a fallback
@@ -315,12 +301,9 @@ downloads. Running the vendor's own setup script unmodified is not a
 `file-change`, even when it replaces or writes files in the vendor's tree,
 because the guide tells every user to run it. The extra downloads count as
 `support-files` (derived from the manifest; declare the entry too when a
-sentence saying what they are helps), and what the setup records (a Java path,
-a config line) as `seeded-config`. The package is Adapted, also for an
-open-source app. Autopsy
-(flatpark#2243) does this: upstream's `unix_setup.sh` replaces the ZIP's
-Windows-only Sleuth Kit jar with the one from Sleuth Kit's Linux `.deb` and writes
-`jdkhome`.
+sentence saying what they are helps), and what the setup records (a Java path, a
+config line) as `seeded-config`. The package is Adapted, also for an open-source
+app ([Autopsy](../../registry/org.sleuthkit.Autopsy/org.sleuthkit.Autopsy.yml)).
 
 The limit is what the guide says. Getting a prerequisite from another official
 source (a vendor JDK instead of the distribution's, a Debian package instead of
@@ -359,11 +342,9 @@ manifest, and the pin refresh still merges: the issue is the whole process.
 
 Two ways to close it, both a pull request:
 
-- Grant what a feature needs. A new permission is not always enough. WordCraft's
-  print dialog runs `lpstat` and `lp`, which the runtime does not ship, so the
-  CUPS socket comes with the tools. Upstream builds them in a module; here they
-  come from the prebuilt `cups-client` stack, in a module of the same name
-  ([prebuilt stacks](prebuilt.md)).
+- Grant what a feature needs. A new permission is not always enough: a tool the
+  feature runs may have to come with it, from a [prebuilt stack](prebuilt.md) if
+  there is one.
 - Differ on purpose, and say so where the difference is: in the package
   manifest's `finish-args` for a permission, in `flatpark.yml` for a module.
 
@@ -398,18 +379,18 @@ A module upstream builds and the package does not goes in
 `accept_missing_modules` in `upstream:`, with a comment saying why; one only
 the package builds goes in `accept_extra_modules`.
 
-A permission FlatPark never follows upstream on, across a family of packages
-or all of them, goes in [`config/upstream-manifest-filter.yml`](../../config/upstream-manifest-filter.yml)
+A permission FlatPark never follows upstream on, across a family of packages or
+all of them, goes in
+[`config/upstream-manifest-filter.yml`](../../config/upstream-manifest-filter.yml)
 instead of a directive in every package: under `missing_permissions` or
 `extra_permissions`, with `apps:` app-id globs to scope it and a comment saying
-why. ArtCraft's self-updater grants (`--talk-name=org.freedesktop.Flatpak` and
-its versions folder) are recorded there for `ai.storyteller.*` and
-`ai.artcraft.*`. A `*` in the permission matches any text: `--env=*` under
+why. A `*` in the permission matches any text: `--env=*` under
 `extra_permissions` keeps the variables a package sets out of the diff, since
-they point into the `/app/extra` layout or work around a bug and are
-[explained in the manifest and metainfo](basics.md#environment-variables-go-in-the-manifest).
-A variable upstream sets and the package does not is still reported, and so
-is a different value for one both set.
+they point into the `/app/extra` layout or work around a bug and are [explained
+in the manifest and
+metainfo](basics.md#environment-variables-go-in-the-manifest). A variable
+upstream sets and the package does not is still reported, and so is a different
+value for one both set.
 
 Only a module that is an archive on both sides has its URL compared. The app's
 own module is a directory upstream and an extra-data tarball here, and that
