@@ -71,6 +71,71 @@ someone else maintains the Flathub package and it is missing a feature, has
 fallen behind or has stopped working, FlatPark can offer the app as well, and its
 description says how the two differ.
 
+## What more can you install on FlatPark?
+
+Flathub has its own [submission requirements](https://docs.flathub.org/docs/for-app-authors/requirements).
+FlatPark complements it by making more kinds of software available through
+the same installation and update experience. The examples below are apps
+in our catalog, not a list of apps that Flathub has individually rejected.
+
+- **IDEs, coding agents, terminals and file managers.** Flathub generally
+  requires upstream involvement or an explicit commitment to Flatpak support
+  for broad-purpose development tools, terminals and file managers.
+  FlatPark can package official releases without requiring developers to
+  maintain a Flatpak: [Cursor](/apps/co.anysphere.cursor/),
+  [Claude Desktop](/apps/com.anthropic.ClaudeDesktop/),
+  [Google Antigravity](/apps/com.google.Antigravity/),
+  [Tabby](/apps/org.tabby.Tabby/),
+  [Sigma File Manager](/apps/com.sigmafilemanager.app/) and
+  [Ghostty](/apps/com.mitchellh.ghostty/).
+- **Command-line tools and local web apps.** Flathub generally excludes
+  console-only software. FlatPark also offers
+  [FFmpeg](/apps/org.ffmpeg.FFmpeg/), [7-Zip](/apps/io.github.ip7z.SevenZip/),
+  [yt-dlp](/apps/io.github.yt_dlp.yt_dlp/) and
+  [Ollama](/apps/com.ollama.Ollama/) as CLI tools, as well as local web
+  apps such as [llama.cpp](/apps/io.github.ggml_org.LlamaCpp.CPU/),
+  which also has a browser-based chat interface.
+- **Apps that are difficult to build from source.** Flathub normally requires
+  source-available apps to be built from source offline. Reproducing complex
+  upstream builds, including npm dependencies for Electron apps or multimedia
+  and GPU libraries, can be a substantial maintenance burden. FlatPark uses
+  prebuilt official releases instead: the Electron-based
+  [AnythingLLM](/apps/com.useanything.AnythingLLMDesktop/),
+  [Stirling PDF](/apps/com.stirlingpdf.StirlingPDF/) with its Tauri frontend
+  and bundled Java backend, and [calibre](/apps/com.calibre_ebook.calibre/)
+  with its bundled Python and Qt stack.
+  This helps preserve upstream features and follow new releases.
+- **Windows apps.** Flathub restricts submissions using compatibility layers
+  to upstream-maintained packages. FlatPark can package official Windows
+  installers for [LTspice](/apps/com.analog.LTspice/) and
+  [foobar2000](/apps/com.foobar2000.Foobar2000/) to run under Wine.
+  See the [Wine apps collection](/collections/wine-apps/).
+- **System utilities and apps that genuinely need broad permissions.**
+  Flathub restricts host-dependent and environment-specific apps and system
+  utilities. FlatPark considers the actual need for access.
+  [Dangerzone](/apps/press.freedom.dangerzone/) needs to run host commands
+  to start its document converter in rootless Podman;
+  [bottom](/apps/io.github.ClementTsang.bottom/) runs on the host to monitor
+  and manage host processes, and
+  [Visual Studio Code](/apps/com.visualstudio.code/) can run its integrated
+  terminal and system toolchains on the host. Broad access is not a reason
+  by itself to reject an app:
+  permissions needed by its main feature can be granted after review and are
+  disclosed on its app page. Optional grants remain the user's choice. Host
+  command execution can bypass sandbox isolation, and Flatpak cannot grant
+  every capability.
+- **New projects.** Flathub generally requires a meaningful development
+  history. FlatPark has no minimum project age or star count.
+- **AI-assisted apps.** FlatPark does not reject apps because they were
+  developed with AI assistance, and allows AI-assisted packaging and review
+  under the same quality requirements.
+
+Every package is still subject to our [listing policies](policies.md) and
+review. Its release source must be verifiable, its main feature must work,
+and its permissions and packaging changes must be described honestly.
+FlatPark respects upstream's decisions and its
+[rules for apps already on Flathub](../packagers/can-it-be-packaged.md).
+
 ## Who runs it
 
 FlatPark is an independent, community-run project. Its own code is MIT-licensed;

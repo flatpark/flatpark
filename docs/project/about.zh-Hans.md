@@ -34,6 +34,20 @@ FlatPark 的每条规则都由这几条出发，经过[原则](principles.md)推
 
 开发者自己在 Flathub 上发布的应用（在 Flathub 上有认证），FlatPark 不会重复打包，除非开发者要求。Flathub 上的包由别人维护、并且缺少功能、更新滞后或已经不能用时，FlatPark 可以提供这个应用，并在应用描述里写明两者的区别。
 
+## 在 FlatPark 上还能安装哪些软件？
+
+Flathub 有自己的[提交要求](https://docs.flathub.org/docs/for-app-authors/requirements)。FlatPark 对它的补充，是让更多类型的软件也能享受统一的安装和更新体验。以下都是 FlatPark 目录中的实际应用，并不表示它们逐个被 Flathub 拒绝过。
+
+- **IDE、AI 编程 agent、终端和文件管理器。** Flathub 通常要求通用开发工具、终端和文件管理器由上游提交或明确承诺支持 Flatpak。FlatPark 可以由社区直接打包官方发布产物，不要求开发者自己维护 Flatpak，例如 [Cursor](/apps/co.anysphere.cursor/)、[Claude Desktop](/apps/com.anthropic.ClaudeDesktop/)、[Google Antigravity](/apps/com.google.Antigravity/)、[Tabby](/apps/org.tabby.Tabby/)、[Sigma File Manager](/apps/com.sigmafilemanager.app/) 和 [Ghostty](/apps/com.mitchellh.ghostty/) 
+- **命令行工具和本地 Web 应用。** Flathub 通常不收录纯命令行软件。FlatPark 也提供 [FFmpeg](/apps/org.ffmpeg.FFmpeg/)、[7-Zip](/apps/io.github.ip7z.SevenZip/)、[yt-dlp](/apps/io.github.yt_dlp.yt_dlp/) 和 [Ollama](/apps/com.ollama.Ollama/) 等 CLI 工具；同时也提供 [llama.cpp](/apps/io.github.ggml_org.LlamaCpp.CPU/) 等本地 Web 应用，可以通过浏览器界面与模型对话。
+- **从源码构建比较麻烦的应用。** Flathub 通常要求源码可获取的软件从源码离线构建。复现复杂的上游构建流程，例如整理 Electron 应用的 npm 依赖、编译多媒体和 GPU 相关库，可能带来很大的维护成本。FlatPark 直接使用官方预构建发布产物，例如基于 Electron 的 [AnythingLLM](/apps/com.useanything.AnythingLLMDesktop/)、结合 Tauri 前端与 Java 后端的 [Stirling PDF](/apps/com.stirlingpdf.StirlingPDF/)，以及自带 Python 和 Qt 技术栈的 [calibre](/apps/com.calibre_ebook.calibre/)。这样更容易保留上游功能，并及时跟进新版本。
+- **Windows 软件。** Flathub 对使用兼容层运行的应用要求由上游官方提交并维护。FlatPark 可以直接用厂商发布的 Windows 安装程序打包 [LTspice](/apps/com.analog.LTspice/) 和 [foobar2000](/apps/com.foobar2000.Foobar2000/) 等应用，让它们在 Wine 下运行。更多软件见 [Wine 应用合集](/collections/wine-apps/)。
+- **系统工具和确实需要高权限的应用。** Flathub 对宿主机依赖、特定环境的应用和系统工具有收录限制。FlatPark 根据实际功能判断权限是否有必要。例如 [Dangerzone](/apps/press.freedom.dangerzone/) 需要在宿主机执行命令，才能通过 rootless Podman 启动文档转换器；[bottom](/apps/io.github.ClementTsang.bottom/) 需要在宿主机运行才能监视和管理真实的系统进程；[Visual Studio Code](/apps/com.visualstudio.code/) 可以在宿主机运行集成终端和系统工具链。高权限本身不是拒绝应用的理由：主要功能确实需要的权限可以经过审核后默认授予，并在应用页面明确说明风险；可选权限仍由用户决定。执行宿主机命令可以绕过沙箱隔离，而且 Flatpak 本身无法提供所有能力。
+- **开发历史较短的新应用。** Flathub 通常要求项目有一定的开发历史。FlatPark 不设置最低项目年龄或 Star 数量。
+- **AI 辅助开发的应用。** FlatPark 不会因为使用 AI 辅助开发而拒绝应用，也允许借助 AI 打包和审核，所有提交适用同一套质量要求。
+
+所有软件包仍须遵守[收录政策](policies.md)并接受审核：发布来源必须可验证，主要功能必须可以使用，权限及打包改动必须如实说明。FlatPark 尊重开发者的决定，并遵循[已在 Flathub 上架的应用的收录规则](../packagers/can-it-be-packaged.md)。
+
 ## 谁在运营 FlatPark
 
 FlatPark 是一个独立、由社区运营的项目。FlatPark 自身的代码采用 MIT 许可证；所打包应用的所有权仍归各自厂商所有，并在安装时从官方来源下载。
