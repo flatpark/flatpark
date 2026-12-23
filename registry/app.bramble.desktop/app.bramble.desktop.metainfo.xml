@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>app.bramble.desktop</id>
+  <name>Bramble</name>
+  <summary>Local-first password manager with device-to-device sync</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-only</project_license>
+  <developer id="sh.bramble">
+    <name>Webvana Inc.</name>
+  </developer>
+  <url type="homepage">https://bramble.sh</url>
+  <url type="bugtracker">https://github.com/flatpark/flatpark/issues</url>
+  <url type="help">https://bramble.sh/docs</url>
+  <url type="vcs-browser">https://github.com/bramble-sh/bramble</url>
+  <description>
+    <p>Bramble is a password manager that keeps your encrypted vault on your own devices and syncs it directly between them, with no account and no server holding your data.</p>
+    <p>It stores logins, payment cards, secure notes and SSH keys, generates passwords and 2FA codes, imports from other password managers, and exports to KeePass. Your devices sync peer-to-peer, end-to-end encrypted. Encrypted backups can go to S3 or WebDAV storage, Google Drive or Dropbox.</p>
+    <p>This is a community package, not published or supported by the Bramble project. It repackages the official upstream build unmodified. Please report problems with it to FlatPark, not to Bramble.</p>
+    <p>Save the emergency code shown when you create a vault, and keep a backup. Removing the app together with its data deletes the vault on this device.</p>
+    <p>What works differently in this package:</p>
+    <ul>
+      <li>Browser extension: the app can't register itself with your browsers from inside the sandbox, so "Connect a browser" doesn't work by itself. The extension can instead be added as another device with a pairing code.</li>
+      <li>SSH agent: the "Add it for me" button and the Include line don't reach your real ~/.ssh. Use the SSH_AUTH_SOCK line the app shows under "Use Bramble for every server"; it works from a terminal outside the sandbox.</li>
+      <li>Start at login: the switch in the app has no effect. Add Bramble to your desktop's own startup applications instead.</li>
+      <li>Updates come through Flatpak.</li>
+      <li>System keyring: Bramble uses the same keyring entries as a copy installed another way, so don't use both on one account.</li>
+    </ul>
+    <p>Optional access, off by default:</p>
+    <ul>
+      <li>Unlock with a fingerprint: <code>flatpak override --user --system-talk-name=net.reactivated.Fprint app.bramble.desktop</code></li>
+      <li>Unlock with a USB security key (gives the app access to all devices): <code>flatpak override --user --device=all app.bramble.desktop</code></li>
+      <li>Undo all of these: <code>flatpak override --user --reset app.bramble.desktop</code></li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">app.bramble.desktop.desktop</launchable>
+  <content_rating type="oars-1.1"/>
+  <categories>
+    <category>Utility</category>
+    <category>Security</category>
+  </categories>
+  <screenshots>
+    <screenshot type="default">
+      <image>https://raw.githubusercontent.com/bramble-sh/bramble/main/docs/screenshots/main.png</image>
+      <caption>Your vault</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/bramble-sh/bramble/main/docs/screenshots/login-view.png</image>
+      <caption>A login and its 2FA code</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/bramble-sh/bramble/main/docs/screenshots/generator.png</image>
+      <caption>Password generator</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/bramble-sh/bramble/main/docs/screenshots/multi-vault.png</image>
+      <caption>Pick a vault</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/bramble-sh/bramble/main/docs/screenshots/settings-sync.png</image>
+      <caption>Device sync</caption>
+    </screenshot>
+  </screenshots>
+  <releases>
+    <release version="0.29.0" date="2026-12-19"/>
+  </releases>
+</component>
