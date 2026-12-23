@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/bin/bash
 set -eu
 
 # Stirling PDF is a Tauri (WebKitGTK) window over a Java backend, both staged by
@@ -34,4 +34,19 @@ set -eu
 PATH="/app/extra/cli/bin:$PATH"
 export PATH
 
-exec /app/extra/bin/stirling-pdf "$@"
+# The desktop entry takes %U, because %F drops the stirlingpdf:// link a browser
+# login returns through. %U also turns every opened PDF into a file:// URI, and the
+# launcher only accepts arguments that exist as paths, so those are decoded here.
+args=()
+for arg in "$@"; do
+  case "$arg" in
+    file:///*)
+      path="${arg#file://}"
+      path="${path//\\/\\\\}"
+      printf -v arg '%b' "${path//%/\\x}"
+      ;;
+  esac
+  args+=("$arg")
+done
+
+exec /app/extra/bin/stirling-pdf "${args[@]}"
