@@ -93,7 +93,7 @@ does the job.
 
 | App | ID | Replaced by | De-listed |
 |-----|----|-------------|-----------|
-| THS (同花顺) | `cn.com._10jqka.THS` | THS Hevo (同花顺远航版, `cn.com._10jqka.Hevo`), the vendor's Windows terminal run with Wine, which has more features than the Linux client. Maintainer's decision; installed copies don't move by themselves: `flatpak install flatpark cn.com._10jqka.Hevo` | PRLINK, 2026-12-23 |
+| THS (同花顺) | `cn.com._10jqka.THS` | THS Hevo (同花顺远航版, `cn.com._10jqka.Hevo`), the vendor's Windows terminal run with Wine, which has more features than the Linux client. Maintainer's decision; installed copies don't move by themselves: `flatpak install flatpark cn.com._10jqka.Hevo` | [#2416](https://github.com/flatpark/flatpark/pull/2416), 2026-12-23 |
 
 ## Renamed
 
