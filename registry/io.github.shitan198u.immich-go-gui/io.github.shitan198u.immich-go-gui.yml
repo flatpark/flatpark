@@ -26,8 +26,10 @@ finish-args:
   # Tray icon: the Backup Monitor keeps running in the tray after the window is
   # closed. Qt 6 registers the icon through this name.
   - --talk-name=org.kde.StatusNotifierWatcher
-  # Select the bundle's libqxdgdesktopportal.so so file dialogs use the portal
-  # and work without a home-directory grant.
+  # Tray balloon messages ("Minimized to tray", run finished) go through the
+  # desktop notification service; without it the call is filtered.
+  - --talk-name=org.freedesktop.Notifications
+  # Force portal file dialogs for external/NAS paths outside Home.
   - --env=QT_QPA_PLATFORMTHEME=xdgdesktopportal
 modules:
   - name: immich-go-gui
