@@ -1,0 +1,77 @@
+id: app.bramble.desktop
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: bramble
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Tauri (WebKitGTK) window, GPU-accelerated.
+  - --share=ipc
+  - --socket=wayland
+  # x11, not fallback-x11: Tauri's clipboard plugin and the quick-access
+  # shortcut both go through X11, also on a Wayland session. The window itself
+  # stays Wayland-native.
+  - --socket=x11
+  - --device=dri
+  # Peer-to-peer sync between devices, cloud backups, breach checks.
+  - --share=network
+  # Device sync keys, auto-lock settings and backup credentials.
+  - --talk-name=org.freedesktop.secrets
+  # Tray icon: closing the window keeps the app running in the tray.
+  - --talk-name=org.kde.StatusNotifierWatcher
+  - --filesystem=xdg-run/tray-icon:create
+  # "Lock when the screen locks", on by default, reads the session's lock state
+  # from logind.
+  - --system-talk-name=org.freedesktop.login1
+modules:
+  # Tauri's tray-icon dlopens libayatana-appindicator at start and panics
+  # without it; the GNOME runtime doesn't have it. Prebuilt stack from
+  # https://github.com/flatpark/prebuilt.
+  - name: ayatana-stack
+    buildsystem: simple
+    build-commands:
+      - cp -a ./. /app/
+    sources:
+      - type: archive
+        only-arches: [x86_64]
+        url: https://github.com/flatpark/prebuilt/releases/download/ayatana-v3/ayatana-stack-ayatana-v3-gnome-51-x86_64.tar.xz
+        sha256: 21b02738793af6cd8d3355a1c5008697096b3000c9d2a4d7dfdbc43375a70056
+      - type: archive
+        only-arches: [aarch64]
+        url: https://github.com/flatpark/prebuilt/releases/download/ayatana-v3/ayatana-stack-ayatana-v3-gnome-51-aarch64.tar.xz
+        sha256: b9f9cb632dc4456dd3711059df72e4fc92b30f59b688e411ab7c6df9a2bb7c27
+  - name: bramble
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 bramble-wrapper /app/bin/bramble
+      - install -Dm644 app.bramble.desktop.desktop /app/share/applications/app.bramble.desktop.desktop
+      - install -Dm644 app.bramble.desktop.metainfo.xml /app/share/metainfo/app.bramble.desktop.metainfo.xml
+      - install -Dm644 app.bramble.desktop.png /app/share/icons/hicolor/512x512/apps/app.bramble.desktop.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: bramble.deb
+        only-arches: [x86_64]
+        url: https://github.com/bramble-sh/bramble/releases/download/0.29.0-desktop/Bramble_0.29.0_amd64.deb
+        sha256: 3111ea4378928895b8ccb930000bd9b46726ef4813969a1bee9d08b1f719c0ec
+        size: 18202964
+      - type: extra-data
+        filename: bramble.deb
+        only-arches: [aarch64]
+        url: https://github.com/bramble-sh/bramble/releases/download/0.29.0-desktop/Bramble_0.29.0_arm64.deb
+        sha256: ad9dd467744a9eb97fec3215cb5c281e0140200622602a8685e79551939514a5
+        size: 18056278
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: bramble-wrapper
+      - type: file
+        path: app.bramble.desktop.desktop
+      - type: file
+        path: app.bramble.desktop.metainfo.xml
+      - type: file
+        path: app.bramble.desktop.png

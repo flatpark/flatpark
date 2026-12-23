@@ -1,0 +1,37 @@
+id: app.bramble.desktop
+name: Bramble
+summary: Local-first password manager with direct device-to-device sync
+website: https://bramble.sh
+source_url: https://github.com/bramble-sh/bramble
+build:
+  manifest: app.bramble.desktop.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64, aarch64]
+catalog:
+  category: Utility
+  tags:
+    - Password Manager
+    - Passwords
+    - 2FA
+    - TOTP
+    - SSH Agent
+    - KeePass
+    - Bitwarden
+    - 1Password
+    - Encryption
+    - Sync
+    - Local-first
+update:
+  command: ./resolve-update.sh
+  # One repository releases every client; the other tags (-android, -chromium,
+  # -firefox, -cli) are not this package, and the CLI ones carry Linux builds.
+  stale_ignore: '-(android|chromium|firefox|cli|ios)$'
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        Keeps this device's sync keys, its auto-lock settings and your backup
+        provider's credentials in the system keyring. The grant also lets it
+        read other items in an unlocked keyring.
