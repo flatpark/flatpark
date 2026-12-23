@@ -88,8 +88,8 @@ back if the Flathub package stops following upstream or is marked end-of-life.
 
 The maintainer chose a different package already in FlatPark over this one:
 another package of the same vendor's software, or another app that does the same
-job. It is a different app, not a new id for the same one. It comes back only if the maintainer decides the replacement no longer
-does the job.
+job. It is a different app, not a new id for the same one. It comes back only if
+the maintainer decides the replacement no longer does the job.
 
 | App | ID | Replaced by | De-listed |
 |-----|----|-------------|-----------|
