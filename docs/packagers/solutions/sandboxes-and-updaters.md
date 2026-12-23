@@ -85,9 +85,8 @@ An updater inside a Flatpak can't replace the app (it is read-only), and a
 version prompt is noise, since `flatpak update` handles updates.
 
 - **The app has a setting or flag to turn it off:** use it. A flag in the
-  wrapper is Unmodified (the VS Code forks in the catalog, Cursor and Kiro
-  among them, take `--disable-updates`); writing the setting
-  into the app's config before first launch is `seeded-config`.
+  wrapper is Unmodified (VS Code forks take `--disable-updates`); writing the
+  setting into the app's config before first launch is `seeded-config`.
 - **Tauri's updater plugin** has no off switch: its endpoint is compiled in, and
   the process-wide levers (proxy or CA variables) also break the app's own
   HTTPS. It usually fails quietly at start and only errors when the user checks
@@ -98,9 +97,7 @@ version prompt is noise, since `flatpak update` handles updates.
 
 ### Apps built to manage the host
 
-Apps whose purpose is to control the host itself (system settings, packages,
-other apps' processes, a server panel) mostly can't work in the sandbox:
-`pgrep` and `/proc` show only the sandbox, host CLIs can't run without
-`host-command`, and their developers often want them unconfined. Ask the
-developer before packaging one; if they want it to run unconfined, don't list
-it.
+The sandbox hides the host's processes, settings and programs. If the main
+feature works through `flatpak-spawn --host`, declare it ([running commands on
+the host](../permissions.md#running-commands-on-the-host)). If it doesn't work
+even with that, the app can't be listed.

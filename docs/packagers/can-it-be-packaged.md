@@ -11,9 +11,8 @@ Check these before writing anything. An app can be listed when:
   public URL, not behind a login: a tarball, zip, `.deb`, `.rpm`, AppImage, a
   bare executable, or a package or installer it can be extracted from
   ([formats](formats/README.md)).
-- **Its main feature works inside the sandbox.** It doesn't depend on a host
-  toolchain or service the sandbox can't reach, or on a capability Flatpak
-  can't grant.
+- **Its main feature works in a Flatpak.** It doesn't depend on a host toolchain
+  or service the sandbox can't reach, or on a capability Flatpak can't grant.
 - **It runs on the current runtime** the rest of the catalog uses.
 - **It may be downloaded and used**, and has a legitimate purpose. Closed-source
   apps are welcome.
@@ -40,9 +39,7 @@ what it does, not by whether someone calls it AI-made
   own app.
 - **A third party packages it on Flathub:** we can package it when that
   package falls short:
-  - it is missing or breaks a feature: Enpass on Flathub can't verify the
-    browser behind its extension, which ours does
-    ([how](permissions.md#declaring-high-risk-permissions));
+  - it is missing or breaks a feature;
   - it has fallen far behind upstream, or no longer works at all.
 
   The reason goes in the PR and in
@@ -85,10 +82,9 @@ Packageable isn't the same as worth keeping. Before packaging, list the
 downloads besides the app's own, per arch, and what moves each one:
 
 - One with its own releases is a [bundled download](basics.md#bundled-downloads)
-  in the managed block, and updates itself: Immurok Settings' `dbus-fast` wheel.
-- A set held to one release outside the block moves by hand, all at once:
-  llama.cpp ROCm 10 pins 25 AMD wheels to one ROCm release, and a ROCm bump
-  means reviewing the whole set.
+  in the managed block, and updates itself.
+- A set held to one release outside the block moves by hand, all at once, and
+  every bump means reviewing the whole set.
 - A Python app needs a wheel for every transitive dependency on each arch and
   the runtime's Python; PyQt or PySide must match the runtime's Python and Qt
   ([Python](solutions/by-stack.md#python)).
@@ -108,8 +104,8 @@ isn't listed; when only a side feature does, the app can be, and its
 description says what doesn't work.
 
 - **A host toolchain or runtime as the main feature:** an IDE that needs the
-  host's .NET SDK, a front end for host `qemu`, an R IDE whose engine must load
-  the host's R. A read-only grant of the host tree doesn't help.
+  host's own SDK, a front end for host `qemu`. A read-only grant of the host
+  tree doesn't help.
 - **Capabilities:** packet capture and VPNs need `CAP_NET_RAW` or
   `CAP_NET_ADMIN`, which Flatpak never grants. A proxy client's TUN mode can't
   work; its local proxy port can. Its system-proxy switch doesn't work either:
@@ -121,10 +117,9 @@ description says what doesn't work.
   namespace syscalls an app's own `bwrap` or minijail needs, whatever the
   permissions. Chromium-based apps use zypak instead; others have to turn their
   sandbox off (closed-source only, declared) or do without the feature.
-- **Directly managing the host:** apps whose purpose is to change system
-  settings, install system packages or control other apps' processes. Their
-  developers usually want them to run unconfined, and that is a reason not to
-  list them.
+- **Managing the host:** the sandbox hides the host's processes, settings and
+  packages. An app whose main feature doesn't work even with [host
+  commands](permissions.md#running-commands-on-the-host) allowed isn't listed.
 - **An open-source app that needs code injected or files changed** to work.
   The fix belongs upstream; it isn't listed until then.
 

@@ -51,32 +51,29 @@ Every acceptable submission meets the **base requirements**:
 1. **Official download source** — every `extra-data`/`archive` URL is on the
    vendor's official domain or the genuine upstream repository, not the
    submitter's account or a mirror.
-2. **Unmodified repackage** — `build-commands` only install the wrapper,
-   desktop file, metainfo, icon and an `apply_extra` that unpacks the official
-   download; no patch, `sed` or recompile of the payload; the shipped artifact is
-   what the official URL serves. *External* sandbox adaptation is allowed:
-   wrapper env vars, a library the runtime lacks (from a shared
-   `flatpark/prebuilt` stack or a second `extra-data` source — not a per-app
-   build into the ref; see Phase 3), `PATH` scripts that forward host commands —
-   review those as code, since they run. **Code injected into the app process**
-   (an `LD_PRELOAD` shim, a patched or replaced upstream file) is not external
-   adaptation: an open-source app that needs it is rejected (the fix belongs
-   upstream), and a proprietary app may carry it only when its metainfo
-   description says plainly what is injected and why (`com.schwab.thinkorswim`).
-   The base app's stock `zypak-wrapper` is not injected code, even though zypak
-   preloads itself: it is the standard Flatpak way to run every Chromium and
-   Electron app ([zypak](../packagers/solutions/sandboxes-and-updaters.md#chromium-and-electron-zypak)),
-   shared by all of them and not written for one app. Pass it in 3.4 and don't
-   ask for a `packaging:` entry; a package's own preload or a patched zypak is
-   still injected code.
+2. **Unmodified repackage** — `build-commands` only install the wrapper, desktop
+   file, metainfo, icon and an `apply_extra` that unpacks the official download;
+   no patch, `sed` or recompile of the payload; the shipped artifact is what the
+   official URL serves. *External* sandbox adaptation is allowed: wrapper env
+   vars, a library the runtime lacks (from a shared `flatpark/prebuilt` stack or
+   a second `extra-data` source — not a per-app build into the ref; see Phase
+   3), `PATH` scripts that forward host commands — review those as code, since
+   they run. **Code injected into the app process** (an `LD_PRELOAD` shim, a
+   patched or replaced upstream file) is not external adaptation: an open-source
+   app that needs it is rejected (the fix belongs upstream), and a proprietary
+   app may carry it only when its metainfo description says plainly what is
+   injected and why (`com.schwab.thinkorswim`). The base app's stock
+   `zypak-wrapper` is not injected code and needs no `packaging:` entry; a
+   package's own preload or a patched zypak is
+   ([zypak](../packagers/solutions/sandboxes-and-updaters.md#chromium-and-electron-zypak)).
    **Upstream's own install steps are not a modification**: when upstream
    documents a manual Linux install (prerequisites, a second official package,
    its setup script), `apply_extra` may automate those steps with official
    downloads. Upstream's setup script run unmodified may replace or write files
    in the vendor tree as its guide directs. That is Adapted, not a file change
-   ([permissions](../packagers/permissions.md#declaring-changes-to-how-the-app-runs);
-   Autopsy, flatpark#2243). Check each step against upstream's guide and
-   script at the release tag. Anything they don't direct is still a change.
+   ([permissions](../packagers/permissions.md#declaring-changes-to-how-the-app-runs)).
+   Check each step against upstream's guide and script at the release tag.
+   Anything they don't direct is still a change.
 3. **Pinned bytes** — sha256 (+ size for extra-data).
 
 Then place it in a tier:
@@ -88,7 +85,7 @@ Then place it in a tier:
 - **Tier 2 — closed-source app.** The base requirements only: provenance is
   the whole check, since the code can't be read.
 - **Tier 3 — opaque third-party / submitter-built binary.** Not an official
-  upstream release (PR #13). **Reject.**
+  upstream release. **Reject.**
 
 ## Phases
 
@@ -246,24 +243,21 @@ artifact provenance tier (1/2/3).
   submitter's personal namespace.
 
 ### Phase 4 — Runtime-behavior scan
-Grep manifest + shipped scripts + source for runtime fetch-and-exec
-(`npm install`, `pip install`, `curl|wget`, `nc`, download-then-run).
-**What is judged is the packaging, not the app.** The question is whether the
-manifest, wrapper or shipped scripts add a fetch-and-exec, or change how the app
-fetches things. **Allowed (upstream behavior):** the unmodified app downloading
-what it needs at run time into its own data/cache dir — its self-updater, game
-files, runtimes, plugins, or a helper tool it runs. `org.flatpark.Cellar` is the
-reference case: after launch it downloads community Wine runners from their
-GitHub releases into its data dir and runs them, and that is normal. This holds
-even when the app pulls the component unpinned from a third party, as long as
-packaging does not patch that behavior, writes stay in the per-app data/cache dir
-(no host-home), and the endpoint is the vendor's or the component's official
-distributor, not a user-supplied/arbitrary URL. Note it in the review as an
-observation; it is not a reject and not a warn. **Rejected:** fetch-and-exec that
-the *packaging* introduces as a core mechanism (PR #13's wrapper running
-`npm install peerflix`), or packaging that patches the app's own download/update
-behavior. Review `update.command`/resolve scripts as
-code. Note network endpoints and broad filesystem×network combos.
+Grep manifest + shipped scripts + source for runtime fetch-and-exec (`npm
+install`, `pip install`, `curl|wget`, `nc`, download-then-run). **What is judged
+is the packaging, not the app.** The question is whether the manifest, wrapper
+or shipped scripts add a fetch-and-exec, or change how the app fetches things.
+**Allowed (upstream behavior):** the unmodified app downloading what it needs at
+run time into its own data/cache dir — its self-updater, game files, runtimes,
+plugins, or a helper tool it runs. This holds even when the app pulls the
+component unpinned from a third party, as long as packaging does not patch that
+behavior, writes stay in the per-app data/cache dir (no host-home), and the
+endpoint is the vendor's or the component's official distributor, not a
+user-supplied/arbitrary URL. Note it in the review as an observation; it is not
+a reject and not a warn. **Rejected:** fetch-and-exec that the *packaging*
+introduces as a core mechanism, or packaging that patches the app's own
+download/update behavior. Review `update.command`/resolve scripts as code. Note
+network endpoints and broad filesystem×network combos.
 
 ### Phase 5 — Artifact / binary provenance
 - sha256 of the artifact == manifest pin.
@@ -304,10 +298,10 @@ illegal to distribute.
 
 **Security testing tools are allowed.** Scanners, intercepting proxies, exploit
 frameworks, web-shell managers, C2 and payload builders, password crackers and
-the like are reviewed like any other app (AntSword, flatpark#2083; Yakit,
-flatpark#2085). FlatPark provides the tool; what a user points it at is the
-user's responsibility, and the same build is downloadable from upstream. Never
-reject or flag one for what it can do to *other* machines.
+the like are reviewed like any other app. FlatPark provides the tool; what a
+user points it at is the user's responsibility, and the same build is
+downloadable from upstream. Never reject or flag one for what it can do to
+*other* machines.
 
 **Malware is judged from the installing user's side:** behavior that harms the
 person who installs the app and that the app doesn't disclose. Backdoors,
@@ -363,7 +357,7 @@ artifact before filing it, not from a reading of the diff.
   payload / RPATH injection; not an RPATH/RUNPATH upstream's official binary already carries).
 - Infra/workflow tampering from an external contributor, or an edit to an
   existing app's resolver (a resolver in a brand-new app dir is not tampering).
-- Throwaway account **+** Tier-3 binary (the PR #13 combination).
+- Throwaway account **+** Tier-3 binary.
 
 **NEEDS-HUMAN:** bundled runtimes that can't be matched to upstream · novel permission
 needing justification · borderline provenance · unknown source type · shell
