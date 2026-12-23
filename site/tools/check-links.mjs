@@ -212,9 +212,10 @@ async function probe(entry) {
       try { await res.body?.cancel(); } catch {}
       return out;
     }
-    if (res.status === 403 && entry.type !== 'screenshot') {
+    // A 429 says the same thing: the host is up and is rate-limiting us.
+    if ((res.status === 403 || res.status === 429) && entry.type !== 'screenshot') {
       try { await res.body?.cancel(); } catch {}
-      return { ...entry, status: 403, ok: true, warn: true };
+      return { ...entry, status: res.status, ok: true, warn: true };
     }
     const issuesApi = gitlabIssuesApi(entry, res);
     if (issuesApi) {
@@ -281,7 +282,7 @@ if (asJson) {
 } else {
   console.log(`[check-links] checked ${results.length} link(s)`);
   if (warned.length > 0) {
-    console.log(`[check-links] ${warned.length} reachable but skipped (bot/region-gated or client TLS policy; OK in browsers):`);
+    console.log(`[check-links] ${warned.length} reachable but skipped (bot/region-gated, rate-limited or client TLS policy; OK in browsers):`);
     for (const w of warned) console.log(`  ~ ${w.app}  [${w.type}]  ${w.status}  ${w.url}`);
   }
   if (broken.length === 0) {
