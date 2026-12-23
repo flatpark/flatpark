@@ -1,0 +1,30 @@
+id: io.github.erenseymen.gozcu
+name: Gözcü
+summary: System monitor that shows what your computer was doing minutes ago
+website: https://github.com/erenseymen/gozcu
+source_url: https://github.com/erenseymen/gozcu
+build:
+  manifest: io.github.erenseymen.gozcu.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64]
+catalog:
+  category: System
+  tags: [System monitor, Task manager, Process manager, CPU, Memory, GPU, PSI, cgroups, systemd, GNOME, GTK, Rust]
+  upstream_approved: true
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --talk-name=org.freedesktop.Flatpak
+      reason: >-
+        Starts Gözcü's own program outside the sandbox, which hides other
+        processes, to read system and process data and to carry out what you
+        choose in the window, such as ending or limiting an app. The permission
+        lets the app run any command on the host.
+packaging:
+  - kind: host-command
+    detail:
+      en: "Gözcü starts its own binary on the host through flatpak-spawn to read process data and to end, pause or limit apps when you ask. Background recording, the tray icon and Memory Guard are off by default; turning one on adds a systemd user service that runs outside the sandbox. The flatpak-spawn permission allows arbitrary host commands."
+      zh-Hans: "Gözcü 通过 flatpak-spawn 在宿主机上启动它自己的程序，用于读取进程数据，并按你的操作结束、暂停或限制应用。后台记录、托盘图标和内存守护默认关闭；开启其中一项会添加一个在沙箱外运行的 systemd 用户服务。flatpak-spawn 权限允许执行任意宿主机命令。"

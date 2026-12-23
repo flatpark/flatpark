@@ -167,3 +167,4 @@ Developers who said no to a listing are recorded in
 | Depot | `io.github.jedace07.Depot` | Approved by construction — submitted and maintained by its own developer ([flatpark#1983](https://github.com/flatpark/flatpark/pull/1983)) | 2026-12-10 |
 | Stickler | `ng.tshia.Stickler` | Approved by construction — submitted and maintained by its own developer ([flatpark#1984](https://github.com/flatpark/flatpark/pull/1984)) | 2026-12-10 |
 | Immutable Shield | `io.github.d0s1s.ImmutableShield` | Approved by construction — submitted and maintained by its own developer ([flatpark#2249](https://github.com/flatpark/flatpark/pull/2249)) | 2026-12-18 |
+| Gözcü | `io.github.erenseymen.gozcu` | Approved by construction — submitted and maintained by its own developer ([flatpark#2407](https://github.com/flatpark/flatpark/pull/2407)) | 2026-12-23 |
