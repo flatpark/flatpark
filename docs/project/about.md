@@ -124,8 +124,6 @@ in our catalog, not a list of apps that Flathub has individually rejected.
   disclosed on its app page. Optional grants remain the user's choice. Host
   command execution can bypass sandbox isolation, and Flatpak cannot grant
   every capability.
-- **New projects.** Flathub generally requires a meaningful development
-  history. FlatPark has no minimum project age or star count.
 - **AI-assisted apps.** FlatPark does not reject apps because they were
   developed with AI assistance, and allows AI-assisted packaging and review
   under the same quality requirements.

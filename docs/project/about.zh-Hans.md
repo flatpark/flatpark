@@ -43,7 +43,6 @@ Flathub 有自己的[提交要求](https://docs.flathub.org/docs/for-app-authors
 - **从源码构建比较麻烦的应用。** Flathub 通常要求源码可获取的软件从源码离线构建。复现复杂的上游构建流程，例如整理 Electron 应用的 npm 依赖、编译多媒体和 GPU 相关库，可能带来很大的维护成本。FlatPark 直接使用官方预构建发布产物，例如基于 Electron 的 [AnythingLLM](/apps/com.useanything.AnythingLLMDesktop/)、结合 Tauri 前端与 Java 后端的 [Stirling PDF](/apps/com.stirlingpdf.StirlingPDF/)，以及自带 Python 和 Qt 技术栈的 [calibre](/apps/com.calibre_ebook.calibre/)。这样更容易保留上游功能，并及时跟进新版本。
 - **Windows 软件。** Flathub 对使用兼容层运行的应用要求由上游官方提交并维护。FlatPark 可以直接用厂商发布的 Windows 安装程序打包 [LTspice](/apps/com.analog.LTspice/) 和 [foobar2000](/apps/com.foobar2000.Foobar2000/) 等应用，让它们在 Wine 下运行。更多软件见 [Wine 应用合集](/collections/wine-apps/)。
 - **系统工具和确实需要高权限的应用。** Flathub 对宿主机依赖、特定环境的应用和系统工具有收录限制。FlatPark 根据实际功能判断权限是否有必要。例如 [Dangerzone](/apps/press.freedom.dangerzone/) 需要在宿主机执行命令，才能通过 rootless Podman 启动文档转换器；[bottom](/apps/io.github.ClementTsang.bottom/) 需要在宿主机运行才能监视和管理真实的系统进程；[Visual Studio Code](/apps/com.visualstudio.code/) 可以在宿主机运行集成终端和系统工具链。高权限本身不是拒绝应用的理由：主要功能确实需要的权限可以经过审核后默认授予，并在应用页面明确说明风险；可选权限仍由用户决定。执行宿主机命令可以绕过沙箱隔离，而且 Flatpak 本身无法提供所有能力。
-- **开发历史较短的新应用。** Flathub 通常要求项目有一定的开发历史。FlatPark 不设置最低项目年龄或 Star 数量。
 - **AI 辅助开发的应用。** FlatPark 不会因为使用 AI 辅助开发而拒绝应用，也允许借助 AI 打包和审核，所有提交适用同一套质量要求。
 
 所有软件包仍须遵守[收录政策](policies.md)并接受审核：发布来源必须可验证，主要功能必须可以使用，权限及打包改动必须如实说明。FlatPark 尊重开发者的决定，并遵循[已在 Flathub 上架的应用的收录规则](../packagers/can-it-be-packaged.md)。
