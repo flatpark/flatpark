@@ -1,0 +1,56 @@
+id: io.github.gabors0.Instally
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+command: instally
+separate-locales: false
+build-options:
+  no-debuginfo: true
+# Pure-Rust Rune UI binary linking only glibc and libgcc_s, loading Wayland,
+# X11, EGL/Vulkan and portal libraries from org.freedesktop.Platform at run time.
+finish-args:
+  # Native Wayland with X11 fallback and GPU-accelerated Rune UI rendering.
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # Reads AppImages from anywhere in home, moves/copies them to ~/Applications
+  # (or a chosen folder), and installs desktop entries and icons into ~/.local/share.
+  - --filesystem=home
+  - --filesystem=xdg-data/applications:create
+  - --filesystem=xdg-data/icons:create
+  # Launches installed AppImages on the host, runs update-desktop-database,
+  # and opens project links via host xdg-open (flatpak-spawn --host).
+  - --talk-name=org.freedesktop.Flatpak
+modules:
+  - name: instally
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 instally-wrapper /app/bin/instally
+      - install -Dm644 io.github.gabors0.Instally.desktop /app/share/applications/io.github.gabors0.Instally.desktop
+      - install -Dm644 io.github.gabors0.Instally.metainfo.xml /app/share/metainfo/io.github.gabors0.Instally.metainfo.xml
+      - install -Dm644 io.github.gabors0.Instally.svg /app/share/icons/hicolor/scalable/apps/io.github.gabors0.Instally.svg
+      - install -Dm644 io.github.gabors0.Instally-mime.xml /app/share/mime/packages/io.github.gabors0.Instally-mime.xml
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: instally-linux-x86_64.tar.gz
+        only-arches:
+          - x86_64
+        url: https://github.com/gabors0/instally/releases/download/v1.3/instally-v1.3-linux-x86_64.tar.gz
+        sha256: b1de8fb0d094f62cc64dd50e62a176bb2d9dd5c910f45833eebcb3c3cf9265f0
+        size: 19628048
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: instally-wrapper
+      - type: file
+        path: io.github.gabors0.Instally.desktop
+      - type: file
+        path: io.github.gabors0.Instally.metainfo.xml
+      - type: file
+        path: io.github.gabors0.Instally.svg
+      - type: file
+        path: io.github.gabors0.Instally-mime.xml

@@ -128,6 +128,32 @@ set -e
 printf '%s' "$out" | node -e 'const d=JSON.parse(require("fs").readFileSync(0,"utf8")); const b=d.results.filter(r=>!r.ok&&r.type==="extra-data"); if(d.broken!==2||b.length!==2){console.error(JSON.stringify(d.results));process.exit(1)}'
 kill "$srv_pid" 2>/dev/null; wait "$srv_pid" 2>/dev/null || true
 
+# A host that rate-limits us (429) is up: a warning for an informational link,
+# still broken for a screenshot and for a pinned download.
+cat > "$tmp/busy-server.mjs" <<'EOF'
+import { createServer } from 'node:http';
+const srv = createServer((req, res) => { res.writeHead(429); res.end(); });
+srv.listen(0, '127.0.0.1', () => console.log(srv.address().port));
+EOF
+: > "$tmp/port"
+node "$tmp/busy-server.mjs" > "$tmp/port" &
+srv_pid=$!
+for _ in $(seq 50); do [ -s "$tmp/port" ] && break; sleep 0.1; done
+port="$(cat "$tmp/port")"
+[ -n "$port" ] || { echo "FAIL: busy server did not report a port"; exit 1; }
+busy="$tmp/busy"; mkdir -p "$busy/apps"
+cat > "$busy/apps/io.flatpark.Busy.json" <<EOF
+{ "id": "io.flatpark.Busy", "name": "Busy", "screenshots": [{ "url": "http://127.0.0.1:$port/shot.png" }], "website": "http://127.0.0.1:$port/", "urls": {}, "sourceUrl": "" }
+EOF
+printf 'io.flatpark.Busy\thttp://127.0.0.1:%s/payload.bin\t10\n' "$port" > "$pins"
+set +e
+out="$(FLATPARK_DATA_DIR="$busy" LINK_CHECK_EXTRA_DATA="$pins" LINK_CHECK_RETRIES=0 node "$ROOT/site/tools/check-links.mjs" --json)"
+rc=$?
+set -e
+[ "$rc" -eq 1 ] || { echo "FAIL: expected exit 1 for a rate-limited screenshot and pin, got $rc"; exit 1; }
+printf '%s' "$out" | node -e 'const d=JSON.parse(require("fs").readFileSync(0,"utf8")); const w=d.results.find(r=>r.type==="website"); if(d.broken!==2||d.warned!==1||!w.warn){console.error(JSON.stringify(d.results));process.exit(1)}'
+kill "$srv_pid" 2>/dev/null; wait "$srv_pid" 2>/dev/null || true
+
 # A GitLab host that gates its issue tracker (gitlab.gnome.org answers
 # automated clients 404 or 406 there): the API decides, and only for a 404 or
 # 406 on <project>/-/issues, never for a screenshot. A local server plays the
