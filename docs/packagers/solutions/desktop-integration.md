@@ -143,6 +143,10 @@ Nothing logs an error.
 - `%U` hands the app a `file:///run/user/…/doc/…` URI and `%F` a plain path.
   Many apps that parse `argv` themselves only understand paths; test which one
   the app accepts.
+- An app that opens files and also handles its own scheme needs `%U`, since `%F`
+  drops the link. If it only understands paths, decode `file://` arguments in
+  the wrapper
+  ([Stirling PDF](../../../registry/com.stirlingpdf.StirlingPDF/stirling-pdf-wrapper)).
 - Forwarded files arrive through the document portal, so no `--filesystem`
   grant is needed for them.
 
