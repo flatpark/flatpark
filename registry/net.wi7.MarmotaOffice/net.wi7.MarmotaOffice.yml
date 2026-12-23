@@ -1,0 +1,137 @@
+id: net.wi7.MarmotaOffice
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+# Electron app: the base app ships zypak, which puts Chromium's sandbox on top of the Flatpak sandbox.
+base: org.electronjs.Electron2.BaseApp
+base-version: "26.08"
+command: marmota-office
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # Audio and video in presentations.
+  - --socket=pulseaudio
+  # Printing.
+  - --socket=cups
+  # Only for what the user sets up or asks for: an AI service with their own access, playing a YouTube
+  # video on a slide, looking for a new version. The app contacts nobody by itself; the editors can load
+  # nothing from the network but that video and its preview picture.
+  - --share=network
+  # Files opened from the file manager or a file dialog arrive through the portal wherever they are.
+  # The two usual folders let the app also reopen recent files, replace a file safely while saving
+  # and see that a colleague has it open (lock file beside the document).
+  - --filesystem=xdg-documents
+  - --filesystem=xdg-download
+  # A leaked ELECTRON_RUN_AS_NODE would start plain Node instead of the app.
+  - --unset-env=ELECTRON_RUN_AS_NODE
+  # The font of the desktop for menus and buttons, see fonts.conf.
+  - --env=FONTCONFIG_FILE=/app/etc/fonts/marmota.conf
+modules:
+  - name: marmota-office
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 marmota-office-wrapper /app/bin/marmota-office
+      - install -Dm644 fonts.conf /app/etc/fonts/marmota.conf
+      - install -Dm644 -t /app/share/applications net.wi7.MarmotaOffice.desktop net.wi7.MarmotaOffice.*.desktop
+      - install -Dm644 -t /app/share/metainfo net.wi7.MarmotaOffice.metainfo.xml
+      - install -Dm644 -t /app/share/icons/hicolor/scalable/apps net.wi7.MarmotaOffice.svg net.wi7.MarmotaOffice.[DSP]*.svg
+      - install -Dm644 net.wi7.MarmotaOffice.mime.xml /app/share/mime/packages/net.wi7.MarmotaOffice.xml
+      # File icons: own small drawings for 16, 24 and 32 pixels, the large one for the rest.
+      - |
+        for icon in net.wi7.MarmotaOffice.file-*.svg; do
+          name="${icon%.svg}"
+          case "$name" in
+            *-16|*-24|*-32) size="${name##*-}"; install -Dm644 "$icon" "/app/share/icons/hicolor/${size}x${size}/mimetypes/${name%-*}.svg" ;;
+            *) for size in 48x48 128x128 scalable; do install -Dm644 "$icon" "/app/share/icons/hicolor/$size/mimetypes/$icon"; done ;;
+          esac
+        done
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: marmota-office.tar.gz
+        only-arches:
+          - x86_64
+        url: https://github.com/wi-wissen/marmota-office/releases/download/v0.1.2/Marmota-Office-0.1.2-linux-x64.tar.gz
+        sha256: 1079f7afe0ce08d3d78c76c0cc4448979e50fcdded6f0cb30973f5105325e1f2
+        size: 435917795
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: marmota-office-wrapper
+      - type: file
+        path: fonts.conf
+      - type: file
+        path: net.wi7.MarmotaOffice.metainfo.xml
+      - type: file
+        path: net.wi7.MarmotaOffice.desktop
+      - type: file
+        path: net.wi7.MarmotaOffice.Documents.desktop
+      - type: file
+        path: net.wi7.MarmotaOffice.Spreadsheets.desktop
+      - type: file
+        path: net.wi7.MarmotaOffice.Presentations.desktop
+      - type: file
+        path: net.wi7.MarmotaOffice.svg
+      - type: file
+        path: net.wi7.MarmotaOffice.Documents.svg
+      - type: file
+        path: net.wi7.MarmotaOffice.Spreadsheets.svg
+      - type: file
+        path: net.wi7.MarmotaOffice.Presentations.svg
+      - type: file
+        path: net.wi7.MarmotaOffice.mime.xml
+      - type: file
+        path: net.wi7.MarmotaOffice.file-documents.svg
+      - type: file
+        path: net.wi7.MarmotaOffice.file-documents-16.svg
+      - type: file
+        path: net.wi7.MarmotaOffice.file-documents-24.svg
+      - type: file
+        path: net.wi7.MarmotaOffice.file-documents-32.svg
+      - type: file
+        path: net.wi7.MarmotaOffice.file-documents-template.svg
+      - type: file
+        path: net.wi7.MarmotaOffice.file-documents-template-16.svg
+      - type: file
+        path: net.wi7.MarmotaOffice.file-documents-template-24.svg
+      - type: file
+        path: net.wi7.MarmotaOffice.file-documents-template-32.svg
+      - type: file
+        path: net.wi7.MarmotaOffice.file-spreadsheets.svg
+      - type: file
+        path: net.wi7.MarmotaOffice.file-spreadsheets-16.svg
+      - type: file
+        path: net.wi7.MarmotaOffice.file-spreadsheets-24.svg
+      - type: file
+        path: net.wi7.MarmotaOffice.file-spreadsheets-32.svg
+      - type: file
+        path: net.wi7.MarmotaOffice.file-spreadsheets-template.svg
+      - type: file
+        path: net.wi7.MarmotaOffice.file-spreadsheets-template-16.svg
+      - type: file
+        path: net.wi7.MarmotaOffice.file-spreadsheets-template-24.svg
+      - type: file
+        path: net.wi7.MarmotaOffice.file-spreadsheets-template-32.svg
+      - type: file
+        path: net.wi7.MarmotaOffice.file-presentations.svg
+      - type: file
+        path: net.wi7.MarmotaOffice.file-presentations-16.svg
+      - type: file
+        path: net.wi7.MarmotaOffice.file-presentations-24.svg
+      - type: file
+        path: net.wi7.MarmotaOffice.file-presentations-32.svg
+      - type: file
+        path: net.wi7.MarmotaOffice.file-presentations-template.svg
+      - type: file
+        path: net.wi7.MarmotaOffice.file-presentations-template-16.svg
+      - type: file
+        path: net.wi7.MarmotaOffice.file-presentations-template-24.svg
+      - type: file
+        path: net.wi7.MarmotaOffice.file-presentations-template-32.svg
