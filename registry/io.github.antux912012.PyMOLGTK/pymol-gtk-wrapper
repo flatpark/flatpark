@@ -2,6 +2,7 @@
 set -euo pipefail
 
 extra_root="${EXTRA_ROOT:-/app/extra}"
+export LD_LIBRARY_PATH="${extra_root}/lib${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}"
 for d in "$extra_root"/lib/python3.*/site-packages; do
   if [ -d "$d" ]; then
     export PYTHONPATH="${d}${PYTHONPATH:+:${PYTHONPATH}}"

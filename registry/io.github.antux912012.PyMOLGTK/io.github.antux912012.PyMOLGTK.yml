@@ -1,5 +1,6 @@
 id: io.github.antux912012.PyMOLGTK
 runtime: org.gnome.Platform
+# Prebuilt payload contains cp313 extensions (_cmd, _gtk_gl, _champ); GNOME 51 ships Python 3.14.
 runtime-version: "50"
 sdk: org.gnome.Sdk
 command: pymol-gtk
@@ -8,11 +9,11 @@ build-options:
   no-debuginfo: true
 finish-args:
   - --share=ipc
+  # Optional user-initiated fetches from RCSB PDB, AlphaFold DB, CCDC, and COD; zero telemetry.
   - --share=network
   - --socket=wayland
   - --socket=fallback-x11
   - --device=dri
-  - --filesystem=home
 modules:
   - name: pymol-gtk
     buildsystem: simple
