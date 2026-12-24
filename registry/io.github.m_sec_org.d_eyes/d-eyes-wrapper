@@ -1,0 +1,18 @@
+#!/bin/sh
+set -eu
+
+# Upstream writes d-eyes.logs beside the executable. A system-wide Flatpak
+# deployment is read-only, so run a writable copy kept in this app's data
+# directory; refresh it from the verified extra-data payload on each launch.
+bin_dir="${XDG_DATA_HOME:-$HOME/.local/share}/d-eyes/bin"
+mkdir -p "$bin_dir"
+install -m 0755 /app/extra/d-eyes/d-eyes "$bin_dir/d-eyes"
+
+# The agent has to run on the host, not in the sandbox: only then do its process,
+# /proc, user and network checks describe the host. flatpak-spawn is a host
+# command, declared in flatpark.yml. HOME and a host PATH keep its configuration
+# and reports in the user's home and its helper commands resolvable.
+exec flatpak-spawn --host --watch-bus \
+    --env="HOME=$HOME" \
+    --env="PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
+    "$bin_dir/d-eyes" "$@"
