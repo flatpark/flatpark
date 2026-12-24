@@ -1,3 +1,18 @@
+# Slash commands in issue and PR comments, one workflow so that each comment
+# starts one run, not one per command: GitHub can't filter issue_comment by
+# text, so every comment anywhere starts a run, and the job conditions turn
+# the ones that aren't a command into a skipped run without a runner.
+# contains() is a cheap prefilter; each step decides what counts as its
+# command. Concurrency is per job, not per workflow, for the same reason: at
+# workflow level every plain comment would join the group too, and GitHub
+# cancels a waiting run when another one queues behind it.
+#
+# Nothing from the repository or the PR is checked out, and the comment text
+# only reaches the shell through env, so this is safe on comments from anyone.
+# No environment, so no secrets; each job gets only the permissions it uses.
+#
+# ---- /claim and /unclaim (jobs hint, claim) ----
+#
 # `/claim` and `/unclaim` on app requests and scan candidates, so two people
 # don't package the same app at once. The claim is the issue's assignee: it
 # shows in the issue list and needs no write access, because GitHub lets a
@@ -11,15 +26,29 @@
 # people can hold rows at once, and a second claim on the same row gets the
 # reply instead. A scan issue is never assigned: the claim comments themselves
 # say who holds which row. A maintainer releases a stale claim by unassigning
-# by hand, or on a scan issue by deleting or editing the claim comment. Nothing from the repository is checked out
-# and the comment text only reaches the shell through env, so this is safe on
-# comments from anyone.
+# by hand, or on a scan issue by deleting or editing the claim comment.
 #
 # The issue forms can't put fixed text in the issue body, and the body is the
 # reporter's to write, so the pointer for whoever reads the issue later is a
 # bot comment: posted once, when the issue first gets one of the two labels
 # (the app request form sets it; a scan sets it on its [App Discover] issue).
-name: claim
+#
+# ---- /approve-ci (job approve-ci) ----
+#
+# `/approve-ci` on a pull request: approves the pr-checks runs GitHub is
+# holding for the PR's newest push, so the triage team can let an outside
+# contributor's CI run without write access (docs/reviewers/triage.md).
+#
+# GitHub holds every push from an external contributor until someone approves
+# it (docs/reference/infrastructure.md). Approving in the UI needs write
+# access; this does the same with the workflow's token, for anyone whose role
+# on the repository is triage or higher.
+#
+# Only runs that existed when the comment was posted are approved. A push that
+# lands after the comment is one the commenter never saw, so it is left held
+# and the reply asks for a new look. Every push needs its own /approve-ci.
+# The approve call is all its token can do beyond commenting.
+name: commands
 
 on:
   issue_comment:
@@ -27,18 +56,8 @@ on:
   issues:
     types: [labeled]
 
-# Two /claim comments seconds apart must not both see the issue unassigned.
-concurrency:
-  group: claim-${{ github.event.issue.number }}
-  cancel-in-progress: false
+permissions: {}
 
-permissions:
-  issues: write
-
-# GitHub can't filter issue_comment by text, so every comment anywhere starts
-# a run; the job conditions turn the ones that aren't a command into a
-# skipped run without a runner. contains() is a cheap prefilter (it also
-# matches /unclaim); the step below decides what counts as the command.
 jobs:
   hint:
     if: >-
@@ -47,6 +66,8 @@ jobs:
       (github.event.label.name == 'app-request' ||
        github.event.label.name == 'app-discover')
     runs-on: ubuntu-latest
+    permissions:
+      issues: write
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
@@ -87,7 +108,15 @@ jobs:
       contains(github.event.comment.body, '/claim') &&
       (contains(github.event.issue.labels.*.name, 'app-request') ||
        contains(github.event.issue.labels.*.name, 'app-discover'))
+    # Two /claim comments seconds apart must not both see the issue
+    # unassigned. Job-level, so only real commands queue here: a skipped run
+    # never joins the group and can't push a waiting /claim out of it.
+    concurrency:
+      group: claim-${{ github.event.issue.number }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
+    permissions:
+      issues: write
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
@@ -231,4 +260,94 @@ jobs:
               else
                   react "confused"
               fi
+          fi
+
+  approve-ci:
+    if: >-
+      github.event_name == 'issue_comment' &&
+      github.event.issue.pull_request &&
+      github.event.issue.state == 'open' &&
+      github.event.comment.user.type != 'Bot' &&
+      contains(github.event.comment.body, '/approve-ci')
+    concurrency:
+      group: approve-ci-${{ github.event.issue.number }}
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write          # approve the held runs
+      pull-requests: write    # react and reply on the PR
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PR: ${{ github.event.issue.number }}
+      COMMENT_ID: ${{ github.event.comment.id }}
+      COMMENTED_AT: ${{ github.event.comment.created_at }}
+      ACTOR: ${{ github.event.comment.user.login }}
+      BODY: ${{ github.event.comment.body }}
+      DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+    steps:
+      - name: Handle /approve-ci
+        run: |
+          set -euo pipefail
+          # The command is the comment's first line on its own; "/approve-ci"
+          # in the middle of a sentence is someone talking about it.
+          cmd="$(printf '%s\n' "$BODY" | head -n1 | tr -d '\r' | tr '[:upper:]' '[:lower:]' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
+          [ "$cmd" = /approve-ci ] || exit 0
+
+          react() {
+              gh api -X POST "repos/$GH_REPO/issues/comments/$COMMENT_ID/reactions" \
+                  -f content="$1" >/dev/null
+          }
+          reply() { gh pr comment "$PR" --body "$1" >/dev/null; }
+          guide='[approving CI](https://flatpark.org/docs/reviewers/triage/#approving-ci)'
+
+          # The team gives the triage role; maintainers have write or more.
+          role="$(gh api "repos/$GH_REPO/collaborators/$ACTOR/permission" -q .role_name 2>/dev/null || echo none)"
+          case "$role" in
+              triage|write|maintain|admin) ;;
+              *)
+                  reply "@$ACTOR \`/approve-ci\` is for the triage team and maintainers. One of them will look at this PR and approve its checks ($guide)."
+                  react confused
+                  exit 0 ;;
+          esac
+
+          read -r head base < <(gh pr view "$PR" --json headRefOid,baseRefName -q '"\(.headRefOid) \(.baseRefName)"')
+          if [ "$base" != "$DEFAULT_BRANCH" ]; then
+              reply "@$ACTOR This PR targets \`$base\`, not \`$DEFAULT_BRANCH\`; a maintainer handles its checks."
+              react confused
+              exit 0
+          fi
+
+          # Runs held for the head commit. A run's created_at is when its push
+          # arrived, which the PR author can't fake (commit dates they can).
+          runs="$(gh api "repos/$GH_REPO/actions/runs?event=pull_request&head_sha=$head&status=action_required&per_page=100" \
+              -q '.workflow_runs[] | "\(.id) \(.created_at) \(.name)"')"
+          if [ -z "$runs" ]; then
+              reply "@$ACTOR Nothing is waiting for approval on the newest commit (\`${head:0:7}\`): its checks have already run or were approved."
+              react confused
+              exit 0
+          fi
+
+          approved=0 newer=0 refused=0
+          while read -r id created name; do
+              # ISO-8601 UTC timestamps compare correctly as strings.
+              if [[ "$created" > "$COMMENTED_AT" ]]; then
+                  newer=$((newer + 1)); continue
+              fi
+              if gh api -X POST "repos/$GH_REPO/actions/runs/$id/approve" >/dev/null; then
+                  echo "approved $name (run $id)"
+                  approved=$((approved + 1))
+              else
+                  refused=$((refused + 1))
+              fi
+          done <<< "$runs"
+
+          if [ "$refused" -gt 0 ]; then
+              reply "@$ACTOR GitHub refused to approve $refused run(s) on \`${head:0:7}\`. A maintainer will approve them by hand."
+              react confused
+          elif [ "$newer" -gt 0 ] && [ "$approved" -eq 0 ]; then
+              reply "@$ACTOR A new push (\`${head:0:7}\`) arrived after your comment, so it wasn't approved. Look at the new changes and comment \`/approve-ci\` again."
+              react confused
+          else
+              react rocket
           fi
