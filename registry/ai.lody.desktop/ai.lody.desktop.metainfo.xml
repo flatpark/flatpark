@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>ai.lody.desktop</id>
+  <name>Lody</name>
+  <summary>Shared workspace for your team's coding agents</summary>
+
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>Apache-2.0</project_license>
+
+  <developer id="ai.lody">
+    <name>Lody</name>
+  </developer>
+
+  <description>
+    <p>
+      Lody is a shared workspace for the coding agents your team already uses.
+      Connect Claude Code, Codex, Kimi, OpenCode or another ACP-compatible
+      agent, share conversations with teammates, and dispatch work to any
+      connected machine from desktop, mobile, web or the command line.
+    </p>
+    <p>
+      Sessions can get their own Git worktrees, and the desktop app shows the
+      project's files, per-turn diffs, pull request and CI status, a terminal
+      and previews of running web apps beside each conversation.
+    </p>
+    <p>
+      This community package uses the unmodified official Lody AppImage.
+      Agents and the Lody daemon run inside the Flatpak sandbox; update the
+      app with <code>flatpak update</code>.
+    </p>
+    <p>
+      The package can read and change your home folder: agents work on your
+      repositories where they are, the agent CLIs keep their sign-ins in their
+      usual directories, such as <code>~/.claude</code> and <code>~/.codex</code>,
+      and Lody keeps its daemon state in <code>~/.lody</code>. To limit it to
+      one folder:
+      <code>flatpak override --user --nofilesystem=home --filesystem=~/Projects --filesystem=~/.lody:create ai.lody.desktop</code>.
+    </p>
+    <p>
+      Lody downloads the agent programs it runs, such as Claude Code and Codex,
+      into <code>~/.lody</code>, several hundred megabytes. Uninstalling the
+      app does not remove that folder; delete it yourself if you no longer
+      need it.
+    </p>
+    <p>mise comes with the package. From the host, run <code>flatpak run --command=mise ai.lody.desktop use -g node@24</code> to install a tool for this app. You can also tell the coding agent in its instructions to install missing tools with <code>mise use -g &lt;tool&gt;</code>. Tools stay in this app's own data folder and run inside the sandbox. To switch mise off, run <code>flatpak override --user --env=FLATPARK_MISE=off ai.lody.desktop</code> and restart the app; to switch it back on, use <code>FLATPARK_MISE=on</code>. See https://flatpark.org/docs/users/mise/ for project setup and more.</p>
+    <p>To use optional toolchains inside the sandbox, install compatible Freedesktop SDK extensions for branch 26.08 in the same Flatpak installation as this app. For example, run <code>flatpak run --env=FLATPAK_ENABLE_SDK_EXT=vala ai.lody.desktop</code> after installing the Vala extension. Use a comma-separated list or <code>*</code> for all compatible installed extensions. For desktop launches, set the variable with <code>flatpak override --user --env=FLATPAK_ENABLE_SDK_EXT=vala ai.lody.desktop</code>.</p>
+  </description>
+
+  <launchable type="desktop-id">ai.lody.desktop.desktop</launchable>
+  <url type="homepage">https://lody.ai/</url>
+  <url type="vcs-browser">https://github.com/LodyAI/Lody</url>
+  <url type="help">https://lody.ai/docs/</url>
+  <url type="bugtracker">https://github.com/flatpark/flatpark/issues</url>
+
+  <categories>
+    <category>Development</category>
+  </categories>
+  <content_rating type="oars-1.1" />
+
+  <screenshots>
+    <screenshot type="default">
+      <caption>Coding agents running across desktop and mobile</caption>
+      <image>https://raw.githubusercontent.com/LodyAI/Lody/main/site-docs/public/_docs-assets/lody-readme-hero.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>A pull request and its CI status beside an agent conversation</caption>
+      <image>https://raw.githubusercontent.com/LodyAI/Lody/main/site-docs/public/_docs-assets/PR-panel.png</image>
+    </screenshot>
+  </screenshots>
+
+  <releases>
+    <release version="0.124.0" date="2026-12-22">
+      <url type="details">https://github.com/LodyAI/Lody/releases/tag/lody-electron-v0.124.0</url>
+    </release>
+  </releases>
+</component>
