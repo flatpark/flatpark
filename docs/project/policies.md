@@ -53,7 +53,8 @@ be packaged here.
 - An **AppStream metainfo** file (`<id>.metainfo.xml`) with id, name, summary,
   license, and at least one description paragraph.
 - The **id matches reverse-DNS** and the registry directory name.
-- The **current runtime major**, matching the rest of the catalog. Pinning an
+- The **current runtime major**, listed in
+  [batch changes](../reviewers/batch-changes.md#current-runtimes). Pinning an
   older major to work around a build break is not accepted.
 - The **tightest `finish-args`** that still work. Optional capabilities are **not
   granted by default**: leave them out and document the `flatpak override`

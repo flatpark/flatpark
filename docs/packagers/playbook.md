@@ -69,7 +69,7 @@ Write the files in [what a package is](basics.md) for the download chosen in
 problems are in [common problems](solutions/README.md). In particular:
 
 - **Pick the runtime** from [choosing a format](formats/README.md#choosing-the-runtime):
-  always the version the rest of the catalog is on, never an older one to dodge a
+  always the current version listed there, never an older one to dodge a
   build break. Moving the catalog to a new version is a
   [batch change](../reviewers/batch-changes.md).
 - **Stack recipes and known problems** → [common problems](solutions/README.md),

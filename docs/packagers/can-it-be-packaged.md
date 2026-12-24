@@ -13,7 +13,8 @@ Check these before writing anything. An app can be listed when:
   ([formats](formats/README.md)).
 - **Its main feature works in a Flatpak.** It doesn't depend on a host toolchain
   or service the sandbox can't reach, or on a capability Flatpak can't grant.
-- **It runs on the current runtime** the rest of the catalog uses.
+- **It runs on the current runtime** listed in
+  [batch changes](../reviewers/batch-changes.md#current-runtimes).
 - **It may be downloaded and used**, and has a legitimate purpose. Closed-source
   apps are welcome.
 - **It isn't already on Flathub from its own developer** (unless the developer

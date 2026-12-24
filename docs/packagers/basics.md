@@ -205,7 +205,7 @@ modules:
 - **Runtime.** Use the current major of the app's runtime:
   `org.freedesktop.Platform` / `org.freedesktop.Sdk` 26.08,
   `org.gnome.Platform` / `org.gnome.Sdk` 51, or
-  `org.kde.Platform` / `org.kde.Sdk` 6.11. Never an older major for one app.
+  `org.kde.Platform` / `org.kde.Sdk` 6.12. Never an older major for one app.
   Which one to pick depends on what the payload brings with it; see
   [choosing a format](formats/README.md).
 - **`apply_extra` must be installed to `/app/bin/apply_extra`.** That path is
