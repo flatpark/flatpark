@@ -36,10 +36,13 @@ shaped to keep it small:
 - **Screenshots are linked** from upstream, never stored.
 - **No full source builds by default**: they store the whole compiled app,
   ten to seventy times an extra-data package.
-- **One version per ref.** Publishing only adds; objects leave on the weekly
-  `cleanup` (Saturday 02:00 UTC, or run by hand), which also prunes old
-  summaries and deletes finished GitHub Actions runs with their logs and
-  artifacts (`scripts/ci/prune-actions-runs.sh` lists the ones it keeps).
+- **One version per ref.** Publishing only adds; everything superseded leaves
+  R2 on the weekly `cleanup` (Saturday 02:00 UTC, or run by hand): old
+  objects, summaries, refs and de-listed apps' discovery files. The same
+  workflow deletes finished GitHub Actions runs with their logs and artifacts
+  (`scripts/ci/prune-actions-runs.sh` lists the ones it keeps) and, daily,
+  the Actions caches no restore picks any more
+  (`scripts/ci/prune-actions-caches.sh`).
 
 R2 reads grow with users instead, and are kept off R2 by the edge cache
 (see the cache rules under [Cloudflare settings](#cloudflare-settings-that-must-stay)).
@@ -68,6 +71,18 @@ same headers as a full sync. `FULL_PULL=1` and `FULL_SYNC=1` force the full
 comparison (`REWRITE_HEADERS=1` implies the second). If the published
 repository ever looks out of step with what was built, first dispatch a
 publish with **full_r2_compare** checked, which sets both.
+
+Publish never deletes from R2. Deleting is the weekly cleanup workflow's
+alone: it pulls in full (`FULL_PULL=1`, never the token skip), so the file
+list is all of R2, then drops dangling refs, de-lists and prunes, re-signs,
+and syncs with `RECLAIM=1`. Every file the list has and the repository no
+longer does was removed by that run, and `sync-r2.sh` deletes the same key
+from R2 once the new summary is live, refs before the objects they name.
+That covers what publishes leave behind too (summaries
+`flatpak build-update-repo` trimmed, dangling refs they dropped locally). A
+key the pull did not list is never deleted, a repository without
+`summary.idx` or any ref deletes nothing, and `RECLAIM=1` is refused outside
+GitHub Actions.
 
 ### Install counts and stars
 

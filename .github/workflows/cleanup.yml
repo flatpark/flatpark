@@ -1,20 +1,23 @@
-# Weekly cleanup, two independent jobs:
+# Weekly (and daily, for the Actions side) cleanup, two independent jobs:
 #
 # cloudflare — destructive: reclaim R2 space. Delists apps whose
 #   registry/<id>/ is gone, drops extension refs their app no longer declares,
 #   prunes every ref to its current commit, re-signs, republishes, then deletes
-#   ONLY the pruned objects from R2 (prune-diff targeted delete — never a blind
-#   mirror), and redeploys the Pages site. Kept separate from the additive
-#   publish; runs weekly because publish never deletes, so superseded versions
-#   accumulate in R2 until pruned.
-# github-actions — deletes finished workflow runs with their logs and
-#   artifacts, except the ones still in play (scripts/ci/prune-actions-runs.sh).
-#   A daily run of it deletes only skipped runs: GitHub can't filter comment
-#   and label events, so commands.yml and pr-test-repo.yml leave a skipped run
-#   for each, and a week of them buries the runs that did something.
+#   from R2 exactly the files this run removed from the pulled repo (sync-r2.sh
+#   with RECLAIM=1 — never a blind mirror), and redeploys the Pages site. Kept
+#   separate from publish, which never prunes; runs weekly because superseded
+#   versions accumulate in R2 until pruned.
+# github-actions — the Actions side, nothing on R2: deletes the caches no
+#   restore picks any more (scripts/ci/prune-actions-caches.sh) and finished
+#   workflow runs with their logs and artifacts, except the ones still in play
+#   (scripts/ci/prune-actions-runs.sh). Daily as well, then with only skipped
+#   runs: GitHub can't filter comment and label events, so commands.yml and
+#   pr-test-repo.yml leave a skipped run for each, and a week of them buries
+#   the runs that did something; and a cache per publish fills the quota in
+#   days.
 #
 # Run by hand, `only` picks one of them; the weekly schedule runs both, the
-# daily one only the skipped-run sweep.
+# daily one only github-actions (caches, skipped runs).
 name: cleanup
 
 on:
@@ -27,7 +30,7 @@ on:
         default: all
   schedule:
     - cron: "0 2 * * 6"   # Saturday 02:00 UTC (10:00 Beijing)
-    - cron: "30 3 * * *"  # daily: skipped runs only (job github-actions)
+    - cron: "30 3 * * *"  # daily: caches + skipped runs (job github-actions)
 
 permissions:
   contents: read
@@ -113,18 +116,16 @@ jobs:
           key: flatpak-repo-${{ github.sha }}
           restore-keys: |
             flatpak-repo-
+      # Always the full reconcile, never the state-token skip: what this pull
+      # lists is the baseline the deletes are computed from, so it has to be
+      # all of R2, including what publishes left there (they never delete).
       - name: Pull current repo from R2
-        run: ./scripts/publish/pull-r2.sh
-      # First: refs whose commit is already gone (a de-list from an earlier run
-      # whose ref file lingered in R2). They would break the prune below, and
-      # the sweep truncates the reclaim-refs list the prune then appends to.
+        run: FULL_PULL=1 ./scripts/publish/pull-r2.sh
+      # First: refs whose commit is already gone would break the prune below.
       - name: Drop dangling refs
-        run: RECLAIM_REFS="$OUT_DIR/reclaim-refs.txt" ./scripts/publish/drop-dangling-refs.sh
+        run: ./scripts/publish/drop-dangling-refs.sh
       - name: Delist + prune to current commit
-        run: |
-          export RECLAIM_LIST="$OUT_DIR/reclaim-objects.txt"
-          export RECLAIM_REFS="$OUT_DIR/reclaim-refs.txt"
-          ./scripts/publish/prune-and-reclaim.sh
+        run: ./scripts/publish/prune-and-reclaim.sh
       # The site build's caches, saved by publish.yml (restore-only here, like
       # the repo cache): without them the rebuild below re-downloads every
       # screenshot and re-renders every link-preview card.
@@ -147,11 +148,11 @@ jobs:
           ./scripts/publish/publish-repo.sh
           while IFS= read -r id; do ./scripts/catalog/gen-discovery.sh "$id"; done < <(./scripts/registry/scan-registry.sh --ids)
           ./scripts/catalog/gen-site.sh $(./scripts/registry/scan-registry.sh --ids | tr '\n' ' ')
-      - name: Sync new summary first, then delete stale refs and orphaned objects
-        run: |
-          RECLAIM_LIST="$OUT_DIR/reclaim-objects.txt" \
-          RECLAIM_REFS="$OUT_DIR/reclaim-refs.txt" \
-          PRUNE_SUMMARIES=1 ./scripts/publish/sync-r2.sh
+      # Everything the steps above removed from the pulled repo is deleted from
+      # R2 after the new summary is live: refs, trimmed summaries, de-listed
+      # .flatpakrefs, then the pruned objects.
+      - name: Sync new summary first, then delete what this run removed
+        run: RECLAIM=1 ./scripts/publish/sync-r2.sh
       - name: Redeploy site
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -164,12 +165,15 @@ jobs:
     if: inputs.only != 'cloudflare'
     runs-on: ubuntu-26.04
     permissions:
-      actions: write          # delete workflow runs
+      actions: write          # delete workflow runs and caches
       pull-requests: read     # open PR heads, whose pr-checks runs are kept
     env:
       GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
     steps:
       - uses: actions/checkout@v7
+      - name: Delete superseded caches
+        run: ./scripts/ci/prune-actions-caches.sh
       - name: Delete finished workflow runs
         env:
           SKIPPED_ONLY: ${{ github.event.schedule == '30 3 * * *' && '1' || '0' }}

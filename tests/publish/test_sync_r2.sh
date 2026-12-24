@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # sync-r2.sh against a stub rclone that only logs its arguments: which uploads
-# get which Cache-Control, how they compare, and that REWRITE_HEADERS=1 forces
-# the mutable files (and only those) up again.
+# get which Cache-Control, how they compare, that REWRITE_HEADERS=1 forces
+# the mutable files (and only those) up again, and that only cleanup's
+# RECLAIM=1 deletes: the files the pull listed and the repo no longer has.
 set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/../lib/setup.sh"
 use_tmp
@@ -21,6 +22,7 @@ esac
 printf '%s\n' "$args" >> "$RCLONE_LOG"
 while [ "$#" -gt 0 ]; do
     [ "$1" = --files-from-raw ] && sed 's/^/  file: /' "$2" >> "$RCLONE_LOG"
+    [ "$1" = --files-from ] && sed 's/^/  del: /' "$2" >> "$RCLONE_LOG"
     shift
 done
 exit 0
@@ -30,7 +32,7 @@ chmod +x "$tmp/bin/rclone"
 run() {   # <log> [env...]
     local log="$1"; shift
     : > "$log"
-    env PATH="$tmp/bin:$PATH" RCLONE_LOG="$log" R2_BUCKET=b "$@" \
+    env -u GITHUB_ACTIONS PATH="$tmp/bin:$PATH" RCLONE_LOG="$log" R2_BUCKET=b "$@" \
         "$ROOT/scripts/publish/sync-r2.sh" "$tmp/repo" >/dev/null 2>&1
 }
 mutable()   { grep -F 's-maxage=60' "$1"; }
@@ -90,13 +92,65 @@ assert_eq "$(grep -c -- '--files-from-raw' "$tmp/again.log" || true)" 0
 run "$tmp/rewrite2.log" REWRITE_HEADERS=1
 assert_eq "$(grep -c -- '--files-from-raw' "$tmp/rewrite2.log" || true)" 0
 
+# Deletes. The repo as a full pull left it (with a second ref, so losing the
+# first does not look like an emptied repo), then what the run removed.
+mkdir -p "$tmp/repo/refs/heads/app/y/x86_64" "$tmp/repo/deltas/cd"
+echo ref > "$tmp/repo/refs/heads/app/y/x86_64/stable"
+echo d > "$tmp/repo/deltas/cd/superblock"
+echo z1 > "$tmp/repo/summaries/old.gz"
+echo z2 > "$tmp/repo/summaries/new.gz"
+echo fr > "$tmp/repo/gone.App.flatpakref"
+( . "$ROOT/scripts/lib/common.sh"; r2_manifest "$tmp/repo" ) > "$tmp/baseline-full"
+rm -rf "$tmp/removed"; cp -a "$tmp/repo" "$tmp/removed"
+rm "$tmp/removed/refs/heads/app/x/x86_64/stable" "$tmp/removed/objects/ab/old.filez" \
+    "$tmp/removed/deltas/cd/superblock" "$tmp/removed/summaries/old.gz" \
+    "$tmp/removed/gone.App.flatpakref"
+reset_repo() {
+    rm -rf "$tmp/repo"; cp -a "$tmp/removed" "$tmp/repo"
+    rm -f "$tmp/repo/.r2-state"
+    cp "$tmp/baseline-full" "$tmp/repo.r2-baseline"
+}
+dels() { grep '^  del:' "$1" | tr '\n' ' ' || true; }
+
+# publish: removed files or not, nothing is deleted, and the token is fresh.
+reset_repo
+run "$tmp/publish.log"
+assert_eq "$(grep -c '^delete' "$tmp/publish.log" || true)" 0
+assert_ok test -s "$tmp/repo/.r2-state"
+
+# RECLAIM=1 outside CI, or without a pull baseline: refused before any call.
+reset_repo
+run "$tmp/local.log" RECLAIM=1 || true
+assert_eq "$(wc -l < "$tmp/local.log" | tr -d ' ')" 0
+reset_repo; rm "$tmp/repo.r2-baseline"
+run "$tmp/nobase.log" RECLAIM=1 GITHUB_ACTIONS=true || true
+assert_eq "$(wc -l < "$tmp/nobase.log" | tr -d ' ')" 0
+
+# cleanup: refs first, then the trimmed summary and the stale .flatpakref, the
+# objects and deltas last; then the fresh token.
+reset_repo
+run "$tmp/reclaim.log" RECLAIM=1 GITHUB_ACTIONS=true
+assert_eq "$(grep -c '^delete' "$tmp/reclaim.log")" 3
+assert_eq "$(dels "$tmp/reclaim.log")" \
+    "  del: refs/heads/app/x/x86_64/stable   del: gone.App.flatpakref   del: summaries/old.gz   del: deltas/cd/superblock   del: objects/ab/old.filez "
+assert_contains <(tail -n1 "$tmp/reclaim.log") "rcat r2:b/.r2-state <- $(cat "$tmp/repo/.r2-state")"
+
 # A failed delete leaves R2 "dirty" and drops the local token and baseline, so
-# the next pull reconciles in full.
-printf 'refs/heads/gone\n' > "$tmp/reclaim-refs"
-run "$tmp/fail.log" RECLAIM_REFS="$tmp/reclaim-refs" RCLONE_DELETE_FAILS=1
+# the next pull reconciles in full; with a ref still in R2 the objects wait.
+reset_repo
+run "$tmp/fail.log" RECLAIM=1 GITHUB_ACTIONS=true RCLONE_DELETE_FAILS=1
 assert_eq "$(grep -c '^rcat' "$tmp/fail.log")" 1
+assert_eq "$(grep -c 'objects/ab/old.filez' "$tmp/fail.log" || true)" 0
 assert_ok test ! -e "$tmp/repo/.r2-state"
 assert_ok test ! -e "$tmp/repo.r2-baseline"
+
+# A repo that lost every ref, or its summary.idx, deletes nothing.
+reset_repo; rm -rf "$tmp/repo/refs/heads"
+run "$tmp/norefs.log" RECLAIM=1 GITHUB_ACTIONS=true
+assert_eq "$(grep -c '^delete' "$tmp/norefs.log" || true)" 0
+reset_repo; rm "$tmp/repo/summary.idx"
+run "$tmp/noidx.log" RECLAIM=1 GITHUB_ACTIONS=true
+assert_eq "$(grep -c '^delete' "$tmp/noidx.log" || true)" 0
 
 # pull-r2.sh: a token that matches R2's skips the reconcile and records the
 # baseline; any other token (or none, or "dirty") reconciles in full.

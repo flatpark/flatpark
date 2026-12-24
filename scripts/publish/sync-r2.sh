@@ -3,15 +3,16 @@
 #
 # Ordering matters: content-addressed objects go up FIRST (and are cached
 # forever), the mutable `summary` pointer goes up LAST, so a client never reads
-# a summary that references objects not yet uploaded. With RECLAIM_REFS /
-# RECLAIM_LIST set, the stale ref files and the orphaned objects listed there
-# are deleted AFTER the new summary is live — refs before the objects they name
-# (see prune-and-reclaim.sh and drop-dangling-refs.sh).
+# a summary that references objects not yet uploaded.
 #
-# The uploads are additive on purpose (copy, not sync), so deletions only ever
-# happen through those two explicit lists — never as a mirror side effect. The
-# one exception is summaries/, which PRUNE_SUMMARIES=1 (cleanup only)
-# mirrors to the set the freshly written summary.idx references.
+# The uploads are additive on purpose (copy, not sync): publish never deletes.
+# Deleting is cleanup.yml's alone, with RECLAIM=1 (refused outside CI): after a
+# full pull the baseline below is exactly what R2 holds, so every file it lists
+# that the repo no longer has was removed by that run — a dangling ref, a
+# de-listed app's refs and .flatpakref, a summary build-update-repo trimmed,
+# an object the prune reclaimed — and the same key is deleted from R2 once the
+# new summary is live, refs before the objects they name. Never a mirror: a key
+# the run did not see in the pull is never touched.
 #
 # Only what changed goes up: pull-r2.sh records the repo's file list in
 # <repo>.r2-baseline, and with it each pass below sends just the files that
@@ -25,7 +26,7 @@
 #
 # rclone must have an R2 (S3) remote configured; in CI that is done with
 # RCLONE_CONFIG_<REMOTE>_* env vars. Required: R2_BUCKET. Optional: R2_REMOTE
-# (default r2), RECLAIM_LIST, RECLAIM_REFS, PRUNE_SUMMARIES.
+# (default r2), RECLAIM.
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 . "$ROOT/scripts/lib/common.sh"
 load_config "$ROOT"
@@ -60,6 +61,10 @@ else
 fi
 
 baseline="${repo%/}.r2-baseline"
+if [ "${RECLAIM:-}" = 1 ]; then
+    [ "${GITHUB_ACTIONS:-}" = true ] || die "RECLAIM=1 deletes from R2: only cleanup.yml runs it"
+    [ -s "$baseline" ] || die "RECLAIM=1 needs the baseline of a full pull (FULL_PULL=1 pull-r2.sh)"
+fi
 changed=""
 if [ -s "$baseline" ] && [ "${FULL_SYNC:-}" != 1 ] && [ "${REWRITE_HEADERS:-}" != 1 ]; then
     changed="$(mktemp)"
@@ -123,48 +128,47 @@ push '/^summaries\//' summaries "$MUTABLE" "${MUTABLE_CMP[@]}" --
 push '/^summary(\.sig)?$/' "" "$MUTABLE" "${MUTABLE_CMP[@]}" -- --max-depth 1 --include "summary" --include "summary.sig"
 push '/^summary\.idx$/' "" "$MUTABLE" "${MUTABLE_CMP[@]}" -- --max-depth 1 --include "summary.idx"
 
-# The summaries upload above is additive, so every publish leaves its
-# <digest>.gz and <history>-<digest>.delta files in R2 (~75 KB each).
-# `flatpak build-update-repo` already trimmed the local summaries/ to exactly
-# what the new summary.idx needs (the current and history digests, plus the
-# deltas into the current one), so with PRUNE_SUMMARIES=1 (cleanup only)
-# mirror that set now that the idx is live. A client still holding the
-# previous idx is fine: that idx's digest is in the new history and is kept,
-# and a missing delta makes flatpak fall back to it. Skipped unless the local
-# set holds a digested summary, so a missing or empty dir can never wipe R2.
-if [ "${PRUNE_SUMMARIES:-}" = 1 ] && [ -f "$repo/summary.idx" ] \
-    && compgen -G "$repo/summaries/*.gz" >/dev/null; then
-    log "prune summaries/ in $dest to the set summary.idx references"
-    rclone sync "$repo/summaries" "$dest/summaries" --checksum --header-upload "$MUTABLE" "${FLAGS[@]}"
-fi
-
-# The reclaim lists hold repo-relative paths (refs/..., objects/...), which is
-# what --files-from wants against the bucket root. One rclone process deleting
-# in parallel, not one process per key: 7515 sequential deletefile calls took
-# 96 minutes on 2026-10-17. --no-traverse stats each listed key instead of
-# listing the bucket, and a key that is already gone is skipped, not an error.
-# Plain --files-from (not -raw) skips blank lines; no ref or object name holds
-# whitespace or a leading #.
+# One rclone process deleting in parallel, not one process per key: 7515
+# sequential deletefile calls took 96 minutes on 2026-10-17. --no-traverse
+# stats each listed key instead of listing the bucket, and a key that is
+# already gone is skipped, not an error. The lists hold repo-relative paths,
+# which is what --files-from wants against the bucket root; no name in the
+# repo holds whitespace or a leading #.
 DELETE_FLAGS=(--no-traverse --checkers=64 --stats=1m --stats-log-level=NOTICE)
 # A delete that fails leaves R2 holding a file the local repo no longer has,
-# which only a full pull brings back for drop-dangling-refs.sh to clear: the
-# state stays "dirty" then, so the next pull is one.
+# which only a full pull brings back: the state stays "dirty" then.
 deletes_ok=1
-
-if [ -n "${RECLAIM_REFS:-}" ] && [ -s "$RECLAIM_REFS" ]; then
-    n="$(wc -l < "$RECLAIM_REFS" | tr -d ' ')"
-    log "reclaim: deleting $n stale ref file(s) from $dest"
-    # Before the objects below: a ref file R2 still serves must never outlive
-    # the commit it points at, or the next publish pulls a dangling ref back.
-    rclone delete "$dest" --files-from "$RECLAIM_REFS" "${DELETE_FLAGS[@]}" \
-        || { warn "some stale refs could not be deleted"; deletes_ok=0; }
-fi
-
-if [ -n "${RECLAIM_LIST:-}" ] && [ -s "$RECLAIM_LIST" ]; then
-    n="$(wc -l < "$RECLAIM_LIST" | tr -d ' ')"
-    log "reclaim: deleting $n orphaned object(s) from $dest"
-    rclone delete "$dest" --files-from "$RECLAIM_LIST" "${DELETE_FLAGS[@]}" \
-        || { warn "some orphaned objects could not be deleted"; deletes_ok=0; }
+delete_listed() {   # <what> <list>
+    [ -s "$2" ] || return 0
+    log "reclaim: deleting $(wc -l < "$2" | tr -d ' ') $1 from $dest"
+    rclone delete "$dest" --files-from "$2" "${DELETE_FLAGS[@]}" \
+        || { warn "some $1 could not be deleted"; deletes_ok=0; }
+}
+if [ "${RECLAIM:-}" = 1 ]; then
+    gone="$(mktemp -d)"
+    r2_manifest "$repo" | cut -f1 | LC_ALL=C sort > "$gone/now"
+    cut -f1 "$baseline" | LC_ALL=C sort | LC_ALL=C comm -23 - "$gone/now" > "$gone/all"
+    awk '/^refs\//' "$gone/all" > "$gone/refs"
+    awk '/^(objects|deltas)\//' "$gone/all" > "$gone/objects"
+    awk '!/^(refs|objects|deltas)\//' "$gone/all" > "$gone/other"
+    # A repo that lost its summary or every ref is broken, not pruned:
+    # deleting what it lacks would empty R2.
+    if [ ! -f "$repo/summary.idx" ] || ! grep -q '^refs/heads/' "$gone/now"; then
+        warn "the repo has no summary.idx or no refs: deleting nothing from $dest"
+        deletes_ok=0
+    else
+        # Refs before the objects they name: a ref file R2 still serves must
+        # never outlive its commit. If they could not all go, the objects wait
+        # for the next run.
+        delete_listed "stale ref file(s)" "$gone/refs"
+        delete_listed "trimmed summaries and stale discovery file(s)" "$gone/other"
+        if [ "$deletes_ok" = 1 ]; then
+            delete_listed "orphaned object(s)" "$gone/objects"
+        elif [ -s "$gone/objects" ]; then
+            warn "objects not deleted: some refs are still in R2"
+        fi
+    fi
+    rm -rf "$gone"
 fi
 if [ "$deletes_ok" = 1 ]; then
     state="$(date -u +%Y%m%dT%H%M%SZ)-$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')"
