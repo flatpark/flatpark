@@ -323,15 +323,14 @@ jobs:
           FULL_PULL: ${{ github.event_name == 'workflow_dispatch' && inputs.full_r2_compare && '1' || '' }}
         run: ./scripts/publish/pull-r2.sh
 
-      # The refs upload is additive (rclone copy), so a ref the cleanup workflow removed
-      # only locally survives in R2 and the sync above pulls it back — dangling,
-      # because prune already reclaimed its objects. Every summary regeneration
-      # then hard-fails ("No such metadata object <commit>.commit"), wedging all
-      # later publishes, not just the one after the de-list. Drop those refs here
-      # and queue the same keys for a targeted delete in the R2 sync below.
-      - name: Drop dangling refs left by a de-list
+      # A ref file R2 still serves after its commit was reclaimed comes down
+      # with the reconcile above, dangling, and every summary regeneration then
+      # hard-fails ("No such metadata object <commit>.commit"), wedging all
+      # later publishes. Drop them here, locally only: publish never deletes
+      # from R2, and the weekly cleanup removes R2's copy.
+      - name: Drop dangling refs
         if: needs.plan.outputs.scope != 'site'
-        run: RECLAIM_REFS="$OUT_DIR/reclaim-refs.txt" ./scripts/publish/drop-dangling-refs.sh
+        run: ./scripts/publish/drop-dangling-refs.sh
 
       - uses: actions/download-artifact@v8
         if: needs.build.result == 'success'
@@ -396,7 +395,7 @@ jobs:
         env:
           REWRITE_HEADERS: ${{ github.event_name == 'workflow_dispatch' && inputs.rewrite_headers && '1' || '' }}
           FULL_SYNC: ${{ github.event_name == 'workflow_dispatch' && inputs.full_r2_compare && '1' || '' }}
-        run: RECLAIM_REFS="$OUT_DIR/reclaim-refs.txt" ./scripts/publish/sync-r2.sh
+        run: ./scripts/publish/sync-r2.sh
 
       - name: Deploy site to Cloudflare Pages (atomic)
         env:
@@ -450,31 +449,3 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: ./scripts/ci/alert.sh resolve publish "Publishing succeeded again."
-
-
-  # Both caches above are restored by prefix (restore-keys), which only ever
-  # picks the newest entry, so every older one is dead weight — at a cache per
-  # publish they piled up to ~10 GB, the repo's whole quota, within days.
-  # Pruned in its own job because actions/cache saves in the publish job's
-  # post step; by now this run's entry exists and is the one kept. Skipped when
-  # publish fails, so a failed run never leaves the next one without a cache.
-  # The npm cache is keyed by the lockfile alone and never accumulates.
-  prune-caches:
-    needs: publish
-    runs-on: ubuntu-latest
-    permissions:
-      actions: write
-    env:
-      GH_TOKEN: ${{ github.token }}
-      GH_REPO: ${{ github.repository }}
-    steps:
-      - name: Keep only the newest repo and screenshot cache
-        run: |
-          for prefix in flatpak-repo- flatpark-screenshots-; do
-            gh cache list --key "$prefix" --sort created_at --order desc \
-              --limit 1000 --json id,key -q '.[1:][] | "\(.id) \(.key)"' |
-            while read -r id key; do
-              echo "delete $key"
-              gh cache delete "$id"
-            done
-          done

@@ -45,8 +45,11 @@ commit_app app/strip.App/x86_64/stable "[Application]
 name=strip.App"
 commit_branch runtime/strip.App.Debug/x86_64/stable strip-debug
 
+# Discovery files: one per registry id, and the de-listed app's left over.
+for id in keep.App full.App strip.App gone.App; do echo ref > "$repo/$id.flatpakref"; done
+
+gone_commit="$(ostree --repo="$repo" rev-parse app/gone.App/x86_64/stable)"
 env OUT_DIR="$tmp/out" REGISTRY_DIR="$registry" \
-    RECLAIM_LIST="$tmp/out/objects.txt" RECLAIM_REFS="$tmp/out/refs.txt" \
     "$ROOT/scripts/publish/prune-and-reclaim.sh" "$repo" >/dev/null
 
 refs="$tmp/refs-now.txt"
@@ -69,16 +72,19 @@ grep -q "runtime/strip.App.Debug" "$refs" && { echo "FAIL: orphaned extension re
 # the extension is left alone rather than deleted on absence of evidence.
 assert_contains "$refs" "runtime/keep.App.Debug/x86_64/stable"
 
-# Both ref files are queued for deletion from R2, at their on-disk paths.
-assert_contains "$tmp/out/refs.txt" "refs/heads/app/gone.App/x86_64/stable"
-assert_contains "$tmp/out/refs.txt" "refs/heads/runtime/gone.App.Debug/x86_64/stable"
-assert_contains "$tmp/out/refs.txt" "refs/heads/runtime/strip.App.Debug/x86_64/stable"
-grep -q "full.App" "$tmp/out/refs.txt" && { echo "FAIL: live extension ref queued for deletion"; exit 1; }
-grep -q "keep.App" "$tmp/out/refs.txt" && { echo "FAIL: live ref queued for deletion"; exit 1; }
+# The ref files are gone from disk (sync-r2.sh deletes from R2 what the repo
+# no longer has), live ones untouched.
+assert_ok test ! -e "$repo/refs/heads/app/gone.App/x86_64/stable"
+assert_ok test ! -e "$repo/refs/heads/runtime/gone.App.Debug/x86_64/stable"
+assert_ok test ! -e "$repo/refs/heads/runtime/strip.App.Debug/x86_64/stable"
+assert_file "$repo/refs/heads/runtime/full.App.Debug/x86_64/stable"
 
-# ...and the objects they pinned are queued too, without touching live ones.
-assert_file "$tmp/out/objects.txt"
-[ -s "$tmp/out/objects.txt" ] || { echo "FAIL: nothing reclaimed after a de-list"; exit 1; }
+# The de-listed app's .flatpakref goes with it; listed apps keep theirs.
+assert_ok test ! -e "$repo/gone.App.flatpakref"
+for id in keep.App full.App strip.App; do assert_file "$repo/$id.flatpakref"; done
+
+# ...and the objects they pinned are pruned, without touching live ones.
+assert_ok test ! -e "$repo/objects/${gone_commit:0:2}/${gone_commit:2}.commit"
 keep="$(ostree --repo="$repo" rev-parse app/keep.App/x86_64/stable)"
 assert_file "$repo/objects/${keep:0:2}/${keep:2}.commit"
 

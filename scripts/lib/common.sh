@@ -161,7 +161,8 @@ app_record_path() {
 R2_STATE_FILE=.r2-state
 
 # r2_manifest <repo>: one "path<TAB>signature" line per file, sorted, for
-# telling which files changed since a pull (sync-r2.sh uploads only those).
+# telling which files changed since a pull (sync-r2.sh uploads only those)
+# and, in cleanup, which are gone (deleted from R2 with RECLAIM=1).
 # Content-addressed files (objects/ except *.commitmeta, deltas/) never change
 # under the same name, so their size is enough; everything else (refs,
 # summaries, commitmeta, config, discovery files) is hashed. stats/ is not part
