@@ -2,7 +2,7 @@
 set -eu
 
 # Runs offline at install time inside org.gnome.Platform. The payload is
-# upstream's scribe-flatpark-x86_64.tar.xz: the /app tree out of the same
+# upstream's scribe-flatpark-<arch>.tar.xz: the /app tree out of the same
 # flatpak build that produces their own scribe.flatpak, published on each
 # release for this package. Contents sit at the archive root: bin/scribe (a
 # Python launcher), share/scribe (the app's modules, sounds, stylesheet and the
