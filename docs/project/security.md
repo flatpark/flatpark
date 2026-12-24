@@ -66,7 +66,7 @@ packaged and delivered. [Trust & safety](trust.md) has the details.
 ## For agents
 
 - **Secrets live only in trusted workflows:** `publish.yml`, `cleanup.yml`
-  and `install-stats.yml`, which run on `main`. `pr-checks.yml` has none.
+  and `site-stats.yml`, which run on `main`. `pr-checks.yml` has none.
 - **A PR that touches `.github/`, `scripts/` or `config/`, or the resolver of an
   app that already exists,** is flagged by `pr-checks` and needs a maintainer;
   these run on CI with write access.

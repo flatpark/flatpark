@@ -50,14 +50,38 @@ payload into its size column, so it overstates. Summing every ref still
 overcounts, because OSTree shares objects (one Electron BaseApp copy serves
 all Electron apps); `ostree pull --mirror` of every ref gives the live size.
 
-### Install counts
+### How a publish reads and writes R2
+
+R2 is the authoritative copy of the repository. A publish starts from the
+repository the previous publish cached (actions/cache), and `pull-r2.sh`
+makes it match R2. Listing the bucket is what that costs, so it is skipped
+when the cache is current: `sync-r2.sh` writes a random token to
+`.r2-state` in R2 and in the local repository as its last step, after
+setting R2's copy to `dirty` before its first upload. A cached repository
+whose token equals R2's is exactly what the last complete sync left. Anything
+else (a cleanup run changed R2, a sync stopped half way, the cache was not
+saved) gets the full reconcile.
+
+`pull-r2.sh` then records the repository's file list, and `sync-r2.sh`
+uploads only the files that differ from it, in the same order and with the
+same headers as a full sync. `FULL_PULL=1` and `FULL_SYNC=1` force the full
+comparison (`REWRITE_HEADERS=1` implies the second). If the published
+repository ever looks out of step with what was built, first dispatch a
+publish with **full_r2_compare** checked, which sets both.
+
+### Install counts and stars
 
 The Worker records one row per install or update in Analytics Engine; the
 header comment in its source explains why it sits on `delta-indexes/*` and
-what it stores (no IP, no raw user agent). `install-stats.yml` rolls the rows
+what it stores (no IP, no raw user agent). `site-stats.yml` rolls the rows
 up daily at 01:30 UTC into `dl.flatpark.org/stats/daily/*.json` and
-`stats/totals.json`, which the site reads on its next publish. Analytics Engine
-keeps three months, so the daily files are the only long-term record.
+`stats/totals.json`. Analytics Engine keeps three months, so the daily files
+are the only long-term record.
+
+The same run counts each app's upstream GitHub stars into `stats/stars.json`
+(`site/tools/fetch-stars.mjs`). The site reads both files on its next publish
+and never calls the APIs itself, so a publish does not wait on them; the
+numbers can be a day behind, and a new listing shows its stars the next day.
 
 If counts look wrong, first check that the summary still advertises indexed
 deltas: the counting depends on exactly one delta-index request per pull.

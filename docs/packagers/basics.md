@@ -138,7 +138,8 @@ packaging:                    # anything beyond a plain launch
   `source_url` is the contributor's own packaging repository (a `-flatpak`
   repo). When the developer publishes releases from a repository of
   their own, name it here so the audit knows it is meant. Extensions never show
-  stars. The PR audit warns about a `source_url` that looks like a build or
+  stars. Stars are counted once a day, so a new listing or a changed
+  `stars_repo` shows on the site the day after. The PR audit warns about a `source_url` that looks like a build or
   packaging repository and has no `stars_repo`.
 - `source_url` is where the app comes from: upstream's source if it is open, the
   [build repository](#build-repositories) if one makes the release, the
