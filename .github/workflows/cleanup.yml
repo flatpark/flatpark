@@ -9,8 +9,12 @@
 #   accumulate in R2 until pruned.
 # github-actions — deletes finished workflow runs with their logs and
 #   artifacts, except the ones still in play (scripts/ci/prune-actions-runs.sh).
+#   A daily run of it deletes only skipped runs: GitHub can't filter comment
+#   and label events, so commands.yml and pr-test-repo.yml leave a skipped run
+#   for each, and a week of them buries the runs that did something.
 #
-# Run by hand, `only` picks one of them; the schedule runs both.
+# Run by hand, `only` picks one of them; the weekly schedule runs both, the
+# daily one only the skipped-run sweep.
 name: cleanup
 
 on:
@@ -23,17 +27,20 @@ on:
         default: all
   schedule:
     - cron: "0 2 * * 6"   # Saturday 02:00 UTC (10:00 Beijing)
-
-concurrency:
-  group: publish   # share the publish lock so prune never races a publish
-  cancel-in-progress: false
+    - cron: "30 3 * * *"  # daily: skipped runs only (job github-actions)
 
 permissions:
   contents: read
 
 jobs:
   cloudflare:
-    if: inputs.only != 'github-actions'
+    if: inputs.only != 'github-actions' && github.event.schedule != '30 3 * * *'
+    # Share the publish lock so prune never races a publish. On this job, not
+    # the workflow: the daily skipped-run sweep must not queue on it, since a
+    # run queuing behind a waiting publish would cancel that publish.
+    concurrency:
+      group: publish
+      cancel-in-progress: false
     # Signing keys and Cloudflare/R2 credentials live in the "production"
     # environment, which only main can use: a branch pushed by anyone with
     # write access cannot read them.
@@ -164,4 +171,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Delete finished workflow runs
+        env:
+          SKIPPED_ONLY: ${{ github.event.schedule == '30 3 * * *' && '1' || '0' }}
         run: ./scripts/ci/prune-actions-runs.sh

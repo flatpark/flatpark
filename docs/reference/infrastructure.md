@@ -170,7 +170,7 @@ expand to the host's paths, which are not mounted at that spelling. Use
   outside the organization is looked at before pr-checks runs, so a
   `needs-testers` label is enough to publish what pr-checks built.
   Maintainers approve held runs in the UI; the `triage` team (triage role on
-  this repository) approves them with `/approve-ci`, which `approve-ci.yml`
+  this repository) approves them with `/approve-ci`, which `commands.yml`
   turns into an API call. That workflow decides who may use it from the
   commenter's role on the repository, so giving someone the triage role lets
   them approve CI, and adding them to the organization lets their own PRs run

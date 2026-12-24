@@ -4,6 +4,10 @@
 #
 #   prune-actions-runs.sh            delete
 #   DRY_RUN=1 prune-actions-runs.sh  list what would be deleted
+#   SKIPPED_ONLY=1 prune-actions-runs.sh
+#                                    delete only skipped runs: the ones every
+#                                    comment and label starts for commands.yml
+#                                    and pr-test-repo.yml, cleared daily
 #
 # Kept:
 #   - every run that is not finished: queued, in progress, waiting on a
@@ -27,6 +31,7 @@ repo="${GH_REPO:-${GITHUB_REPOSITORY:-}}"
 [ -n "$repo" ] || repo="$(gh repo view --json nameWithOwner -q .nameWithOwner)" \
     || die "cannot tell which repository to prune; set GH_REPO"
 dry="${DRY_RUN:-0}"
+skipped_only="${SKIPPED_ONLY:-0}"
 
 # Head shas of open PRs, as a jq object for the keep test.
 open_heads="$(gh api "repos/$repo/pulls?state=open&per_page=100" --paginate \
@@ -40,7 +45,8 @@ candidates="$(gh api "repos/$repo/actions/runs?per_page=100" --paginate \
 deleted=0 kept=0 failed=0
 while IFS=$'\t' read -r id status concl path event sha name created; do
     [ -n "$id" ] || continue
-    if [ "$status" != completed ] || [ "$concl" = action_required ]; then
+    if [ "$status" != completed ] || [ "$concl" = action_required ] \
+        || { [ "$skipped_only" = 1 ] && [ "$concl" != skipped ]; }; then
         kept=$((kept + 1)); continue
     fi
     if [ "${path##*/}" = pr-checks.yml ] && [ "$event" = pull_request ] \
