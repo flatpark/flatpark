@@ -1,0 +1,49 @@
+id: io.github.m_sec_org.d_eyes
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+command: d-eyes
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # D-Eyes takes file and directory paths on its command line; keep the
+  # working directory and relative paths usable inside the launcher shell.
+  - --filesystem=home
+  # The official agent runs on the host through flatpak-spawn so it can read
+  # real /proc, host files and host network state. This is a host command.
+  - --talk-name=org.freedesktop.Flatpak
+modules:
+  - name: d-eyes
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 d-eyes-wrapper /app/bin/d-eyes
+      - install -Dm755 d-eyes-terminal /app/bin/d-eyes-terminal
+      - install -Dm644 io.github.m_sec_org.d_eyes.desktop /app/share/applications/io.github.m_sec_org.d_eyes.desktop
+      - install -Dm644 io.github.m_sec_org.d_eyes.metainfo.xml /app/share/metainfo/io.github.m_sec_org.d_eyes.metainfo.xml
+      - install -Dm644 io.github.m_sec_org.d_eyes.svg /app/share/icons/hicolor/scalable/apps/io.github.m_sec_org.d_eyes.svg
+    sources:
+      # The official Linux agent from the v2.0.0 release. It is run on the host
+      # via flatpak-spawn; the package does not repack or patch the binary.
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: d-eyes-agent
+        only-arches:
+          - x86_64
+        url: https://github.com/m-sec-org/d-eyes/releases/download/v2.0.0/d-eyes-agent_linux_amd64
+        sha256: ccae2cb665d90508e328de4d151d2a5038b4475b9e782897b6e27610fde9145f
+        size: 13898020
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: d-eyes-wrapper
+      - type: file
+        path: d-eyes-terminal
+      - type: file
+        path: io.github.m_sec_org.d_eyes.desktop
+      - type: file
+        path: io.github.m_sec_org.d_eyes.metainfo.xml
+      - type: file
+        path: io.github.m_sec_org.d_eyes.svg

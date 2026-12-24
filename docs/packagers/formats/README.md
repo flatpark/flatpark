@@ -52,7 +52,7 @@ The reference package is
 | Electron or another bundled Chromium | `org.freedesktop.Platform` 26.08 + `base: org.electronjs.Electron2.BaseApp` | [Folo](../../../registry/is.folo.Folo/is.folo.Folo.yml), [Electerm](../../../registry/org.electerm.Electerm/org.electerm.Electerm.yml) |
 | Self-contained (its own toolkit or Qt) | `org.freedesktop.Platform` 26.08 | Mark Shot, [Compass](../../../registry/org.tunaos.compass/org.tunaos.compass.yml) |
 | GTK 3/4, libadwaita, WebKitGTK (Tauri, Wails) | `org.gnome.Platform` 51 | [Tabularis](../../../registry/dev.tabularis.Tabularis/dev.tabularis.Tabularis.yml), [Grab](../../../registry/io.github.linuxuser67.Grab/io.github.linuxuser67.Grab.yml) |
-| Linked to a system Qt, no self-contained build | `org.kde.Platform` 6.11, only after testing | [HeidiSQL](../../../registry/com.heidisql.HeidiSQL/com.heidisql.HeidiSQL.yml) |
+| Linked to a system Qt, no self-contained build | `org.kde.Platform` 6.12, only after testing | [HeidiSQL](../../../registry/com.heidisql.HeidiSQL/com.heidisql.HeidiSQL.yml) |
 | IDEs, editors, coding agents, and other development tools that run git or a toolchain | The Sdk matching the Platform above: `org.freedesktop.Sdk`, `org.gnome.Sdk` or `org.kde.Sdk` ([below](#development-tools)) | [Claude Desktop](../../../registry/com.anthropic.ClaudeDesktop/com.anthropic.ClaudeDesktop.yml) |
 
 Find what the binary links before choosing: unpack the download and run

@@ -159,9 +159,9 @@ that already uses the stack, not from this page.
 
 An archive is built against one SDK, and its file name says which:
 `…-gnome-51-x86_64`, `…-fd-26.08-x86_64`. Pin one whose base matches the
-app's runtime: GNOME 51 and freedesktop 26.08 share a base, and so do KDE 6.11
-and freedesktop 25.08. Never pin an archive built for an older base to dodge a
-rebuild.
+app's runtime: GNOME 51 and KDE 6.12 share the freedesktop 26.08 base.
+KDE 6.11 apps still awaiting migration use freedesktop 25.08. Never pin an
+archive built for an older base to dodge a rebuild.
 
 A stack with no machine code (`noto-fonts`) is cut once as `noarch`: one
 archive, `<stack>-<tag>-noarch.tar.xz`, pinned without `only-arches` by apps

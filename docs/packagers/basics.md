@@ -109,7 +109,7 @@ packaging:                    # anything beyond a plain launch
   `Network`, `Office`, `Science`, `System`, `Utility`), `Finance`, or
   FlatPark's own `AI` for AI clients, agents and local model runners. The
   audit rejects anything the site has no section for; the full list is the
-  map in `scripts/catalog-sections.mjs`. Flathub's "Productivity" is its label
+  map in `scripts/lib/catalog-sections.mjs`. Flathub's "Productivity" is its label
   for `Office`, and mail clients are `Office` too. Whether an app is a
   command-line tool isn't a category: its category stays what the tool is for.
 - `catalog.tags` helps users find the app in the site's search. Include relevant
@@ -138,7 +138,8 @@ packaging:                    # anything beyond a plain launch
   `source_url` is the contributor's own packaging repository (a `-flatpak`
   repo). When the developer publishes releases from a repository of
   their own, name it here so the audit knows it is meant. Extensions never show
-  stars. The PR audit warns about a `source_url` that looks like a build or
+  stars. Stars are counted once a day, so a new listing or a changed
+  `stars_repo` shows on the site the day after. The PR audit warns about a `source_url` that looks like a build or
   packaging repository and has no `stars_repo`.
 - `source_url` is where the app comes from: upstream's source if it is open, the
   [build repository](#build-repositories) if one makes the release, the
@@ -204,7 +205,7 @@ modules:
 - **Runtime.** Use the current major of the app's runtime:
   `org.freedesktop.Platform` / `org.freedesktop.Sdk` 26.08,
   `org.gnome.Platform` / `org.gnome.Sdk` 51, or
-  `org.kde.Platform` / `org.kde.Sdk` 6.11. Never an older major for one app.
+  `org.kde.Platform` / `org.kde.Sdk` 6.12. Never an older major for one app.
   Which one to pick depends on what the payload brings with it; see
   [choosing a format](formats/README.md).
 - **`apply_extra` must be installed to `/app/bin/apply_extra`.** That path is
@@ -502,7 +503,7 @@ else. It does no hashing and touches no file:
   channel, set `update.stale_ignore` in `flatpark.yml` to a regex matching
   their tag or release name (`'Nightly|Beta'`, `'^(?!ffmpeg-full-)'`), with a
   comment saying why. Check locally with
-  `printf '%s\t%s\n' <id> "$(cd registry/<id> && ./resolve-update.sh | tr -d '\n')" > /tmp/r.tsv && node scripts/check-stale.mjs /tmp/r.tsv`.
+  `printf '%s\t%s\n' <id> "$(cd registry/<id> && ./resolve-update.sh | tr -d '\n')" > /tmp/r.tsv && node scripts/update/check-stale.mjs /tmp/r.tsv`.
 - Use `${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"}` on GitHub API
   calls; unauthenticated runs are rate-limited and fail.
 - GitHub release assets carry `digest` (`sha256:…`) and `size` in the API, so a
@@ -555,7 +556,7 @@ The steps:
 
 1. Run `resolve-update.sh`. If its `version` equals the newest `<release>` in
    the metainfo, stop.
-2. `scripts/update-pins.mjs` downloads every source, computes its SHA-256 and
+2. `scripts/update/update-pins.mjs` downloads every source, computes its SHA-256 and
    size, rewrites the managed block and prepends a `<release>` to the metainfo.
    **These two files are the only ones an update touches.**
 3. `check-apply-extra.sh` unpacks the new download with the app's
@@ -575,7 +576,7 @@ screenshots, a changed `finish-args`. The pin refresh would race that PR and
 ship the release without them. Set `auto: false` under `update:` with a comment
 saying why; both triggers then skip the app and the upstream PR is reviewed and
 merged by hand. Keep the resolver: when the upstream PR doesn't come,
-`FORCE=1 ./scripts/check-updates.sh <id>` runs it anyway.
+`FORCE=1 ./scripts/update/check-updates.sh <id>` runs it anyway.
 
 `debian-pins.yml` re-pins the managed Debian blocks on its own schedule, because
 Debian deletes a superseded package from its pool and new installs would fail

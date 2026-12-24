@@ -13,7 +13,12 @@ import { join } from 'node:path';
 const dataDir = process.env.FLATPARK_DATA_DIR || 'public';
 const appsDir = join(dataDir, 'apps');
 const asJson = process.argv.includes('--json');
-const CONCURRENCY = Number(process.env.LINK_CHECK_CONCURRENCY || 8);
+// Requests in flight at once, and at most PER_HOST of them to one host. The
+// catalog's links are mostly github.com and raw.githubusercontent.com, so a
+// single limit of 8 left the sweep queued behind those two; 8 per host is what
+// either of them got before, the rest of the hosts now run beside them.
+const CONCURRENCY = Number(process.env.LINK_CHECK_CONCURRENCY || 32);
+const PER_HOST = Number(process.env.LINK_CHECK_PER_HOST || 8);
 const TIMEOUT = Number(process.env.LINK_CHECK_TIMEOUT_MS || 10000);
 
 // Errors that prove the host is live and reachable in a real browser, but that
@@ -256,22 +261,53 @@ async function check(entry) {
   return res;
 }
 
-async function pool(items, n, fn) {
-  const out = [];
-  let i = 0;
+// Run fn over items, n at a time and at most perHost at a time against one
+// host; results come back in the items' order.
+async function pool(items, n, perHost, fn) {
+  const out = new Array(items.length);
+  const pending = items.map((_, i) => i);
+  const active = new Map();
+  let wake = [];
+  const notify = () => { const w = wake; wake = []; for (const r of w) r(); };
+  const take = () => {
+    const at = pending.findIndex((i) => (active.get(hostOf(items[i].url)) || 0) < perHost);
+    return at < 0 ? -1 : pending.splice(at, 1)[0];
+  };
   await Promise.all(
     Array.from({ length: Math.min(n, items.length) || 1 }, async () => {
-      while (i < items.length) {
-        const idx = i++;
-        out[idx] = await fn(items[idx]);
+      while (pending.length) {
+        const idx = take();
+        if (idx < 0) { await new Promise((r) => wake.push(r)); continue; }
+        const host = hostOf(items[idx].url);
+        active.set(host, (active.get(host) || 0) + 1);
+        try {
+          out[idx] = await fn(items[idx]);
+        } finally {
+          active.set(host, active.get(host) - 1);
+          notify();
+        }
       }
     }),
   );
   return out;
 }
 
+// Many apps link the same URL (a license text, a shared homepage, one upstream
+// for a family of apps): it is probed once and its answer given to each. The
+// key keeps apart what is judged differently: a screenshot is held to a 403,
+// a pin to its size.
+const probeKey = (e) =>
+  `${e.type === 'screenshot' || e.type === 'extra-data' ? e.type : 'page'}|${e.size || ''}|${e.url}`;
+
 const entries = collect();
-const results = await pool(entries, CONCURRENCY, check);
+const unique = new Map();
+for (const e of entries) if (!e.local && !unique.has(probeKey(e))) unique.set(probeKey(e), e);
+const probed = new Map();
+const firsts = [...unique.values()];
+(await pool(firsts, CONCURRENCY, PER_HOST, check)).forEach((r, i) => probed.set(probeKey(firsts[i]), r));
+const results = await Promise.all(
+  entries.map(async (e) => (e.local ? check(e) : { ...probed.get(probeKey(e)), app: e.app, type: e.type })),
+);
 const broken = results.filter((r) => !r.ok);
 const warned = results.filter((r) => r.warn);
 

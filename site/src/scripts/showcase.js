@@ -162,6 +162,7 @@ export function initShowcase(root) {
         dot.setAttribute('aria-selected', i === cur ? 'true' : 'false');
       });
       root.toggleAttribute('data-active-dark', slides[cur].hasAttribute('data-dark-slide'));
+      root.toggleAttribute('data-active-light', slides[cur].hasAttribute('data-light-slide'));
     }
   };
 

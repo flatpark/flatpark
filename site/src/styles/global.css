@@ -495,6 +495,64 @@ header[data-mobile-menu-open] .mobile-icon-close {
   contain-intrinsic-size: auto none auto 6rem;
 }
 
+/* Home Collections / Browse banners: a light surface in the light theme, the deep
+   one in the dark theme. --hb-base is the surface colour the text scrim fades from. */
+.home-banner {
+  --hb-base: 238 241 245;
+  background: linear-gradient(135deg, #f4f6f9 0%, #e8ebf0 100%);
+  color: #0a0a0a;
+}
+
+html.dark .home-banner {
+  --hb-base: 14 16 20;
+  background: linear-gradient(135deg, #1a1d24 0%, #0e1014 100%);
+  color: #ffffff;
+}
+
+.home-banner-muted {
+  color: color-mix(in srgb, currentColor 62%, transparent);
+}
+
+.home-banner-chip {
+  background: rgb(10 10 10 / 0.05);
+  color: rgb(10 10 10 / 0.75);
+  box-shadow: inset 0 0 0 1px rgb(10 10 10 / 0.08);
+}
+
+html.dark .home-banner-chip {
+  background: rgb(255 255 255 / 0.08);
+  color: rgb(255 255 255 / 0.8);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+}
+
+.home-banner-chip-count {
+  color: color-mix(in srgb, currentColor 55%, transparent);
+}
+
+.home-banner-chip-icon {
+  color: var(--c-l);
+}
+
+html.dark .home-banner-chip-icon {
+  color: var(--c-d);
+}
+
+/* Shades the wall toward the bottom-left corner, where the text sits, in the banner's
+   own surface colour so it reads as depth rather than a panel. */
+.banner-text-scrim {
+  background:
+    linear-gradient(to top, rgb(var(--hb-base) / 0.94) 0%, rgb(var(--hb-base) / 0.6) 40%, transparent 72%),
+    linear-gradient(to right, rgb(var(--hb-base) / 0.88) 0%, rgb(var(--hb-base) / 0.45) 38%, transparent 62%);
+}
+
+.banner-text {
+  text-shadow: 0 1px 10px rgb(255 255 255 / 0.6);
+}
+
+html.dark .banner-text {
+  text-shadow: 0 1px 10px rgb(0 0 0 / 0.5);
+}
+
 /* Brand-colored editorial showcase cards (derived from each app's icon).
    Borderless tonal gradients: soft pastel in light mode, deep velvet in dark mode. */
 .brand-banner {
@@ -518,6 +576,42 @@ html.dark .brand-banner,
 
 html.dark .brand-banner .brand-banner-muted,
 .brand-banner.is-dark-surface .brand-banner-muted {
+  color: rgba(255, 255, 255, 0.78);
+}
+
+/* Hero slides that show a screenshot. Dark theme: the backdrop is the screenshot's own
+   edge colour (see extractScreenshotBackdrop) so the two blend, and the text follows it.
+   Light theme: a pale tint of that hue with dark text. */
+.shot-banner {
+  background: linear-gradient(135deg, var(--sb-lfrom) 0%, var(--sb-lto) 100%);
+  color: #0a0a0a;
+}
+
+.shot-banner .brand-banner-muted {
+  color: color-mix(in srgb, #0a0a0a 68%, transparent);
+}
+
+html.dark .shot-banner {
+  background: linear-gradient(135deg, var(--sb-from) 0%, var(--sb-to) 62%);
+}
+
+/* White icon on a light-theme screenshot slide: sit it on the screenshot's colour. */
+.shot-banner .shot-icon-tile {
+  border-radius: 1.1rem;
+  background: var(--sb-to);
+  padding: 0.7rem;
+}
+
+html.dark .shot-banner .shot-icon-tile {
+  background: none;
+  padding: 0;
+}
+
+html.dark .shot-banner.is-dark-surface {
+  color: #ffffff;
+}
+
+html.dark .shot-banner.is-dark-surface .brand-banner-muted {
   color: rgba(255, 255, 255, 0.78);
 }
 
@@ -550,6 +644,19 @@ html.dark [data-fcarousel] .fcarousel-dot:hover .fcarousel-dot-bar {
 html.dark [data-fcarousel] .fcarousel-dot[aria-selected="true"] .fcarousel-dot-bar {
   width: 1.25rem;
   background-color: rgba(255, 255, 255, 0.94);
+}
+
+/* A light screenshot slide keeps a light backdrop in dark mode: dark dots there. */
+html.dark [data-fcarousel][data-active-light] .fcarousel-dot-bar {
+  background-color: rgba(10, 10, 10, 0.24);
+}
+
+html.dark [data-fcarousel][data-active-light] .fcarousel-dot:hover .fcarousel-dot-bar {
+  background-color: rgba(10, 10, 10, 0.48);
+}
+
+html.dark [data-fcarousel][data-active-light] .fcarousel-dot[aria-selected="true"] .fcarousel-dot-bar {
+  background-color: rgba(10, 10, 10, 0.8);
 }
 
 /* Small repeated component classes built from utilities. */

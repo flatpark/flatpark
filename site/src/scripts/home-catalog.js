@@ -127,6 +127,25 @@ export function initHomeCatalog({ signal } = {}) {
     }
   };
 
+  // Point "More apps" / "Browse all" at /apps/ in the order matching the
+  // active tab, so the apps page continues what the reader was looking at.
+  const appsLinks = Array.from(document.querySelectorAll('[data-apps-link]'));
+  const appsSort = () => {
+    if (state.tabMode === 'popular') return state.metric;
+    if (state.tabMode === 'approved' || state.tabMode === 'updated') return state.tabMode;
+    return ''; // New (and Collections) use the apps page default: newest first
+  };
+  const syncAppsLinks = () => {
+    const sort = appsSort();
+    for (const link of appsLinks) {
+      if (!(link instanceof HTMLAnchorElement)) continue;
+      const url = new URL(link.dataset.appsLink || link.href, location.href);
+      if (sort) url.searchParams.set('sort', sort);
+      else url.searchParams.delete('sort');
+      link.href = url.pathname + url.search;
+    }
+  };
+
   const syncButtons = () => {
     for (const b of metricBtns) {
       const on = b.dataset.metric === state.metric;
@@ -146,6 +165,7 @@ export function initHomeCatalog({ signal } = {}) {
     if (moreBtn instanceof HTMLElement) {
       moreBtn.hidden = state.showCollections;
     }
+    syncAppsLinks();
     syncSegThumbs();
   };
 

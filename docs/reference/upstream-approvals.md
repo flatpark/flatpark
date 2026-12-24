@@ -10,7 +10,7 @@ in its `flatpark.yml`) must have a row in the Approved table below linking the
 issue, PR, or discussion where the upstream maintainer authorized the FlatPark
 listing. When flipping the flag, cite the same link in the commit message and add
 the row in the same PR. CI enforces the flag→row direction
-(`scripts/check-approvals.sh`): a `true` flag with no row here fails `pr-checks`;
+(`scripts/registry/check-approvals.sh`): a `true` flag with no row here fails `pr-checks`;
 a row without the flag only warns (e.g. a withdrawal in progress).
 
 Ruling an app upstream-approved requires an **auditable source** — a link a
@@ -170,3 +170,4 @@ Developers who said no to a listing are recorded in
 | Marmota Office | `net.wi7.MarmotaOffice` | Approved by construction — submitted and maintained by its own developer ([flatpark#2409](https://github.com/flatpark/flatpark/pull/2409), asked for in [flatpark#2395](https://github.com/flatpark/flatpark/issues/2395)) | 2026-12-23 |
 | Gözcü | `io.github.erenseymen.gozcu` | Approved by construction — submitted and maintained by its own developer ([flatpark#2407](https://github.com/flatpark/flatpark/pull/2407)) | 2026-12-23 |
 | PyMOL-GTK | `io.github.antux912012.PyMOLGTK` | Approved by construction — submitted and maintained by its own developer (resubmission of [flatpark#2262](https://github.com/flatpark/flatpark/pull/2262)) | 2026-12-23 |
+| ViTE | `io.github.fastrizwaan.ViTE` | Approved by construction — submitted and maintained by its own developer ([flatpark#2424](https://github.com/flatpark/flatpark/pull/2424)) | 2026-12-23 |

@@ -234,7 +234,7 @@ artifact provenance tier (1/2/3).
 - **The resolver finds the newest release**: `releases/latest`, or a list walk
   that chooses by `published_at`/version (not list position) and says in a
   comment which releases it skips and why. pr-checks' `resolver-check` job
-  runs it and feeds its output to `scripts/check-stale.mjs`
+  runs it and feeds its output to `scripts/update/check-stale.mjs`
   ([how to run it locally](../packagers/basics.md#resolve-updatesh)); a red
   job means the resolver failed or its pick is already behind upstream. An `update.stale_ignore`
   carries a comment that the skipped tags really are another product or

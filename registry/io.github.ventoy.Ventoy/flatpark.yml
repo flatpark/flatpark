@@ -1,0 +1,27 @@
+id: io.github.ventoy.Ventoy
+name: Ventoy
+summary: Create multiboot USB drives
+website: https://www.ventoy.net/
+source_url: https://github.com/ventoy/Ventoy
+build:
+  manifest: io.github.ventoy.Ventoy.yml
+  mode: extra-data
+  arches: [x86_64, aarch64]
+catalog:
+  category: System
+  tags: [USB, Multiboot, Bootable USB, ISO, Disk]
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --talk-name=org.freedesktop.Flatpak
+      reason: >-
+        Runs the official Ventoy launcher on the host. Ventoy uses PolicyKit to
+        request administrator access to partition and write the selected drive.
+        This permission also allows arbitrary host commands outside the sandbox.
+packaging:
+  - kind: host-command
+    detail:
+      en: "The official Ventoy launcher and its GUI run on the host. Ventoy asks for administrator authorization through PolicyKit."
+      zh-Hans: "Ventoy 的官方启动器和图形界面在宿主系统上运行，并通过 PolicyKit 请求管理员授权。"

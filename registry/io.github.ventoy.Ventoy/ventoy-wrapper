@@ -1,0 +1,14 @@
+#!/bin/sh
+set -eu
+
+# Locate the host deployment for system, user and named installations.
+app_path="$(awk -F= '$1 == "app-path" { sub(/^[^=]*=/, ""); print; exit }' /.flatpak-info)"
+[ -n "$app_path" ] || { echo 'Ventoy: deployment app-path missing' >&2; exit 1; }
+
+# Ventoy's native --xdg option keeps its log and settings outside the deployment.
+# Its launcher handles the host toolkit and its own PolicyKit authentication.
+exec flatpak-spawn --host \
+    --directory="$app_path/extra/ventoy" \
+    --env="XDG_CONFIG_HOME=$XDG_CONFIG_HOME" \
+    --env="XDG_CACHE_HOME=$XDG_CACHE_HOME" \
+    "$app_path/extra/ventoy/VentoyGUI.$(uname -m)" --xdg "$@"

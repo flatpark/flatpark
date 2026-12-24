@@ -39,7 +39,7 @@ jobs:
 
       - name: Re-resolve the Debian pins
         run: |
-          node scripts/update-debian-pins.mjs | tee /tmp/repin.log
+          node scripts/update/update-debian-pins.mjs | tee /tmp/repin.log
           changed="$(git status --porcelain -- registry/ | sed 's/^...//' | cut -d/ -f2 | sort -u | tr '\n' ' ')"
           echo "changed=$changed" >> "$GITHUB_ENV"
           echo "changed apps: ${changed:-<none>}"

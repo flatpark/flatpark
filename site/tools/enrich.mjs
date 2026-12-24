@@ -5,14 +5,14 @@
 import { readFileSync, writeFileSync, readdirSync, existsSync, mkdirSync, rmSync } from 'node:fs';
 import { execSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { basename, extname, join } from 'node:path';
+import { basename, dirname, extname, join } from 'node:path';
 import YAML from 'yaml';
 import { XMLParser } from 'fast-xml-parser';
 import sharp from 'sharp';
 import { requiresOf, installWith } from '../src/lib/requires.mjs';
-import { starsRepoOf, fetchStars } from '../src/lib/stars.mjs';
-import { sectionFor } from '../../scripts/catalog-sections.mjs';
-import { baseFs, describePermission } from '../../scripts/permission-levels.mjs';
+import { starsRepoOf } from '../src/lib/stars.mjs';
+import { sectionFor } from '../../scripts/lib/catalog-sections.mjs';
+import { baseFs, describePermission } from '../../scripts/lib/permission-levels.mjs';
 
 
 // How a terminal launcher is used is a property of how the app runs, not what
@@ -23,43 +23,57 @@ import { baseFs, describePermission } from '../../scripts/permission-levels.mjs'
 // browser page (llama.cpp). The .desktop's Terminal=true is the same for the
 // last two, so the descriptor audit makes every terminal launcher pick one.
 
-// Last time we touched this app's package, for the "Recently updated" sort.
-// Git commit time of the registry dir is universal (no upstream fetch); fall
-// back to the latest release date, then empty. Best-effort like everything here.
-function gitUpdated(srcDir) {
-  if (!srcDir || !existsSync(srcDir)) return '';
+// Last time we touched this app's package, for the "Recently updated" sort,
+// and when it first appeared in the registry, for "Recently added". Git commit
+// time of the registry dir is universal (no upstream fetch); `updated` falls
+// back from the latest release date to this. Upstream release dates say
+// nothing about the listing date, which is why `added` is a separate axis: the
+// oldest commit that added a file under the app's dir. Best-effort like
+// everything here.
+//
+// One `git log` over the parent dir (registry/) answers both for every app:
+// asking per app walked the whole history twice an app. --no-renames gives
+// the same answer as `git log -- <app dir>`, whose rename detection only sees
+// paths inside that dir: a file moved in from elsewhere counts as added.
+const gitDatesByParent = new Map();
+function scanGitDates(dir) {
+  const byApp = new Map(); // app dir name -> { updated, added }
+  let log;
   try {
-    return execSync('git log -1 --format=%cI -- .', { cwd: srcDir, stdio: ['ignore', 'pipe', 'ignore'] })
-      .toString().trim();
-  } catch {
-    return '';
-  }
-}
-
-// When this app first appeared in the registry, for the "Recently added" sort.
-// The oldest commit that added a file under the app's dir is the moment it was
-// listed; upstream release dates say nothing about that, which is exactly why
-// this is a separate axis from `updated`. Best-effort like everything here.
-function gitAdded(srcDir) {
-  if (!srcDir || !existsSync(srcDir)) return '';
-  try {
-    const lines = execSync('git log --diff-filter=A --format=%cI -- .', {
-      cwd: srcDir,
+    log = execSync('git log --no-renames --relative --format=@%cI --name-status -- .', {
+      cwd: dir,
       stdio: ['ignore', 'pipe', 'ignore'],
-    })
-      .toString()
-      .trim()
-      .split('\n')
-      .filter(Boolean);
-    // git logs newest first, so the listing date is the last line.
-    return lines[lines.length - 1] || '';
+      maxBuffer: 1 << 28,
+    }).toString();
   } catch {
-    return '';
+    return byApp;
   }
+  let date = '';
+  for (const line of log.split('\n')) {
+    if (line.startsWith('@')) {
+      date = line.slice(1);
+      continue;
+    }
+    const tab = line.indexOf('\t');
+    if (tab < 0) continue;
+    const top = line.slice(tab + 1).split('/')[0];
+    let e = byApp.get(top);
+    // git logs newest first: the first commit seen is the last update, the
+    // last add seen is the listing.
+    if (!e) byApp.set(top, (e = { updated: date, added: '' }));
+    if (line[0] === 'A') e.added = date;
+  }
+  return byApp;
+}
+function gitDates(srcDir) {
+  if (!srcDir || !existsSync(srcDir)) return { updated: '', added: '' };
+  const parent = dirname(srcDir);
+  if (!gitDatesByParent.has(parent)) gitDatesByParent.set(parent, scanGitDates(parent));
+  return gitDatesByParent.get(parent).get(basename(srcDir)) || { updated: '', added: '' };
 }
 
 // A shallow checkout reports every app as added by the single grafted commit,
-// so gitAdded() above hands back one identical timestamp for the whole catalog
+// so gitDates() above hands back one identical timestamp for the whole catalog
 // and "Recently added" silently degenerates into registry scan order (i.e.
 // alphabetical). That shipped once from delist-prune's (now cleanup.yml) default-depth checkout.
 // Any workflow that builds the site needs fetch-depth: 0; refuse to build
@@ -107,7 +121,7 @@ const editorPicks = (() => {
   }
 })();
 
-// Install counts from the daily rollup (scripts/rollup-install-stats.mjs), an
+// Install counts from the daily rollup (scripts/catalog/rollup-install-stats.mjs), an
 // http(s) URL or a local path. Best-effort like everything here: no stats just
 // means no install row and no "Popular" order, never a failed build.
 const installStats = await (async () => {
@@ -124,50 +138,54 @@ const installStats = await (async () => {
   }
 })();
 
-// Upstream GitHub stars (src/lib/stars.mjs), the other Popular order. Looked
-// up once for the whole catalog before the per-app pass, since one aliased
-// GraphQL query covers every repository. Needs a token (GH_TOKEN or
-// GITHUB_TOKEN; the publish workflow passes github.token) because GraphQL
-// takes no anonymous calls. Best-effort like the install counts: no token or a
-// failed lookup means no star row and no Stars order, never a failed build.
-// FLATPARK_STARS_FILE, a local {"owner/name": count} JSON, stands in for the
-// API (tests, offline builds) and wins over a token.
+// Upstream GitHub stars (src/lib/stars.mjs), the other Popular order. Counted
+// daily by the site-stats workflow (site/tools/fetch-stars.mjs) next to the
+// install counts, so a publish never waits on the GitHub API: a new listing
+// gets its stars the day after. FLATPARK_STARS_URL is that
+// JSON, an http(s) URL or a local path
+// (FLATPARK_STARS_FILE, the old name, still works). Best-effort like the
+// install counts: no file means no star row and no Stars order, never a
+// failed build.
 const starsByApp = await (async () => {
-  const starsFile = process.env.FLATPARK_STARS_FILE || '';
-  const token = process.env.GH_TOKEN || process.env.GITHUB_TOKEN || '';
-  if ((!starsFile && !token) || !existsSync(appsDir)) return null;
-  const wanted = {};
+  const src = process.env.FLATPARK_STARS_URL || process.env.FLATPARK_STARS_FILE || '';
+  if (!src || !existsSync(appsDir)) return null;
+  let counts;
+  try {
+    const raw = /^https?:/.test(src)
+      ? await (async () => {
+          const res = await fetch(src, { signal: AbortSignal.timeout(20000) });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return res.json();
+        })()
+      : JSON.parse(readFileSync(src, 'utf8'));
+    // {"owner/name": {repo, count}} from fetch-stars.mjs; a bare count (a
+    // hand-written file for tests or offline builds) is taken as is.
+    counts = new Map(
+      Object.entries(raw).map(([repo, v]) => [
+        repo.toLowerCase(),
+        typeof v === 'object' && v ? { repo: v.repo || repo, count: Number(v.count) } : { repo, count: Number(v) },
+      ]),
+    );
+  } catch (e) {
+    console.warn(`[enrich] upstream stars unavailable (${src}): ${e.message}`);
+    return null;
+  }
+  const out = {};
   for (const f of readdirSync(appsDir).filter((x) => x.endsWith('.json'))) {
     try {
       const base = JSON.parse(readFileSync(join(appsDir, f), 'utf8'));
       const fyPath = join(base._srcDir || '', 'flatpark.yml');
       const fy = base._srcDir && existsSync(fyPath) ? YAML.parse(readFileSync(fyPath, 'utf8')) : null;
       const repo = starsRepoOf(fy, base.sourceUrl);
-      if (repo) wanted[base.id] = repo;
+      if (!repo) continue;
+      const hit = counts.get(repo.toLowerCase());
+      if (hit) out[base.id] = hit;
+      else console.warn(`[enrich] ${base.id}: no star count for ${repo} (counted daily; new or renamed repo?)`);
     } catch {
       // the per-app pass reports a broken file; here it just has no stars
     }
   }
-  try {
-    const counts = starsFile
-      ? Object.fromEntries(
-          Object.entries(JSON.parse(readFileSync(starsFile, 'utf8'))).map(([repo, count]) => [
-            repo.toLowerCase(),
-            { repo, count: Number(count) },
-          ]),
-        )
-      : await fetchStars(Object.values(wanted), token);
-    const out = {};
-    for (const [id, repo] of Object.entries(wanted)) {
-      const hit = counts[repo.toLowerCase()];
-      if (hit) out[id] = hit;
-      else console.warn(`[enrich] ${id}: no GitHub repository ${repo} for stars`);
-    }
-    return out;
-  } catch (e) {
-    console.warn(`[enrich] upstream stars unavailable: ${e.message}`);
-    return null;
-  }
+  return out;
 })();
 
 // Shared extensions (build.shared) and the apps that mount them. A shared
@@ -283,9 +301,15 @@ function registryShot(id, srcDir, url) {
   return { rel, bytes: existsSync(file) ? readFileSync(file) : null };
 }
 
+// FLATPARK_ENRICH_SCREENSHOTS=0 leaves every upstream screenshot hotlinked:
+// the link check only needs the URLs (it probes each one itself), and
+// downloading and re-encoding the whole catalog's screenshots was most of its
+// run. Registry screenshots are still marked, so check-links finds the file.
+const cacheShots = process.env.FLATPARK_ENRICH_SCREENSHOTS !== '0';
+
 async function cacheScreenshots(id, shots, srcDir) {
   if (!shots.length) return shots;
-  mkdirSync(shotsDir, { recursive: true });
+  if (cacheShots) mkdirSync(shotsDir, { recursive: true });
   const out = [];
   for (let i = 0; i < shots.length; i += 1) {
     let s = shots[i];
@@ -298,6 +322,7 @@ async function cacheScreenshots(id, shots, srcDir) {
         continue;
       }
     }
+    if (!cacheShots) { out.push(s); continue; }
     const hash = createHash('sha1').update(s.url);
     if (reg) hash.update(reg.bytes);
     const h = hash.digest('hex').slice(0, 10);
@@ -884,9 +909,10 @@ async function enrichOne(file) {
   out.featuredRank = out.featured ? pickRank : null;
   enrichedIds.add(out.id);
   // Prefer upstream release date; fall back to registry commit time.
-  out.updated = out.releases?.[0]?.date || gitUpdated(srcDir) || '';
+  const git = gitDates(srcDir);
+  out.updated = out.releases?.[0]?.date || git.updated || '';
   // Listing date — when we added the app, never an upstream date.
-  out.added = gitAdded(srcDir);
+  out.added = git.added;
   // Only new installs in the last 30 days are shown, and Popular sorts by
   // them: updates count the same people again every release (rewarding apps
   // that ship daily), and all-time figures only reach back to when counting
@@ -917,15 +943,25 @@ if (!existsSync(appsDir)) {
   process.exit(0);
 }
 const files = readdirSync(appsDir).filter((f) => f.endsWith('.json'));
+// A few apps at a time: most of an app's time is waiting on a screenshot
+// download (up to 20 s when upstream is slow) or on sharp, neither of which
+// needs the others to wait.
+const CONCURRENCY = Number(process.env.FLATPARK_ENRICH_JOBS) || 8;
 let n = 0;
-for (const f of files) {
-  try {
-    await enrichOne(f);
-    n += 1;
-  } catch (e) {
-    console.warn(`[enrich] ${f}: ${e.message}`);
-  }
-}
+let next = 0;
+await Promise.all(
+  Array.from({ length: Math.min(CONCURRENCY, files.length) }, async () => {
+    while (next < files.length) {
+      const f = files[next++];
+      try {
+        await enrichOne(f);
+        n += 1;
+      } catch (e) {
+        console.warn(`[enrich] ${f}: ${e.message}`);
+      }
+    }
+  }),
+);
 console.log(`[enrich] enriched ${n}/${files.length} app file(s) in ${appsDir}`);
 for (const id of editorPicks) {
   if (!enrichedIds.has(id)) console.warn(`[enrich] featured list names unknown app ${id}`);
@@ -935,7 +971,7 @@ for (const id of editorPicks) {
 // screenshot swap or icon edit, or a removed app). Only when every app enriched
 // cleanly — a skipped app keeps its old JSON pointing at its old files, so
 // pruning them would break its detail page.
-if (n === files.length && existsSync(shotsDir)) {
+if (cacheShots && n === files.length && existsSync(shotsDir)) {
   let pruned = 0;
   for (const f of readdirSync(shotsDir)) {
     if (f.endsWith('.webp') && !keptShots.has(f)) {

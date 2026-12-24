@@ -53,10 +53,11 @@ unpack check only.
 | `org.freedesktop.Sdk` | 26.08 | 26.08 |
 | `org.gnome.Platform` | 51 | freedesktop 26.08 |
 | `org.gnome.Sdk` | 51 | freedesktop 26.08 |
-| `org.kde.Platform` | 6.11 | freedesktop 25.08; no 26.08-based branch exists yet |
-| `org.kde.Sdk` | 6.11 | freedesktop 25.08 |
+| `org.kde.Platform` | 6.12 | freedesktop 26.08 |
+| `org.kde.Sdk` | 6.12 | freedesktop 26.08 |
 
-New apps start on these. A base app's version follows its runtime's
+New apps start on these, even while existing apps are moving in a batch.
+A base app's version follows its runtime's
 freedesktop base (`org.electronjs.Electron2.BaseApp` 26.08 for both
 freedesktop 26.08 and GNOME 51 apps); a mismatched base links its own libraries
 against the wrong ICU and others.
