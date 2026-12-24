@@ -83,7 +83,8 @@ cat > "$fixture/2026-10-01.json" <<'EOF'
 EOF
 # 10-02: version A goes out; 10-03: version B replaces it, half-adopted so far,
 # and the aarch64 build (its own ref, so its own commit C) gets two installs.
-# Rows with no arch read as x86_64.
+# Rows with no arch read as x86_64. A CI runner in a cloud network installs B
+# a hundred times: not counted anywhere.
 cat > "$fixture/2026-10-02.json" <<EOF
 {"data":[{"id":"io.flatpark.TestOne","kind":"install","arch":"x86_64","commit":"$A","n":1},
          {"id":"io.flatpark.TestOne","kind":"update","commit":"$A","n":4}]}
@@ -92,6 +93,7 @@ cat > "$fixture/2026-10-03.json" <<EOF
 {"data":[{"id":"io.flatpark.TestOne","kind":"update","arch":"x86_64","commit":"$B","n":2},
          {"id":"io.flatpark.TestOne","kind":"install","arch":"x86_64","commit":"$B","n":1},
          {"id":"io.flatpark.TestOne","kind":"install","arch":"aarch64","commit":"$C","n":2},
+         {"id":"io.flatpark.TestOne","kind":"install","arch":"x86_64","commit":"$B","net":"cloud","n":100},
          {"id":"io.flatpark.TestTwo","kind":"install","commit":"","n":4}]}
 EOF
 stats="$tmp/stats"; mkdir -p "$stats/daily"
@@ -104,7 +106,7 @@ echo '{"date":"2026-08-01","apps":{"io.flatpark.TestOne":{"installs":10,"updates
 echo "{\"date\":\"2026-08-20\",\"apps\":{\"io.flatpark.TestOne\":{\"installs\":0,\"updates\":7,\"commits\":{\"$A\":7}}}}" > "$stats/daily/2026-08-20.json"
 
 rollup() {
-    STATS_DIR="$stats" REGISTRY_DIR="$registry" STATS_SQL_FIXTURE="$fixture" STATS_TODAY=2026-10-04 \
+    env "$@" STATS_DIR="$stats" REGISTRY_DIR="$registry" STATS_SQL_FIXTURE="$fixture" STATS_TODAY=2026-10-04 \
         node "$ROOT/scripts/catalog/rollup-install-stats.mjs" >/dev/null
 }
 rollup
@@ -136,6 +138,19 @@ check_totals() {
 }
 assert_ok check_totals
 # Idempotent: a second run (same day, or a retried workflow) adds nothing.
+rollup
+assert_ok check_totals
+
+# Rebuild: days from STATS_REBUILD_FROM on are rewritten even though they
+# exist; earlier ones are left alone; a date past retention is refused.
+cp "$stats/daily/2026-10-01.json" "$stats/daily/2026-10-01.json.keep"
+echo '{"date":"2026-10-01","apps":{}}' > "$stats/daily/2026-10-01.json"
+echo '{"date":"2026-10-03","apps":{}}' > "$stats/daily/2026-10-03.json"
+rollup STATS_REBUILD_FROM=2026-10-02
+assert_contains "$stats/daily/2026-10-01.json" '"apps":{}'
+assert_contains "$stats/daily/2026-10-03.json" "\"commits\":{\"x86_64\":{\"$B\":3},\"aarch64\":{\"$C\":2}}"
+mv "$stats/daily/2026-10-01.json.keep" "$stats/daily/2026-10-01.json"
+if rollup STATS_REBUILD_FROM=2026-07-01 2>/dev/null; then echo "FAIL rebuilt past retention"; exit 1; fi
 rollup
 assert_ok check_totals
 

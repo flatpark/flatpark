@@ -33,18 +33,51 @@
 // the next — and then recomputes totals.json from all daily files, so running
 // it twice never double-counts.
 //
+// Pulls from cloud networks are dropped: the public numbers are meant to
+// count people, and nearly all data-center pulls are CI runners preinstalling
+// apps into OS images (in December 2026 they were three quarters of all
+// installs, ~10k a week for four tunaOS apps from GitHub Actions alone).
+// They are told apart by the network Cloudflare reports (blob13, the ASN),
+// using CLOUD_ASNS below: the big clouds and CI hosts only. Consumer VPN
+// exits (Cloudflare WARP, M247, Datacamp) are people and stay counted, and
+// so does the long tail of small VPS hosts, a few pulls a week in all. Rows
+// from before the Worker recorded the ASN (through 2026-10-17) cannot be
+// told apart and are all kept; CI was a few dozen pulls a week then.
+//
 // Only ids that are in the registry right now are kept. Flatpak-Ref is a
 // client-sent header, so anything else is noise (or someone typing curl), and
 // a de-listed app drops out of the totals with its directory.
 //
 // Env: STATS_DIR (local stats/ mirror), REGISTRY_DIR, CF_ACCOUNT_ID,
-// CF_ANALYTICS_TOKEN. Tests: STATS_TODAY (UTC date that counts as today),
+// CF_ANALYTICS_TOKEN. STATS_REBUILD_FROM (a UTC date): rewrite every daily
+// file from that day on, even ones that exist, from Analytics Engine — for
+// when what a day counts changes; it must be inside Analytics Engine's three
+// months, or the older days' only record would be lost. Tests: STATS_TODAY (UTC date that counts as today),
 // STATS_SQL_FIXTURE (dir of <date>.json SQL responses, used instead of the API).
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const DATASET = 'flatpark_installs';
 const BACKFILL_DAYS = 7;
+// Analytics Engine keeps three months; a rebuild must stay well inside them.
+const RETENTION_DAYS = 85;
+
+// Cloud and CI networks whose pulls are not counted (see above).
+const CLOUD_ASNS = [
+  '8075', // Microsoft (Azure, GitHub Actions runners)
+  '16509', '14618', '8987', // Amazon AWS
+  '15169', '396982', '19527', '43515', // Google, Google Cloud
+  '31898', // Oracle Cloud
+  '45102', '37963', // Alibaba Cloud
+  '132203', '45090', // Tencent Cloud
+  '135377', // UCloud
+  '24940', // Hetzner
+  '16276', // OVH
+  '14061', // DigitalOcean
+  '63949', // Linode (Akamai)
+  '20473', // Vultr
+  '51167', // Contabo
+];
 
 const statsDir = process.env.STATS_DIR || 'stats';
 const registryDir = process.env.REGISTRY_DIR || 'registry';
@@ -76,11 +109,16 @@ async function query(date) {
   // _sample_interval: Analytics Engine may sample under load; each row then
   // stands for that many points, so it is summed rather than counted.
   // blob6 (commit) reads back as "" on rows written before it existed.
-  const sql = `SELECT blob1 AS id, blob2 AS kind, blob3 AS arch, blob6 AS commit, SUM(_sample_interval) AS n
+  // blob13 (ASN) reads back as "" before 2026-10-18, so those rows are kept.
+  // Cloud rows are labelled rather than filtered out here so the rule is
+  // applied (and tested) in toDaily.
+  const cloud = CLOUD_ASNS.map((a) => `'${a}'`).join(', ');
+  const sql = `SELECT blob1 AS id, blob2 AS kind, blob3 AS arch, blob6 AS commit,
+  if(blob13 IN (${cloud}), 'cloud', '') AS net, SUM(_sample_interval) AS n
 FROM ${DATASET}
 WHERE timestamp >= toDateTime('${date} 00:00:00')
   AND timestamp < toDateTime('${addDays(date, 1)} 00:00:00')
-GROUP BY id, kind, arch, commit
+GROUP BY id, kind, arch, commit, net
 FORMAT JSON`;
   const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${account}/analytics_engine/sql`, {
     method: 'POST',
@@ -107,7 +145,7 @@ function commitPulls(commits) {
 function toDaily(date, result) {
   const apps = {};
   for (const row of result.data ?? []) {
-    if (!known.has(row.id)) continue;
+    if (!known.has(row.id) || row.net === 'cloud') continue;
     const key = row.kind === 'update' ? 'updates' : row.kind === 'install' ? 'installs' : null;
     if (!key) continue;
     const n = Number(row.n) || 0;
@@ -121,11 +159,20 @@ function toDaily(date, result) {
   return { date, apps };
 }
 
+const rebuildFrom = process.env.STATS_REBUILD_FROM || '';
+if (rebuildFrom) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(rebuildFrom)) throw new Error(`STATS_REBUILD_FROM: not a date: ${rebuildFrom}`);
+  if (rebuildFrom < addDays(today, -RETENTION_DAYS)) {
+    throw new Error(`STATS_REBUILD_FROM ${rebuildFrom} is older than ${RETENTION_DAYS} days: Analytics Engine may have forgotten it`);
+  }
+}
+const start = rebuildFrom && rebuildFrom < addDays(today, -BACKFILL_DAYS) ? rebuildFrom : addDays(today, -BACKFILL_DAYS);
+
 mkdirSync(dailyDir, { recursive: true });
 let written = 0;
-for (let date = addDays(today, -BACKFILL_DAYS); date < today; date = addDays(date, 1)) {
+for (let date = start; date < today; date = addDays(date, 1)) {
   const file = join(dailyDir, `${date}.json`);
-  if (existsSync(file)) continue;
+  if (existsSync(file) && !(rebuildFrom && date >= rebuildFrom)) continue;
   writeFileSync(file, JSON.stringify(toDaily(date, await query(date))) + '\n');
   written += 1;
 }
