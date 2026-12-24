@@ -1,0 +1,39 @@
+id: io.github.m_sec_org.d_eyes
+name: D-Eyes
+summary: Host incident response and security assessment from the command line
+website: https://msec.nsfocus.com/
+source_url: https://github.com/m-sec-org/d-eyes
+build:
+  manifest: io.github.m_sec_org.d_eyes.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64]
+catalog:
+  interface: cli
+  category: System
+  tags:
+    - Security
+    - Incident Response
+    - Forensics
+    - SBOM
+    - Terminal
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --filesystem=home
+      reason: >-
+        D-Eyes is a command-line tool that takes file and directory paths in its
+        arguments and writes reports under the user's home folder; without this
+        grant, the working directory and relative paths are not visible.
+    - permission: --talk-name=org.freedesktop.Flatpak
+      reason: >-
+        The official agent runs on the host through flatpak-spawn so it can
+        inspect real host processes, files and network connections. The
+        permission also lets the app run arbitrary host commands.
+packaging:
+  - kind: host-command
+    detail:
+      en: "The official D-Eyes agent runs on the host through flatpak-spawn with your normal user privileges, so it can inspect host processes, files and network connections. It runs from a copy in the app's data directory, because the host cannot see the copy inside the sandbox and the agent writes its log beside its executable; configuration and reports stay in your home. Checks that require root are limited."
+      zh-Hans: "官方 D-Eyes Agent 通过 flatpak-spawn 以当前用户的普通权限在宿主机上运行，因此能检查宿主机的进程、文件和网络连接。Agent 从应用数据目录里的副本运行，因为宿主机看不到沙箱内的那份，而且 Agent 会在可执行文件旁写日志；配置和报告保存在你的主目录。需要 root 的检查会受限。"

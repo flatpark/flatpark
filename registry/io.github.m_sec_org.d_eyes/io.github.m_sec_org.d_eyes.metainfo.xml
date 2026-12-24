@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.m_sec_org.d_eyes</id>
+  <name>D-Eyes</name>
+  <summary>Host incident response and security assessment from the command line</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-only</project_license>
+  <developer id="io.github.m_sec_org">
+    <name>M-SEC Community</name>
+  </developer>
+  <description>
+    <p>D-Eyes is a command-line security detection and response toolkit. The agent collects host information, scans files with YARA rules, checks users, processes, network connections, scheduled tasks and persistence, evaluates baseline configurations, and generates software bills of materials (SBOMs) from dependency files.</p>
+    <p>This community package installs the official Linux agent from the upstream v2.0.0 release. The agent itself runs on the host through flatpak-spawn with your normal user privileges, so it can inspect host processes, files and network connections; checks that require root are limited. Its configuration is kept in <code>~/.d-eyes</code> and reports in your home folder. The permission that lets the agent run on the host also allows arbitrary host commands.</p>
+    <p>The v2.0.0 release publishes a server binary as well, but its web frontend has no built release asset. This package ships the agent only; use the agent standalone or point its <code>remote</code> mode at a server you already run.</p>
+    <p>The <code>bas</code> command runs attack-simulation steps (reconnaissance, persistence, lateral movement). Upstream runs them in gVisor when it is installed and otherwise directly on the host without asking, so use <code>bas</code> only on a test machine.</p>
+    <p>The application menu opens a terminal in your home folder; run <code>d-eyes --help</code> there. From an existing terminal use <code>flatpak run io.github.m_sec_org.d_eyes</code>. The package runs a copy of the agent kept in its own data directory, because the host cannot see the copy inside the sandbox and D-Eyes writes its log beside its executable.</p>
+  </description>
+  <launchable type="desktop-id">io.github.m_sec_org.d_eyes.desktop</launchable>
+  <url type="homepage">https://msec.nsfocus.com/</url>
+  <url type="vcs-browser">https://github.com/m-sec-org/d-eyes</url>
+  <url type="bugtracker">https://github.com/flatpark/flatpark/issues</url>
+  <categories>
+    <category>System</category>
+    <category>Security</category>
+  </categories>
+  <content_rating type="oars-1.1"/>
+  <requires>
+    <control>keyboard</control>
+  </requires>
+  <provides>
+    <binary>d-eyes</binary>
+  </provides>
+  <screenshots>
+    <screenshot type="default">
+      <caption>D-Eyes command-line help, with the host assessment commands</caption>
+      <image>https://raw.githubusercontent.com/flatpark/flatpark/main/registry/io.github.m_sec_org.d_eyes/screenshots/help.png</image>
+    </screenshot>
+  </screenshots>
+  <releases>
+    <release version="2.0.0" date="2025-11-22">
+      <description>
+        <p>Initial FlatPark package of the official D-Eyes 2.0.0 Linux agent.</p>
+      </description>
+    </release>
+  </releases>
+</component>
