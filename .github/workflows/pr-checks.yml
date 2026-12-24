@@ -29,14 +29,6 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0   # the dead-link check diffs against the PR base
-      # What setup-node's `cache: npm` did; node itself is in the image.
-      - name: Restore npm cache
-        uses: actions/cache@v6
-        with:
-          path: ~/.npm
-          key: npm-${{ hashFiles('site/package-lock.json') }}
-          restore-keys: |
-            npm-
       # The checks below cover what the PR touches, in four scopes:
       #   none  every change adds or edits a file none of them reads (workflows
       #         and the rest of .github/, the root's *.md, LICENSE, editor
@@ -155,6 +147,15 @@ jobs:
       - name: Check shield flags against the approvals doc
         if: steps.scope.outputs.scope != 'none'
         run: ./scripts/registry/check-approvals.sh
+      # What setup-node's `cache: npm` did; node itself is in the image.
+      - name: Restore npm cache
+        if: steps.scope.outputs.scope == 'docs' || steps.scope.outputs.scope == 'full'
+        uses: actions/cache@v6
+        with:
+          path: ~/.npm
+          key: npm-${{ hashFiles('site/package-lock.json') }}
+          restore-keys: |
+            npm-
       - name: Install site deps
         if: steps.scope.outputs.scope == 'docs' || steps.scope.outputs.scope == 'full'
         working-directory: site
