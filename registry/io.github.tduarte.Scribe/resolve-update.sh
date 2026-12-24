@@ -22,8 +22,10 @@ need curl; need jq
 rel="$(curl -fsSL ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} \
         "https://api.github.com/repos/$repo/releases/latest")"
 
-version="$(jq -r '.tag_name | ltrimstr("v")' <<<"$rel")"
-date="$(jq -r '.published_at' <<<"$rel" | cut -c1-10)"
+# `// empty`: without it a missing field comes out as the string "null",
+# which the checks below would let through.
+version="$(jq -r '.tag_name // empty | ltrimstr("v")' <<<"$rel")"
+date="$(jq -r '.published_at // empty' <<<"$rel" | cut -c1-10)"
 asset_url() {
   jq -r --arg a "scribe-flatpark-$1.tar.xz" \
     '.assets[] | select(.name == $a) | .browser_download_url' <<<"$rel" | head -n1
@@ -31,7 +33,8 @@ asset_url() {
 url_x86_64="$(asset_url x86_64)"
 url_aarch64="$(asset_url aarch64)"
 
-[ -n "$version" ] || { echo "no latest release" >&2; exit 1; }
+[ -n "$version" ] || { echo "the latest release has no tag_name" >&2; exit 1; }
+[ -n "$date" ] || { echo "release $version has no published_at" >&2; exit 1; }
 [ -n "$url_x86_64" ] || { echo "release $version has no scribe-flatpark-x86_64.tar.xz" >&2; exit 1; }
 [ -n "$url_aarch64" ] || { echo "release $version has no scribe-flatpark-aarch64.tar.xz" >&2; exit 1; }
 echo "resolved scribe $version ($date): $url_x86_64 $url_aarch64" >&2
