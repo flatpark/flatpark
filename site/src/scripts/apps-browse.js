@@ -22,8 +22,8 @@ function fallbackInitials(name) {
 export function renderCardHtml(app, baseHref, approvedLabel) {
   const href = `${baseHref}${encodeURIComponent(app.id)}/`;
   const iconHtml = app.i
-    ? `<img class="app-icon h-14 w-14 shrink-0 object-contain" src="${escapeHtml(app.i)}" alt="" width="56" height="56" loading="lazy" decoding="async" />`
-    : `<div class="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-brand/12 text-base font-black text-brand" aria-hidden="true">${escapeHtml(fallbackInitials(app.n))}</div>`;
+    ? `<img class="app-icon h-16 w-16 shrink-0 object-contain" src="${escapeHtml(app.i)}" alt="" width="64" height="64" loading="lazy" decoding="async" />`
+    : `<div class="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-brand/12 text-base font-black text-brand" aria-hidden="true">${escapeHtml(fallbackInitials(app.n))}</div>`;
   const shieldHtml = app.a
     ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="13" height="13" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="-translate-y-[1.5px] shrink-0 text-brand" role="img" aria-label="${escapeHtml(approvedLabel)}"><title>${escapeHtml(approvedLabel)}</title>${ICON_SHIELD}</svg>`
     : '';
@@ -33,6 +33,8 @@ export function renderCardHtml(app, baseHref, approvedLabel) {
 
   return `<a href="${escapeHtml(href)}" class="bento-card flex min-h-[6rem] items-center gap-4 rounded-2xl px-5 py-4" data-app-card data-name="${escapeHtml(app.n)}" data-section="${escapeHtml(app.c)}" data-approved="${app.a ? '1' : '0'}" data-updated="${escapeHtml(app.u)}" data-added="${escapeHtml(app.d)}" data-installs="${escapeHtml(app.in)}" data-stars="${escapeHtml(app.st)}">${iconHtml}<div class="min-w-0 flex-1"><h3 class="flex items-center gap-1.5 text-[15px] leading-tight font-bold tracking-tight text-ink"><span class="truncate">${escapeHtml(app.n)}</span>${shieldHtml}</h3>${summaryHtml}</div></a>`;
 }
+
+const DEFAULT_SORT = 'added';
 
 function filterAndSort(allApps, section, mode) {
   const filtered = allApps.filter((a) =>
@@ -169,7 +171,20 @@ export function initBrowseCatalog({ signal } = {}) {
   };
 
   const urlSection = () => new URLSearchParams(location.search).get('section') || '';
+  // `?sort=` mirrors the sort dropdown so links from the home page tabs
+  // (Popular / Approved / New / Updated) land on the matching order.
+  const sortOptions = sortSel instanceof HTMLSelectElement ? Array.from(sortSel.options, (o) => o.value) : [];
+  const urlSort = () => {
+    const wanted = new URLSearchParams(location.search).get('sort') || '';
+    return sortOptions.includes(wanted) ? wanted : DEFAULT_SORT;
+  };
   const syncFromUrl = () => {
+    const wantedSort = urlSort();
+    if (wantedSort !== state.sort) {
+      state.sort = wantedSort;
+      if (sortSel instanceof HTMLSelectElement) sortSel.value = wantedSort;
+      state.rendered = 0; // force applySection to re-render in the new order
+    }
     const wanted = urlSection();
     const match = sectionButtons.find((b) => (b.dataset.sectionFilter || '') === wanted);
     applySection(match ? wanted : '');
@@ -202,6 +217,10 @@ export function initBrowseCatalog({ signal } = {}) {
         if (sortSel.value === state.sort) return;
         state.sort = sortSel.value;
         renderFresh();
+        const url = new URL(location.href);
+        if (state.sort === DEFAULT_SORT) url.searchParams.delete('sort');
+        else url.searchParams.set('sort', state.sort);
+        if (url.href !== location.href) history.replaceState(history.state, '', url);
         if (window.scrollY > 120) window.scrollTo({ top: 0, behavior: 'instant' });
       },
       { signal },
