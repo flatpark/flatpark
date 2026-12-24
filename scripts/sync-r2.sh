@@ -13,6 +13,16 @@
 # one exception is summaries/, which PRUNE_SUMMARIES=1 (cleanup only)
 # mirrors to the set the freshly written summary.idx references.
 #
+# Only what changed goes up: pull-r2.sh records the repo's file list in
+# <repo>.r2-baseline, and with it each pass below sends just the files that
+# differ from it, checked one by one (--no-traverse) instead of listing both
+# sides (two listings of ~50k objects were most of a sync). Without a baseline
+# (a local run that did not pull, FULL_SYNC=1, REWRITE_HEADERS=1) every pass
+# compares the whole tree as before. The state token (R2_STATE_FILE in
+# scripts/lib/common.sh) is set to "dirty" before the first upload and to a
+# fresh value after the last change, so a sync that stops half way makes the
+# next pull reconcile in full.
+#
 # rclone must have an R2 (S3) remote configured; in CI that is done with
 # RCLONE_CONFIG_<REMOTE>_* env vars. Required: R2_BUCKET. Optional: R2_REMOTE
 # (default r2), RECLAIM_LIST, RECLAIM_REFS, PRUNE_SUMMARIES.
@@ -49,6 +59,44 @@ else
     MUTABLE_CMP=(--checksum)
 fi
 
+baseline="${repo%/}.r2-baseline"
+changed=""
+if [ -s "$baseline" ] && [ "${FULL_SYNC:-}" != 1 ] && [ "${REWRITE_HEADERS:-}" != 1 ]; then
+    changed="$(mktemp)"
+    trap 'rm -f "$changed"' EXIT
+    r2_manifest "$repo" | LC_ALL=C comm -13 "$baseline" - | cut -f1 > "$changed"
+    log "$(wc -l < "$changed") file(s) changed since the pull; uploading only those"
+else
+    log "no pull baseline: comparing the whole repo with $dest"
+fi
+
+# push <awk condition> <subdir> <header> <compare flags...> -- <filters...>:
+# one upload pass of $repo/<subdir> to $dest/<subdir>. With a baseline, the
+# changed files the awk condition (on the repo-relative path) selects; without
+# one, the whole subdir through the rclone filters after `--`.
+push() {
+    local cond="$1" sub="$2" hdr="$3" cmp=()
+    shift 3
+    while [ "$1" != -- ]; do cmp+=("$1"); shift; done
+    shift
+    local from="$repo${sub:+/$sub}" to="$dest${sub:+/$sub}"
+    [ -d "$from" ] || return 0
+    if [ -n "$changed" ]; then
+        local list
+        list="$(mktemp)"
+        awk -v pre="${sub:+$sub/}" "$cond"' { print substr($0, length(pre) + 1) }' "$changed" > "$list"
+        if [ -s "$list" ]; then
+            rclone copy "$from" "$to" --files-from-raw "$list" --no-traverse \
+                "${cmp[@]}" --header-upload "$hdr" --transfers=16 --checkers=32
+        fi
+        rm -f "$list"
+    else
+        rclone copy "$from" "$to" "$@" "${cmp[@]}" --header-upload "$hdr" "${FLAGS[@]}"
+    fi
+}
+
+printf 'dirty\n' | rclone rcat "$dest/$R2_STATE_FILE"
+
 log "sync objects -> $dest (immutable)"
 # Content-addressed: same name => same bytes, so --size-only is safe and fast.
 # Except *.commitmeta: a commit's detached metadata holds its signatures, and
@@ -58,24 +106,22 @@ log "sync objects -> $dest (immutable)"
 # and a client that trusts only the new key cannot verify commits nothing
 # rebuilt. It goes up with the objects, before the summary that names its
 # commit.
-rclone copy "$repo/objects" "$dest/objects" --size-only --exclude "*.commitmeta" --header-upload "$IMMUTABLE" "${FLAGS[@]}"
-rclone copy "$repo/objects" "$dest/objects" "${MUTABLE_CMP[@]}" --include "*.commitmeta" --header-upload "$MUTABLE" "${FLAGS[@]}"
-[ -d "$repo/deltas" ] && rclone copy "$repo/deltas" "$dest/deltas" --size-only --header-upload "$IMMUTABLE" "${FLAGS[@]}"
+push '/^objects\// && !/\.commitmeta$/' objects "$IMMUTABLE" --size-only -- --exclude "*.commitmeta"
+push '/^objects\/.*\.commitmeta$/' objects "$MUTABLE" "${MUTABLE_CMP[@]}" -- --include "*.commitmeta"
+push '/^deltas\//' deltas "$IMMUTABLE" --size-only --
 
 log "sync refs/config/discovery -> $dest (revalidate)"
-rclone copy "$repo/refs" "$dest/refs" "${MUTABLE_CMP[@]}" --header-upload "$MUTABLE" "${FLAGS[@]}"
-rclone copy "$repo" "$dest" --max-depth 1 "${MUTABLE_CMP[@]}" --header-upload "$MUTABLE" "${FLAGS[@]}" \
-    --include "config" --include "*.flatpakrepo" --include "*.flatpakref" --include "*.pub.asc"
+push '/^refs\//' refs "$MUTABLE" "${MUTABLE_CMP[@]}" --
+push '/^(config|[^\/]*\.flatpakrepo|[^\/]*\.flatpakref|[^\/]*\.pub\.asc)$/' "" "$MUTABLE" "${MUTABLE_CMP[@]}" -- \
+    --max-depth 1 --include "config" --include "*.flatpakrepo" --include "*.flatpakref" --include "*.pub.asc"
 
 log "sync summary -> $dest (LAST, revalidate)"
 # Referenced blobs before the pointers that name them: a client that reads a
 # fresh summary.idx must find every summaries/<digest>.gz it lists, so the
 # digested summaries (and the signature) go up first and the idx strictly last.
-[ -d "$repo/summaries" ] && rclone copy "$repo/summaries" "$dest/summaries" "${MUTABLE_CMP[@]}" --header-upload "$MUTABLE" "${FLAGS[@]}"
-rclone copy "$repo" "$dest" --max-depth 1 "${MUTABLE_CMP[@]}" --header-upload "$MUTABLE" "${FLAGS[@]}" \
-    --include "summary" --include "summary.sig"
-rclone copy "$repo" "$dest" --max-depth 1 "${MUTABLE_CMP[@]}" --header-upload "$MUTABLE" "${FLAGS[@]}" \
-    --include "summary.idx"
+push '/^summaries\//' summaries "$MUTABLE" "${MUTABLE_CMP[@]}" --
+push '/^summary(\.sig)?$/' "" "$MUTABLE" "${MUTABLE_CMP[@]}" -- --max-depth 1 --include "summary" --include "summary.sig"
+push '/^summary\.idx$/' "" "$MUTABLE" "${MUTABLE_CMP[@]}" -- --max-depth 1 --include "summary.idx"
 
 # The summaries upload above is additive, so every publish leaves its
 # <digest>.gz and <history>-<digest>.delta files in R2 (~75 KB each).
@@ -100,6 +146,10 @@ fi
 # Plain --files-from (not -raw) skips blank lines; no ref or object name holds
 # whitespace or a leading #.
 DELETE_FLAGS=(--no-traverse --checkers=64 --stats=1m --stats-log-level=NOTICE)
+# A delete that fails leaves R2 holding a file the local repo no longer has,
+# which only a full pull brings back for drop-dangling-refs.sh to clear: the
+# state stays "dirty" then, so the next pull is one.
+deletes_ok=1
 
 if [ -n "${RECLAIM_REFS:-}" ] && [ -s "$RECLAIM_REFS" ]; then
     n="$(wc -l < "$RECLAIM_REFS" | tr -d ' ')"
@@ -107,14 +157,25 @@ if [ -n "${RECLAIM_REFS:-}" ] && [ -s "$RECLAIM_REFS" ]; then
     # Before the objects below: a ref file R2 still serves must never outlive
     # the commit it points at, or the next publish pulls a dangling ref back.
     rclone delete "$dest" --files-from "$RECLAIM_REFS" "${DELETE_FLAGS[@]}" \
-        || warn "some stale refs could not be deleted"
+        || { warn "some stale refs could not be deleted"; deletes_ok=0; }
 fi
 
 if [ -n "${RECLAIM_LIST:-}" ] && [ -s "$RECLAIM_LIST" ]; then
     n="$(wc -l < "$RECLAIM_LIST" | tr -d ' ')"
     log "reclaim: deleting $n orphaned object(s) from $dest"
     rclone delete "$dest" --files-from "$RECLAIM_LIST" "${DELETE_FLAGS[@]}" \
-        || warn "some orphaned objects could not be deleted"
+        || { warn "some orphaned objects could not be deleted"; deletes_ok=0; }
+fi
+if [ "$deletes_ok" = 1 ]; then
+    state="$(date -u +%Y%m%dT%H%M%SZ)-$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')"
+    printf '%s\n' "$state" > "$repo/$R2_STATE_FILE"
+    printf '%s\n' "$state" | rclone rcat "$dest/$R2_STATE_FILE"
+    # The repo now matches R2 again: a second sync from it sends only what
+    # changes after this point.
+    r2_manifest "$repo" > "$baseline"
+    log "R2 state -> $state"
+else
+    rm -f "$repo/$R2_STATE_FILE" "$baseline"
 fi
 
 log "R2 sync complete -> $dest"

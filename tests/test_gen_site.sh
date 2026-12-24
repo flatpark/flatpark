@@ -79,14 +79,15 @@ fi
 cat > "$tmp/totals.json" <<'EOF'
 {"since":"2026-10-01","through":"2026-10-03","apps":{"io.flatpark.TestOne":{"installs":1234,"updates":9,"installs30":56,"updates30":9,"downloads":1243,"active":40}}}
 EOF
-# Upstream stars from a local file, so the build never calls the API: TestOne
-# counts its own source_url repo, TestTwo (a build repo) upstream's via
-# catalog.stars_repo.
+# Upstream stars as the daily site-stats run publishes them (fetch-stars.mjs:
+# keyed by the lowercased repo asked for, GitHub's own spelling inside), plus a
+# bare count as a hand-written file has it. TestOne counts its own source_url
+# repo, TestTwo (a build repo) upstream's via catalog.stars_repo.
 cat > "$tmp/stars.json" <<'EOF'
-{"example/test-one":4321,"example/two-upstream":99}
+{"example/test-one":{"repo":"example/test-one","count":4321},"example/two-upstream":99}
 EOF
 env -u GH_TOKEN -u GITHUB_TOKEN FLATPARK_DATA_DIR="$data" FLATPARK_STATS_URL="$tmp/totals.json" \
-    FLATPARK_STARS_FILE="$tmp/stars.json" node "$ROOT/site/tools/enrich.mjs" >/dev/null 2>&1 || true
+    FLATPARK_STARS_URL="$tmp/stars.json" node "$ROOT/site/tools/enrich.mjs" >/dev/null 2>&1 || true
 # The fixture registry is no git checkout, so enrich found no listing dates;
 # give TestOne one, plus a past and a future release, for the Atom feeds.
 node -e '
@@ -125,7 +126,7 @@ collections:
         url: https://example.com/three
 EOF
 if ! ( cd "$ROOT/site" && FLATPARK_DATA_DIR="$data" SITE_OUT_DIR="$site_out" \
-        FLATPARK_COLLECTIONS_FILE="$tmp/collections.yml" \
+        FLATPARK_COLLECTIONS_FILE="$tmp/collections.yml" FLATPARK_OG_CACHE="$tmp/og-cache" \
         npm run build >"$tmp/build.log" 2>&1 ); then
     # A broken link between docs pages is a real failure, not an offline skip.
     if grep -q "broken links in docs/" "$tmp/build.log"; then
@@ -283,6 +284,11 @@ assert_contains "$index" "/icons/io.flatpark.TestOne-128-"
 assert_contains "$site_out/search-index.json" "/icons/io.flatpark.TestOne-128-"
 assert_contains "$detail" 'src="/icons/io.flatpark.TestOne.svg"'
 assert_file "$site_out/og/io.flatpark.TestOne.png"
+# The card is cached by icon hash, so the next build reads it back.
+ls "$tmp/og-cache"/io.flatpark.TestOne.*.png >/dev/null 2>&1 \
+    || { echo "FAIL: link-preview card not cached"; exit 1; }
+cmp -s "$tmp/og-cache"/io.flatpark.TestOne.*.png "$site_out/og/io.flatpark.TestOne.png" \
+    || { echo "FAIL: cached card differs from the published one"; exit 1; }
 
 # Atom feeds: new listings and upstream releases, linked from every page's
 # head; markup in upstream text is escaped, and a future release is left out.

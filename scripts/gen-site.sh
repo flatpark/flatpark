@@ -17,14 +17,16 @@ if [ ! -d "$SITE_DIR/node_modules" ]; then
 fi
 
 # 3. Enrich each app file from the developer repo (manifest/metainfo/flatpark.yml),
-# plus the published install counts.
-( cd "$SITE_DIR" && FLATPARK_STATS_URL="$STATS_URL" node tools/enrich.mjs )
+# plus the install counts and upstream stars the daily site-stats run published.
+( cd "$SITE_DIR" && FLATPARK_STATS_URL="$STATS_URL" FLATPARK_STARS_URL="${FLATPARK_STARS_URL:-${FLATPARK_STARS_FILE:-$STARS_URL}}" \
+    node tools/enrich.mjs )
 
 # 4. Build the static site into PAGES_DIR. SITE_URL feeds the sitemap and
 # canonical/absolute URLs; keep it single-sourced from REPO_HOMEPAGE.
 log "building site -> $PAGES_DIR"
 ( cd "$SITE_DIR" \
     && SITE_OUT_DIR="$PAGES_DIR" SITE_URL="${REPO_HOMEPAGE:-https://flatpark.org}" \
+        FLATPARK_OG_CACHE="${FLATPARK_OG_CACHE:-$SITE_DIR/.cache/og}" \
         npm run build )
 
 # Keep R2 lean: publish only what must be self-hosted. Detail pages are

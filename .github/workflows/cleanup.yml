@@ -118,6 +118,23 @@ jobs:
           export RECLAIM_LIST="$OUT_DIR/reclaim-objects.txt"
           export RECLAIM_REFS="$OUT_DIR/reclaim-refs.txt"
           ./scripts/prune-and-reclaim.sh
+      # The site build's caches, saved by publish.yml (restore-only here, like
+      # the repo cache): without them the rebuild below re-downloads every
+      # screenshot and re-renders every link-preview card.
+      - name: Restore screenshot cache
+        uses: actions/cache/restore@v6
+        with:
+          path: site/public/screenshots
+          key: flatpark-screenshots-${{ hashFiles('registry/**') }}
+          restore-keys: |
+            flatpark-screenshots-
+      - name: Restore link-preview card cache
+        uses: actions/cache/restore@v6
+        with:
+          path: site/.cache/og
+          key: flatpark-og-${{ github.sha }}
+          restore-keys: |
+            flatpark-og-
       - name: Re-sign + rebuild discovery and site
         run: |
           ./scripts/publish-repo.sh

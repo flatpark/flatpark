@@ -26,6 +26,7 @@ else
     done
 fi
 
+preload_apps "${apps[@]}"
 for app_id in "${apps[@]}"; do
     load_app "$app_id"
     if [ -n "$arch" ] && ! app_has_arch "$arch"; then

@@ -49,6 +49,10 @@ on:
         description: Re-upload every mutable R2 file so it carries the current Cache-Control (once, after sync-r2.sh changes MUTABLE)
         type: boolean
         default: false
+      full_r2_compare:
+        description: Compare the whole repo with R2 on pull and sync instead of trusting the cache's state token
+        type: boolean
+        default: false
 
 # Serialize: never let two publishes race on the repo.
 concurrency:
@@ -296,7 +300,9 @@ jobs:
 
       # The repo is cached between runs so the R2 pull only reconciles a delta
       # instead of re-downloading every object (that pull grows linearly with
-      # the catalog). github.sha keys are always fresh; restore-keys picks the
+      # the catalog). When the cache carries R2's current state token (the
+      # last sync was this workflow's and completed), pull-r2.sh skips even
+      # that, and sync-r2.sh uploads only the files this run changed. github.sha keys are always fresh; restore-keys picks the
       # most recent previous publish. A metadata-only pull (just refs +
       # *.commit) is NOT an alternative: build-update-repo regenerates the
       # merged appstream branch and hard-fails without the full object store.
@@ -311,8 +317,10 @@ jobs:
           restore-keys: |
             flatpak-repo-
 
-      - name: Reconcile repo with R2 (authoritative base)
+      - name: Reconcile repo with R2 (authoritative base; skipped when the cache is current)
         if: needs.plan.outputs.scope != 'site'
+        env:
+          FULL_PULL: ${{ github.event_name == 'workflow_dispatch' && inputs.full_r2_compare && '1' || '' }}
         run: ./scripts/pull-r2.sh
 
       # The refs upload is additive (rclone copy), so a ref the cleanup workflow removed
@@ -365,17 +373,29 @@ jobs:
           restore-keys: |
             flatpark-screenshots-
 
+      # Link-preview cards (site/src/pages/og/[id].png.ts), one per app, named
+      # by a hash of the icon: only a new or changed icon renders. github.sha
+      # keys are always fresh, restore-keys picks the latest. A card is
+      # re-rendered when its name misses, so a stale cache costs time, never a
+      # wrong image.
+      - name: Restore link-preview card cache
+        uses: actions/cache@v6
+        with:
+          path: site/.cache/og
+          key: flatpark-og-${{ github.sha }}
+          restore-keys: |
+            flatpark-og-
+
+      # Install counts and upstream stars come from the daily site-stats run
+      # (stats/totals.json, stats/stars.json on R2), not from here.
       - name: Build the site (full catalog)
-        # The token is for upstream GitHub stars (site/src/lib/stars.mjs):
-        # GraphQL takes no anonymous calls, and the whole catalog is one query.
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: ./scripts/gen-site.sh $(./scripts/scan-registry.sh --ids | tr '\n' ' ')
 
       - name: Sync repo to R2 (objects first, summary last)
         if: needs.plan.outputs.scope != 'site'
         env:
           REWRITE_HEADERS: ${{ github.event_name == 'workflow_dispatch' && inputs.rewrite_headers && '1' || '' }}
+          FULL_SYNC: ${{ github.event_name == 'workflow_dispatch' && inputs.full_r2_compare && '1' || '' }}
         run: RECLAIM_REFS="$OUT_DIR/reclaim-refs.txt" ./scripts/sync-r2.sh
 
       - name: Deploy site to Cloudflare Pages (atomic)
