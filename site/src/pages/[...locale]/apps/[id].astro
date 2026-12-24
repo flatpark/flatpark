@@ -89,13 +89,6 @@ const detailRows = [
     // panel width; the row truncates, so keep the full string on hover.
     title: latest.version,
   },
-  app.stats?.installs30 > 0 && {
-    label: t('detail.installs30.label'),
-    value: app.stats.installs30.toLocaleString(lang),
-    title: t('detail.installs30.title'),
-    capitalize: true,
-    tabular: true,
-  },
   app.website && { label: t('detail.row.website'), value: t('detail.row.homepage'), href: app.website },
   app.urls?.help && { label: t('detail.row.support'), value: t('detail.row.help'), href: app.urls.help },
   app.sourceUrl && { label: t('detail.row.source'), value: app.name, href: app.sourceUrl },
@@ -338,30 +331,20 @@ const formatCompact = (n) =>
     ? new Intl.NumberFormat(lang, { notation: 'compact', maximumFractionDigits: 1 }).format(n)
     : n.toLocaleString(lang);
 
-// Google Play-style top inline stats strip (compact metrics separated by
-// vertical hairline dividers).
+// Hero stats strip under the name (compact metrics separated by vertical
+// hairline dividers); license and version live in the Details card.
 const heroStats = [
+  app.stats?.installs30 > 0 && {
+    value: formatCompact(app.stats.installs30),
+    label: t('detail.installs30.label'),
+    title: t('detail.installs30.title'),
+  },
   app.upstreamStars?.count > 0 && {
-    value: app.upstreamStars.count.toLocaleString(lang),
+    value: formatCompact(app.upstreamStars.count),
     label: t('detail.stars.label'),
     title: t('detail.stars.title', { repo: app.upstreamStars.repo }),
     href: starsLink,
     star: true,
-    kind: 'stars',
-  },
-  latest?.version && {
-    value: `v${latest.version}`,
-    label: t('detail.row.version'),
-    title: `v${latest.version}`,
-    truncate: true,
-    kind: 'version',
-  },
-  app.license && {
-    value: app.license.label,
-    label: t('detail.row.license'),
-    href: app.license.url,
-    truncate: true,
-    kind: 'license',
   },
 ].filter(Boolean);
 ---
@@ -386,107 +369,126 @@ const heroStats = [
       </a>
     </div>
 
-    <!-- Google Play-style Editorial Hero aligned to the exact same 2-column grid as the body below -->
-    <section class="mt-6 grid items-center gap-8 border-b border-line/70 pb-9 md:grid-cols-[minmax(0,1fr)_220px] lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-12">
-      <div class="min-w-0">
-        <!-- Title row (compact inline icon on mobile < md; desktop shows large icon on the right) -->
-        <div class="flex items-start gap-4">
-          {
-            app.icon ? (
-              <img
-                class="app-icon h-16 w-16 shrink-0 object-contain md:hidden"
-                src={app.iconThumb || app.icon}
-                alt=""
-                width="64"
-                height="64"
-              />
-            ) : (
-              <div class="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-brand/12 text-lg font-black text-brand md:hidden" aria-hidden="true">
-                {fallback}
-              </div>
-            )
-          }
-          <div class="min-w-0">
-            <h1 class="text-3xl font-extrabold tracking-tight text-ink sm:text-5xl sm:leading-[1.08]">
-              {app.name}
-            </h1>
-            <div class="mt-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[15px]">
-              {app.website ? (
-                <a
-                  href={app.website}
-                  rel="noopener"
-                  class="font-semibold text-brand transition hover:underline"
-                >
-                  {app.developer || t('detail.developer.fallback')}
-                </a>
-              ) : (
-                <span class="font-semibold text-brand">
-                  {app.developer || t('detail.developer.fallback')}
-                </span>
-              )}
-              {app.upstreamApproved && (
-                <span
-                  class="inline-flex items-center gap-1 rounded-full bg-brand/10 px-2.5 py-0.5 text-xs font-semibold text-brand"
-                  title={t('detail.approved.title')}
-                >
-                  <Icon name="shield" size={11} solid />
-                  {t('detail.approved.badge')}
-                </span>
-              )}
+    <!-- Compact hero: icon + name on the left, Install on the right -->
+    <section class="mt-6 flex flex-col gap-6 border-b border-line/70 pb-7 md:flex-row md:items-center md:justify-between md:gap-10">
+      <div class="flex min-w-0 items-center gap-5">
+        {
+          app.icon ? (
+            <img
+              class="app-icon h-16 w-16 shrink-0 object-contain drop-shadow-[0_6px_14px_rgba(0,0,0,0.14)] sm:h-20 sm:w-20"
+              src={app.icon}
+              alt=""
+              width="80"
+              height="80"
+            />
+          ) : (
+            <div class="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-brand/12 text-lg font-black text-brand sm:h-20 sm:w-20" aria-hidden="true">
+              {fallback}
             </div>
-            {(app.proprietary || app.cli || app.webUi) && (
-              <div class="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-muted">
-                {app.proprietary && <span>{t('detail.proprietary')}</span>}
-                {app.proprietary && (app.cli || app.webUi) && <span aria-hidden="true">·</span>}
-                {app.cli && <span title={t('detail.cli.title', { id: app.id })}>{t('appcard.cli')}</span>}
-                {app.cli && app.webUi && <span aria-hidden="true">·</span>}
-                {app.webUi && <span title={t('detail.webui.title')}>{t('appcard.webui')}</span>}
-              </div>
+          )
+        }
+        <div class="min-w-0">
+          <h1 class="text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">
+            {app.name}
+          </h1>
+          <div class="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm">
+            {app.website ? (
+              <a
+                href={app.website}
+                rel="noopener"
+                class="font-semibold text-brand transition hover:underline"
+              >
+                {app.developer || t('detail.developer.fallback')}
+              </a>
+            ) : (
+              <span class="font-semibold text-brand">
+                {app.developer || t('detail.developer.fallback')}
+              </span>
+            )}
+            {app.upstreamApproved && (
+              <span
+                class="inline-flex items-center gap-1 rounded-full bg-brand/10 px-2.5 py-0.5 text-xs font-semibold text-brand"
+                title={t('detail.approved.title')}
+              >
+                <Icon name="shield" size={11} solid />
+                {t('detail.approved.badge')}
+              </span>
             )}
           </div>
+          {(app.proprietary || app.cli || app.webUi) && (
+            <div class="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-muted">
+              {app.proprietary && <span>{t('detail.proprietary')}</span>}
+              {app.proprietary && (app.cli || app.webUi) && <span aria-hidden="true">·</span>}
+              {app.cli && <span title={t('detail.cli.title', { id: app.id })}>{t('appcard.cli')}</span>}
+              {app.cli && app.webUi && <span aria-hidden="true">·</span>}
+              {app.webUi && <span title={t('detail.webui.title')}>{t('appcard.webui')}</span>}
+            </div>
+          )}
+          {(requiredNames || app.parent || app.uses?.length > 0) && (
+            <div class="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
+              {requiredNames && <span>{t('detail.requires', { names: requiredNames })}</span>}
+              {app.parent && (
+                <a
+                  href={localizePath(`/apps/${app.parent.id}/`, lang)}
+                  class="inline-flex items-center gap-1 font-semibold text-brand hover:underline"
+                >
+                  <span>{t('detail.extension', { name: app.parent.name })}</span>
+                  <Icon name="arrow-right" size={13} strokeWidth={2} />
+                </a>
+              )}
+              {(app.uses ?? []).map((u) => (
+                <a
+                  href={localizePath(`/apps/${u.id}/`, lang)}
+                  class="inline-flex items-center gap-1 font-semibold text-brand hover:underline"
+                >
+                  <span>{t('detail.uses', { name: u.name })}</span>
+                  <Icon name="arrow-right" size={13} strokeWidth={2} />
+                </a>
+              ))}
+            </div>
+          )}
+          <!-- Inline Vertical-Divider Stats Strip (Google Play signature metadata bar) -->
+          {heroStats.length > 0 && (
+            <div class="mt-3 flex flex-wrap items-center gap-y-3">
+              {heroStats.map((stat, idx) => (
+                <div class:list={['flex items-center', idx > 0 && 'before:mx-4 before:h-6 before:w-px before:bg-line before:content-[""]']}>
+                  {stat.href ? (
+                    <a href={stat.href} class="group block min-w-0" title={stat.title}>
+                      <div class="flex items-center gap-1 text-[15px] font-bold tracking-tight text-ink tabular-nums group-hover:text-brand">
+                        <span class={stat.truncate ? 'max-w-[11rem] truncate' : ''}>{stat.value}</span>
+                        {stat.star && (
+                          <Icon name="star" solid size={14} class="text-ink/80 group-hover:text-brand" />
+                        )}
+                      </div>
+                      <div class="mt-0.5 text-xs text-muted">{stat.label}</div>
+                    </a>
+                  ) : (
+                    <div class="min-w-0" title={stat.title}>
+                      <div class="flex items-center gap-1 text-[15px] font-bold tracking-tight text-ink tabular-nums">
+                        <span class={stat.truncate ? 'max-w-[11rem] truncate' : ''}>{stat.value}</span>
+                        {stat.star && (
+                          <Icon name="star" solid size={14} class="text-ink/80" />
+                        )}
+                      </div>
+                      <div class="mt-0.5 text-xs text-muted">{stat.label}</div>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
+      </div>
 
-        <!-- Inline Vertical-Divider Stats Strip (Google Play signature metadata bar) -->
-        {heroStats.length > 0 && (
-          <div class="mt-6 flex flex-wrap items-center gap-y-3">
-            {heroStats.map((stat, idx) => (
-              <div class:list={['flex items-center', idx > 0 && 'before:mx-5 before:h-7 before:w-px before:bg-line before:content-[""]']}>
-                {stat.href ? (
-                  <a href={stat.href} class="group block min-w-0" title={stat.title}>
-                    <div class="flex items-center gap-1 text-[15px] font-bold tracking-tight text-ink tabular-nums group-hover:text-brand">
-                      <span class={stat.truncate ? 'max-w-[11rem] truncate' : ''}>{stat.value}</span>
-                      {stat.star && (
-                        <Icon name="star" solid size={14} class="text-ink/80 group-hover:text-brand" />
-                      )}
-                    </div>
-                    <div class="mt-0.5 text-xs text-muted">{stat.label}</div>
-                  </a>
-                ) : (
-                  <div class="min-w-0" title={stat.title}>
-                    <div class="flex items-center gap-1 text-[15px] font-bold tracking-tight text-ink tabular-nums">
-                      <span class={stat.truncate ? 'max-w-[11rem] truncate' : ''}>{stat.value}</span>
-                      {stat.star && (
-                        <Icon name="star" solid size={14} class="text-ink/80" />
-                      )}
-                    </div>
-                    <div class="mt-0.5 text-xs text-muted">{stat.label}</div>
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-        )}
-
-        <!-- Primary Action Row: Unified Forest Green Install Split Button + Source -->
-        <div class="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3">
+      <div class="flex shrink-0 flex-col items-center gap-2.5 self-start md:mt-10 md:self-auto">
           <div class="relative inline-flex" data-install>
             <div
               data-install-pill
-              class="inline-flex h-11 overflow-hidden rounded-xl bg-brand text-white shadow-xs will-change-transform select-none"
+              class="inline-flex h-12 overflow-hidden rounded-xl bg-brand text-white shadow-xs will-change-transform select-none"
             >
               <button
                 type="button"
-                class="inline-flex h-11 min-w-[11rem] cursor-pointer items-center justify-center gap-2 px-6 text-[15px] font-semibold text-white outline-none focus-visible:bg-white/12"
+                class="inline-flex h-12 min-w-[8rem] cursor-pointer items-center justify-center gap-2 px-5 text-base font-semibold text-white outline-none focus-visible:bg-white/12"
                 data-install-copy={app.installCmd}
               >
                 <span class="grid h-4 w-4 shrink-0 place-items-center" aria-hidden="true">
@@ -500,7 +502,7 @@ const heroStats = [
               </button>
               <button
                 type="button"
-                class="inline-flex h-11 cursor-pointer items-center border-l border-white/25 px-3 text-white outline-none focus-visible:bg-white/12"
+                class="inline-flex h-12 cursor-pointer items-center border-l border-white/25 px-3 text-white outline-none focus-visible:bg-white/12"
                 data-install-toggle
                 aria-haspopup="true"
                 aria-expanded="false"
@@ -516,7 +518,7 @@ const heroStats = [
               </button>
             </div>
             <div
-              class="fp-popover absolute top-[calc(100%+0.5rem)] left-0 z-30 w-[min(19.5rem,calc(100vw-2rem))] rounded-2xl border border-line/90 bg-surface-elevated/96 text-left shadow-[0_14px_34px_-12px_rgba(15,23,42,0.18)] backdrop-blur-md dark:shadow-[0_18px_40px_-14px_rgba(0,0,0,0.65)]"
+              class="fp-popover absolute top-[calc(100%+0.5rem)] left-0 md:right-0 md:left-auto z-30 w-[min(19.5rem,calc(100vw-2rem))] rounded-2xl border border-line/90 bg-surface-elevated/96 text-left shadow-[0_14px_34px_-12px_rgba(15,23,42,0.18)] backdrop-blur-md dark:shadow-[0_18px_40px_-14px_rgba(0,0,0,0.65)]"
               data-install-menu
               aria-hidden="true"
               inert
@@ -726,79 +728,13 @@ const heroStats = [
             </div>
           </div>
 
-          {app.sourceUrl && (
-            <a
-              href={app.sourceUrl}
-              rel="noopener"
-              class="inline-flex items-center gap-2 text-sm font-semibold text-brand transition hover:opacity-75"
-            >
-              <Icon name="code" size={17} strokeWidth={2} />
-              <span>{t('detail.row.source')}</span>
-            </a>
-          )}
-        </div>
-
-        <!-- Quiet Compatibility / Setup Context Line (Google Play device-availability style) -->
-        <div class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-muted">
-          {(runtimeLabel || app.arches?.length > 0) && (
-            <span class="inline-flex items-center gap-1.5">
-              <Icon name="laptop" size={15} />
-              <span>
-                {[runtimeLabel, app.arches?.join(', ')].filter(Boolean).join(' · ')}
-              </span>
-            </span>
-          )}
-          <a
-            href={localizePath('/docs/users/setup/', lang)}
-            class="inline-flex items-center gap-1.5 underline decoration-line underline-offset-2 transition hover:text-brand hover:decoration-brand"
-          >
-            <Icon name="terminal" size={14} strokeWidth={2} />
-            <span>{t('detail.setup_link', { repo: repo.title })}</span>
-          </a>
-        </div>
-
-        {(requiredNames || app.parent || app.uses?.length > 0) && (
-          <div class="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
-            {requiredNames && <span>{t('detail.requires', { names: requiredNames })}</span>}
-            {app.parent && (
-              <a
-                href={localizePath(`/apps/${app.parent.id}/`, lang)}
-                class="inline-flex items-center gap-1 font-semibold text-brand hover:underline"
-              >
-                <span>{t('detail.extension', { name: app.parent.name })}</span>
-                <Icon name="arrow-right" size={13} strokeWidth={2} />
-              </a>
-            )}
-            {(app.uses ?? []).map((u) => (
-              <a
-                href={localizePath(`/apps/${u.id}/`, lang)}
-                class="inline-flex items-center gap-1 font-semibold text-brand hover:underline"
-              >
-                <span>{t('detail.uses', { name: u.name })}</span>
-                <Icon name="arrow-right" size={13} strokeWidth={2} />
-              </a>
-            ))}
-          </div>
-        )}
-      </div>
-
-      <!-- Desktop Right: Iconic Large Sculptural App Icon centered on the 340px right-rail axis -->
-      <div class="hidden items-center justify-center md:flex">
-        {
-          app.icon ? (
-            <img
-              class="app-icon h-44 w-44 object-contain drop-shadow-[0_14px_28px_rgba(0,0,0,0.12)] lg:h-52 lg:w-52"
-              src={app.icon}
-              alt=""
-              width="208"
-              height="208"
-            />
-          ) : (
-            <div class="grid h-44 w-44 place-items-center rounded-[24%] bg-brand text-5xl font-black text-white shadow-lg lg:h-52 lg:w-52" aria-hidden="true">
-              {fallback}
-            </div>
-          )
-        }
+        <a
+          href={localizePath('/docs/users/setup/', lang)}
+          class="inline-flex items-center gap-1.5 text-xs text-muted underline decoration-line underline-offset-2 transition hover:text-brand hover:decoration-brand"
+        >
+          <Icon name="terminal" size={14} strokeWidth={2} />
+          <span>{t('detail.setup_link', { repo: repo.title })}</span>
+        </a>
       </div>
     </section>
 

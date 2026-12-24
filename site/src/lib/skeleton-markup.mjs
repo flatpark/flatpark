@@ -83,22 +83,21 @@ export function buildSkeletonMarkup(kind) {
     case 'app-detail':
       return `<div class="mx-auto max-w-7xl px-5 pt-6 pb-10">
         <div class="nav-skel-block h-4 w-28 rounded-md"></div>
-        <div class="mt-6 grid items-center gap-8 border-b border-line/70 pb-9 md:grid-cols-[minmax(0,1fr)_220px] lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-12">
-          <div class="min-w-0 space-y-4">
-            <div class="nav-skel-block h-12 w-72 max-w-[75vw] rounded-xl"></div>
-            <div class="nav-skel-block h-4 w-36 rounded-md"></div>
-            <div class="flex items-center gap-6 pt-2">
-              <div class="space-y-1.5"><div class="nav-skel-block h-4 w-16 rounded-md"></div><div class="nav-skel-block h-3 w-20 rounded-md"></div></div>
-              <div class="space-y-1.5"><div class="nav-skel-block h-4 w-16 rounded-md"></div><div class="nav-skel-block h-3 w-20 rounded-md"></div></div>
-              <div class="space-y-1.5"><div class="nav-skel-block h-4 w-16 rounded-md"></div><div class="nav-skel-block h-3 w-16 rounded-md"></div></div>
-            </div>
-            <div class="flex items-center gap-4 pt-2">
-              <div class="nav-skel-block h-11 w-44 rounded-xl"></div>
-              <div class="nav-skel-block h-5 w-28 rounded-md"></div>
+        <div class="mt-6 flex flex-col gap-6 border-b border-line/70 pb-7 md:flex-row md:items-center md:justify-between md:gap-10">
+          <div class="flex min-w-0 items-center gap-5">
+            <div class="nav-skel-block h-16 w-16 shrink-0 rounded-2xl sm:h-20 sm:w-20"></div>
+            <div class="min-w-0 space-y-2.5">
+              <div class="nav-skel-block h-8 w-56 max-w-[55vw] rounded-lg"></div>
+              <div class="nav-skel-block h-4 w-32 rounded-md"></div>
+              <div class="flex items-center gap-6 pt-1">
+                <div class="space-y-1.5"><div class="nav-skel-block h-4 w-14 rounded-md"></div><div class="nav-skel-block h-3 w-24 rounded-md"></div></div>
+                <div class="space-y-1.5"><div class="nav-skel-block h-4 w-14 rounded-md"></div><div class="nav-skel-block h-3 w-20 rounded-md"></div></div>
+              </div>
             </div>
           </div>
-          <div class="hidden items-center justify-center md:flex">
-            <div class="nav-skel-block h-44 w-44 rounded-[24%] lg:h-52 lg:w-52"></div>
+          <div class="flex shrink-0 flex-col items-center gap-2.5 self-start md:mt-10 md:self-auto">
+            <div class="nav-skel-block h-12 w-44 rounded-xl"></div>
+            <div class="nav-skel-block h-3 w-40 rounded-md"></div>
           </div>
         </div>
         <div class="mt-9 grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-12">
