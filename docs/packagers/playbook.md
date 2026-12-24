@@ -199,7 +199,7 @@ a no.
   and apps whose upstream uses publish-action update within minutes. No version
   is bumped by hand.
 - **A new upstream file that doesn't unpack opens an issue.** The pin is held,
-  so users stay on the last version that installs, and `scripts/ci-alert.sh`
+  so users stay on the last version that installs, and `scripts/ci/alert.sh`
   opens a `ci-alert` issue naming the app. Fix `registry/<id>/apply_extra.sh`,
   check it with `./scripts/check-apply-extra.sh <id>`, and the next run closes
   the issue. A failed `publish` opens the same kind of issue.

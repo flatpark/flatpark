@@ -1,5 +1,5 @@
 # Daily full-catalog dead-link sweep. PR checks only fail on links the PR
-# itself adds (scripts/check-links-pr.sh), so this is where links that rot
+# itself adds (scripts/ci/check-links-pr.sh), so this is where links that rot
 # while nobody is editing the app — screenshots, websites, docs, license and
 # source URLs — get noticed. It also checks every extra-data pin in the
 # manifests: the download must answer and still be the pinned size, or new
@@ -14,7 +14,7 @@ on:
 
 permissions:
   contents: read
-  issues: write         # open/rewrite/close the broken-links alert (scripts/ci-alert.sh)
+  issues: write         # open/rewrite/close the broken-links alert (scripts/ci/alert.sh)
 
 jobs:
   links:
@@ -46,7 +46,7 @@ jobs:
           [ -s "$REPORT" ] || { echo "no report; the sweep died before checking"; exit 0; }
           n="$(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).broken)' "$REPORT")"
           if [ "$n" -eq 0 ]; then
-            ./scripts/ci-alert.sh resolve "link-check" "Every hotlinked URL answered in this run."
+            ./scripts/ci/alert.sh resolve "link-check" "Every hotlinked URL answered in this run."
             exit 0
           fi
           {
@@ -66,4 +66,4 @@ jobs:
             echo
             echo "Reproduce with \`./scripts/check-links.sh <app-id>\`. This issue is"
             echo "rewritten every run and closes itself once every link answers."
-          } | ./scripts/ci-alert.sh sync "link-check" "link-check: $n broken link(s)"
+          } | ./scripts/ci/alert.sh sync "link-check" "link-check: $n broken link(s)"

@@ -4,7 +4,7 @@
 #
 #   base   node, rclone, gh, ostree and what the resolvers and scripts call on
 #          the host (jq, curl, python3, file, xz, zstd, ar, 7z, bsdtar, gpg).
-#          No flatpak-builder on purpose: tests/test_build_app.sh and
+#          No flatpak-builder on purpose: tests/build/test_build_app.sh and
 #          test_publish_e2e.sh self-skip without it, which lint-and-test relies on.
 #   build  base + flatpak, flatpak-builder, bubblewrap, fuse3, appstream. Needs
 #          `options: --privileged` in the job's container: (bwrap and

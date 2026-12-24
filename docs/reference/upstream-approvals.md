@@ -10,7 +10,7 @@ in its `flatpark.yml`) must have a row in the Approved table below linking the
 issue, PR, or discussion where the upstream maintainer authorized the FlatPark
 listing. When flipping the flag, cite the same link in the commit message and add
 the row in the same PR. CI enforces the flag→row direction
-(`scripts/check-approvals.sh`): a `true` flag with no row here fails `pr-checks`;
+(`scripts/registry/check-approvals.sh`): a `true` flag with no row here fails `pr-checks`;
 a row without the flag only warns (e.g. a withdrawal in progress).
 
 Ruling an app upstream-approved requires an **auditable source** — a link a

@@ -8,7 +8,7 @@
 #   publish; runs weekly because publish never deletes, so superseded versions
 #   accumulate in R2 until pruned.
 # github-actions — deletes finished workflow runs with their logs and
-#   artifacts, except the ones still in play (scripts/prune-actions-runs.sh).
+#   artifacts, except the ones still in play (scripts/ci/prune-actions-runs.sh).
 #
 # Run by hand, `only` picks one of them; the schedule runs both.
 name: cleanup
@@ -107,17 +107,17 @@ jobs:
           restore-keys: |
             flatpak-repo-
       - name: Pull current repo from R2
-        run: ./scripts/pull-r2.sh
+        run: ./scripts/publish/pull-r2.sh
       # First: refs whose commit is already gone (a de-list from an earlier run
       # whose ref file lingered in R2). They would break the prune below, and
       # the sweep truncates the reclaim-refs list the prune then appends to.
       - name: Drop dangling refs
-        run: RECLAIM_REFS="$OUT_DIR/reclaim-refs.txt" ./scripts/drop-dangling-refs.sh
+        run: RECLAIM_REFS="$OUT_DIR/reclaim-refs.txt" ./scripts/publish/drop-dangling-refs.sh
       - name: Delist + prune to current commit
         run: |
           export RECLAIM_LIST="$OUT_DIR/reclaim-objects.txt"
           export RECLAIM_REFS="$OUT_DIR/reclaim-refs.txt"
-          ./scripts/prune-and-reclaim.sh
+          ./scripts/publish/prune-and-reclaim.sh
       # The site build's caches, saved by publish.yml (restore-only here, like
       # the repo cache): without them the rebuild below re-downloads every
       # screenshot and re-renders every link-preview card.
@@ -137,14 +137,14 @@ jobs:
             flatpark-og-
       - name: Re-sign + rebuild discovery and site
         run: |
-          ./scripts/publish-repo.sh
-          while IFS= read -r id; do ./scripts/gen-discovery.sh "$id"; done < <(./scripts/scan-registry.sh --ids)
-          ./scripts/gen-site.sh $(./scripts/scan-registry.sh --ids | tr '\n' ' ')
+          ./scripts/publish/publish-repo.sh
+          while IFS= read -r id; do ./scripts/catalog/gen-discovery.sh "$id"; done < <(./scripts/registry/scan-registry.sh --ids)
+          ./scripts/catalog/gen-site.sh $(./scripts/registry/scan-registry.sh --ids | tr '\n' ' ')
       - name: Sync new summary first, then delete stale refs and orphaned objects
         run: |
           RECLAIM_LIST="$OUT_DIR/reclaim-objects.txt" \
           RECLAIM_REFS="$OUT_DIR/reclaim-refs.txt" \
-          PRUNE_SUMMARIES=1 ./scripts/sync-r2.sh
+          PRUNE_SUMMARIES=1 ./scripts/publish/sync-r2.sh
       - name: Redeploy site
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -164,4 +164,4 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Delete finished workflow runs
-        run: ./scripts/prune-actions-runs.sh
+        run: ./scripts/ci/prune-actions-runs.sh

@@ -75,7 +75,7 @@ jobs:
       contents: write
       pull-requests: write
       actions: write        # dispatch publish.yml after the auto-merge
-      issues: write         # open/close this app's ci-alert issues (scripts/ci-alert.sh)
+      issues: write         # open/close this app's ci-alert issues (scripts/ci/alert.sh)
     # Serialize per app: a re-ping for the same app (retag, workflow re-run), or
     # a manual run racing a ping, queues behind the running one instead of
     # racing the force-push. Different apps proceed in parallel on disjoint
@@ -120,7 +120,7 @@ jobs:
           FAILED_OUT="$RUNNER_TEMP/resolve-failures.tsv"; export FAILED_OUT
           echo "update $APP_ID (trigger: $TRIGGER, upstream: ${UPSTREAM:-?} ${TAG:-?})"
           : > "$FAILED_OUT"
-          ./scripts/check-updates.sh "$APP_ID"
+          ./scripts/update/check-updates.sh "$APP_ID"
           if [ -s "$FAILED_OUT" ]; then
             # The sweep owns the resolver alert (one batch issue it rewrites
             # every run), so a failure here only turns this run red.
@@ -296,13 +296,13 @@ jobs:
           via=""
           [ -z "${pr:-}" ] || via=" (#$pr)"
           if [ "${resolved:-}" = 1 ]; then
-            ./scripts/ci-alert.sh drop-row "update-check/resolvers" "$APP_ID" \
+            ./scripts/ci/alert.sh drop-row "update-check/resolvers" "$APP_ID" \
               "update-check: %d resolver(s) failed" \
               "\`$APP_ID\` resolved again in a single-app update$via."
           fi
           if [ "${held:-}" = 1 ]; then
-            ./scripts/held-back-alert.sh "$APP_ID"
+            ./scripts/update/held-back-alert.sh "$APP_ID"
           elif [ "${unpacked:-}" = 1 ]; then
-            ./scripts/ci-alert.sh resolve "update-check/$APP_ID" \
+            ./scripts/ci/alert.sh resolve "update-check/$APP_ID" \
               "The new payload for \`$APP_ID\` unpacks again; its pin refreshed$via."
           fi

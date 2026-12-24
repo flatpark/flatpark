@@ -12,11 +12,11 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readManifestHead } from './read-extension-points.mjs';
-import { SECTION_MAP } from './catalog-sections.mjs';
-import { parseDirectives } from './manifest-directives.mjs';
-import { baseFs, isEscape, needsDeclaration } from './permission-levels.mjs';
-import { MISE_DIRECTORY, MISE_DOCS, MISE_ID, MISE_VERSION, misePathProblem, pathArg } from './flatpark-mise.mjs';
+import { readManifestHead } from './lib/read-extension-points.mjs';
+import { SECTION_MAP } from './lib/catalog-sections.mjs';
+import { parseDirectives } from './lib/manifest-directives.mjs';
+import { baseFs, isEscape, needsDeclaration } from './lib/permission-levels.mjs';
+import { MISE_DIRECTORY, MISE_DOCS, MISE_ID, MISE_VERSION, misePathProblem, pathArg } from './lib/flatpark-mise.mjs';
 
 const file = process.argv[2];
 if (!file) {
@@ -183,7 +183,7 @@ if (shared && appId && !appId.startsWith('org.flatpark.')) {
   fail(`build.shared: a shared extension's id has to start with org.flatpark., got: ${appId} (docs/packagers/extensions.md#shared-extensions)`);
 }
 
-// Opt-in drift check (scripts/check-upstream-manifests.mjs). A typo here would
+// Opt-in drift check (scripts/update/check-upstream-manifests.mjs). A typo here would
 // either point the sweep at the wrong file or hide a real permission change,
 // so the shape is a gate rather than a warning.
 if (upstreamSeen) {
@@ -316,7 +316,7 @@ if (manifestName) {
   }
   if (manifestText) {
     // FLATPARK_DROP / FLATPARK_ADD mark finish-args that differ from
-    // upstream's manifest on purpose (scripts/manifest-directives.mjs).
+    // upstream's manifest on purpose (scripts/lib/manifest-directives.mjs).
     const directives = parseDirectives(manifestText);
     for (const e of directives.errors) fail(`${manifestName}: ${e}`);
     if ((directives.drop.length || directives.add.length) && !upstreamManifest) {
@@ -501,7 +501,7 @@ if (manifestName && existsSync(join(dirname(file), manifestName))) {
   }
 }
 
-// G2 — high-risk permissions (scripts/permission-levels.mjs): everything the
+// G2 — high-risk permissions (scripts/lib/permission-levels.mjs): everything the
 // site shows in red, the sandbox escapes and the whole home folder are declared
 // in policy.dangerous_permissions, each with a reason the site shows next to
 // the permission (docs/packagers/permissions.md#declaring-high-risk-permissions).

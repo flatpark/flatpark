@@ -20,7 +20,7 @@ on:
 permissions:
   contents: write
   pull-requests: write
-  issues: write         # open/close the held-back alert (scripts/ci-alert.sh)
+  issues: write         # open/close the held-back alert (scripts/ci/alert.sh)
   actions: write        # dispatch publish.yml after the auto-merge
 
 jobs:
@@ -69,7 +69,7 @@ jobs:
         run: |
           : > "$FAILED_OUT"
           : > "$RESOLVED_OUT"
-          ids="$(./scripts/check-updates.sh | tr '\n' ' ')"
+          ids="$(./scripts/update/check-updates.sh | tr '\n' ' ')"
           echo "changed=$ids" >> "$GITHUB_ENV"
           echo "changed apps: ${ids:-<none>}"
           failed="$(cut -f1 "$FAILED_OUT" | tr '\n' ' ')"
@@ -87,7 +87,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
-          node scripts/check-stale.mjs "$RESOLVED_OUT" > "$STALE_OUT"
+          node scripts/update/check-stale.mjs "$RESOLVED_OUT" > "$STALE_OUT"
           stale="$(cut -f1 "$STALE_OUT" | tr '\n' ' ')"
           echo "stale=${stale% }" >> "$GITHUB_ENV"
           echo "stale_done=1" >> "$GITHUB_ENV"
@@ -270,16 +270,16 @@ jobs:
               echo "|---|---|"
               sed 's/|/\\|/g' "$FAILED_OUT" | awk -F'\t' '{ printf "| `%s` | %s |\n", $1, $2 }'
               echo
-              echo "Reproduce one with \`./scripts/check-updates.sh <app-id>\` (set"
+              echo "Reproduce one with \`./scripts/update/check-updates.sh <app-id>\` (set"
               echo "\`GITHUB_TOKEN\`). If it was only upstream lagging (release out, Linux"
               echo "asset uploaded later) and the resolver passes now, update just that app"
               echo "with \`gh workflow run update-app.yml -f app_id=<app-id>\` instead of"
               echo "waiting for the next sweep. This issue is rewritten every run and closes"
               echo "itself once every resolver succeeds."
-            } | ./scripts/ci-alert.sh sync "update-check/resolvers" \
+            } | ./scripts/ci/alert.sh sync "update-check/resolvers" \
                   "update-check: $n resolver(s) failed"
           elif [ "${sweep_done:-}" = 1 ]; then
-            ./scripts/ci-alert.sh resolve "update-check/resolvers" \
+            ./scripts/ci/alert.sh resolve "update-check/resolvers" \
               "Every resolver succeeded in this run."
           fi
 
@@ -302,20 +302,20 @@ jobs:
               echo "release name, with a comment saying why. See"
               echo "docs/packagers/basics.md#resolve-updatesh. This issue is rewritten"
               echo "every run and closes itself once no resolver is behind."
-            } | ./scripts/ci-alert.sh sync "update-check/stale" \
+            } | ./scripts/ci/alert.sh sync "update-check/stale" \
                   "update-check: $n resolver(s) picked an old release"
           elif [ "${stale_done:-}" = 1 ]; then
-            ./scripts/ci-alert.sh resolve "update-check/stale" \
+            ./scripts/ci/alert.sh resolve "update-check/stale" \
               "Every resolver picked upstream's newest Linux release in this run."
           fi
 
           for id in ${held:-}; do
-            ./scripts/held-back-alert.sh "$id"
+            ./scripts/update/held-back-alert.sh "$id"
           done
 
           # Apps whose new payload verified this run are healthy by definition.
           for id in ${changed:-}; do
-            ./scripts/ci-alert.sh resolve "update-check/$id" \
+            ./scripts/ci/alert.sh resolve "update-check/$id" \
               "The new payload for \`$id\` unpacks again; its pin refreshed."
           done
 
@@ -324,7 +324,7 @@ jobs:
           # re-runs the gate. Re-check whatever is still alerting — normally
           # nothing, so this costs a single `gh issue list` on a healthy day.
           stale=""
-          for key in $(./scripts/ci-alert.sh list "update-check/"); do
+          for key in $(./scripts/ci/alert.sh list "update-check/"); do
             id="${key#update-check/}"
             # The batch alerts are not apps; they are synced above.
             case "$id" in resolvers|stale) continue ;; esac
@@ -336,7 +336,7 @@ jobs:
               https://dl.flathub.org/repo/flathub.flatpakrepo
             for id in $stale; do
               if INSTALL_RUNTIME=1 ./scripts/check-apply-extra.sh "$id"; then
-                ./scripts/ci-alert.sh resolve "update-check/$id" \
+                ./scripts/ci/alert.sh resolve "update-check/$id" \
                   "The pinned payload for \`$id\` unpacks again."
               fi
             done
@@ -354,7 +354,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GITHUB_TOKEN: ${{ github.token }}
-        run: node scripts/check-upstream-manifests.mjs --alert
+        run: node scripts/update/check-upstream-manifests.mjs --alert
 
       # Last, so a held-back app still gets its PR opened for the apps that passed.
       # A red daily run is the point: an upstream that repackaged needs a human.

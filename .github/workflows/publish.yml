@@ -9,7 +9,7 @@
 #
 # An arch with nothing to build gets no matrix leg, so no runner starts for it.
 #
-# Two scopes, decided up front by scripts/publish-scope.sh: a "full" publish
+# Two scopes, decided up front by scripts/publish/publish-scope.sh: a "full" publish
 # does all of that, while a "site" publish — a push whose diff cannot change a
 # published byte (site/**, config/featured.yml, catalog-only descriptor edits,
 # metainfo/icons) — skips the flatpak toolchain, the signing key, the repo
@@ -61,7 +61,7 @@ concurrency:
 
 permissions:
   contents: read
-  issues: write   # open/close the publish alert (scripts/ci-alert.sh)
+  issues: write   # open/close the publish alert (scripts/ci/alert.sh)
 
 jobs:
   # Decide what this push publishes, before any build starts: the scope (site
@@ -121,7 +121,7 @@ jobs:
             reason="published base $base is not in this history"
             base=""
           else
-            scope="$(./scripts/publish-scope.sh "$base" "$GITHUB_SHA")"
+            scope="$(./scripts/publish/publish-scope.sh "$base" "$GITHUB_SHA")"
             reason="diff $base..$GITHUB_SHA"
           fi
           echo "scope=$scope" >> "$GITHUB_OUTPUT"
@@ -144,20 +144,20 @@ jobs:
           base="$BASE"
           git rev-parse --verify -q "${base}^{commit}" >/dev/null 2>&1 || base="$BEFORE"
           if [ "$REBUILD_ALL" = "true" ]; then
-            ids="$(./scripts/scan-registry.sh --ids | tr '\n' ' ')"          # full rebuild
+            ids="$(./scripts/registry/scan-registry.sh --ids | tr '\n' ' ')"          # full rebuild
           # A published repo always has a signed summary; its absence in R2
           # means a cold start (or wiped bucket) => full rebuild.
           elif [ -n "$(rclone lsf "r2:$R2_BUCKET/summary" 2>/dev/null)" ] && git rev-parse --verify -q "${base}^{commit}" >/dev/null 2>&1; then
-            ids="$(./scripts/changed-apps.sh "$base" "$GITHUB_SHA" | tr '\n' ' ')"
+            ids="$(./scripts/registry/changed-apps.sh "$base" "$GITHUB_SHA" | tr '\n' ' ')"
           else
-            ids="$(./scripts/scan-registry.sh --ids | tr '\n' ' ')"          # cold start / unknown base
+            ids="$(./scripts/registry/scan-registry.sh --ids | tr '\n' ' ')"          # cold start / unknown base
           fi
           # Each arch builds its own share: every app is x86_64 unless its
           # descriptor narrows it, aarch64 only when build.arches opts in.
           ids_x86_64="" ids_aarch64=""
           if [ -n "$ids" ]; then
-            ids_x86_64="$(./scripts/scan-registry.sh --ids --arch x86_64 $ids | tr '\n' ' ')"
-            ids_aarch64="$(./scripts/scan-registry.sh --ids --arch aarch64 $ids | tr '\n' ' ')"
+            ids_x86_64="$(./scripts/registry/scan-registry.sh --ids --arch x86_64 $ids | tr '\n' ' ')"
+            ids_aarch64="$(./scripts/registry/scan-registry.sh --ids --arch aarch64 $ids | tr '\n' ' ')"
           fi
           # One build leg per arch that has work, on its native runner. Left
           # empty when neither has any, which skips the build job outright.
@@ -174,7 +174,7 @@ jobs:
   # Each arch is built natively on its own runner. These jobs hold no secrets:
   # app build-commands run here, signed with a throwaway key, and the publish
   # job re-commits the refs into the real repo under the FlatPark key
-  # (scripts/import-arch-repo.sh). Since every app is extra-data, the hand-over
+  # (scripts/publish/import-arch-repo.sh). Since every app is extra-data, the hand-over
   # repo holds only wrappers and small shims — the payload is fetched on the
   # user's machine.
   build:
@@ -206,9 +206,9 @@ jobs:
           ARCH: ${{ matrix.arch }}
         run: |
           export OUT_DIR="$PWD/out" GNUPGHOME_DIR="$PWD/.gnupg-ci"
-          ./scripts/gen-signing-key.sh >/dev/null
+          ./scripts/build/gen-signing-key.sh >/dev/null
           for id in $IDS; do
-            echo "::group::build $id"; ./scripts/build-app.sh "$id"; echo "::endgroup::"
+            echo "::group::build $id"; ./scripts/build/build-app.sh "$id"; echo "::endgroup::"
           done
           tar -C out -cf "repo-$ARCH.tar" repo
       - uses: actions/upload-artifact@v7
@@ -321,7 +321,7 @@ jobs:
         if: needs.plan.outputs.scope != 'site'
         env:
           FULL_PULL: ${{ github.event_name == 'workflow_dispatch' && inputs.full_r2_compare && '1' || '' }}
-        run: ./scripts/pull-r2.sh
+        run: ./scripts/publish/pull-r2.sh
 
       # The refs upload is additive (rclone copy), so a ref the cleanup workflow removed
       # only locally survives in R2 and the sync above pulls it back — dangling,
@@ -331,7 +331,7 @@ jobs:
       # and queue the same keys for a targeted delete in the R2 sync below.
       - name: Drop dangling refs left by a de-list
         if: needs.plan.outputs.scope != 'site'
-        run: RECLAIM_REFS="$OUT_DIR/reclaim-refs.txt" ./scripts/drop-dangling-refs.sh
+        run: RECLAIM_REFS="$OUT_DIR/reclaim-refs.txt" ./scripts/publish/drop-dangling-refs.sh
 
       - uses: actions/download-artifact@v8
         if: needs.build.result == 'success'
@@ -348,7 +348,7 @@ jobs:
             mkdir -p "$RUNNER_TEMP/$arch"
             tar -C "$RUNNER_TEMP/$arch" -xf "$tar"
             echo "::group::import $arch"
-            ./scripts/import-arch-repo.sh "$RUNNER_TEMP/$arch/repo"
+            ./scripts/publish/import-arch-repo.sh "$RUNNER_TEMP/$arch/repo"
             echo "::endgroup::"
           done
 
@@ -357,8 +357,8 @@ jobs:
         env:
           BACKFILL_SIGNATURES: ${{ github.event_name == 'workflow_dispatch' && inputs.backfill_signatures && '1' || '' }}
         run: |
-          ./scripts/publish-repo.sh
-          while IFS= read -r id; do ./scripts/gen-discovery.sh "$id"; done < <(./scripts/scan-registry.sh --ids)
+          ./scripts/publish/publish-repo.sh
+          while IFS= read -r id; do ./scripts/catalog/gen-discovery.sh "$id"; done < <(./scripts/registry/scan-registry.sh --ids)
 
       # enrich.mjs skips any screenshot already on disk, so with this cache it
       # only fetches shots for new/changed apps instead of re-downloading the
@@ -389,14 +389,14 @@ jobs:
       # Install counts and upstream stars come from the daily site-stats run
       # (stats/totals.json, stats/stars.json on R2), not from here.
       - name: Build the site (full catalog)
-        run: ./scripts/gen-site.sh $(./scripts/scan-registry.sh --ids | tr '\n' ' ')
+        run: ./scripts/catalog/gen-site.sh $(./scripts/registry/scan-registry.sh --ids | tr '\n' ' ')
 
       - name: Sync repo to R2 (objects first, summary last)
         if: needs.plan.outputs.scope != 'site'
         env:
           REWRITE_HEADERS: ${{ github.event_name == 'workflow_dispatch' && inputs.rewrite_headers && '1' || '' }}
           FULL_SYNC: ${{ github.event_name == 'workflow_dispatch' && inputs.full_r2_compare && '1' || '' }}
-        run: RECLAIM_REFS="$OUT_DIR/reclaim-refs.txt" ./scripts/sync-r2.sh
+        run: RECLAIM_REFS="$OUT_DIR/reclaim-refs.txt" ./scripts/publish/sync-r2.sh
 
       - name: Deploy site to Cloudflare Pages (atomic)
         env:
@@ -434,7 +434,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          ./scripts/ci-alert.sh open publish "publish failed" <<EOF
+          ./scripts/ci/alert.sh open publish "publish failed" <<EOF
           A publish run did not finish, so the repo on R2 and the site are still
           on the previously published commit — \`$GITHUB_SHA\` is not live.
 
@@ -449,7 +449,7 @@ jobs:
         if: success()
         env:
           GH_TOKEN: ${{ github.token }}
-        run: ./scripts/ci-alert.sh resolve publish "Publishing succeeded again."
+        run: ./scripts/ci/alert.sh resolve publish "Publishing succeeded again."
 
 
   # Both caches above are restored by prefix (restore-keys), which only ever

@@ -102,7 +102,7 @@ directly, or by a bot.
 | `security` | `[Security] <app-id or area>: <what>` |
 | `enhancement` | `[Enhancement] <app-id>: <what changes>` |
 | `community` | `[Community] <what>` |
-| `ci-alert` | `[CI] <workflow>: <what failed>` (set by `scripts/ci-alert.sh`) |
+| `ci-alert` | `[CI] <workflow>: <what failed>` (set by `scripts/ci/alert.sh`) |
 
 The forms prefill the prefix, except "Something else", which gets one when it
 is sorted. When you open an issue yourself, pick the label first and take its
