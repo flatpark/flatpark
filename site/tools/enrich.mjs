@@ -11,8 +11,8 @@ import { XMLParser } from 'fast-xml-parser';
 import sharp from 'sharp';
 import { requiresOf, installWith } from '../src/lib/requires.mjs';
 import { starsRepoOf } from '../src/lib/stars.mjs';
-import { sectionFor } from '../../scripts/catalog-sections.mjs';
-import { baseFs, describePermission } from '../../scripts/permission-levels.mjs';
+import { sectionFor } from '../../scripts/lib/catalog-sections.mjs';
+import { baseFs, describePermission } from '../../scripts/lib/permission-levels.mjs';
 
 
 // How a terminal launcher is used is a property of how the app runs, not what
@@ -121,7 +121,7 @@ const editorPicks = (() => {
   }
 })();
 
-// Install counts from the daily rollup (scripts/rollup-install-stats.mjs), an
+// Install counts from the daily rollup (scripts/catalog/rollup-install-stats.mjs), an
 // http(s) URL or a local path. Best-effort like everything here: no stats just
 // means no install row and no "Popular" order, never a failed build.
 const installStats = await (async () => {
@@ -301,9 +301,15 @@ function registryShot(id, srcDir, url) {
   return { rel, bytes: existsSync(file) ? readFileSync(file) : null };
 }
 
+// FLATPARK_ENRICH_SCREENSHOTS=0 leaves every upstream screenshot hotlinked:
+// the link check only needs the URLs (it probes each one itself), and
+// downloading and re-encoding the whole catalog's screenshots was most of its
+// run. Registry screenshots are still marked, so check-links finds the file.
+const cacheShots = process.env.FLATPARK_ENRICH_SCREENSHOTS !== '0';
+
 async function cacheScreenshots(id, shots, srcDir) {
   if (!shots.length) return shots;
-  mkdirSync(shotsDir, { recursive: true });
+  if (cacheShots) mkdirSync(shotsDir, { recursive: true });
   const out = [];
   for (let i = 0; i < shots.length; i += 1) {
     let s = shots[i];
@@ -316,6 +322,7 @@ async function cacheScreenshots(id, shots, srcDir) {
         continue;
       }
     }
+    if (!cacheShots) { out.push(s); continue; }
     const hash = createHash('sha1').update(s.url);
     if (reg) hash.update(reg.bytes);
     const h = hash.digest('hex').slice(0, 10);
@@ -964,7 +971,7 @@ for (const id of editorPicks) {
 // screenshot swap or icon edit, or a removed app). Only when every app enriched
 // cleanly — a skipped app keeps its old JSON pointing at its old files, so
 // pruning them would break its detail page.
-if (n === files.length && existsSync(shotsDir)) {
+if (cacheShots && n === files.length && existsSync(shotsDir)) {
   let pruned = 0;
   for (const f of readdirSync(shotsDir)) {
     if (f.endsWith('.webp') && !keptShots.has(f)) {

@@ -239,10 +239,12 @@ stops only the client, so run `flatpak kill <id>` after every test.
 
 ### Checks CI runs
 
-- `pr-checks`: validates the descriptor, runs `audit-descriptor.mjs` and the
-  test suite, checks links, runs `check-apply-extra.sh` when a pin changed, and
-  builds the changed app. A fork's build runs without secrets, signed with a
-  throwaway key.
+- `pr-checks`: validates the descriptor, runs `audit-descriptor.mjs`, checks
+  links, runs `check-apply-extra.sh` when a pin changed, and builds the changed
+  app. A PR that only touches `registry/<id>/` directories is checked for those
+  apps alone; one that touches anything else (scripts, tests, config, the site,
+  docs, workflows) also gets the catalog-wide audit and the test suite. A
+  fork's build runs without secrets, signed with a throwaway key.
 - `audit-descriptor.mjs` fails a package whose scripts inject code, run host
   commands or turn off an inner sandbox without declaring it, and a package
   without `<id>.png` or `<id>.svg`.

@@ -161,7 +161,7 @@ the [PipeWire socket](#the-pipewire-socket), a path that holds keys, saved
 passwords or login sessions (`~/.ssh`, `~/.gnupg`, browser profiles, other apps'
 data under `~/.var/app`), and the keyring's bus names
 (`org.freedesktop.secrets`, `org.gnome.keyring`, `org.kde.kwalletd*`).
-[`scripts/permission-levels.mjs`](../../scripts/permission-levels.mjs) is the
+[`scripts/lib/permission-levels.mjs`](../../scripts/lib/permission-levels.mjs) is the
 list; the site and the descriptor audit both read it.
 
 ```yaml
@@ -337,7 +337,7 @@ upstream:
 `https://github.com/owner/repo` URL. The update sweep fetches that file
 from the default branch twice a day and opens an issue when the finish-args,
 the module names, or a shared module's archive URL differ.
-`scripts/check-upstream-manifests.mjs` does the comparison. It never edits a
+`scripts/update/check-upstream-manifests.mjs` does the comparison. It never edits a
 manifest, and the pin refresh still merges: the issue is the whole process.
 
 Two ways to close it, both a pull request:

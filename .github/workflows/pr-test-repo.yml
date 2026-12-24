@@ -5,11 +5,11 @@
 #
 # Trusted side of an untrusted build: this runs main's code only and never
 # checks out or executes anything from a PR. What it takes from the PR's run
-# (artifact names, the repo tars) is checked in scripts/test-repo-*.sh before
+# (artifact names, the repo tars) is checked in scripts/test-repo/*.sh before
 # use. Fork runs of pr-checks need maintainer approval for every external
 # contributor, so a labeled PR's artifacts come from reviewed pushes only.
 #
-# State-driven: scripts/test-repo-reconcile.sh <N> decides from PR N's state
+# State-driven: scripts/test-repo/reconcile.sh <N> decides from PR N's state
 # and the bucket alone, so each trigger below only says *which* PR to look at,
 # and the hourly sweep catches up whatever a trigger missed. Every reconcile
 # leg handles one PR and touches only pr/<N>/, one at a time per PR.
@@ -80,9 +80,9 @@ jobs:
           PR_INPUT: ${{ inputs.pr }}
         run: |
           case "$EVENT" in
-            workflow_run)        prs="$(./scripts/test-repo-plan.sh run "$RUN_ID" "$RUN_SHA")" ;;
-            pull_request_target) prs="$(./scripts/test-repo-plan.sh pr "$PR_EVENT")" ;;
-            workflow_dispatch)   prs="$(./scripts/test-repo-plan.sh pr "$PR_INPUT")" ;;
+            workflow_run)        prs="$(./scripts/test-repo/plan.sh run "$RUN_ID" "$RUN_SHA")" ;;
+            pull_request_target) prs="$(./scripts/test-repo/plan.sh pr "$PR_EVENT")" ;;
+            workflow_dispatch)   prs="$(./scripts/test-repo/plan.sh pr "$PR_INPUT")" ;;
           esac
           echo "prs=$prs" >> "$GITHUB_OUTPUT"
           echo "PRs to reconcile: $prs"
@@ -122,7 +122,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          prs="$(./scripts/test-repo-plan.sh sweep)"
+          prs="$(./scripts/test-repo/plan.sh sweep)"
           echo "prs=$prs" >> "$GITHUB_OUTPUT"
           echo "PRs to reconcile: $prs"
 
@@ -173,9 +173,9 @@ jobs:
           persist-credentials: false
       - name: Decide
         id: decide
-        run: echo "action=$(./scripts/test-repo-reconcile.sh --decide "$PR")" >> "$GITHUB_OUTPUT"
+        run: echo "action=$(./scripts/test-repo/reconcile.sh --decide "$PR")" >> "$GITHUB_OUTPUT"
       - name: Reconcile
         if: steps.decide.outputs.action != 'none'
         env:
           FLATPAK_TESTING_GPG_KEY: ${{ secrets.FLATPAK_TESTING_GPG_KEY }}
-        run: ./scripts/test-repo-reconcile.sh "$PR"
+        run: ./scripts/test-repo/reconcile.sh "$PR"

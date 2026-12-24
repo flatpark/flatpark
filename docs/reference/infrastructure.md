@@ -39,7 +39,7 @@ shaped to keep it small:
 - **One version per ref.** Publishing only adds; objects leave on the weekly
   `cleanup` (Saturday 02:00 UTC, or run by hand), which also prunes old
   summaries and deletes finished GitHub Actions runs with their logs and
-  artifacts (`scripts/prune-actions-runs.sh` lists the ones it keeps).
+  artifacts (`scripts/ci/prune-actions-runs.sh` lists the ones it keeps).
 
 R2 reads grow with users instead, and are kept off R2 by the edge cache
 (see the cache rules under [Cloudflare settings](#cloudflare-settings-that-must-stay)).
@@ -89,7 +89,7 @@ deltas: the counting depends on exactly one delta-index request per pull.
 ### Test repositories
 
 `pr-test-repo.yml` keeps `pr/<N>/` in `flatpark-testing` in one of three
-states, decided by `scripts/test-repo-reconcile.sh <N>` from the PR and the
+states, decided by `scripts/test-repo/reconcile.sh <N>` from the PR and the
 bucket alone:
 
 - **live** while PR N is open and labeled `needs-testers`: the refs of the
@@ -126,7 +126,7 @@ holds.
 - **Cache headers**: everything under `pr/` is uploaded with
   `Cache-Control: public, max-age=300`. These files are rewritten on every
   push and deleted later, so the one-year `immutable` header production
-  objects get must never be used here; `scripts/sync-r2.sh` is not used
+  objects get must never be used here; `scripts/publish/sync-r2.sh` is not used
   for this bucket.
 - **Lifecycle rule**: R2 deletes objects under `pr/` after 120 days. It is a
   backstop for a purge that never ran, not part of the normal lifecycle.
@@ -199,7 +199,7 @@ expand to the host's paths, which are not mounted at that spelling. Use
   request past 10 M a month (it passed that in November 2026 at ~650 k a day).
   - `flatpark cache`: `/objects/`, `/deltas/`, `/summaries/`, and
     `/summary.idx`, `/summary`, `/summary.sig`, `/config`. Eligible for cache,
-    edge TTL **from the origin's Cache-Control**, which `scripts/sync-r2.sh`
+    edge TTL **from the origin's Cache-Control**, which `scripts/publish/sync-r2.sh`
     sets: a year for content-addressed objects, `s-maxage=60` for the mutable
     files. The free plan can't set an edge TTL under 2 h in a rule, far too
     long for `summary.idx`, so the short TTL has to come from the header.

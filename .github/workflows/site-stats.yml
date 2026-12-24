@@ -3,7 +3,7 @@
 #   - install/update counts: the install-stats Worker (workers/install-stats)
 #     writes one Analytics Engine row per pull; this turns the finished UTC
 #     days into the public aggregates under dl.flatpark.org/stats/
-#     (scripts/rollup-install-stats.mjs).
+#     (scripts/catalog/rollup-install-stats.mjs).
 #   - upstream GitHub stars: stats/stars.json (site/tools/fetch-stars.mjs).
 # The site picks both up on its next publish — no rebuild is triggered from
 # here, so a number can be a day behind.
@@ -20,7 +20,7 @@ concurrency:
 
 permissions:
   contents: read # also what GraphQL needs to read public repositories' stars
-  issues: write # open/close the rollup alert (scripts/ci-alert.sh)
+  issues: write # open/close the rollup alert (scripts/ci/alert.sh)
 
 jobs:
   rollup:
@@ -61,7 +61,7 @@ jobs:
           rclone copy "r2:$R2_BUCKET/stats" "$STATS_DIR" --fast-list
 
       - name: Roll up finished days
-        run: node scripts/rollup-install-stats.mjs
+        run: node scripts/catalog/rollup-install-stats.mjs
 
       # What setup-node's `cache: npm` did; node itself is in the image.
       - name: Restore npm cache
@@ -96,12 +96,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          ./scripts/ci-alert.sh open site-stats "site stats run failed" <<EOF
+          ./scripts/ci/alert.sh open site-stats "site stats run failed" <<EOF
           The daily site-stats run did not finish, so dl.flatpark.org/stats/
           (install counts, upstream stars) is not current. Nothing user-facing
           breaks: the site keeps the last published numbers, and the next green
           run backfills every missed day still inside its window
-          (scripts/rollup-install-stats.mjs).
+          (scripts/catalog/rollup-install-stats.mjs).
 
           This issue closes itself on the next green run.
           EOF
@@ -110,4 +110,4 @@ jobs:
         if: success()
         env:
           GH_TOKEN: ${{ github.token }}
-        run: ./scripts/ci-alert.sh resolve site-stats "The site stats run succeeded again."
+        run: ./scripts/ci/alert.sh resolve site-stats "The site stats run succeeded again."
