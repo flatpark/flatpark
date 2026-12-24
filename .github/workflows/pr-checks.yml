@@ -29,43 +29,71 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0   # the dead-link check diffs against the PR base
-      # What setup-node's `cache: npm` did; node itself is in the image.
-      - name: Restore npm cache
-        uses: actions/cache@v6
-        with:
-          path: ~/.npm
-          key: npm-${{ hashFiles('site/package-lock.json') }}
-          restore-keys: |
-            npm-
-      # The checks below cover what the PR touches. A PR whose every change sits
-      # in an app's own registry/<id>/ (a submission, a pin bump, a metainfo
-      # fix) validates and audits only those apps and skips the shell suite,
-      # which tests the scripts, not the catalog. Anything else (scripts, tests,
-      # config, site, docs, workflows, registry/_shared) can reach every app,
-      # so it gets the catalog-wide sweep and the suite.
+      # The checks below cover what the PR touches, in four scopes:
+      #   none  every change adds or edits a file none of them reads (workflows
+      #         and the rest of .github/, the root's *.md, LICENSE, editor
+      #         config): nothing to check. A delete or rename doesn't count,
+      #         since docs/ may link the old path and the docs link check
+      #         would then fail;
+      #   docs  besides those, only docs/ changes: the approvals check and the
+      #         tests that build the site (its docs link check) run, the
+      #         descriptor sweep doesn't, since no descriptor changed;
+      #   app   every change sits in an app's own registry/<id>/ (a submission,
+      #         a pin bump, a metainfo fix): only those apps are validated and
+      #         audited, and the shell suite, which tests the scripts, not the
+      #         catalog, is skipped;
+      #   full  anything else (scripts, tests, config, site, registry/_shared)
+      #         can reach every app: the catalog-wide sweep and the suite.
       - name: Scope the checks to what this PR touches
         id: scope
         run: |
           set -euo pipefail
           base="$(git rev-parse HEAD^1)"
-          app_only=1
-          while IFS= read -r f; do
-            case "$f" in
-              registry/_*) app_only=0 ;;
-              registry/*/*) ;;
-              *) app_only=0 ;;
+          kind() {
+            case "$1" in
+              .github/*|.vscode/*|.claude/*) echo unread ;;
+              docs/*) echo docs ;;
+              registry/_*) echo other ;;
+              registry/*/*) echo app ;;
+              */*) echo other ;;
+              LICENSE|.gitignore|*.md) echo unread ;;
+              *) echo other ;;
             esac
-          done < <(git diff --name-only "$base" HEAD)
-          if [ "$app_only" = 1 ]; then
+          }
+          unread=1 docs=1 app=1
+          while IFS=$'\t' read -r st f g; do
+            # A rename lists both paths; both count.
+            for p in "$f" ${g:+"$g"}; do
+              k="$(kind "$p")"
+              # Only an added or edited file is unread: docs/ may link one
+              # that is deleted or renamed, and its link check would fail.
+              [ "$k" = unread ] && [ "$st" != A ] && [ "$st" != M ] && k=docs
+              [ "$k" = unread ] && continue
+              unread=0
+              [ "$k" = docs ] && { app=0; continue; }
+              docs=0
+              [ "$k" = app ] || app=0
+            done
+          done < <(git diff --name-status "$base" HEAD)
+          if [ "$unread" = 1 ]; then
+            scope=none; ids=""
+            echo "PR touches nothing these checks read; skipping them"
+          elif [ "$docs" = 1 ]; then
+            scope=docs; ids=""
+            echo "docs-only PR; checking the approvals doc and the site build"
+          elif [ "$app" = 1 ]; then
+            scope=app
             ids="$(./scripts/registry/changed-apps.sh --any-change "$base" HEAD | tr '\n' ' ')"
             echo "app-only PR; checking: ${ids:-<none>}"
           else
+            scope=full
             ids="$(ls registry/*/flatpark.yml | cut -d/ -f2 | tr '\n' ' ')"
             echo "PR touches more than app dirs; checking the whole catalog"
           fi
-          echo "app_only=$app_only" >> "$GITHUB_OUTPUT"
+          echo "scope=$scope" >> "$GITHUB_OUTPUT"
           echo "ids=$ids" >> "$GITHUB_OUTPUT"
       - name: Validate registry descriptors
+        if: steps.scope.outputs.scope == 'app' || steps.scope.outputs.scope == 'full'
         env:
           IDS: ${{ steps.scope.outputs.ids }}
         # One node per descriptor, as many at once as there are CPUs; every
@@ -81,6 +109,7 @@ jobs:
       # app's flatpark.yml, so the reason shows on the PR instead of only deep
       # in a log of every app.
       - name: Audit registry descriptors (review-bar guardrails)
+        if: steps.scope.outputs.scope == 'app' || steps.scope.outputs.scope == 'full'
         env:
           IDS: ${{ steps.scope.outputs.ids }}
         run: |
@@ -116,24 +145,40 @@ jobs:
           done
           exit $rc
       - name: Check shield flags against the approvals doc
+        if: steps.scope.outputs.scope != 'none'
         run: ./scripts/registry/check-approvals.sh
+      # What setup-node's `cache: npm` did; node itself is in the image.
+      - name: Restore npm cache
+        if: steps.scope.outputs.scope == 'docs' || steps.scope.outputs.scope == 'full'
+        uses: actions/cache@v6
+        with:
+          path: ~/.npm
+          key: npm-${{ hashFiles('site/package-lock.json') }}
+          restore-keys: |
+            npm-
       - name: Install site deps
-        if: steps.scope.outputs.app_only != '1'
+        if: steps.scope.outputs.scope == 'docs' || steps.scope.outputs.scope == 'full'
         working-directory: site
         run: npm ci || npm install --no-audit --no-fund
       # FLATPARK_CATALOG_AUDITED: the audit step above already swept the
       # catalog, so test_audit_descriptor.sh skips its own copy of that sweep.
       - name: Shell test suite (build steps self-skip without flatpak-builder)
-        if: steps.scope.outputs.app_only != '1'
+        if: steps.scope.outputs.scope == 'full'
         env:
           FLATPARK_CATALOG_AUDITED: '1'
         run: bash tests/run-tests.sh
+      # The tests that build the site from the repo's docs/, which fails on a
+      # broken relative link there (site/src/lib/docs-markdown.mjs).
+      - name: Site build tests (docs link check)
+        if: steps.scope.outputs.scope == 'docs'
+        run: bash tests/run-tests.sh catalog/test_gen_site publish/test_publish_e2e
       # Scoped to the apps this PR touches (any file, not just build inputs):
       # a full-catalog sweep per PR is O(catalog) upstream fetches and lets an
       # unrelated flaky upstream block the PR. Within those apps, only links the
       # PR itself added can fail it; one that was already dead on main is a
       # warning here and belongs to the daily link-check workflow's alert.
       - name: Dead-link check (links this PR adds)
+        if: steps.scope.outputs.scope == 'app' || steps.scope.outputs.scope == 'full'
         run: ./scripts/ci/check-links-pr.sh "$(git rev-parse HEAD^1)" HEAD
 
   # Tripwire: a PR that touches CI-executed automation is gated. Two surfaces
