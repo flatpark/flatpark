@@ -205,9 +205,9 @@ assert_contains "$detail" "data-install-cmd-modal"
 assert_contains "$detail" "View install command"
 assert_contains "$detail" "io.flatpark.TestOne.flatpakref"
 assert_contains "$detail" "/docs/users/setup/"
-# Category tiles on home link into the browse page with that section preselected,
+# The home Browse banner counts the catalog's sections (Utility + Finance here),
 # and the detail page renders the Sandbox & Packaging Bento plus context-aware back link.
-assert_contains "$index" "/apps/?section=utilities"
+assert_contains "$index" "2 categories"
 assert_contains "$detail" 'data-safety-section'
 assert_contains "$detail" 'href="/apps/" data-back-link'
 
