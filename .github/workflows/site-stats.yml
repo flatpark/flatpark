@@ -13,6 +13,11 @@ on:
   schedule:
     - cron: "30 1 * * *" # a little after UTC midnight, once the day is closed
   workflow_dispatch:
+    inputs:
+      rebuild_from:
+        description: "Rewrite daily files from this UTC date (YYYY-MM-DD) on, after a change to what is counted; must be within the last 85 days"
+        required: false
+        default: ""
 
 concurrency:
   group: site-stats
@@ -61,6 +66,8 @@ jobs:
           rclone copy "r2:$R2_BUCKET/stats" "$STATS_DIR" --fast-list
 
       - name: Roll up finished days
+        env:
+          STATS_REBUILD_FROM: ${{ inputs.rebuild_from }}
         run: node scripts/catalog/rollup-install-stats.mjs
 
       # What setup-node's `cache: npm` did; node itself is in the image.
