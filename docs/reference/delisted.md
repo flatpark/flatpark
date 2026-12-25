@@ -95,7 +95,7 @@ the maintainer decides the replacement no longer does the job.
 |-----|----|-------------|-----------|
 | THS (同花顺) | `cn.com._10jqka.THS` | THS Hevo (同花顺远航版, `cn.com._10jqka.Hevo`), the vendor's Windows terminal run with Wine, which has more features than the Linux client. Maintainer's decision; installed copies don't move by themselves: `flatpak install flatpark cn.com._10jqka.Hevo` | [#2416](https://github.com/flatpark/flatpark/pull/2416), 2026-12-23 |
 | Snipaste | `com.snipaste.Snipaste` | Mark Shot (`io.github.jswysnemc.MarkShot`), an open-source screenshot, annotation and pinning tool with native Wayland support. Snipaste's updates kept failing here; most recently its download and website hosts didn't resolve in CI. Maintainer's decision; installed copies don't move by themselves: `flatpak install flatpark io.github.jswysnemc.MarkShot` | [#2422](https://github.com/flatpark/flatpark/pull/2422), 2026-12-23 |
-| CodeBuddy CN | `com.tencent.codebuddycn` | WorkBuddy (`com.tencent.WorkBuddy`, or `com.tencent.WorkBuddyAI` for the international edition), Tencent's AI agent workspace, which the vendor now offers in place of the CodeBuddy IDE. Maintainer's decision; installed copies don't move by themselves: `flatpak install flatpark com.tencent.WorkBuddy` | PRNUM, 2026-12-25 |
+| CodeBuddy CN | `com.tencent.codebuddycn` | WorkBuddy (`com.tencent.WorkBuddy`, or `com.tencent.WorkBuddyAI` for the international edition), Tencent's AI agent workspace, which the vendor now offers in place of the CodeBuddy IDE. Maintainer's decision; installed copies don't move by themselves: `flatpak install flatpark com.tencent.WorkBuddy` | [#2501](https://github.com/flatpark/flatpark/pull/2501), 2026-12-25 |
 
 ## Renamed
 
