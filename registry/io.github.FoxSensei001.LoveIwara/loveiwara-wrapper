@@ -4,9 +4,9 @@ set -eu
 # Love Iwara is upstream's official Linux Flutter bundle, unpacked unchanged by
 # apply_extra into /app/extra/loveiwara.
 
-# mpv-stack from flatpark/prebuilt supplies libmpv.so.2 under /app/lib, which
-# media_kit's video plugin links against. Prepended to an existing list, so it
-# can't be a fixed --env in the manifest.
-export LD_LIBRARY_PATH="/app/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+# mpv-stack from flatpark/prebuilt supplies libmpv.so.2, which media_kit's
+# video plugin links against; apply_extra unpacks it to /app/extra/mpv-stack.
+# Prepended to an existing list, so it can't be a fixed --env in the manifest.
+export LD_LIBRARY_PATH="/app/extra/mpv-stack/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 
 exec /app/extra/loveiwara/loveiwara "$@"

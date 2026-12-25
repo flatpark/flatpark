@@ -31,10 +31,14 @@ signed is in [security](../project/security.md#how-the-repository-is-signed).
 R2 storage is the only cost that grows with the catalog, so packages are
 shaped to keep it small:
 
-- **Extra-data first.** Only the wrapper, metainfo and icons reach R2, a few MB
-  per app; the vendor's file is downloaded at install time.
+- **Extra-data only.** Only the wrapper, metainfo and icons reach R2, a few MB
+  per app; the vendor's file, and every library or tool added next to it, is
+  downloaded at install time. The one shared exception is the `ayatana-stack`
+  tray library, stored once for every app that uses it; anything else in
+  `/app` needs the owner's approval
+  ([exceptions](../packagers/basics.md#remote-bytes-in-app)).
 - **Screenshots are linked** from upstream, never stored.
-- **No full source builds by default**: they store the whole compiled app,
+- **No source builds**: they store the whole compiled app,
   ten to seventy times an extra-data package.
 - **One version per ref.** Publishing only adds; everything superseded leaves
   R2 on the weekly `cleanup` (Saturday 02:00 UTC, or run by hand): old

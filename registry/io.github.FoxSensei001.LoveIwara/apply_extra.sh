@@ -40,3 +40,12 @@ mv stage/bundle loveiwara
 # A fixed launcher name for the wrapper, whatever upstream calls the binary.
 [ "$bin" = loveiwara ] || ln -s "$bin" loveiwara/loveiwara
 rm -rf stage loveiwara.zip
+
+# FlatPark's prebuilt mpv-stack (see the manifest). Its archive has one
+# top-level directory named after the stack, so it unpacks straight to
+# mpv-stack/.
+[ -f mpv-stack.tar.xz ] || { echo "missing extra-data: mpv-stack.tar.xz" >&2; exit 1; }
+rm -rf mpv-stack
+bsdtar --no-same-owner -xf mpv-stack.tar.xz
+[ -e mpv-stack/lib/libmpv.so.2 ] || { echo "mpv-stack.tar.xz did not yield mpv-stack/lib/libmpv.so.2" >&2; exit 1; }
+rm -f mpv-stack.tar.xz

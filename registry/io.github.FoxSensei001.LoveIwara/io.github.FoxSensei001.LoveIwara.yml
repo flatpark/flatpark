@@ -45,17 +45,6 @@ finish-args:
   # data is the same one a native install uses.
   - --filesystem=xdg-documents/i_iwara:create
 modules:
-  # libmpv for media_kit (libmedia_kit_video_plugin.so links libmpv.so.2, which
-  # neither the payload nor the GNOME runtime ships).
-  - name: mpv-stack
-    buildsystem: simple
-    build-commands:
-      - cp -a ./. /app/
-    sources:
-      - type: archive
-        url: https://github.com/flatpark/prebuilt/releases/download/mpv-v3/mpv-stack-mpv-v3-gnome-51-x86_64.tar.xz
-        sha256: 5c059a15941eb4fc69c831ccf9ee40a94fe04b2ec4d13a59bf7730094412bf58
-
   - name: loveiwara
     buildsystem: simple
     build-commands:
@@ -65,6 +54,17 @@ modules:
       - install -Dm644 io.github.FoxSensei001.LoveIwara.metainfo.xml /app/share/metainfo/io.github.FoxSensei001.LoveIwara.metainfo.xml
       - install -Dm644 io.github.FoxSensei001.LoveIwara.png /app/share/icons/hicolor/512x512/apps/io.github.FoxSensei001.LoveIwara.png
     sources:
+      # libmpv for media_kit (libmedia_kit_video_plugin.so links libmpv.so.2,
+      # which neither the payload nor the GNOME runtime ships): FlatPark's
+      # prebuilt mpv-stack, unpacked by apply_extra to /app/extra/mpv-stack.
+      # Outside the managed block: the updater rewrites that block whole.
+      - type: extra-data
+        filename: mpv-stack.tar.xz
+        only-arches:
+          - x86_64
+        url: https://github.com/flatpark/prebuilt/releases/download/mpv-v3/mpv-stack-mpv-v3-gnome-51-x86_64.tar.xz
+        sha256: 5c059a15941eb4fc69c831ccf9ee40a94fe04b2ec4d13a59bf7730094412bf58
+        size: 1498524
       # Upstream publishes an x86_64 Linux build only: a zip holding one
       # .tar.gz of the Flutter bundle.
       # BEGIN MANAGED EXTRA-DATA

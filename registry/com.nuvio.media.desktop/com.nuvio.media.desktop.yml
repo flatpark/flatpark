@@ -53,30 +53,16 @@ finish-args:
   - --filesystem=xdg-run/discord-ipc-0
   - --filesystem=xdg-run/app/com.discordapp.Discord:create
   # The loader path and data directories upstream's manifest sets, in this
-  # package's layout: the mpv stack under /app/lib and the .deb's tree under
-  # /app/extra/nuvio (upstream's /app/opt/Nuvio).
-  # FLATPARK_DROP: Upstream's path, with the .deb tree under /app/opt/Nuvio.
+  # package's layout: the mpv stack under /app/extra/mpv-stack (upstream builds
+  # it into /app/lib) and the .deb's tree under /app/extra/nuvio (upstream's
+  # /app/opt/Nuvio).
+  # FLATPARK_DROP: Upstream's path, with mpv in /app/lib and the .deb tree under
+  # /app/opt/Nuvio.
   # - --env=LD_LIBRARY_PATH=/app/lib:/app/lib64:/app/opt/Nuvio/lib
   # FLATPARK_ADD: Upstream's loader path in this package's layout.
-  - --env=LD_LIBRARY_PATH=/app/lib:/app/lib64:/app/extra/nuvio/lib
+  - --env=LD_LIBRARY_PATH=/app/extra/mpv-stack/lib:/app/extra/nuvio/lib
   - --env=XDG_DATA_DIRS=/app/share:/usr/share
 modules:
-  # The player bridge links libmpv.so.2, which the .deb leaves to the system
-  # (Depends: libmpv2) and the GNOME runtime doesn't ship. The prebuilt stack
-  # installs it under /app/lib, on the loader's default path in the sandbox.
-  # mpv-v3 or later: the bridge embeds mpv into the AWT window over X11
-  # (gpu-context=x11egl/x11vk), and mpv-v2 was built without X11 output.
-  # Everything else it links (WebKitGTK 4.1, GTK 3, GStreamer) is in the
-  # runtime.
-  - name: mpv-stack
-    buildsystem: simple
-    build-commands:
-      - cp -a ./. /app/
-    sources:
-      - type: archive
-        url: https://github.com/flatpark/prebuilt/releases/download/mpv-v3/mpv-stack-mpv-v3-gnome-51-x86_64.tar.xz
-        sha256: 5c059a15941eb4fc69c831ccf9ee40a94fe04b2ec4d13a59bf7730094412bf58
-
   - name: nuvio
     buildsystem: simple
     build-commands:
@@ -86,6 +72,21 @@ modules:
       - install -Dm644 com.nuvio.media.desktop.metainfo.xml /app/share/metainfo/com.nuvio.media.desktop.metainfo.xml
       - install -Dm644 com.nuvio.media.desktop.png /app/share/icons/hicolor/256x256/apps/com.nuvio.media.desktop.png
     sources:
+      # The player bridge links libmpv.so.2, which the .deb leaves to the system
+      # (Depends: libmpv2) and the GNOME runtime doesn't ship: FlatPark's
+      # prebuilt mpv-stack, unpacked by apply_extra to /app/extra/mpv-stack,
+      # which the LD_LIBRARY_PATH above names. mpv-v3 or later: the bridge
+      # embeds mpv into the AWT window over X11 (gpu-context=x11egl/x11vk), and
+      # mpv-v2 was built without X11 output. Everything else it links (WebKitGTK
+      # 4.1, GTK 3, GStreamer) is in the runtime. Outside the managed block: the
+      # updater rewrites that block whole.
+      - type: extra-data
+        filename: mpv-stack.tar.xz
+        only-arches:
+          - x86_64
+        url: https://github.com/flatpark/prebuilt/releases/download/mpv-v3/mpv-stack-mpv-v3-gnome-51-x86_64.tar.xz
+        sha256: 5c059a15941eb4fc69c831ccf9ee40a94fe04b2ec4d13a59bf7730094412bf58
+        size: 1498524
       # BEGIN MANAGED EXTRA-DATA
       - type: extra-data
         filename: nuvio.deb
