@@ -8,6 +8,9 @@
 # update-check.yml (the twice-daily full sweep) stays the safety net: it
 # catches releases whose Linux asset was uploaded after the ping.
 name: upstream-publish
+# Every dispatch has the same event name, so without this the Actions list
+# shows a column of identical "app-release" runs.
+run-name: "app-release: ${{ github.event.client_payload.app_id }} ${{ github.event.client_payload.tag }}"
 
 on:
   repository_dispatch:

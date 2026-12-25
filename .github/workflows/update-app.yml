@@ -20,6 +20,9 @@
 # auto/release-* PR still open once its batch covers it. That's also why there
 # is no supersede here — a single-app diff is never a superset of anything else.
 name: update-app
+# Only applies to workflow_dispatch; a workflow_call run takes its caller's
+# run-name (upstream-publish.yml sets one).
+run-name: "update-app: ${{ inputs.app_id }}"
 
 on:
   workflow_call:
