@@ -32,6 +32,7 @@ cat > "$one_dir/io.flatpark.TestOne.metainfo.xml" <<'EOF'
 <component type="desktop-application">
   <id>io.flatpark.TestOne</id>
   <name>Test One</name>
+  <name xml:lang="zh_CN">测试一号</name>
   <summary>First test app</summary>
   <project_license>MIT</project_license>
   <developer id="io.flatpark"><name>FlatPark Test Dev</name></developer>
@@ -169,6 +170,11 @@ assert_contains "$index" 'data-metric="stars"'
 [ "$(grep -o 'data-sort-tab="[a-z]*"' "$index" | sed -n 2p)" = 'data-sort-tab="approved"' ] \
     || { echo "FAIL: Approved is not the second tab"; exit 1; }
 assert_contains "$site_out/zh-Hans/apps/io.flatpark.TestOne/index.html" "近 30 天新装"
+# A translated <name> shows on its locale's pages, the untagged one elsewhere.
+assert_contains "$site_out/zh-Hans/apps/io.flatpark.TestOne/index.html" "<title>测试一号 (Test One) Linux 版"
+assert_contains "$site_out/apps/io.flatpark.TestOne/index.html" "<title>Install Test One (测试一号) on Linux"
+assert_contains "$site_out/zh-Hans/apps/index.html" '<span class="truncate">测试一号</span>'
+! grep -qF '<span class="truncate">测试一号</span>' "$site_out/apps/index.html" || { echo "FAIL: translated name on the English list"; exit 1; }
 assert_contains "$index" "bento-card"
 assert_contains "$index" "data-home-grid"
 assert_contains "$index" "Finance"

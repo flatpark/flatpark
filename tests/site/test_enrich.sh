@@ -137,8 +137,11 @@ if ("reason" in by("talk_name.secrets") || "reason" in by("device.dri")) throw n
 ' "$out"
 # metainfo-derived fields
 assert_contains "$out" "\"FlatPark Test Dev\""
-# The Simplified Chinese <name> is kept for page titles; the developer's is not.
-assert_contains "$out" "\"nameZh\": \"测试一号\""
+# Translated <name>s are kept per site locale (zh-CN counts as zh-Hans); the developer's is not.
+node -e '
+const a = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+if (JSON.stringify(a.names) !== JSON.stringify({ "zh-Hans": "测试一号" })) throw new Error("names " + JSON.stringify(a.names));
+' "$out"
 assert_contains "$out" "A test application for FlatPark."
 # description is parsed into ordered blocks: paragraphs + list items
 assert_contains "$out" "\"type\": \"list\""

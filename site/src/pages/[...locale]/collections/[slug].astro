@@ -10,9 +10,8 @@ import { pathsForLocales } from '../../../i18n/paths.mjs';
 import { getLangFromUrl, localizePath, useTranslations } from '../../../i18n';
 
 export function getStaticPaths() {
-  const apps = loadApps();
-  return pathsForLocales(() =>
-    loadCollections(apps).map((collection) => ({ params: { slug: collection.slug }, props: { collection } })),
+  return pathsForLocales((lang) =>
+    loadCollections(loadApps(lang)).map((collection) => ({ params: { slug: collection.slug }, props: { collection } })),
   );
 }
 

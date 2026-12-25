@@ -19,7 +19,7 @@ const lang = getLangFromUrl(Astro.url);
 const t = useTranslations(lang);
 
 const { repo } = loadCatalog();
-const allApps = loadApps();
+const allApps = loadApps(lang);
 const collections = loadCollections(allApps);
 const apps = allApps.filter((a) => !isExtension(a));
 const HOME_COLLECTIONS = 5;
@@ -49,6 +49,7 @@ const initialHomeCards = ordered.slice(0, INITIAL_HOME_CARDS);
 const homeCatalog = ordered.map((a) => ({
   id: a.id,
   n: a.name,
+  ...(a.defaultName && a.defaultName !== a.name ? { f: a.defaultName } : {}),
   s: a.summary || '',
   c: a.section || a.category || 'utilities',
   i: a.iconThumb || a.icon || '',

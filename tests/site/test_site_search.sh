@@ -39,6 +39,13 @@ const lines = [
   // Category label in the reader's language matches too.
   'finance=' + names('finance'),
 ];
+
+// A translated name is shown on its locale's pages; every name still matches.
+const wecom = { id: 'com.example.WeCom', name: 'WeCom', names: { 'zh-Hans': '企业微信' }, summary: 'Work chat', section: 'social', tags: [] };
+const zhIndex = buildIndex([...apps, wecom], sections, [], 'zh-Hans');
+const enIndex = buildIndex([...apps, wecom], sections, [], 'en');
+const shown = (idx, q) => runQuery(idx, q).apps.map((h) => h.app.name).join(',');
+lines.push('zh.wecom=' + shown(zhIndex, 'wecom'), 'zh.qiye=' + shown(zhIndex, '企业'), 'en.qiye=' + shown(enIndex, '企业'));
 console.log(lines.join('\n'));
 ")"
 
@@ -54,5 +61,8 @@ assert_eq "$(get modls)" "Ollama"
 assert_eq "$(get rlm)" ""
 assert_eq "$(get zzz)" "|"
 assert_eq "$(get finance)" "Ledger"
+assert_eq "$(get zh.wecom)" "企业微信"
+assert_eq "$(get zh.qiye)" "企业微信"
+assert_eq "$(get en.qiye)" "WeCom"
 
 echo "test_site_search: ok"
