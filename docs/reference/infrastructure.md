@@ -36,7 +36,7 @@ shaped to keep it small:
   downloaded at install time. The one shared exception is the `ayatana-stack`
   tray library, stored once for every app that uses it; anything else in
   `/app` needs the owner's approval
-  ([prebuilt](../packagers/prebuilt.md#archive-module-or-extra-data)).
+  ([exceptions](../packagers/basics.md#remote-bytes-in-app)).
 - **Screenshots are linked** from upstream, never stored.
 - **No source builds**: they store the whole compiled app,
   ten to seventy times an extra-data package.

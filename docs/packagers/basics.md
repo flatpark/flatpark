@@ -638,10 +638,10 @@ What follows from extra-data, and what to do instead:
   Don't compile it into `/app`.
 - **Nothing remote lands in `/app`.** `/app` is stored in FlatPark's
   repository, so it holds only the package's own files from `registry/<id>/`
-  and, as the one exception, the `ayatana-stack` archive. Every other byte
-  from elsewhere, prebuilt stacks included, is extra-data; don't commit a
-  vendor binary or data file to `registry/<id>/` either. Another exception
-  needs the project owner's approval, linked in a manifest comment.
+  and the `ayatana-stack` archive. Every other byte from elsewhere, prebuilt
+  stacks included, is extra-data; don't commit a vendor binary or data file to
+  `registry/<id>/` either. See [remote bytes in `/app`](#remote-bytes-in-app)
+  for the exceptions.
 - **The download must be a stable public URL with fixed bytes.** A URL that
   always serves "the latest" changes under the pin and fails installs until it
   is re-pinned; resolve it to a versioned URL. A CDN that serves different bytes
@@ -656,6 +656,18 @@ What follows from extra-data, and what to do instead:
   includes a payload built against an older runtime's libraries or Python
   (extension modules for its Python version): ask upstream for a build for
   the current one.
+
+### Remote bytes in `/app`
+
+The only remote source built into `/app` is the
+[`ayatana-stack`](prebuilt.md#archive-module-or-extra-data) archive: a tray
+library in dozens of apps, stored once. Any other needs the project owner's
+approval, and is listed here and explained in a comment above the source in
+the manifest:
+
+| App | What lands in `/app` | Why |
+|---|---|---|
+| [GSE Profiler](../../registry/io.github.todevelopers.GseProfiler/io.github.todevelopers.GseProfiler.yml) | `systemd-python` (PyPI sdist, built) and `pathspec` (PyPI wheel) | Merged before the rule; to be reworked |
 
 ### Build repositories
 

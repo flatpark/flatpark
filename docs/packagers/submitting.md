@@ -262,7 +262,7 @@ common reasons a PR is sent back:
   wheel and font. The only `archive` source is the `ayatana-stack` prebuilt;
   a `file` source is a local packaging file, never a `url:`. `git` sources
   aren't accepted. Anything else in `/app` needs the project owner's approval
-  ([prebuilt](prebuilt.md#archive-module-or-extra-data)).
+  ([exceptions](basics.md#remote-bytes-in-app)).
 - **Not on the current runtime.** A new app uses the runtime, Sdk and base
   app versions in [current runtimes](../reviewers/batch-changes.md#current-runtimes),
   even when its payload was built for an older one: upstream rebuilds it

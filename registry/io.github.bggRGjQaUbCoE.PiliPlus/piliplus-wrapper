@@ -4,7 +4,8 @@ set -eu
 # PiliPlus is the official upstream Linux Flutter bundle, extracted unchanged
 # at install time.
 
-# mpv-stack from flatpark/prebuilt supplies libmpv.so.2 under /app/lib.
-export LD_LIBRARY_PATH="/app/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+# mpv-stack from flatpark/prebuilt supplies libmpv.so.2; apply_extra unpacks it
+# to /app/extra/mpv-stack, which the loader doesn't search by default.
+export LD_LIBRARY_PATH="/app/extra/mpv-stack/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 
 exec /app/extra/bundle/piliplus "$@"

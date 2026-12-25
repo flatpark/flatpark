@@ -151,8 +151,8 @@ artifact provenance tier (1/2/3).
   install time: the app payload, every other prebuilt stack, Debian pins,
   wheels, fonts. A remote byte in `/app` from any other source (an `archive`,
   a `file` with `url:`, a `git` source, a module built from source, a stack
-  other than `ayatana-stack`) → reject, unless the project owner approved
-  that package in writing and a manifest comment links the approval; a PR
+  other than `ayatana-stack`) → reject, unless the package is in the owner's
+  [exceptions](../packagers/basics.md#remote-bytes-in-app); a PR
   asking for such an exception → NEEDS-HUMAN for the owner, never the
   reviewer's call. Being a `flatpark/prebuilt` stack, small, or already used
   by another app as an archive does not make it acceptable.
@@ -373,8 +373,8 @@ artifact before filing it, not from a reading of the diff.
   `flatpark/prebuilt` `appimage-tools` is the only accepted path).
 - Remote bytes landing in `/app` from anything but the `ayatana-stack` archive
   (another `archive`, a `file` with `url:`, `git`, a source build, any other
-  prebuilt stack), without the owner's written approval linked in the
-  manifest. Everything else must be `extra-data` — never baked into the ref /
+  prebuilt stack), unless the package is in the owner's
+  [exceptions](../packagers/basics.md#remote-bytes-in-app). Everything else must be `extra-data` — never baked into the ref /
   stored in R2. Vendored binaries or data committed to `registry/<id>/` count
   too.
 - A new app, or a change to `runtime`/`runtime-version`/`sdk`/`base-version`,
@@ -416,7 +416,7 @@ open source · 2 = closed source · ★ = all.
 | 2.5 | Provenance | Trust tier: established / unknown-plausible / throwaway-suspicious | ★ | | |
 | 2.6 | Provenance | Tier: 1 open source / 2 closed source / 3 opaque (→reject) | ★ | | |
 | 3.1 | Manifest | Source types: extra-data with sha256 + size≠0; archive only for `ayatana-stack`; file→local, no `url:`; no git | ★ | | |
-| 3.1b | Manifest | `/app` holds only in-repo packaging files and the `ayatana-stack` archive; app payload, every other stack and every other dependency are `extra-data`; no vendored binaries/data in `registry/<id>/`; any exception has the owner's approval linked in the manifest | ★ | | |
+| 3.1b | Manifest | `/app` holds only in-repo packaging files and the `ayatana-stack` archive; app payload, every other stack and every other dependency are `extra-data`; no vendored binaries/data in `registry/<id>/`; any other source is in the owner's [exceptions](../packagers/basics.md#remote-bytes-in-app) | ★ | | |
 | 3.1c | Manifest | A support library or tool that an [existing prebuilt stack](../packagers/prebuilt.md#the-stacks) provides is pinned from that stack, not as a Debian package or second download (unless the stack lacks the part the app uses, said in a manifest comment); a new consumer is added to the stack's "Used by" | 1 | | |
 | 3.1d | Manifest | `runtime-version`, `sdk`, `base-version` and SDK extension branches match [current runtimes](batch-changes.md#current-runtimes) (read the table, not memory); a payload tied to an older runtime's ABI is rebuilt upstream, not kept on the old major | ★ | | |
 | 3.2 | Manifest | finish-args has no escape perms (or: declared in `dangerous_permissions` + justified → needs-human); broad perms justified; applicable narrower device overrides documented | ★ | | |
