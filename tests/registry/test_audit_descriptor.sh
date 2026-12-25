@@ -52,6 +52,38 @@ rm -rf "$noicon"
 assert_eq "$rc" "1"
 printf '%s' "$out" | grep -qF "catalog icon" || { echo "FAIL: missing icon not reported"; exit 1; }
 
+# catalog.subcategories: slugs from SUBSECTIONS only, each once; none on an
+# extension; all of them in another section than the category is a warning.
+sc="$(mktemp -d)"
+cp "$F/good/flatpark.yml" "$F/good/manifest.yml" "$F/good/com.example.App.svg" "$sc/"
+printf 'catalog:\n  category: Development\n  subcategories: [databases, coding-agents]\n' >> "$sc/flatpark.yml"
+out="$($AUDIT "$sc/flatpark.yml" 2>&1)"; rc=$?
+assert_eq "$rc" "0"
+printf '%s' "$out" | grep -qF "subcategories" && { echo "FAIL: valid subcategories reported: $out"; exit 1; }
+sed -i 's|\[databases, coding-agents\]|[databases, database, databases]|' "$sc/flatpark.yml"
+out="$($AUDIT "$sc/flatpark.yml" 2>&1)"; rc=$?
+assert_eq "$rc" "1"
+printf '%s' "$out" | grep -qF "catalog.subcategories database not in the list" || { echo "FAIL: unknown subcategory not reported"; exit 1; }
+printf '%s' "$out" | grep -qF "lists databases more than once" || { echo "FAIL: duplicate subcategory not reported"; exit 1; }
+sed -i 's|\[databases, database, databases\]|[terminals]|' "$sc/flatpark.yml"
+out="$($AUDIT "$sc/flatpark.yml" 2>&1)"; rc=$?
+assert_eq "$rc" "0"
+printf '%s' "$out" | grep -qF "WARN: every catalog.subcategories entry belongs to another section" || { echo "FAIL: off-section subcategories not warned"; exit 1; }
+sed -i 's|\[terminals\]|[api-clients]|' "$sc/flatpark.yml"
+# The .desktop's Categories= hints at the subcategory, and goes quiet once one
+# it points at is listed.
+printf '[Desktop Entry]\nType=Application\nName=Example\nExec=example\nCategories=Development;Database;\n' > "$sc/com.example.App.desktop"
+out="$($AUDIT "$sc/flatpark.yml" 2>&1)"
+printf '%s' "$out" | grep -qF "com.example.App.desktop has Categories=Database: catalog.subcategories probably wants databases" || { echo "FAIL: Database hint missing: $out"; exit 1; }
+sed -i 's|\[api-clients\]|[api-clients, databases]|' "$sc/flatpark.yml"
+out="$($AUDIT "$sc/flatpark.yml" 2>&1)"
+printf '%s' "$out" | grep -qF "probably wants" && { echo "FAIL: Database hint despite databases: $out"; exit 1; }
+rm "$sc/com.example.App.desktop"
+sed -i 's|^  manifest: manifest.yml|&\n  extends: com.example.Parent|' "$sc/flatpark.yml"
+out="$($AUDIT "$sc/flatpark.yml" 2>&1)"
+rm -rf "$sc"
+printf '%s' "$out" | grep -qF "catalog.subcategories on an extension" || { echo "FAIL: extension subcategories not reported"; exit 1; }
+
 # G3: runtime npm install warns but does NOT fail (exit 0, WARN line)
 out="$($AUDIT "$F/warn-runtimefetch/flatpark.yml" 2>&1)"; rc=$?
 assert_eq "$rc" "0"

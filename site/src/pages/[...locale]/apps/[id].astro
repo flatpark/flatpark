@@ -11,7 +11,8 @@ import { collectionsOf } from '../../../lib/collections.mjs';
 import { jsonForScript } from '../../../lib/json-script.mjs';
 import { runsWithWine, titleName } from '../../../lib/app-name.mjs';
 import { pathsForLocales } from '../../../i18n/paths.mjs';
-import { getLangFromUrl, localizePath, sectionLabel, useTranslations } from '../../../i18n';
+import { getLangFromUrl, localizePath, sectionLabel, subsectionLabel, useTranslations } from '../../../i18n';
+import { SUBSECTIONS } from '../../../../../scripts/lib/catalog-sections.mjs';
 
 export function getStaticPaths() {
   const { repo } = loadCatalog();
@@ -36,8 +37,14 @@ export function getStaticPaths() {
 
     return apps.map((app) => {
       const sec = app.section || app.category || 'utilities';
-      const similar = (bySection.get(sec) || [])
-        .filter((other) => other.id !== app.id)
+      // Apps sharing a subcategory come first, most shared first; the rest of
+      // the section fills up to four.
+      const subs = app.subcategories ?? [];
+      const shared = (o) => (o.subcategories ?? []).filter((s) => subs.includes(s)).length;
+      const pool = subs.length
+        ? listed.filter((o) => o.id !== app.id && shared(o) > 0).sort((a, b) => shared(b) - shared(a) || byPopularity(a, b))
+        : [];
+      const similar = [...pool, ...(bySection.get(sec) || []).filter((o) => o.id !== app.id && !pool.includes(o))]
         .slice(0, 4);
       return {
         params: { id: app.id },
@@ -118,14 +125,22 @@ const showWhatsNew = hasNotes || !!latest?.url;
 const sectionHref = app.section
   ? `${localizePath('/apps/', lang)}?section=${encodeURIComponent(app.section)}`
   : null;
+// "More like this" narrows to the app's first subcategory in its own section,
+// the one the similar list is mostly drawn from.
+const ownSub = (app.subcategories ?? []).find((s) => SUBSECTIONS[s] === app.section);
+const similarHref = sectionHref && ownSub ? `${sectionHref}&sub=${encodeURIComponent(ownSub)}` : sectionHref;
 
-// Breadcrumb: Apps / <category> (or / <parent app> for an extension, which
-// the lists leave out).
-const crumb = app.parent
-  ? { label: app.parent.name, href: localizePath(`/apps/${app.parent.id}/`, lang) }
+// Breadcrumb: Apps / <category> / <subcategory>, each a link into the browse
+// page with that filter picked (or Apps / <parent app> for an extension, which
+// the lists leave out). The subcategory is the first in the app's own section.
+const crumbs = app.parent
+  ? [{ label: app.parent.name, href: localizePath(`/apps/${app.parent.id}/`, lang) }]
   : sectionHref
-    ? { label: sectionLabel(lang, app.section) || app.category, href: sectionHref }
-    : null;
+    ? [
+        { label: sectionLabel(lang, app.section) || app.category, href: sectionHref },
+        ...(ownSub ? [{ label: subsectionLabel(lang, ownSub), href: similarHref }] : []),
+      ]
+    : [];
 
 // "Report an issue" always goes to FlatPark's tracker, whatever the metainfo
 // bugtracker says: the bug form opens with the app id and title filled in.
@@ -389,12 +404,12 @@ const heroStats = [
         <li>
           <a href={localizePath('/apps/', lang)} class="rounded-md px-1.5 py-0.5 transition hover:bg-surface hover:text-ink">{t('nav.apps')}</a>
         </li>
-        {crumb && (
+        {crumbs.map((crumb) => (
           <li class="flex min-w-0 items-center gap-1">
             <Icon name="chevron-right" size={14} strokeWidth={2} class="text-muted/50" />
             <a href={crumb.href} class="truncate rounded-md px-1.5 py-0.5 font-medium text-ink/80 transition hover:bg-surface hover:text-ink">{crumb.label}</a>
           </li>
-        )}
+        ))}
       </ol>
     </nav>
 
@@ -1153,9 +1168,9 @@ const heroStats = [
           <div>
             <div class="flex items-center justify-between gap-2 px-1">
               <h2 class="text-base font-bold tracking-tight text-ink">{t('detail.similar')}</h2>
-              {sectionHref && (
+              {similarHref && (
                 <a
-                  href={sectionHref}
+                  href={similarHref}
                   class="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline"
                 >
                   <span>{t('detail.similar.more')}</span>

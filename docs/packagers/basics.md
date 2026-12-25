@@ -79,6 +79,7 @@ build:
   arches: [x86_64, aarch64]   # default: [x86_64]
 catalog:
   category: Office
+  subcategories: [documents] # optional, slugs from categories.md
   tags: [Example, Demo]
   upstream_approved: true     # only with a row in upstream-approvals.md
   stars_repo: owner/name      # only when source_url is not upstream's repo; or none
@@ -106,12 +107,19 @@ packaging:                    # anything beyond a plain launch
   `apply_extra.sh` unpacks one name on either arch.
 - `catalog.category` picks the app's section on the site. Use a freedesktop
   main category (`AudioVideo`, `Development`, `Education`, `Game`, `Graphics`,
-  `Network`, `Office`, `Science`, `System`, `Utility`), `Finance`, or
-  FlatPark's own `AI` for AI clients, agents and local model runners. The
+  `Network`, `Office`, `Science`, `System`, `Utility`), `Finance`, `Security`, or
+  one of FlatPark's own: `AI` for AI clients, agents and local model runners,
+  `Communication` for messengers, team chat, meetings and mail. `Network` is
+  browsers, downloads and file transfer; an SSH client is `System`. The
   audit rejects anything the site has no section for; the full list is the
   map in `scripts/lib/catalog-sections.mjs`. Flathub's "Productivity" is its label
-  for `Office`, and mail clients are `Office` too. Whether an app is a
+  for `Office`. Whether an app is a
   command-line tool isn't a category: its category stays what the tool is for.
+- `catalog.subcategories` files the app under the finer filters inside a
+  section, such as Development › Database clients or AI › Coding agents. Pick
+  from the fixed list in [categories](categories.md), which gives examples of
+  apps already filed under each one. A subcategory that belongs to another
+  section lists the app there too. Leave it out when none fits.
 - `catalog.tags` helps users find the app in the site's search. Include relevant
   core features, common abbreviations, supported formats (e.g. GGUF, DOCX),
   integrations and recognizable aliases. Use terms users would actually search

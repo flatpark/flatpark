@@ -206,6 +206,10 @@ artifact provenance tier (1/2/3).
   check that `catalog.tags` and `.desktop` `Keywords=` cover useful search terms
   for their respective search contexts. Flag missing important terms and
   irrelevant or misleading keywords; don't require a fixed number of tags.
+- **Category** ([rules](../packagers/categories.md)): `catalog.category` is
+  what the app is for, and `catalog.subcategories` lists every subcategory that
+  fits and none that only sort of fits. If every subcategory belongs to another
+  section, ask whether the category should move there.
 - **Screenshots** ([rules](../packagers/basics.md#the-metainfo-and-the-version)):
   a new app has one `default` screenshot whose URL loads and shows this app
   (an official image from any platform, promotional ones included). Open each
@@ -402,6 +406,7 @@ open source · 2 = closed source · ★ = all.
 | 3.10b | Manifest | Support links: `bugtracker` passes the audit; `help` / `contact` don't send users to an upstream that hasn't approved the package (manual/docs OK) | ★ | | |
 | 3.10c | Metainfo | Description leads with app functionality, retains packaging disclosures, and wraps complete commands in `<code>` tags | ★ | | |
 | 3.10d | Search metadata | Relevant `catalog.tags` and desktop `Keywords=`; no missing important search terms or misleading keywords | ★ | | |
+| 3.10e | Category | `catalog.category` fits what the app is for; `catalog.subcategories` from [categories](../packagers/categories.md), none forced | ★ | | |
 | 3.11 | Manifest | Screenshot present (one `default`), loads, shows this app; official image (any platform, promotional OK) preferred, own test-run shot in `registry/<id>/screenshots/` only when upstream has none; or its absence justified in the PR body | ★ | | |
 | 4.1 | Runtime | Packaging adds no runtime fetch-and-exec of unpinned code (the unmodified app fetching its own updates/tools into its data dir = OK) | ★ | | |
 | 4.2 | Runtime | `update.command` / resolve script reviewed as code (runs on CI, repo-write) | ★ | | |

@@ -6,7 +6,8 @@ import Icon from '../../../components/Icon.astro';
 import { EXTENSIONS_SECTION, isExtension, loadApps, loadCatalog } from '../../../lib/data.mjs';
 import { jsonForScript } from '../../../lib/json-script.mjs';
 import { localeOnlyPaths } from '../../../i18n/paths.mjs';
-import { getLangFromUrl, localizePath, useTranslations, sectionLabel } from '../../../i18n';
+import { getLangFromUrl, localizePath, useTranslations, sectionLabel, subsectionLabel } from '../../../i18n';
+import { SUBSECTIONS } from '../../../../../scripts/lib/catalog-sections.mjs';
 
 // Same page in every locale; the chrome around it is what differs.
 export const getStaticPaths = localeOnlyPaths;
@@ -16,31 +17,52 @@ const t = useTranslations(lang);
 
 const { repo } = loadCatalog();
 const apps = loadApps(lang);
-// Default order: newest listing first (the home grid opens on Popular).
-// Install counts and upstream stars are both optional (the build reads them
-// best-effort), so each order only appears when there is something to order
-// by. They are two entries here rather than the home page's switch: this page
-// is for finding an app, and a dropdown already holds every order in one place.
+// Default order: most installed, then most upstream stars, then newest
+// listing. Install counts and upstream stars are both optional (the build
+// reads them best-effort), so each order only appears, and can only be the
+// default, when there is something to order by. They are two entries here
+// rather than the home page's switch: this page is for finding an app, and a
+// dropdown already holds every order in one place.
 const hasStats = apps.some((a) => a.stats);
 const hasStars = apps.some((a) => a.upstreamStars);
-const ordered = [...apps].sort((a, b) => (b.added || '').localeCompare(a.added || ''));
+const defaultSort = hasStats ? 'installs' : hasStars ? 'stars' : 'added';
+// The cards and the payload come in the default order, which the client keeps
+// as is; it sorts only for the other orders. Same tie-break as apps-browse.js.
+const count = (v) => (typeof v === 'number' ? v : -1);
+const byDefault = {
+  installs: (a, b) => count(b.stats?.installs30) - count(a.stats?.installs30) || (a.name || '').localeCompare(b.name || ''),
+  stars: (a, b) => count(b.upstreamStars?.count) - count(a.upstreamStars?.count) || (a.name || '').localeCompare(b.name || ''),
+  added: (a, b) => (b.added || '').localeCompare(a.added || ''),
+}[defaultSort];
+const ordered = [...apps].sort(byDefault);
 
 // Curated sections present in the catalog, with counts, for the sidebar. The
 // slug drives the filter (and stays out of the reader's language); the label is
-// what gets shown, and sorting follows the label so the list reads in
-// alphabetical order in whichever language that is.
+// what gets shown. Biggest first, which reads the same in every language.
 // Extensions are in the grid (the Extensions entry shows them) but stay out of
 // All and of the counts, which are of apps.
 const listed = apps.filter((a) => !isExtension(a));
 const extensionCount = apps.length - listed.length;
+// A section counts the apps listed in it: its own, and those a subcategory of
+// it brings in from another section (docs/packagers/categories.md).
+const sectionsOf = (a) => (a.sections?.length ? a.sections : [a.section || 'utilities']);
 const counts = {};
+const subCounts = {};
 for (const a of listed) {
-  const s = a.section || 'utilities';
-  counts[s] = (counts[s] || 0) + 1;
+  for (const s of sectionsOf(a)) counts[s] = (counts[s] || 0) + 1;
+  for (const sub of a.subcategories ?? []) subCounts[sub] = (subCounts[sub] || 0) + 1;
 }
+// Each section's subcategories with apps, biggest first; ties keep the
+// curated order (the sort is stable).
+const subsBySection = {};
+for (const [sub, sec] of Object.entries(SUBSECTIONS)) {
+  if (!subCounts[sub]) continue;
+  (subsBySection[sec] ??= []).push({ slug: sub, n: subCounts[sub], label: subsectionLabel(lang, sub) });
+}
+for (const subs of Object.values(subsBySection)) subs.sort((a, b) => b.n - a.n);
 const sections = Object.entries(counts)
   .map(([slug, n]) => ({ slug, n, label: sectionLabel(lang, slug) }))
-  .sort((a, b) => a.label.localeCompare(b.label, lang));
+  .sort((a, b) => b.n - a.n || a.slug.localeCompare(b.slug));
 
 // SSR the first 24 non-extension cards for instant paint & SEO; stream the
 // rest in 24-card batches on scroll from a compact JSON payload so first-open
@@ -54,6 +76,9 @@ const browseCatalog = ordered.map((a) => ({
   ...(a.defaultName && a.defaultName !== a.name ? { f: a.defaultName } : {}),
   s: a.summary || '',
   c: a.section || a.category || 'utilities',
+  // Sections a subcategory adds, and the subcategories: only when there are any.
+  ...(sectionsOf(a).length > 1 ? { x: sectionsOf(a).slice(1) } : {}),
+  ...(a.subcategories?.length ? { b: a.subcategories } : {}),
   i: a.iconThumb || a.icon || '',
   a: a.upstreamApproved ? 1 : 0,
   u: a.updated || '',
@@ -68,7 +93,7 @@ const browseCatalog = ordered.map((a) => ({
   <main class="mx-auto max-w-6xl px-5 py-8">
     <div class="grid gap-8 lg:grid-cols-[220px_1fr]">
       <!-- category sidebar (collapsible dropdown on mobile < lg, sticky rail on lg+) -->
-      <aside class="lg:sticky lg:top-20 lg:self-start" data-apps-sections>
+      <aside class="apps-side lg:sticky lg:top-20 lg:self-start" data-apps-sections>
         <p class="hidden px-3 pb-2 text-[11px] font-extrabold tracking-widest text-muted uppercase lg:block">{t('apps.sidebar.browse')}</p>
 
         <div class="overflow-hidden rounded-xl border border-line bg-canvas lg:overflow-visible lg:rounded-none lg:border-0 lg:bg-transparent">
@@ -100,9 +125,22 @@ const browseCatalog = ordered.map((a) => ({
                   <span>{t('apps.sidebar.all')}</span><b>{listed.length}</b>
                 </button>
                 {sections.map((s) => (
-                  <button class="seg-side" data-section-filter={s.slug}>
-                    <span>{s.label}</span><b>{s.n}</b>
-                  </button>
+                  <>
+                    <button class="seg-side" data-section-filter={s.slug}>
+                      <span>{s.label}</span><b>{s.n}</b>
+                    </button>
+                    {/* The picked section opens its subcategories under it (lg+);
+                        narrower screens get the chip row above the grid instead. */}
+                    {subsBySection[s.slug] && (
+                      <div class="side-subs" data-side-subs={s.slug} hidden>
+                        {subsBySection[s.slug].map((sub) => (
+                          <button type="button" class="seg-side-sub" data-sub-filter={sub.slug}>
+                            <span>{sub.label}</span><b>{sub.n}</b>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </>
                 ))}
                 {extensionCount > 0 && <hr class="my-1.5 hidden border-line lg:block" />}
                 {extensionCount > 0 && (
@@ -119,20 +157,35 @@ const browseCatalog = ordered.map((a) => ({
       <!-- catalog -->
       <div>
         <div class="flex flex-wrap items-center justify-between gap-3">
-          <h1 class="text-xl font-extrabold tracking-tight">{t('apps.all')}</h1>
+          <h1 class="text-xl font-extrabold tracking-tight" data-apps-heading data-all={t('apps.all')}>{t('apps.all')}</h1>
           <select
             data-sort
+            data-default-sort={defaultSort}
             aria-label={t('apps.sort.label')}
             class="h-9 rounded-lg border border-line bg-surface px-3 text-sm font-semibold outline-none focus:border-brand"
           >
-            <option value="added" selected>{t('apps.sort.added')}</option>
+            {hasStats && <option value="installs" selected={defaultSort === 'installs'}>{t('apps.sort.installs')}</option>}
+            {hasStars && <option value="stars" selected={defaultSort === 'stars'}>{t('apps.sort.stars')}</option>}
             <option value="updated">{t('apps.sort.recent')}</option>
-            {hasStats && <option value="installs">{t('apps.sort.installs')}</option>}
-            {hasStars && <option value="stars">{t('apps.sort.stars')}</option>}
+            <option value="added" selected={defaultSort === 'added'}>{t('apps.sort.added')}</option>
             <option value="approved">{t('apps.sort.approved')}</option>
             <option value="name">{t('apps.sort.name')}</option>
           </select>
         </div>
+
+        <!-- Subcategories of the picked section; hidden until one is picked. -->
+        {Object.entries(subsBySection).map(([sec, subs]) => (
+          <div class="mt-4 flex flex-wrap gap-2 lg:hidden" data-subs={sec} hidden>
+            <button type="button" class="sub-chip is-active" data-sub-filter="">
+              <span>{t('apps.sidebar.all')}</span><b>{counts[sec] ?? 0}</b>
+            </button>
+            {subs.map((s) => (
+              <button type="button" class="sub-chip" data-sub-filter={s.slug}>
+                <span>{s.label}</span><b>{s.n}</b>
+              </button>
+            ))}
+          </div>
+        ))}
 
         <div
           data-grid

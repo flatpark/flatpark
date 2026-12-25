@@ -13,7 +13,8 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readManifestHead } from './lib/read-extension-points.mjs';
-import { SECTION_MAP } from './lib/catalog-sections.mjs';
+import { DESKTOP_SUBSECTIONS, SECTION_MAP, SUBSECTIONS, sectionFor } from './lib/catalog-sections.mjs';
+import { DescriptorError, parse as parseDescriptor } from './read-descriptor.mjs';
 import { parseDirectives } from './lib/manifest-directives.mjs';
 import { baseFs, isEscape, needsDeclaration } from './lib/permission-levels.mjs';
 import { MISE_DIRECTORY, MISE_DOCS, MISE_ID, MISE_VERSION, misePathProblem, pathArg } from './lib/flatpark-mise.mjs';
@@ -248,6 +249,44 @@ if (appId && (proprietary || !upstreamApproved)) {
 if (category !== null && !Object.hasOwn(SECTION_MAP, category)) {
   const hint = category === 'Productivity' ? ' (Flathub shows Office as "Productivity"; use Office)' : '';
   fail(`catalog.category ${category} is not one the site knows${hint}; use one of: ${Object.keys(SECTION_MAP).join(', ')} (docs/packagers/basics.md)`);
+}
+
+// catalog.subcategories: slugs from SUBSECTIONS only, each once. An extension
+// is listed with its parent, not in the sections, so it takes none. When every
+// one belongs to another section the category is probably wrong; that stays a
+// warning, since a few apps keep theirs on purpose (docs/packagers/categories.md).
+{
+  let subs = [];
+  try {
+    subs = parseDescriptor(file).subcategories;
+  } catch (e) {
+    if (!(e instanceof DescriptorError)) throw e; // reported by the descriptor checks
+  }
+  const docs = '(docs/packagers/categories.md)';
+  const unknown = subs.filter((s) => !Object.hasOwn(SUBSECTIONS, s));
+  if (unknown.length) fail(`catalog.subcategories ${unknown.join(', ')} not in the list ${docs}`);
+  const dup = subs.filter((s, i) => subs.indexOf(s) !== i);
+  if (dup.length) fail(`catalog.subcategories lists ${[...new Set(dup)].join(', ')} more than once`);
+  if (subs.length && (extendsId || sharedRaw === 'true')) {
+    fail(`catalog.subcategories on an extension: it is listed with ${extendsId || 'the apps that use it'}, not in the sections`);
+  }
+  const known = subs.filter((s) => Object.hasOwn(SUBSECTIONS, s));
+  if (known.length && category !== null && known.every((s) => SUBSECTIONS[s] !== sectionFor(category))) {
+    warn(`every catalog.subcategories entry belongs to another section than catalog.category ${category}; check the category ${docs}`);
+  }
+  // The .desktop's Categories= often names the subcategory already: Database
+  // means a database client. A hint only, since upstream's categories can be
+  // loose; an extension has no listing to hint at.
+  const desktop = appId ? join(dirname(file), `${appId}.desktop`) : '';
+  if (desktop && existsSync(desktop) && !extendsId && sharedRaw !== 'true') {
+    const cats = (readFileSync(desktop, 'utf8').match(/^Categories\s*=\s*(.*)$/m)?.[1] ?? '').split(';').map((c) => c.trim());
+    for (const c of cats) {
+      const fits = DESKTOP_SUBSECTIONS[c];
+      if (fits && !fits.some((s) => subs.includes(s))) {
+        warn(`${appId}.desktop has Categories=${c}: catalog.subcategories probably wants ${fits.length > 1 ? `one of ${fits.join(', ')}` : fits[0]} ${docs}`);
+      }
+    }
+  }
 }
 
 // catalog.interface says how the app is used, and the site shows it as the

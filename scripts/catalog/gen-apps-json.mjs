@@ -47,6 +47,7 @@ function loadApp(id) {
     manifest: env.MANIFEST || `${src}/${d.manifest}`,
     updateMode: env.UPDATE_MODE || d.mode || 'manual',
     category: env.APP_CATEGORY || d.category || 'Apps',
+    subcategories: d.subcategories || [],
     tags: (env.APP_TAGS || (d.tags || []).join(', '))
       .split(',')
       .map((t) => t.trim())
@@ -98,6 +99,7 @@ const catalog = {
     name: a.name,
     summary: a.summary,
     category: a.category,
+    subcategories: a.subcategories,
     tags: a.tags,
     updateMode: a.updateMode,
     // Public upstream link; the release-hook Worker uses it to verify that
@@ -133,6 +135,7 @@ for (const a of apps) {
     branch: a.branch,
     arches: a.arches,
     category: a.category,
+    subcategories: a.subcategories,
     tags: a.tags,
     updateMode: a.updateMode,
     icon: a.icon,
