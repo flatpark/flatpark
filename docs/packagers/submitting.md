@@ -258,9 +258,15 @@ common reasons a PR is sent back:
 - **Optional permissions granted by default** instead of documented as
   overrides; see [permissions](permissions.md).
 - **The wrong kind of source.** The app and anything it needs come in as
-  `extra-data`, with `sha256` and `size`. An `archive` source is only for a
-  prebuilt stack the catalog already consumes that way. `git` sources aren't
-  accepted.
+  `extra-data`, with `sha256` and `size`: every prebuilt stack, Debian pin,
+  wheel and font. The only `archive` source is the `ayatana-stack` prebuilt;
+  a `file` source is a local packaging file, never a `url:`. `git` sources
+  aren't accepted. Anything else in `/app` needs the project owner's approval
+  ([prebuilt](prebuilt.md#archive-module-or-extra-data)).
+- **Not on the current runtime.** A new app uses the runtime, Sdk and base
+  app versions in [current runtimes](../reviewers/batch-changes.md#current-runtimes),
+  even when its payload was built for an older one: upstream rebuilds it
+  ([limits](basics.md#limits)).
 - **Download not from the official channel:** the vendor's domain or the real
   upstream repository, never a personal account or mirror.
 - **The vendor's build changed** without declaring it, or at all for an
