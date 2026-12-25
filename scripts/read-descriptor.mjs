@@ -6,7 +6,7 @@
 // This is NOT a general YAML parser: the descriptor schema is small and
 // controlled, so we extract exactly the known paths (id, name, summary,
 // website, source_url, build.{manifest,branch,mode,extends,shared,arches},
-// catalog.{category,tags},
+// catalog.{category,subcategories,tags},
 // update.{command,auto}). Keeping it dependency-free means the core bash pipeline only
 // needs `node`, not an npm install.
 //
@@ -55,14 +55,15 @@ export function parse(file) {
     fail(`cannot read ${file}: ${e.message || e}`);
   }
 
-  const d = { tags: [] };
+  const d = { tags: [], subcategories: [] };
   let section = null; // current top-level block key (build / catalog / ...)
   let inTags = false; // collecting catalog.tags block-list items
+  let inSubs = false; // collecting catalog.subcategories block-list items
   let inArches = false; // collecting build.arches block-list items
 
   // `[a, b]` or `a` -> list; '' -> null (a block list follows).
   function listValue(v) {
-    const t = v.trim();
+    const t = v.replace(/\s+#.*$/, '').trim(); // a trailing YAML comment
     if (t === '') return null;
     if (t === '[]') return [];
     return t.replace(/^\[|\]$/g, '').split(',').map(unquote).filter(Boolean);
@@ -84,6 +85,7 @@ export function parse(file) {
 
     if (indent === 0) {
       inTags = false;
+      inSubs = false;
       inArches = false;
       const m = s.match(/^([A-Za-z0-9_]+):\s*(.*)$/);
       if (!m) { section = null; continue; }
@@ -95,6 +97,7 @@ export function parse(file) {
 
     if (s.startsWith('- ')) {
       if (section === 'catalog' && inTags) d.tags.push(unquote(s.slice(2)));
+      else if (section === 'catalog' && inSubs) d.subcategories.push(unquote(s.slice(2)));
       else if (section === 'build' && inArches) d.arches.push(unquote(s.slice(2)));
       continue;
     }
@@ -103,6 +106,8 @@ export function parse(file) {
     if (!m) continue;
     const [, key, val] = m;
     inArches = false;
+    inTags = false;
+    inSubs = false;
     if (section === 'build') {
       if (key === 'arches') {
         const list = listValue(val);
@@ -115,7 +120,11 @@ export function parse(file) {
       else if (key === 'shared') d.shared = unquote(val);
     } else if (section === 'catalog') {
       if (key === 'category') d.category = unquote(val);
-      else if (key === 'tags') {
+      else if (key === 'subcategories') {
+        const list = listValue(val);
+        d.subcategories = list || [];
+        inSubs = list === null;
+      } else if (key === 'tags') {
         const t = val.trim();
         if (t === '[]') { d.tags = []; inTags = false; }
         else if (t === '') { inTags = true; } // block list items follow

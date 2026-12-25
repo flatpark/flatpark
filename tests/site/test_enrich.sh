@@ -74,6 +74,7 @@ build:
   manifest: io.flatpark.TestOne.yml
 catalog:
   category: Utility
+  subcategories: [files, passwords]
   interface: cli
 website: https://example.org/
 maintainer:
@@ -199,6 +200,12 @@ assert_contains "$out" "\"key\": \"share.network\""
 assert_contains "$out" "\"key\": \"socket.wayland\""
 assert_contains "$out" "\"key\": \"device.dri\""
 assert_contains "$out" "\"section\": \"utilities\""
+# A subcategory of another section lists the app there too, after its own.
+assert_ok node -e "
+  const a = JSON.parse(require('fs').readFileSync('$out', 'utf8'));
+  if (a.sections.join(',') !== 'utilities,security') throw new Error('sections: ' + a.sections);
+  if (a.subcategories.join(',') !== 'files,passwords') throw new Error('subcategories: ' + a.subcategories);
+"
 assert_contains "$out" "\"cli\": true"
 assert_contains "$out" "\"webUi\": false"
 # listing date: the commit that first added the app dir, independent of the

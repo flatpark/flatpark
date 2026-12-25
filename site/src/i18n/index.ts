@@ -67,6 +67,15 @@ export function sectionLabel(lang: Lang, slug: string | undefined | null): strin
   return label === key ? slug : label;
 }
 
+/** A subcategory's label (`subsection.<slug>`), or the slug when unmapped. */
+export function subsectionLabel(lang: Lang, slug: string | undefined | null): string {
+  if (!slug) return '';
+  const t = useTranslations(lang);
+  const key = `subsection.${slug}`;
+  const label = t(key);
+  return label === key ? slug : label;
+}
+
 /**
  * Label + detail for one sandbox permission. `enrich.mjs` emits a `key` for the
  * ones it recognises alongside the English `label`/`detail`; anything it could

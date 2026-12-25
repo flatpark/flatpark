@@ -12,7 +12,7 @@ import sharp from 'sharp';
 import { requiresOf, installWith } from '../src/lib/requires.mjs';
 import { starsRepoOf } from '../src/lib/stars.mjs';
 import { languages, normalizeAppstreamLang } from '../src/i18n/config.mjs';
-import { sectionFor } from '../../scripts/lib/catalog-sections.mjs';
+import { sectionFor, sectionsFor } from '../../scripts/lib/catalog-sections.mjs';
 import { baseFs, describePermission } from '../../scripts/lib/permission-levels.mjs';
 
 
@@ -924,6 +924,10 @@ async function enrichOne(file) {
   // is not an app of its own: it files under the `extensions` section, which
   // the lists leave out unless it is asked for, and its parent's page lists it.
   out.section = out.parent || out.shared ? 'extensions' : sectionFor(out.category);
+  // Every section the app is listed in: its own, then those its
+  // subcategories belong to (docs/packagers/categories.md).
+  out.subcategories = out.section === 'extensions' ? [] : out.subcategories || [];
+  out.sections = out.section === 'extensions' ? ['extensions'] : sectionsFor(out.category, out.subcategories);
   out.upstreamApproved = out.upstreamApproved || false;
   // Editor's pick and the shield are independent axes: a pick needs no
   // approval, an approval earns no pick.

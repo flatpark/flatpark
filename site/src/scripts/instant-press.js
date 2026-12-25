@@ -14,6 +14,7 @@ const ELIGIBLE_SEL = [
   'button:not(:disabled)[aria-pressed]',
   'button:not(:disabled)[data-theme-toggle]',
   'button:not(:disabled)[data-section-filter]',
+  'button:not(:disabled)[data-sub-filter]',
   'summary',
 ].join(', ');
 

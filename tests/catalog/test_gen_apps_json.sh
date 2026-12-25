@@ -18,6 +18,8 @@ build:
   manifest: test-one.yml
 catalog:
   category: Utility
+  subcategories:
+    - files
   tags:
     - Local
     - Test
@@ -32,6 +34,7 @@ build:
   manifest: test-two.yml
 catalog:
   category: Finance
+  subcategories: [trading, wallets] # a trailing comment is not a slug
   tags:
     - Markets
 EOF
@@ -49,6 +52,13 @@ assert_contains "$catalog" "\"id\": \"io.flatpark.TestOne\""
 assert_contains "$catalog" "\"id\": \"io.flatpark.TestTwo\""
 assert_contains "$catalog" "\"name\": \"Test One\""
 assert_contains "$catalog" "\"category\": \"Finance\""
+# catalog.subcategories, in block-list and inline form, reaches both files.
+assert_ok node -e "
+  const c = JSON.parse(require('fs').readFileSync('$catalog', 'utf8')).apps;
+  const subs = Object.fromEntries(c.map((a) => [a.id, a.subcategories.join(',')]));
+  if (subs['io.flatpark.TestOne'] !== 'files') throw new Error('TestOne: ' + subs['io.flatpark.TestOne']);
+  if (subs['io.flatpark.TestTwo'] !== 'trading,wallets') throw new Error('TestTwo: ' + subs['io.flatpark.TestTwo']);
+"
 assert_contains "$catalog" "\"remoteCmd\": \"flatpak --user remote-add --if-not-exists flatpark"
 # Catalog stays light: no per-app heavy fields leak in.
 if grep -q "_manifest" "$catalog"; then echo "FAIL: catalog carries _manifest"; exit 1; fi
