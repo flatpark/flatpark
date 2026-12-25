@@ -16,10 +16,11 @@ rel="$(curl -fsSL ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} \
 
 version="$(jq -r '.tag_name | ltrimstr("v")' <<<"$rel")"
 date="$(jq -r '.published_at' <<<"$rel" | cut -c1-10)"
-# The .deb version swaps the pre-release dash for a dot
-# (flectar-mail_0.1.0.alpha.7_amd64.deb), so match the name's shape, not the
+# Since 0.1.0-beta.2 the .deb is named after the tag and platform
+# (flectar-mail-0.1.0-beta.2-linux-x64.deb); earlier releases used Debian's
+# shape (flectar-mail_0.1.0.alpha.7_amd64.deb). Match both by shape, not the
 # tag. The same release carries the AppImage, .rpm and Flatpak bundle.
-url="$(jq -r '.assets[] | select(.name | test("^flectar-mail_[0-9][0-9A-Za-z.+~-]*_amd64\\.deb$")) | .browser_download_url' <<<"$rel")"
+url="$(jq -r '.assets[] | select(.name | test("^flectar-mail(-[0-9][0-9A-Za-z.+~-]*-linux-x64|_[0-9][0-9A-Za-z.+~-]*_amd64)\\.deb$")) | .browser_download_url' <<<"$rel")"
 
 [ -n "$version" ] && [ -n "$url" ] || { echo "failed to resolve Flectar Mail release" >&2; exit 1; }
 [ "$(wc -l <<<"$url")" -eq 1 ] || { echo "expected exactly one amd64 .deb, got:" >&2; echo "$url" >&2; exit 1; }
