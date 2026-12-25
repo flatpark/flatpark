@@ -88,15 +88,20 @@ jobs:
               claim='To package one of them, comment `/claim <App>` or `/claim <#>` with the name or row number from the table: the bot checks nobody holds that row yet, so nobody else starts on the same app. `/unclaim` gives back every row you hold, `/unclaim <App>` just that one. If someone already claimed that app, ask them here before starting.'
           fi
           agent='An AI agent can do most of the packaging: see [package an app with your agent](https://github.com/flatpark/flatpark#package-an-app-with-your-agent).'
+          dev=''
           # A request comes from someone outside; a discover issue is one of
           # our own scans, where a thank-you would read oddly.
           if [ "$LABEL" = app-request ]; then
               lead="Thanks for the request! We'll look the app up and reply here with what we find."
+              dev="If you are the app's developer, we'd much rather you open the PR yourself: it's your app, so you decide how it is packaged and what is said about it. Say in the PR that you are the developer and the app gets the developer-approved shield. See [your app on FlatPark](https://flatpark.org/docs/developers/your-app/)."
           else
               lead="Every app in this scan is open for anyone to package."
           fi
-          printf '%s %s ([Claims](https://flatpark.org/docs/reviewers/issues/#claims)) %s\n\n%s\n' \
-              "$lead" "$claim" "$agent" "$marker" > body.md
+          {
+              printf '%s\n\n%s See [Claims](https://flatpark.org/docs/reviewers/issues/#claims).\n\n' "$lead" "$claim"
+              [ -z "$dev" ] || printf '%s\n\n' "$dev"
+              printf '%s\n\n%s\n' "$agent" "$marker"
+          } > body.md
           gh issue comment "$ISSUE" --body-file body.md >/dev/null
 
   claim:
