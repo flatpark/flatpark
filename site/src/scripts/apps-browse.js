@@ -109,6 +109,7 @@ export function initBrowseCatalog({ signal } = {}) {
       allApps,
       section: '',
       sub: '',
+      subsFolded: false,
       sort: defaultSort,
       filtered: defaultFiltered,
       rendered: initialRendered,
@@ -188,9 +189,11 @@ export function initBrowseCatalog({ signal } = {}) {
   };
 
   // Only the picked section's row of subcategories shows, with `sub` lit.
+  // Clicking the picked section again folds its sidebar list (`subsFolded`);
+  // the chip row on narrow screens is not affected.
   const highlightSub = (section, sub) => {
     for (const row of subRows) {
-      row.hidden = rowSection(row) !== section;
+      row.hidden = rowSection(row) !== section || (state.subsFolded && 'sideSubs' in row.dataset);
       for (const b of row.querySelectorAll('[data-sub-filter]')) {
         b.classList.toggle('is-active', (b.dataset.subFilter || '') === sub);
       }
@@ -253,6 +256,7 @@ export function initBrowseCatalog({ signal } = {}) {
     }
     const wanted = urlSection();
     const match = sectionButtons.find((b) => (b.dataset.sectionFilter || '') === wanted);
+    if (wanted !== state.section || urlSub()) state.subsFolded = false;
     applySection(match ? wanted : '', match ? urlSub() : '');
     const open = document.querySelector(`[data-side-subs="${CSS.escape(state.section)}"]`);
     if (open && !open.hidden) revealInSide(open);
@@ -265,6 +269,9 @@ export function initBrowseCatalog({ signal } = {}) {
       () => {
         const slug = btn.dataset.sectionFilter || '';
         const changed = slug !== state.section || state.sub !== '';
+        // A second click on the picked section folds its subcategories (back
+        // to the whole section) or unfolds them; a new section opens unfolded.
+        state.subsFolded = slug === state.section ? !state.subsFolded : false;
         applySection(slug);
         if (changed) revealPick(btn);
         pushUrl();
