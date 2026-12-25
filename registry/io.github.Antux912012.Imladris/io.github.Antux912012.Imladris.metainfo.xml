@@ -17,7 +17,7 @@
       <li>4-Quadrant &amp; 6-Quadrant Ultrawide Workbench: Integrated source editor, interactive R/Python/Julia REPL consoles, variable inspector, live preview, Panel Manager, and independent multi-screen popout windows.</li>
       <li>Imladris on Web Offline-First Sync: Share documents to Imladris on Web, work offline, and reconcile changes with git-style commits on reconnect.</li>
       <li>Positron/RStudio-Style Direct Editor Writing: In-place code generation and chunk replacement preserving Quarto cell options (#|) and single-step Ctrl+Z undo.</li>
-      <li>Multi-Tier AI Orchestration: Offline local LLMs via in-process Sulimo, local llama.cpp, LM Studio, Colibrì, AirLLM, Unsloth, or HuggingFace servers, GitHub Copilot OAuth Device Flow, and automatic HTTP 429 quota failover across NVIDIA NIM and GitHub Models.</li>
+      <li>Multi-Tier AI Orchestration: Opt-in BYO OpenAI-compatible APIs, automatic detection of local inference servers (LM Studio, llama.cpp, Ollama, Unsloth/vLLM/Strata, Jan) and 9 installed CLI harnesses, GitHub Copilot OAuth Device Flow, and automatic HTTP 429 quota failover.</li>
       <li>Reproducible Sandboxes &amp; .mallorn Format: Isolated renv and venv project environments with 1:1 bidirectional RStudio compatibility and portable archive bundles.</li>
       <li>Full Jupyter Parity: Lossless round-trip .ipynb (nbformat 4.5) editing preserving cell IDs, execution counts, outputs, and metadata.</li>
       <li>Integrated Domain Studios: Galaxy Project workflow bridge, AlphaFold DB structure inspection, ICH E9 biostatistics calculators, and Natural Math/Chem studios.</li>
@@ -27,7 +27,7 @@
       <li>Model Context Protocol (MCP): Hardened built-in stdio MCP server (execution gated by IMLADRIS_MCP_ALLOW_EXEC=1, workspace-confined, read-only and JSONL audit modes).</li>
     </ul>
     <p>
-      AI Transparency, Privacy &amp; Legal Compliance: Imladris is local-first with zero telemetry, zero HTTP cookies, and local system fonts only. Run imladris --purge-user-data for deterministic GDPR Art. 17 local erasure. In-app Elrond AI features are strictly opt-in (100% offline local inference via Sulimo/llama.cpp or consent-gated cloud providers). Core studio code is licensed under Apache-2.0 (statically linked Sulimo engine under MIT; standalone Papirus symbolic icon data files under GPL-3.0-or-later). Architected and maintained by Antonio De Gaetano with AI pair-programming assistance (Google Gemini and Anthropic Claude), verified via automated Meson/Vala test suites, sandboxed Flatpak/Snap builds, and SHA-256 export provenance.
+      AI Transparency, Privacy &amp; Legal Compliance: Imladris is local-first with zero telemetry, zero HTTP cookies, and local system fonts only. Run imladris --purge-user-data for deterministic GDPR Art. 17 local erasure. In-app Elrond AI features are strictly opt-in (BYO OpenAI-compatible APIs, user-managed local inference servers, or consent-gated cloud providers; no bundled LLM engine). Core studio code is licensed under Apache-2.0 (standalone Papirus symbolic icon data files under GPL-3.0-or-later). Architected and maintained by Antonio De Gaetano with AI pair-programming assistance (Google Gemini and Anthropic Claude), verified via automated Meson/Vala test suites, sandboxed Flatpak/Snap builds, and SHA-256 export provenance.
     </p>
     <p>
       Note: Imladris is an independent open-source project and is not affiliated with, sponsored by, or endorsed by Posit PBC (RStudio, Quarto), Project Jupyter, Bioconductor, the Galaxy Project, Cytoscape, GitHub/Microsoft (GitHub Copilot, VS Code), Google DeepMind / EMBL-EBI (AlphaFold), Ollama, LM Studio, or Zotero.
@@ -78,6 +78,41 @@
   </developer>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.49.5" date="2026-12-25" type="stable">
+      <description>
+        <p>CSS custom properties cleanup in SettingsManager, FlatPark GNOME 51 manifest update (remove dconf env), and packaging refresh.</p>
+      </description>
+    </release>
+    <release version="0.49.4" date="2026-12-24" type="stable">
+      <description>
+        <p>GNOME 51 / Python 3.14 runtime migration and version harmonization.</p>
+      </description>
+    </release>
+    <release version="0.49.3" date="2026-12-24" type="stable">
+      <description>
+        <p>Security, stability, native scientific PDF publishing, and UX consistency release.</p>
+        <ul>
+          <li>Switched default AI provider off the removed Sulimo stub to OpenAI-compatible APIs and removed priority-1 Sulimo startup probe</li>
+          <li>Secured ai_config.json writes atomically with 0600 permissions (GLib.FileCreateFlags.PRIVATE) and fixed GDPR --purge-user-data keyring schemas (GalaxyApiKey, WebSyncSession)</li>
+          <li>Parallelized HarnessAndServerDetector local server probes with 1 MiB cap and hardened CyRestClient (IPv6, JSON guards, WeakRef timer, async file writes)</li>
+          <li>Fixed keyboard shortcut collisions (toggle_comment to Ctrl+/, insert_video to Ctrl+Alt+V, mermaid_studio to Ctrl+Shift+D) and stopped discarding hidden PTY terminal output</li>
+          <li>Upgraded native PDF exporter with YAML frontmatter stripping, BibTeX citation/References resolution, Unicode math, formatted tables, and Mermaid flow diagrams</li>
+          <li>Fixed cross-device ExportService moves, Quarto temp _files/ cleanup, deterministic .bib provenance hashing, inline YAML comments, and UI/CSS spacing consistency</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.49.2" date="2026-12-23" type="stable">
+      <description>
+        <p>Lightweight AI architecture, Snap/Flatpak startup fixes, and Cytoscape CyREST expansion.</p>
+        <ul>
+          <li>Removed bundled in-process Sulimo C/Vulkan engine to reduce binary size and build time</li>
+          <li>Added automatic detection of installed AI CLI harnesses and local OpenAI-compatible servers (LM Studio, llama.cpp, Ollama, Unsloth/vLLM/Strata, Jan)</li>
+          <li>Fixed Snap duplicate core library staging and added WebKitGTK strict-confinement DMA-BUF guard</li>
+          <li>Added org.freedesktop.secrets talk-name in Flatpak manifests</li>
+          <li>Expanded Cytoscape CyREST bridge with fit_content, list/delete networks, pull CX2, and node selection sync</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.49.1" date="2026-12-18" type="stable">
       <description>
         <p>Release 0.49.1: Security Hardening &amp; Reliability Update:</p>
