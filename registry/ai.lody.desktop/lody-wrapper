@@ -1,0 +1,24 @@
+#!/bin/sh
+set -eu
+
+# A value leaked from the launching environment (a terminal in VS Code or
+# another Electron app) would start the binary as plain Node.
+unset ELECTRON_RUN_AS_NODE
+
+# Chromium writes the tray icon to $TMPDIR and hands the desktop its path; the
+# sandbox's private /tmp is invisible to the host, so use the per-app runtime
+# directory the host can read. Built from another variable, so not finish-args.
+export TMPDIR="$XDG_RUNTIME_DIR/app/$FLATPAK_ID"
+
+# The same library path the AppDir's own AppRun sets, for the few libraries
+# the bundle carries (libnotify, libXss, libXtst, the appindicator set).
+export LD_LIBRARY_PATH="/app/extra/lody/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+
+# apply_extra records the launcher's upstream name from AppRun.
+launcher="$(cat /app/extra/launcher 2>/dev/null || true)"
+[ -n "$launcher" ] || launcher=lodyDesktop
+
+# zypak (from the Electron base app) gives Chromium's sandbox the Flatpak
+# sub-sandbox; the SDK extension launcher enables any FLATPAK_ENABLE_SDK_EXT
+# toolchains first.
+exec /app/bin/flatpark-sdk-extension-launcher zypak-wrapper "/app/extra/lody/$launcher" --ozone-platform-hint=auto "$@"

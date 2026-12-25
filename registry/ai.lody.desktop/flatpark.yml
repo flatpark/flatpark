@@ -1,0 +1,40 @@
+id: ai.lody.desktop
+name: Lody
+summary: Shared workspace for your team's coding agents
+website: https://lody.ai/
+source_url: https://github.com/LodyAI/Lody
+build:
+  manifest: ai.lody.desktop.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64, aarch64]
+catalog:
+  category: AI
+  tags: [AI, Coding, Agents, ACP, Claude Code, Codex, Team, Electron]
+update:
+  command: ./resolve-update.sh
+  # One repository releases every Lody client: only lody-electron-v* tags are
+  # this package; lody-cli-v*, lody-mobile-v* and mobile-uniffi-* are not.
+  stale_ignore: '^(?!lody-electron-v)'
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --filesystem=home
+      reason: >-
+        Lody runs AI coding agents: a task can touch whatever in your home
+        folder it needs, your projects, documents and the agents' own
+        settings, so it can read and change any file there, SSH keys and
+        shell startup files included.
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        Lody encrypts your sign-in with Electron's safeStorage, whose key is
+        kept in the system keyring (GNOME Keyring and other Secret Service
+        keyrings).
+    - permission: --talk-name=org.kde.kwalletd5
+      reason: >-
+        Lody encrypts your sign-in with Electron's safeStorage, whose key is
+        kept in the system keyring (KWallet on KDE Plasma 5).
+    - permission: --talk-name=org.kde.kwalletd6
+      reason: >-
+        Lody encrypts your sign-in with Electron's safeStorage, whose key is
+        kept in the system keyring (KWallet on KDE Plasma 6).
