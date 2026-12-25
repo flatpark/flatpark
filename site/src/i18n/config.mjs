@@ -19,7 +19,28 @@ export const languages = {
     htmlLang: 'zh-Hans',
     ogLocale: 'zh_CN',
     appstream: ['zh-hans', 'zh-hans-cn', 'zh-cn', 'zh-sg', 'zh'],
+    // CJK runs words together, so a heading split into lead + accent spans
+    // takes no space between them.
+    wordSpace: false,
   },
+  de: { label: 'Deutsch', htmlLang: 'de', ogLocale: 'de_DE', appstream: ['de', 'de-de', 'de-at', 'de-ch'] },
+  'pt-BR': {
+    label: 'Português (Brasil)',
+    htmlLang: 'pt-BR',
+    ogLocale: 'pt_BR',
+    appstream: ['pt-br', 'pt'],
+  },
+  es: {
+    label: 'Español',
+    htmlLang: 'es',
+    ogLocale: 'es_ES',
+    appstream: ['es', 'es-es', 'es-419', 'es-mx', 'es-ar'],
+  },
+  fr: { label: 'Français', htmlLang: 'fr', ogLocale: 'fr_FR', appstream: ['fr', 'fr-fr', 'fr-ca', 'fr-be'] },
+  id: { label: 'Bahasa Indonesia', htmlLang: 'id', ogLocale: 'id_ID', appstream: ['id', 'id-id'] },
+  nl: { label: 'Nederlands', htmlLang: 'nl', ogLocale: 'nl_NL', appstream: ['nl', 'nl-nl', 'nl-be'] },
+  it: { label: 'Italiano', htmlLang: 'it', ogLocale: 'it_IT', appstream: ['it', 'it-it'] },
+  pl: { label: 'Polski', htmlLang: 'pl', ogLocale: 'pl_PL', appstream: ['pl', 'pl-pl'] },
 };
 
 /** An AppStream `xml:lang` value in the form `appstream` lists compare against. */

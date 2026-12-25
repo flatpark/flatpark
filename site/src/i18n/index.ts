@@ -8,15 +8,19 @@
 //
 // Dictionaries are per-locale JSON — the format Weblate and friends expect —
 // so community translation can be bolted on later without a migration.
-import en from './locales/en.json';
-import zhHans from './locales/zh-Hans.json';
 
 export { defaultLang, languages, locales, prefixedLocales } from './config.mjs';
 import { defaultLang, languages } from './config.mjs';
 
-export type Lang = 'en' | 'zh-Hans';
+export type Lang = 'en' | 'zh-Hans' | 'de' | 'pt-BR' | 'es' | 'fr' | 'id' | 'nl' | 'it' | 'pl';
 
-const dictionaries: Record<Lang, Record<string, string>> = { en, 'zh-Hans': zhHans };
+// One `locales/<lang>.json` per entry in `config.mjs`; a locale registered
+// there without a dictionary renders in English (see `useTranslations`).
+const dictionaries = Object.fromEntries(
+  Object.entries(
+    import.meta.glob<Record<string, string>>('./locales/*.json', { eager: true, import: 'default' }),
+  ).map(([file, dict]) => [file.replace(/^.*\/|\.json$/g, ''), dict]),
+) as Partial<Record<Lang, Record<string, string>>>;
 
 export const isLang = (value: string): value is Lang => value in languages;
 
@@ -93,8 +97,8 @@ export function permissionText(
 
 // Packaging transparency (see site/tools/enrich.mjs packagingOf): the badge
 // colour per level and the localized title/detail of one declared item. A
-// declared `detail` is a { en, zh-Hans } map; a missing locale falls back to
-// English. The derived support-files item has no detail, only `value`.
+// declared `detail` is a per-locale map ({ en, zh-Hans, ... }); a missing
+// locale falls back to English. The derived support-files item has no detail, only `value`.
 export const packagingDot: Record<string, string> = {
   unmodified: 'bg-emerald-500',
   adapted: 'bg-slate-400',
@@ -116,9 +120,18 @@ export function packagingText(
   return { label, detail };
 }
 
+/**
+ * A string only if `lang` has its own translation of it — no English fallback.
+ * For text that must be in one particular language or not shown at all, like
+ * the hint inviting a reader to switch *to* that language.
+ */
+export function ownTranslation(lang: Lang, key: string): string | undefined {
+  return dictionaries[lang]?.[key];
+}
+
 export function useTranslations(lang: Lang) {
-  const dict = dictionaries[lang] ?? dictionaries[defaultLang as Lang];
-  const base = dictionaries[defaultLang as Lang];
+  const base = dictionaries[defaultLang as Lang]!;
+  const dict = dictionaries[lang] ?? base;
   return function t(key: string, vars?: Record<string, string | number>): string {
     let out = dict[key] ?? base[key] ?? key;
     if (vars) {

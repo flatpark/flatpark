@@ -236,17 +236,14 @@ const navLinks = [
           ))}
         </nav>
 
-        <!-- Clean footer row inside the sheet: Sliding Language Pill + Theme + GitHub -->
+        <!-- Footer of the sheet: every language as a wrapping grid (ten do not fit
+             one pill row), then theme + GitHub. -->
         <div class="mt-4 flex flex-wrap items-center justify-between gap-3 px-2 pt-3">
           <div
-            data-mobile-lang-seg
-            class="relative inline-flex items-center gap-1 rounded-full bg-surface p-1"
+            role="group"
+            aria-label={t('lang.switch')}
+            class="grid w-full grid-cols-2 gap-1 rounded-2xl bg-surface p-1"
           >
-            <span
-              data-lang-thumb
-              aria-hidden="true"
-              class="pointer-events-none absolute top-1 bottom-1 left-0 rounded-full bg-surface-elevated shadow-2xs will-change-transform"
-            ></span>
             {langLinks.map((l) => (
               <a
                 href={l.href}
@@ -255,8 +252,10 @@ const navLinks = [
                 data-lang-pick={l.code}
                 aria-current={l.current ? 'true' : undefined}
                 class:list={[
-                  'relative z-10 rounded-full px-3 py-1 text-xs transition-colors duration-200',
-                  l.current ? 'font-semibold text-ink' : 'font-medium text-muted hover:text-ink',
+                  'truncate rounded-xl px-3 py-1.5 text-xs transition-colors duration-200',
+                  l.current
+                    ? 'bg-surface-elevated font-semibold text-ink shadow-2xs'
+                    : 'font-medium text-muted hover:text-ink',
                 ]}
               >
                 {l.label}

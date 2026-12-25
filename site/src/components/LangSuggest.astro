@@ -1,0 +1,63 @@
+---
+// "This page is also available in <your language>" — the deep-page half of
+// language negotiation. The root `/` is redirected at the edge
+// (functions/index.js) because it has no language of its own; every other URL
+// says which locale it is and stays put, so a reader who arrives on one from a
+// search result or a shared link gets offered the switch instead of being
+// moved. Logic: scripts/lang-suggest.js.
+//
+// The hint is written in the language it offers, so it only carries the
+// locales whose dictionary has its own translation of it; a locale without one
+// is never suggested rather than suggested in English.
+import Icon from './Icon.astro';
+import { jsonForScript } from '../lib/json-script.mjs';
+import { languages, locales, ownTranslation, type Lang } from '../i18n';
+
+const offers = Object.fromEntries(
+  (locales as Lang[]).flatMap((l) => {
+    const text = ownTranslation(l, 'lang.suggest');
+    const action = ownTranslation(l, 'lang.suggest.switch');
+    const dismiss = ownTranslation(l, 'lang.suggest.dismiss');
+    return text && action && dismiss ? [[l, { text, action, dismiss, htmlLang: languages[l].htmlLang }]] : [];
+  }),
+);
+---
+
+<aside
+  data-lang-suggest
+  hidden
+  class="lang-suggest fixed inset-x-3 bottom-3 z-50 mx-auto flex max-w-lg items-center gap-3 rounded-2xl border border-line/90 bg-surface-elevated py-2.5 pr-2 pl-4 shadow-[0_0_0_0.5px_rgba(0,0,0,0.05),0_8px_24px_-4px_rgba(0,0,0,0.08),0_20px_48px_-12px_rgba(0,0,0,0.14)] sm:right-5 sm:bottom-5 sm:left-auto sm:mx-0"
+>
+  <Icon name="globe" size={18} strokeWidth={2} class="shrink-0 text-brand" />
+  <p data-lang-suggest-text class="min-w-0 flex-1 text-[13.5px] leading-snug text-ink"></p>
+  <a
+    data-lang-suggest-go
+    href="/"
+    class="inline-flex h-8 shrink-0 items-center rounded-full bg-brand px-3.5 text-[13px] font-semibold whitespace-nowrap text-white transition hover:bg-brand-dark"
+  ></a>
+  <button
+    type="button"
+    data-lang-suggest-dismiss
+    class="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted transition-colors hover:bg-surface hover:text-ink"
+  >
+    <Icon name="x" size={16} strokeWidth={2.2} />
+  </button>
+</aside>
+<script type="application/json" data-lang-suggest-offers set:html={jsonForScript(offers)}></script>
+
+<style>
+  .lang-suggest {
+    transition:
+      opacity 220ms ease,
+      transform 260ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  .lang-suggest[data-entering] {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .lang-suggest {
+      transition: none;
+    }
+  }
+</style>
