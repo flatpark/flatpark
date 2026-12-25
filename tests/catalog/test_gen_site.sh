@@ -206,10 +206,13 @@ assert_contains "$detail" "View install command"
 assert_contains "$detail" "io.flatpark.TestOne.flatpakref"
 assert_contains "$detail" "/docs/users/setup/"
 # The home Browse banner counts the catalog's sections (Utility + Finance here),
-# and the detail page renders the Sandbox & Packaging Bento plus context-aware back link.
+# and the detail page renders the Sandbox & Packaging Bento, the Apps / <category>
+# breadcrumb and a Report an issue link to FlatPark's bug form.
 assert_contains "$index" "2 categories"
 assert_contains "$detail" 'data-safety-section'
-assert_contains "$detail" 'href="/apps/" data-back-link'
+assert_contains "$detail" '<nav aria-label="Breadcrumb">'
+assert_contains "$detail" 'href="/apps/?section='
+assert_contains "$detail" 'issues/new?template=1-bug.yml&amp;title=%5BBug%5D+io.flatpark.TestOne%3A+'
 
 # Setup is a docs page and carries the remote-add command.
 assert_file "$site_out/docs/users/setup/index.html"
