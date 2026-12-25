@@ -1,13 +1,20 @@
 // How an app is named where search engines read it: the page <title>, the meta
 // description. A Chinese app is searched for by its Chinese name (企业微信, not
-// WeCom), so a name upstream's metainfo ships in Simplified Chinese (nameZh,
-// from enrich.mjs) goes next to the English one, first on the Chinese pages.
+// WeCom), so a translated name upstream's metainfo ships (`names`, from
+// enrich.mjs) goes next to the untagged one: first on pages in that locale,
+// second elsewhere. `defaultName` is the untagged name once loadApps(lang) has
+// put the translation in `name`.
 export function titleName(app, lang) {
-  const zh = app.nameZh;
-  if (!zh) return app.name;
+  const own = app.defaultName ?? app.name;
+  const names = app.names ?? {};
+  const local = names[lang];
+  if (local) return local.includes(own) ? local : `${local} (${own})`;
+  // A page in a locale the app has no name for: the first translation still
+  // helps the people who search for it under that name.
+  const alt = Object.values(names)[0];
+  if (!alt) return own;
   // "码小妹 · EBCrypto" already says both.
-  if (zh.includes(app.name)) return zh;
-  return lang.startsWith('zh') ? `${zh} (${app.name})` : `${app.name} (${zh})`;
+  return alt.includes(own) ? alt : `${own} (${alt})`;
 }
 
 // A Windows program run with Wine: "wine" is half of what people search for.

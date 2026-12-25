@@ -140,10 +140,17 @@ function scoreToken(app, tok) {
  * and derive the category list (with counts) from the apps themselves, so the
  * dropdown only ever offers sections that actually have something in them.
  * `sections` maps a section slug to its label in the reader's language.
+ * `lang` picks the name shown from an app's `names` (translations upstream
+ * ships, keyed by site locale); its other names are matched like tags, so
+ * "WeCom" still finds 企业微信 on the Chinese site and the other way round.
  */
-export function buildIndex(apps, sections = {}, docs = []) {
+export function buildIndex(apps, sections = {}, docs = [], lang = '') {
   const label = (slug) => sections[slug] || slug;
-  const list = apps.map((a) => ({
+  const list = apps.map((a) => {
+    const name = (lang && a.names?.[lang]) || a.name;
+    const otherNames = [a.name, ...Object.values(a.names || {})].filter((n) => n && n !== name);
+    return { ...a, name, tags: [...(a.tags || []), ...otherNames] };
+  }).map((a) => ({
     ...a,
     label: label(a.section),
     nameL: a.name.toLowerCase(),
@@ -415,7 +422,7 @@ export function initSearch(strings, { signal } = {}) {
           loading = null;
           return null;
         }
-        index = buildIndex(apps, meta.sections, docs || []);
+        index = buildIndex(apps, meta.sections, docs || [], meta.lang);
         return index;
       });
     }

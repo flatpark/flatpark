@@ -15,24 +15,26 @@ import { getLangFromUrl, localizePath, sectionLabel, useTranslations } from '../
 
 export function getStaticPaths() {
   const { repo } = loadCatalog();
-  const apps = loadApps();
-  const listed = apps.filter((a) => !isExtension(a));
-  const byPopularity = (a, b) =>
-    (b.stats?.installs30 ?? -1) - (a.stats?.installs30 ?? -1) ||
-    (b.upstreamStars?.count ?? -1) - (a.upstreamStars?.count ?? -1) ||
-    a.name.localeCompare(b.name);
-  const bySection = new Map();
-  for (const a of listed) {
-    const sec = a.section || a.category || 'utilities';
-    if (!bySection.has(sec)) bySection.set(sec, []);
-    bySection.get(sec).push(a);
-  }
-  for (const list of bySection.values()) list.sort(byPopularity);
 
-  // App data itself is locale-independent for now — only the chrome around it
-  // is translated — so every locale gets the same entries.
-  return pathsForLocales(() =>
-    apps.map((app) => {
+  // App content is upstream's own and stays in its language, but names follow
+  // the locale where upstream translated them (loadApps(lang)), so each locale
+  // builds its entries from its own copy.
+  return pathsForLocales((lang) => {
+    const apps = loadApps(lang);
+    const listed = apps.filter((a) => !isExtension(a));
+    const byPopularity = (a, b) =>
+      (b.stats?.installs30 ?? -1) - (a.stats?.installs30 ?? -1) ||
+      (b.upstreamStars?.count ?? -1) - (a.upstreamStars?.count ?? -1) ||
+      a.name.localeCompare(b.name);
+    const bySection = new Map();
+    for (const a of listed) {
+      const sec = a.section || a.category || 'utilities';
+      if (!bySection.has(sec)) bySection.set(sec, []);
+      bySection.get(sec).push(a);
+    }
+    for (const list of bySection.values()) list.sort(byPopularity);
+
+    return apps.map((app) => {
       const sec = app.section || app.category || 'utilities';
       const similar = (bySection.get(sec) || [])
         .filter((other) => other.id !== app.id)
@@ -52,14 +54,15 @@ export function getStaticPaths() {
           used: (app.uses ?? []).map((u) => apps.find((a) => a.id === u.id) ?? { id: u.id, name: u.name }),
         },
       };
-    }),
-  );
+    });
+  });
 }
 
 const { app, repo, collections, similar = [], extensions, consumers, used = [] } = Astro.props;
 const lang = getLangFromUrl(Astro.url);
 const t = useTranslations(lang);
-const fallback = (app.name.match(/[A-Za-z0-9]/g) ?? []).slice(0, 2).join('').toUpperCase();
+// Initials come from the untagged name: a translated one may have no Latin letters.
+const fallback = ((app.defaultName ?? app.name).match(/[A-Za-z0-9]/g) ?? []).slice(0, 2).join('').toUpperCase();
 const latest = app.releases?.[0];
 
 // The shared runtime the app runs on, pulled from Flathub on install. The
@@ -136,8 +139,8 @@ const pageUrl = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : Astr
 const ld = {
   '@context': 'https://schema.org',
   '@type': 'SoftwareApplication',
-  name: app.name,
-  ...(app.nameZh ? { alternateName: app.nameZh } : {}),
+  name: app.defaultName ?? app.name,
+  ...(app.names && Object.keys(app.names).length ? { alternateName: Object.values(app.names) } : {}),
   description: app.summary,
   applicationCategory: sectionLabel(lang, app.section) || app.category,
   operatingSystem: 'Linux',
@@ -954,7 +957,7 @@ const heroStats = [
             {used.length > 0 && (
               <div class="mt-3 flex flex-col gap-1">
                 {used.map((item) => {
-                  const init = (item.name.match(/[A-Za-z0-9]/g) ?? []).slice(0, 2).join('').toUpperCase();
+                  const init = ((item.defaultName ?? item.name).match(/[A-Za-z0-9]/g) ?? []).slice(0, 2).join('').toUpperCase();
                   return (
                     <a
                       href={localizePath(`/apps/${item.id}/`, lang)}
@@ -1009,7 +1012,7 @@ const heroStats = [
             </p>
             <div class="mt-3 flex flex-col gap-1">
               {extensions.slice(0, 4).map((item) => {
-                const init = (item.name.match(/[A-Za-z0-9]/g) ?? []).slice(0, 2).join('').toUpperCase();
+                const init = ((item.defaultName ?? item.name).match(/[A-Za-z0-9]/g) ?? []).slice(0, 2).join('').toUpperCase();
                 return (
                   <a
                     href={localizePath(`/apps/${item.id}/`, lang)}
@@ -1108,7 +1111,7 @@ const heroStats = [
                   <div class="overflow-y-auto overscroll-contain px-4 pt-1 pb-5 sm:px-5">
                     <div class="grid grid-cols-1 gap-1 sm:grid-cols-2">
                       {extensions.map((item) => {
-                        const init = (item.name.match(/[A-Za-z0-9]/g) ?? []).slice(0, 2).join('').toUpperCase();
+                        const init = ((item.defaultName ?? item.name).match(/[A-Za-z0-9]/g) ?? []).slice(0, 2).join('').toUpperCase();
                         return (
                           <a
                             href={localizePath(`/apps/${item.id}/`, lang)}
@@ -1162,7 +1165,7 @@ const heroStats = [
             </div>
             <div class="mt-3 flex flex-col gap-1">
               {similar.map((item) => {
-                const init = (item.name.match(/[A-Za-z0-9]/g) ?? []).slice(0, 2).join('').toUpperCase();
+                const init = ((item.defaultName ?? item.name).match(/[A-Za-z0-9]/g) ?? []).slice(0, 2).join('').toUpperCase();
                 return (
                   <a
                     href={localizePath(`/apps/${item.id}/`, lang)}

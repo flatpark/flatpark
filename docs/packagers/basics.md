@@ -366,6 +366,14 @@ The rest of the metainfo:
   unmodified. A closed-source package that injects code says what it injects
   instead of "unmodified". A package from a [build repository](#build-repositories)
   names that repository and points its support links there.
+- **Add the app's name in other languages** when upstream uses it, as a
+  translated `<name>`, such as `<name xml:lang="zh_CN">企业微信</name>` next to
+  `<name>WeCom</name>`. The site shows it on pages in that language, puts it
+  next to the untagged name in page titles, and matches it in search. GNOME
+  Software and KDE Discover show it to users of that language. Only the name
+  is used this way: the description stays in the untagged language. Which
+  `xml:lang` tags count for which site language is listed in
+  `site/src/i18n/config.mjs` (`appstream`).
 - **Wrap commands in `<code>` tags.** Put each complete command, including its
   arguments, in its own tag, with surrounding prose and punctuation outside.
   The site uses this markup to detect `flatpak run` and `flatpak override`

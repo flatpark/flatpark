@@ -15,7 +15,7 @@ const lang = getLangFromUrl(Astro.url);
 const t = useTranslations(lang);
 
 const { repo } = loadCatalog();
-const apps = loadApps();
+const apps = loadApps(lang);
 // Default order: newest listing first (the home grid opens on Popular).
 // Install counts and upstream stars are both optional (the build reads them
 // best-effort), so each order only appears when there is something to order
@@ -50,6 +50,8 @@ const initialCards = ordered.filter((a) => !isExtension(a)).slice(0, INITIAL_BAT
 const browseCatalog = ordered.map((a) => ({
   id: a.id,
   n: a.name,
+  // The untagged name, only when `n` is a translation: initials need Latin letters.
+  ...(a.defaultName && a.defaultName !== a.name ? { f: a.defaultName } : {}),
   s: a.summary || '',
   c: a.section || a.category || 'utilities',
   i: a.iconThumb || a.icon || '',

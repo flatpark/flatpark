@@ -4,20 +4,21 @@
 // grows with the catalog and would otherwise be paid for on every navigation,
 // while as its own URL it is fetched once and then served from the HTTP cache.
 //
-// Locale-independent on purpose — names, summaries and tags come from upstream
-// metainfo and are not translated; only the category *label* differs per
-// locale, and the client resolves that from the slug against a per-page table
-// (see Base.astro).
+// Locale-independent on purpose — summaries and tags come from upstream
+// metainfo and are not translated. What differs per locale the client resolves
+// against a per-page table (see Base.astro): the category *label* from the
+// slug, and the name from `names`, the translations upstream ships keyed by
+// site locale. Every name is matched whatever the page's language.
 import { loadApps } from '../lib/data.mjs';
 
 export function GET() {
   const apps = loadApps().map((a) => ({
     id: a.id,
     name: a.name,
+    ...(a.names && Object.keys(a.names).length ? { names: a.names } : {}),
     summary: a.summary || '',
     section: a.section || a.category || 'utilities',
-    // The Chinese name rides along as a tag: tags are matched, never shown.
-    tags: a.nameZh && !(a.tags ?? []).includes(a.nameZh) ? [...(a.tags ?? []), a.nameZh] : (a.tags ?? []),
+    tags: a.tags ?? [],
     icon: a.iconThumb || a.icon || '',
     approved: a.upstreamApproved ? 1 : 0,
   }));

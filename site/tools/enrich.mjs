@@ -11,6 +11,7 @@ import { XMLParser } from 'fast-xml-parser';
 import sharp from 'sharp';
 import { requiresOf, installWith } from '../src/lib/requires.mjs';
 import { starsRepoOf } from '../src/lib/stars.mjs';
+import { languages, normalizeAppstreamLang } from '../src/i18n/config.mjs';
 import { sectionFor } from '../../scripts/lib/catalog-sections.mjs';
 import { baseFs, describePermission } from '../../scripts/lib/permission-levels.mjs';
 
@@ -370,6 +371,26 @@ const langOf = (node) =>
 const isSourceLang = (node) => langOf(node) == null;
 /** textOf for a field upstream may have shipped once per language. */
 const sourceText = (x) => textOf(toArray(x).find(isSourceLang) ?? '');
+
+/**
+ * `{ <site locale>: name }` from a component's <name> elements, for each locale
+ * whose `appstream` tags (best first) match one of them. A translation equal
+ * to the untagged name says nothing and is left out.
+ */
+function localizedNames(nameNodes, sourceName) {
+  const byTag = new Map();
+  for (const n of toArray(nameNodes)) {
+    const tag = langOf(n);
+    const text = textOf(n);
+    if (tag != null && text) byTag.set(normalizeAppstreamLang(tag), text);
+  }
+  const out = {};
+  for (const [locale, { appstream = [] }] of Object.entries(languages)) {
+    const name = appstream.map((tag) => byTag.get(tag)).find(Boolean);
+    if (name && name !== sourceName) out[locale] = name;
+  }
+  return out;
+}
 
 const xml = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: '@_', trimValues: true });
 // A second parser that preserves child order, so an AppStream <description>'s
@@ -841,11 +862,13 @@ async function enrichOne(file) {
         };
       }).filter((r) => r.version);
       out.developer = sourceText(comp.developer?.name) || sourceText(comp.developer_name) || '';
-      // The Simplified Chinese name upstream ships, for Chinese apps whose
-      // English name nobody searches for (企业微信, not WeCom). Page titles
-      // and the search index carry it next to the English one.
-      const zhName = textOf(toArray(comp.name).find((n) => /^zh([-_](cn|hans(-cn)?))?$/i.test(langOf(n) ?? '')) ?? '');
-      if (zhName && zhName !== base.name) out.nameZh = zhName;
+      // Translated names upstream ships, keyed by site locale: a reader of
+      // the Chinese site knows 企业微信, not WeCom. Pages show the one for
+      // their locale; titles and the search index carry them next to the
+      // untagged name. Which xml:lang tags count for which locale is in
+      // i18n/config.mjs.
+      const names = localizedNames(comp.name, base.name);
+      if (Object.keys(names).length) out.names = names;
       const lic = parseLicense(textOf(comp.project_license));
       if (lic) out.license = lic;
       for (const u of toArray(comp.url)) {

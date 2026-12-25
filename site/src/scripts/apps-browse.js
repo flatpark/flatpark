@@ -23,7 +23,7 @@ export function renderCardHtml(app, baseHref, approvedLabel) {
   const href = `${baseHref}${encodeURIComponent(app.id)}/`;
   const iconHtml = app.i
     ? `<img class="app-icon h-16 w-16 shrink-0 object-contain" src="${escapeHtml(app.i)}" alt="" width="64" height="64" loading="lazy" decoding="async" />`
-    : `<div class="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-brand/12 text-base font-black text-brand" aria-hidden="true">${escapeHtml(fallbackInitials(app.n))}</div>`;
+    : `<div class="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-brand/12 text-base font-black text-brand" aria-hidden="true">${escapeHtml(fallbackInitials(app.f || app.n))}</div>`;
   const shieldHtml = app.a
     ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="13" height="13" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="-translate-y-[1.5px] shrink-0 text-brand" role="img" aria-label="${escapeHtml(approvedLabel)}"><title>${escapeHtml(approvedLabel)}</title>${ICON_SHIELD}</svg>`
     : '';
