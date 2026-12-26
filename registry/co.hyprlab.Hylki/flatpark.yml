@@ -79,6 +79,19 @@ policy:
         Thunderbird Flatpak (its newer app id). The grant reaches the rest of
         that profile too, mail and saved passwords included. As upstream's
         Flatpak.
+    - permission: --talk-name=org.gnome.OnlineAccounts
+      reason: >-
+        Signs in to Google accounts through GNOME Online Accounts, which can
+        supply host account access tokens.
+    - permission: --filesystem=xdg-data/sequoia/keystore:create
+      reason: >-
+        Uses the host Sequoia OpenPGP key store to sign and decrypt mail. This
+        can access and modify your private keys.
+    - permission: --filesystem=xdg-data/applications:create
+      reason: >-
+        Copies its launcher into the host applications directory to apply the
+        chosen icon. It can also change the commands other launchers run outside
+        the sandbox when opened.
 # No `packaging:` entries: the package starts Hyprlab's binary unmodified. The
 # prebuilt poppler-glib library beside it is support-files, which the site
 # derives from the manifest.

@@ -161,6 +161,44 @@ the [PipeWire socket](#the-pipewire-socket), a path that holds keys, saved
 passwords or login sessions (`~/.ssh`, `~/.gnupg`, browser profiles, other apps'
 data under `~/.var/app`), and the keyring's bus names
 (`org.freedesktop.secrets`, `org.gnome.keyring`, `org.kde.kwalletd*`).
+Also declared are host container and virtualization sockets, writable host
+startup files and module or extension directories, access to other Snap apps'
+data and Sequoia keys, and session bus grants to host execution services or
+online accounts. Owning a sensitive bus name also permits talking to it; a
+wildcard that includes such a name is flagged too. Equivalent paths and parent
+directories count, including read-only access where reading credentials or
+connecting to a socket is the risk.
+
+Container and virtualization services can be an indirect equivalent of
+running host commands. A Docker or Podman API can run code with the service
+user's access to the host; unrestricted access to a root-run daemon, including
+system libvirt, can be equivalent to root. A read-only filesystem mount
+does not make the socket's API read-only. The service's own authorization
+still applies.
+
+Other indirect routes are writable autostart, user service, extension and
+module directories (host processes can load that code later), session bus
+access to services such as systemd and KWin that can run host code, and
+writable Flatpak overrides (an app can grant itself host command access).
+The full session bus also reaches services that can execute host commands.
+A writable home grant can similarly alter shell startup files; its existing
+declaration requirement is unchanged. Explain these consequences in the
+reason, even where an app only uses a narrower feature.
+
+Writable desktop launchers, GTK and LibreOffice configuration, Tuna extension
+manifests, and the SculptForge Blender bridge directory may also cause host
+processes to launch code. The GNOME Shell and extension services, direct
+dconf access, the system systemd service and host software management
+services are high-risk even where their operations require host authorization.
+Direct access to the portal permission store is also high-risk because it can
+change saved portal permissions for applications.
+X11 (including its fallback), PulseAudio, raw input devices, agent sockets,
+cryptographic tokens, identity broker access and read-only agent session logs
+are medium-risk; the existing declaration requirement for home still applies.
+Direct Bluetooth, printing, connected device and call control, session and
+screen lock control, and host browser web app management are also medium-risk:
+apps can initiate operations or change host or connected device state.
+
 [`scripts/lib/permission-levels.mjs`](../../scripts/lib/permission-levels.mjs) is the
 list; the site and the descriptor audit both read it.
 

@@ -44,21 +44,29 @@ policy:
         Installing, updating and removing apps in the system-wide Flatpak
         installation goes through Flatpak's system helper, which checks with
         polkit (and may ask for your password) before it changes anything.
+        Authorized changes may install software with broader permissions that
+        runs outside this app's sandbox.
     - permission: --system-talk-name=org.freedesktop.PackageKit
       reason: >-
         Software lists, installs and updates your distribution's packages
         through PackageKit, which checks with polkit (and may ask for your
         password) before system-wide changes.
+        Authorized package transactions may execute privileged package scripts
+        outside the sandbox.
     - permission: --system-talk-name=org.rpm.dnf.v0
       reason: >-
         On Fedora and other dnf5 systems, Software lists, installs and updates
         the distribution's packages through the dnf5 daemon, which checks with
         polkit (and may ask for your password) before system-wide changes.
+        Authorized package transactions may execute privileged package scripts
+        outside the sandbox.
     - permission: --system-talk-name=org.projectatomic.rpmostree1
       reason: >-
         On Fedora Silverblue and other rpm-ostree systems, Software checks for,
         downloads and applies system updates through the rpm-ostree daemon,
         which checks with polkit before it changes the system.
+        Authorized updates can install software and services that run outside
+        the sandbox.
     - permission: --system-talk-name=org.freedesktop.fwupd
       reason: >-
         Software shows and installs firmware updates for your computer and
@@ -84,6 +92,32 @@ policy:
         Read-only: Software reads your system's /etc for the distribution's
         repository files, os-release and settings overrides. It can read the
         rest of /etc too.
+    - permission: --filesystem=~/snap:ro
+      reason: >-
+        Read-only access to Snap app data for managing Snap applications. It may
+        read other Snap apps' private data.
+    - permission: --filesystem=xdg-config/systemd/user:create
+      reason: >-
+        Software installs the user unit for its background service. It can also
+        write other user services that run outside the sandbox.
+    - permission: --filesystem=xdg-config/autostart:create
+      reason: >-
+        Software enables its background service at login. It can also edit other
+        autostart entries that run on the host.
+    - permission: --filesystem=xdg-run/dconf
+      reason: >-
+        Shares update preferences and repository settings with native Software.
+        Along with the dconf service, it can alter host settings that may cause
+        code to run outside the sandbox.
+    - permission: --talk-name=ca.desrt.dconf
+      reason: >-
+        Shares settings with native Software. Host dconf settings may also
+        configure startup commands, shortcuts or extensions that run outside the
+        sandbox.
+    - permission: --filesystem=/run/snapd.socket
+      reason: >-
+        Manages Snap applications through snapd. Authorized installations can
+        install applications and services that run outside this app's sandbox.
 
 # What this package does around the vendor's build; shown on the site as the
 # packaging level. See docs/packagers/playbook.md (golden rule 1).

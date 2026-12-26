@@ -133,6 +133,87 @@ const want = { "--talk-name=org.freedesktop.Flatpak": "warning", "--filesystem=/
 for (const [a, l] of Object.entries(want)) if (m.describePermission(a).level !== l) throw new Error(a + " is " + m.describePermission(a).level);
 ' "$ROOT/scripts/lib/permission-levels.mjs" || { echo "FAIL: escape permission levels"; exit 1; }
 
+# Additional high- and medium-risk permissions (flatpark#2461, flatpark#2462).
+node --input-type=module -e '
+const m = await import(process.argv[1]);
+const groups = {
+  warning: [
+    "--filesystem=/run/docker.sock:ro", "--filesystem=/var/run/docker.sock",
+    "--filesystem=xdg-run/podman", "--filesystem=/run/user/1000/libvirt:ro",
+    "--filesystem=/run/libvirt", "--filesystem=xdg-run",
+    "--filesystem=xdg-config/autostart:create", "--filesystem=~/.config/systemd/user",
+    "--filesystem=xdg-data/gnome-shell/extensions/scribe:create",
+    "--filesystem=home/.local/share/gnome-shell/extension-updates",
+    "--filesystem=xdg-data/gnome-shell", "--filesystem=xdg-config/gtk-3.0",
+    "--filesystem=xdg-config/pkcs11:create", "--filesystem=xdg-config:ro",
+    "--filesystem=xdg-data/sequoia:ro", "--filesystem=~/snap:ro",
+    "--talk-name=org.gnome.OnlineAccounts", "--talk-name=org.kde.KWin",
+    "--talk-name=org.freedesktop.systemd1", "--talk-name=org.kde.*",
+    "--own-name=org.kde.*", "--own-name=org.freedesktop.secrets",
+    "--talk-name=org.freedesktop.impl.portal.PermissionStore",
+    "--own-name=org.freedesktop.impl.portal.PermissionStore",
+    "--talk-name=org.gnome.Shell", "--talk-name=org.gnome.Shell.Extensions",
+    "--talk-name=org.tuna.Shell.Extensions", "--talk-name=ca.desrt.dconf",
+    "--filesystem=xdg-run/dconf", "--filesystem=xdg-data/tuna/extensions:create",
+    "--filesystem=xdg-data/applications:create", "--filesystem=xdg-config/libreoffice",
+    "--filesystem=xdg-config/gtk-4.0", "--filesystem=/run/snapd.socket:ro",
+    "--filesystem=xdg-data/SculptForge/SculptForge/blender:create",
+    "--system-talk-name=org.freedesktop.systemd1",
+    "--system-talk-name=org.freedesktop.PackageKit",
+    "--system-talk-name=org.rpm.dnf.v0", "--system-talk-name=org.projectatomic.rpmostree1",
+    "--system-talk-name=org.freedesktop.Flatpak.SystemHelper",
+  ],
+  caution: [
+    "--talk-name=org.gnome.Mutter.RemoteDesktop", "--talk-name=org.gnome.Shell.Screencast",
+    "--talk-name=org.kde.KWin.ScreenShot2", "--talk-name=org.gtk.vfs.*",
+    "--talk-name=org.gnome.evolution.dataserver.*",
+    "--talk-name=org.gnome.evolution.dataserver.AddressBook10",
+    "--socket=pcsc", "--allow=devel", "--device=input",
+    "--socket=x11", "--socket=fallback-x11", "--socket=pulseaudio",
+    "--talk-name=com.microsoft.identity.broker1", "--filesystem=~/.omp/agent/sessions:ro",
+    "--socket=ssh-auth", "--socket=gpg-agent",
+    "--filesystem=xdg-run/p11-kit/pkcs11", "--filesystem=xdg-run/gvfs",
+    "--filesystem=xdg-run/gvfsd",
+    "--system-talk-name=org.freedesktop.NetworkManager",
+    "--system-talk-name=org.freedesktop.ModemManager1", "--system-talk-name=org.freedesktop.UDisks2",
+    "--filesystem=xdg-data/evolution:ro", "--filesystem=xdg-cache/evolution:ro",
+    "--filesystem=xdg-config/evolution:ro", "--filesystem=/tmp",
+    "--filesystem=/var/tmp", "--filesystem=/run/log/journal:ro", "--filesystem=/var/log/journal:ro",
+    "--allow=bluetooth", "--socket=cups", "--talk-name=org.bluez.obex",
+    "--talk-name=org.pipewire.Telephony", "--talk-name=org.kde.kdeconnect",
+    "--talk-name=org.gnome.Shell.Extensions.GSConnect",
+    "--talk-name=org.gnome.SessionManager", "--talk-name=org.kde.Shutdown",
+    "--talk-name=org.freedesktop.PowerManagement", "--talk-name=org.freedesktop.ScreenSaver",
+    "--talk-name=org.gnome.ScreenSaver", "--talk-name=org.cinnamon.ScreenSaver",
+    "--talk-name=org.mate.ScreenSaver", "--talk-name=org.xfce.ScreenSaver",
+    "--talk-name=org.gnome.Epiphany.WebAppProvider",
+  ],
+};
+for (const [level, args] of Object.entries(groups)) {
+  for (const arg of args) {
+    const p = m.describePermission(arg);
+    if (p.level !== level || !p.detail || m.needsDeclaration(arg) !== (level === "warning"))
+      throw new Error(arg + " has unexpected risk: " + JSON.stringify(p));
+  }
+}
+// Neither read-only startup files nor similarly named paths/services are red.
+for (const arg of ["--filesystem=xdg-config/autostart:ro", "--filesystem=xdg-config/gtk-3.0:ro",
+  "--filesystem=xdg-config/autostart-backup", "--filesystem=xdg-run/podman-backup",
+  "--filesystem=xdg-config/gtk-4.0:ro", "--filesystem=xdg-config/libreoffice:ro",
+  "--filesystem=xdg-data/applications:ro", "--filesystem=xdg-data/tuna/extensions:ro",
+  "--talk-name=org.gnome.Shell.Screencast", "--talk-name=org.freedesktop.impl.portal.PermissionStoreBackup",
+  "--filesystem=~/snapshots", "--own-name=org.kde.StatusNotifierItem-2-1",
+  "--talk-name=org.kde.StatusNotifierWatcher", "--allow=multiarch"]) {
+  if (m.needsDeclaration(arg)) throw new Error(arg + " incorrectly requires a declaration");
+}
+for (const arg of ["--share=ipc", "--talk-name=org.freedesktop.Notifications"]) {
+  if (m.describePermission(arg).level !== "info" || m.needsDeclaration(arg))
+    throw new Error(arg + " rule changed");
+}
+if (m.describePermission("--filesystem=home").level !== "caution" ||
+    !m.needsDeclaration("--filesystem=home")) throw new Error("home rule changed");
+' "$ROOT/scripts/lib/permission-levels.mjs" || { echo "FAIL: expanded permission levels"; exit 1; }
+
 # G2: every red permission on the site is declared with a reason. An undeclared
 # one, a bare string (no reason to show), an entry without a reason and a stale
 # entry fail; a reason may span lines and doesn't swallow the policy keys after it.
