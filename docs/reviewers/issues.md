@@ -32,6 +32,7 @@ What it is about (one per issue, set by the form or when sorting):
 | `enhancement` | A change to an existing package that isn't a bug: a permission, an architecture, a setting |
 | `community` | Growing the project: maintainers, channels, outreach |
 | `ci-alert` | Opened by a failing workflow; never added by hand |
+| `upstream-watch` | The daily digest of upstream issues that mention Flatpak or FlatPark ([below](#upstream-reports)); never added by hand |
 
 What it is waiting for (add and remove as the issue moves):
 
@@ -103,6 +104,7 @@ directly, or by a bot.
 | `enhancement` | `[Enhancement] <app-id>: <what changes>` |
 | `community` | `[Community] <what>` |
 | `ci-alert` | `[CI] <workflow>: <what failed>` (set by `scripts/ci/alert.sh`) |
+| `upstream-watch` | `[CI] upstream-watch: <n> upstream report(s), <m> to check, <YYYY-MM-DD>` (set by the workflow) |
 
 The forms prefill the prefix, except "Something else", which gets one when it
 is sorted. When you open an issue yourself, pick the label first and take its
@@ -154,3 +156,24 @@ app's source or in the package's wrapper, and ask for it by its exact path.
 
 Write down what led to the cause in the reply, so the reporter learns to read
 it too. A pattern that turns up in several reports belongs in this table.
+
+## Upstream reports
+
+Users of a FlatPark package often report a packaging bug to the app's
+developer instead of here. `.github/workflows/upstream-watch.yml` reads every
+listed app's upstream tracker each morning (`scripts/upstream-watch.mjs`) and,
+when any issue written in the last day mentions Flatpak or FlatPark, opens one
+`upstream-watch` issue that lists them all as a checklist, in three groups:
+
+- **Names FlatPark**: the report is about our package.
+- **Probably ours**: the user runs a Flatpak and upstream ships none.
+- **Check which one** (folded): upstream ships its own Flatpak too (a
+  manifest, or a `.flatpak` in its releases); the report's version, install
+  source or log says which.
+
+For each that is ours, fix it here as usual, then answer the upstream issue
+with what was wrong and the PR that fixes it, so the developer isn't left
+debugging our sandbox. Tick the box once it is handled, either way, and close
+the digest when every box is ticked. To look further back, run the workflow by
+hand with more hours, or locally: `node scripts/upstream-watch.mjs --hours 168`
+(set `GH_TOKEN`; `--app <id>` for one app).

@@ -367,6 +367,25 @@ and any disclosed change go.
 
 The rest of the metainfo:
 
+- **Developer is required.** In `<developer><name>…</name></developer>`,
+  use the actual upstream author or organization. Prefer the author name in
+  the upstream project's metadata or README, or the GitHub profile's **Name**
+  field (not its username), or the equivalent on another forge. For example,
+  use Etienne Lescot for OpenScreen, not `getopenscreen`. For an app developed
+  by an organization, use its official display name consistently across its
+  apps; prefer an explicitly credited author over a mere publishing namespace.
+  Use the account username only when no meaningful name is available on the
+  upstream forge; never guess or infer a name from the username.
+  Verify the actual app repository and follow repository redirects. Where
+  `source_url` points at an independent build or mirror, check the upstream
+  repository instead (often recorded as `catalog.stars_repo`). For an app
+  with no public repository or owner account, use the vendor or named author(s).
+  Never leave it empty, name the packager in place of upstream, or use generic
+  labels such as "Community package", "contributors", or "developers".
+  An independently developed installer or fork is credited to its own
+  upstream author; proprietary extension payloads are credited to the vendor,
+  not the extension's packaging repo. Keep community-packaging disclosures
+  in the description, not in the developer field.
 - **Lead with what the app does.** Start the first description paragraph with
   a concise sentence explaining the app's main purpose: the site shows it in
   "About this app". Put packaging disclosures and usage instructions after it.
@@ -710,7 +729,7 @@ repository's maintainer, not by sending users there.
 |-----|------------------|-----|
 | [AyuGram](../../registry/com.ayugram.desktop/com.ayugram.desktop.metainfo.xml) | [jing2uo/ayugram-release](https://github.com/jing2uo/ayugram-release) | no official Linux build |
 | [MEGAsync](../../registry/nz.mega.MEGAsync/nz.mega.MEGAsync.metainfo.xml) | [jing2uo/megasync-release](https://github.com/jing2uo/megasync-release) | official packages use Qt private API and run only on the exact Qt they were built against, which is bundled around them |
-| [OpenModelica](../../registry/org.openmodelica.OpenModelica/org.openmodelica.OpenModelica.metainfo.xml) | [rhgKc2yp/OMEdit-release](https://github.com/rhgKc2yp/OMEdit-release) | official binaries need Qt WebEngine and runtime libraries bundled around them |
+| [OpenModelica](../../registry/org.openmodelica.OpenModelica/org.openmodelica.OpenModelica.metainfo.xml) | [rhgKc2yp/OMEdit-release](https://github.com/rhgKc2yp/OMEdit-release) | assembles the official Debian packages, simulation toolchain dependencies and FMI/SSP schemas |
 | [Ghostty](../../registry/com.mitchellh.ghostty/com.mitchellh.ghostty.metainfo.xml) | [tuna-os/blueshell](https://github.com/tuna-os/blueshell) | no official Linux build |
 | [DaVinci Resolve](../../registry/com.blackmagic.Resolve/com.blackmagic.Resolve.metainfo.xml), [Studio](../../registry/com.blackmagic.ResolveStudio/com.blackmagic.ResolveStudio.metainfo.xml) | [night199uk/resolve-flatpak](https://github.com/night199uk/resolve-flatpak) | the Linux installer is a personally maintained one |
 | [Game Jolt](../../registry/com.gamejolt.GameJolt/com.gamejolt.GameJolt.metainfo.xml) | [jedace07/com.gamejolt.GameJolt](https://github.com/jedace07/com.gamejolt.GameJolt) | official download links expire after 24 hours, so the installer requests a fresh link on first launch |
