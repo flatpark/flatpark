@@ -14,6 +14,12 @@ finish-args:
   # Vulkan/EGL loaders are dlopen()ed from the runtime.
   - --socket=wayland
   - --socket=fallback-x11
+  # Cursor theme, as upstream: without the cursor-shape protocol (GNOME 46,
+  # for one) winit loads the pointer from an Xcursor theme itself. The sandbox
+  # sets no XCURSOR_PATH and the runtime ships no cursor themes, so the pointer
+  # is invisible over the window. The host's themes are under /run/host; the
+  # sandbox's own folders come last, for the fallback `default` theme below.
+  - --env=XCURSOR_PATH=~/.icons:/run/host/user-share/icons:/run/host/share/icons:/app/share/icons:/usr/share/icons:/usr/share/runtime/share/icons:~/.cursors
   # X11 shared memory (MIT-SHM) for the X11 fallback.
   - --share=ipc
   # wgpu GPU compositor (Vulkan, or GL as a fallback).
@@ -79,6 +85,10 @@ modules:
       # .pcraft, .psb and .qoi; the runtime's shared-mime-info covers PSD and the rest.
       - install -Dm644 ai.storyteller.photocraft.mime.xml /app/share/mime/packages/ai.storyteller.photocraft.xml
       - install -Dm644 ai.storyteller.photocraft.png /app/share/icons/hicolor/512x512/apps/ai.storyteller.photocraft.png
+      # Fallback cursor theme, as upstream: on Ubuntu and Debian the host's
+      # `default` theme links into /etc/alternatives, which the sandbox can't
+      # follow. Adwaita is one GNOME installs as a real folder.
+      - install -d /app/share/icons/default && printf '[Icon Theme]\nInherits=Adwaita\n' > /app/share/icons/default/index.theme
     sources:
       # BEGIN MANAGED EXTRA-DATA
       - type: extra-data
