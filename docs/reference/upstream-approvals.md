@@ -27,6 +27,7 @@ Developers who said no to a listing are recorded in
 
 | App | ID | Approval | Date |
 |-----|----|----------|------|
+| Child Time Keeper | `io.github.niccokunzmann.ChildTimeKeeper` | Approved by construction — submitted and maintained by its own developer, whose release workflow builds the tree this package installs and runs `flatpark/publish-action` ([niccokunzmann/restricted-screen-time@aff1e0f](https://github.com/niccokunzmann/restricted-screen-time/commit/aff1e0fcacd8e0edebfea302ed6e9799ee3b77b1)) | 2026-12-21 |
 | Strata | `io.github.lgse.Strata` | [lgse/strata#1503 (comment)](https://github.com/lgse/strata/issues/1503#issuecomment-8085041438) — l0gicgate (LGSE, the owning organization; Strata's top contributor): "FlatPark is now an approved way to install Strata, so please keep the listing and go ahead with the developer-approved shield"; upstream also added FlatPark to its README and `docs/packaging.md` ([lgse/strata#3664](https://github.com/lgse/strata/pull/3664)) | 2026-12-26 |
 | Instally | `io.github.gabors0.Instally` | Approved by construction — submitted and maintained by its own developer, who added `flatpark/publish-action` to upstream releases ([gabors0/instally@f5daf82](https://github.com/gabors0/instally/commit/f5daf8210bbb1fc475e3a2836bb8fde86fd19621)) | 2026-12-22 |
 | PopcornBox | `io.github.fastrizwaan.PopcornBox` | Approved by construction — submitted and maintained by its own developer ([flatpark#2373](https://github.com/flatpark/flatpark/pull/2373)) | 2026-12-22 |
