@@ -1,0 +1,69 @@
+id: ninja.binary.BinaryNinjaFree
+# Binary Ninja Free ships as a portable zip that carries its own Qt 6, ICU and
+# LLDB next to the executable (RUNPATH $ORIGIN). Nothing Qt comes from the
+# runtime, so the self-contained payload runs on org.freedesktop.Platform.
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+command: binaryninja
+separate-locales: false
+build-options:
+  no-debuginfo: true
+# The payload is fetched as extra-data and unpacked by apply_extra on the
+# user's machine; modules here only install the launcher and desktop files.
+finish-args:
+  # Qt 6 (bundled) on Wayland or X11, with GPU rendering.
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # Update checks, the plugin manager, Binary Ninja Cloud, and the built-in
+  # MCP server, which listens on localhost.
+  - --share=network
+  # Binary Ninja keeps its settings, plugins, signatures and licence in
+  # ~/.binaryninja, a dotdir in the home folder that Flatpak does not redirect;
+  # without this grant they would be lost on every exit. Only that directory
+  # is shared, not the rest of the home folder.
+  - --filesystem=~/.binaryninja:create
+  # Files are opened and saved through the desktop file chooser portal. For
+  # binaries kept elsewhere, or to save a .bndb database next to its binary,
+  # the user can grant a folder (documented in the metainfo).
+  # The bundled LLDB debugger uses ptrace on the processes it debugs.
+  # Declared in flatpark.yml policy.dangerous_permissions.
+  - --allow=devel
+modules:
+  - name: binaryninja
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 binaryninja-wrapper /app/bin/binaryninja
+      - install -Dm644 ninja.binary.BinaryNinjaFree.desktop /app/share/applications/ninja.binary.BinaryNinjaFree.desktop
+      - install -Dm644 ninja.binary.BinaryNinjaFree.metainfo.xml /app/share/metainfo/ninja.binary.BinaryNinjaFree.metainfo.xml
+      - install -Dm644 ninja.binary.BinaryNinjaFree.png /app/share/icons/hicolor/512x512/apps/ninja.binary.BinaryNinjaFree.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: binaryninja_free_linux.zip
+        only-arches:
+          - x86_64
+        url: https://github.com/Vector35/binaryninja-api/releases/download/stable/6.0.10905/binaryninja_free_linux.zip
+        sha256: da0a7483b9922b429a978a2a9f6536618e6268a540c845e141c31fc7a8bb53cd
+        size: 460790198
+      - type: extra-data
+        filename: binaryninja_free_linux.zip
+        only-arches:
+          - aarch64
+        url: https://github.com/Vector35/binaryninja-api/releases/download/stable/6.0.10905/binaryninja_free_linux-arm.zip
+        sha256: 0c52e7ecfc8552dedb32a13dae9555b21246ab39d78bf68822a87169249f09a8
+        size: 453816991
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: binaryninja-wrapper
+      - type: file
+        path: ninja.binary.BinaryNinjaFree.desktop
+      - type: file
+        path: ninja.binary.BinaryNinjaFree.metainfo.xml
+      - type: file
+        path: ninja.binary.BinaryNinjaFree.png
