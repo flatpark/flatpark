@@ -162,6 +162,12 @@ const groups = {
     "--system-talk-name=org.freedesktop.PackageKit",
     "--system-talk-name=org.rpm.dnf.v0", "--system-talk-name=org.projectatomic.rpmostree1",
     "--system-talk-name=org.freedesktop.Flatpak.SystemHelper",
+    "--talk-name=org.freedesktop.Flatpak.*", "--talk-name=org.gnome.Shell.Extensions.*",
+    "--talk-name=org.freedesktop.impl.portal.PermissionStore.*",
+    "--own-name=org.freedesktop.secrets.*", "--system-talk-name=org.freedesktop.systemd1.*",
+    "--filesystem=/run/user/1000/pipewire-0:ro",
+    "--filesystem=xdg-data/flatpak/overrides/org.example.App",
+    "--filesystem=/var/lib/flatpak/overrides/org.example.App",
   ],
   caution: [
     "--talk-name=org.gnome.Mutter.RemoteDesktop", "--talk-name=org.gnome.Shell.Screencast",
@@ -169,7 +175,7 @@ const groups = {
     "--talk-name=org.gnome.evolution.dataserver.*",
     "--talk-name=org.gnome.evolution.dataserver.AddressBook10",
     "--socket=pcsc", "--allow=devel", "--device=input",
-    "--socket=x11", "--socket=fallback-x11", "--socket=pulseaudio",
+    "--socket=x11",
     "--talk-name=com.microsoft.identity.broker1", "--filesystem=~/.omp/agent/sessions:ro",
     "--socket=ssh-auth", "--socket=gpg-agent",
     "--filesystem=xdg-run/p11-kit/pkcs11", "--filesystem=xdg-run/gvfs",
@@ -187,6 +193,7 @@ const groups = {
     "--talk-name=org.gnome.ScreenSaver", "--talk-name=org.cinnamon.ScreenSaver",
     "--talk-name=org.mate.ScreenSaver", "--talk-name=org.xfce.ScreenSaver",
     "--talk-name=org.gnome.Epiphany.WebAppProvider",
+    "--talk-name=org.gnome.SessionManager.*",
   ],
 };
 for (const [level, args] of Object.entries(groups)) {
@@ -203,13 +210,23 @@ for (const arg of ["--filesystem=xdg-config/autostart:ro", "--filesystem=xdg-con
   "--filesystem=xdg-data/applications:ro", "--filesystem=xdg-data/tuna/extensions:ro",
   "--talk-name=org.gnome.Shell.Screencast", "--talk-name=org.freedesktop.impl.portal.PermissionStoreBackup",
   "--filesystem=~/snapshots", "--own-name=org.kde.StatusNotifierItem-2-1",
-  "--talk-name=org.kde.StatusNotifierWatcher", "--allow=multiarch"]) {
+  "--talk-name=org.kde.StatusNotifierWatcher", "--allow=multiarch",
+  "--filesystem=xdg-data/flatpak/overrides/org.example.App:ro",
+  "--filesystem=xdg-data/flatpak/overrides-backup/org.example.App",
+  "--talk-name=org.freedesktop.Flatpak.SystemHelper"]) {
   if (m.needsDeclaration(arg)) throw new Error(arg + " incorrectly requires a declaration");
 }
-for (const arg of ["--share=ipc", "--talk-name=org.freedesktop.Notifications"]) {
+for (const arg of ["--share=ipc", "--talk-name=org.freedesktop.Notifications",
+  "--socket=fallback-x11", "--socket=pulseaudio", "--talk-name=org.freedesktop.impl.portal.PermissionStoreBackup.*"]) {
   if (m.describePermission(arg).level !== "info" || m.needsDeclaration(arg))
     throw new Error(arg + " rule changed");
 }
+for (const arg of ["--talk-name=org.freedesktop.Flatpak.*",
+  "--filesystem=xdg-data/flatpak/overrides/org.example.App"]) {
+  if (!m.isEscape(arg)) throw new Error(arg + " incorrectly not an escape");
+}
+if (m.describePermission("--talk-name=org.freedesktop.Flatpak.SystemHelper").detail.includes("flatpak-spawn"))
+  throw new Error("session subservice incorrectly claims host command access");
 if (m.describePermission("--filesystem=home").level !== "caution" ||
     !m.needsDeclaration("--filesystem=home")) throw new Error("home rule changed");
 ' "$ROOT/scripts/lib/permission-levels.mjs" || { echo "FAIL: expanded permission levels"; exit 1; }

@@ -173,11 +173,11 @@ artifact provenance tier (1/2/3).
   `ayatana-stack`), unless a manifest comment says what the app needs that the
   stack leaves out. A Debian package from a signed
   index is a trusted source, but trust alone doesn't make it the right pin.
-- **finish-args risk scan:** escape perms
-  (`--talk-name=org.freedesktop.Flatpak`, `--filesystem=host`, `--filesystem=/`,
-  writable Flatpak override directories) are rejected unless declared in `policy.dangerous_permissions` **with a
-  justification**; declared ones go to a maintainer (NEEDS-HUMAN), who grants
-  them when the app's feature needs them. Warn on `--device=all`,
+- **finish-args risk scan:** all [high-risk permissions](../packagers/permissions.md#declaring-high-risk-permissions),
+  including direct and indirect host command access, and `--filesystem=home`
+  are rejected unless declared in `policy.dangerous_permissions` **with a
+  justification**. Declared sandbox escapes go to a maintainer (NEEDS-HUMAN),
+  who grants them when the app's feature needs them. Warn on `--device=all`,
   `--filesystem=home`, needless `--share=network`.
   For CUDA-only packages, flag `--device=all` unless a separate device or
   compatibility need is justified; CUDA compute itself uses `--device=dri`.
@@ -354,8 +354,9 @@ artifact before filing it, not from a reading of the diff.
 **AUTO-REJECT (any one):**
 - Compliance / legality violation (piracy, malware, trademark, illegal-to-distribute).
   A security testing tool is not one of these; see Phase 6.
-- Sandbox-escape permission (`--talk-name=org.freedesktop.Flatpak`, `--filesystem=host`/`/`,
-  writable Flatpak override directories) **not** declared in `policy.dangerous_permissions` with a justification (declared → NEEDS-HUMAN).
+- A [high-risk permission](../packagers/permissions.md#declaring-high-risk-permissions)
+  or whole-home grant **not** declared in `policy.dangerous_permissions`
+  with a justification (declared sandbox escapes → NEEDS-HUMAN).
 - A `git` source; an unpinned source (archive/extra-data without sha256;
   extra-data `size: 0`).
 - Tier 3 provenance (opaque third-party / submitter-built binary).

@@ -25,11 +25,12 @@ description, so each user decides. Permissions show on every app's page.
 - **The app's own `~/.something`:** Flatpak only redirects the XDG directories.
   An app that writes a dotdir in your home loses it on every restart unless the
   package grants it.
-- **High-risk permissions** (running commands outside the sandbox, devices,
-  direct PipeWire access, the whole home directory) are declared in `flatpark.yml`, argued for in the
+- **High-risk permissions** (running commands outside the sandbox, all devices,
+  direct PipeWire access) are declared in `flatpark.yml`, argued for in the
   PR and reviewed by a maintainer. They are granted when the app's main feature
   needs them, or when leaving them out would take more overrides than a user
   can be expected to manage. The app page marks them with a warning.
+  The whole home directory is medium-risk but must also be declared.
 - **The developer decides for their own app.** When upstream says how they want
   the package to behave, we follow it, and declare what it needs.
 
@@ -165,9 +166,10 @@ Also declared are host container and virtualization sockets, writable host
 startup files and module or extension directories, access to other Snap apps'
 data and Sequoia keys, and session bus grants to host execution services or
 online accounts. Owning a sensitive bus name also permits talking to it; a
-wildcard that includes such a name is flagged too. Equivalent paths and parent
-directories count, including read-only access where reading credentials or
-connecting to a socket is the risk.
+wildcard that includes such a name is flagged too (both the base name and
+its subnames). Equivalent paths and parent directories count, including
+read-only access where reading credentials or connecting to a socket is the
+risk. Writable access to individual Flatpak override files counts too.
 
 Container and virtualization services can be an indirect equivalent of
 running host commands. A Docker or Podman API can run code with the service
@@ -192,9 +194,10 @@ dconf access, the system systemd service and host software management
 services are high-risk even where their operations require host authorization.
 Direct access to the portal permission store is also high-risk because it can
 change saved portal permissions for applications.
-X11 (including its fallback), PulseAudio, raw input devices, agent sockets,
-cryptographic tokens, identity broker access and read-only agent session logs
-are medium-risk; the existing declaration requirement for home still applies.
+Explicit X11 access, raw input devices, agent sockets, cryptographic tokens,
+identity broker access and read-only agent session logs are medium-risk;
+the existing declaration requirement for home still applies.
+Fallback X11 and PulseAudio remain informational.
 Direct Bluetooth, printing, connected device and call control, session and
 screen lock control, and host browser web app management are also medium-risk:
 apps can initiate operations or change host or connected device state.

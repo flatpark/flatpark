@@ -64,10 +64,11 @@ function coversPath(path, target) {
   return path === target || path.startsWith(target + '/') || target.startsWith(path + '/');
 }
 
-// A Flatpak D-Bus wildcard grants the names under that prefix. Owning a
-// name also permits talking to it.
+// A Flatpak D-Bus wildcard grants the base name and its subnames.
+// Owning a name also permits talking to it.
 function coversName(value, name) {
-  return value === name || (value.endsWith('.*') && name.startsWith(value.slice(0, -1)));
+  return value === name || (value.endsWith('.*') &&
+    (name === value.slice(0, -2) || name.startsWith(value.slice(0, -1))));
 }
 
 const HOST_SOCKET_PATHS = [
@@ -120,9 +121,9 @@ export function describePermission(arg) {
     case 'socket': {
       const map = {
         x11: ['socket.x11', 'X11 windowing system', 'caution', 'Display', 'Legacy display protocol; can observe input to other X11 windows'],
-        'fallback-x11': ['socket.fallback_x11', 'X11 (fallback)', 'caution', 'Display', 'When X11 is used, can observe input to other X11 windows'],
+        'fallback-x11': ['socket.fallback_x11', 'X11 (fallback)', 'info', 'Display'],
         wayland: ['socket.wayland', 'Wayland display', 'safe', 'Display'],
-        pulseaudio: ['socket.pulseaudio', 'Audio (PulseAudio)', 'caution', 'Devices', 'Can record microphone input and other applications\' audio'],
+        pulseaudio: ['socket.pulseaudio', 'Audio (PulseAudio)', 'info', 'Devices'],
         pipewire: ['socket.pipewire', 'Audio/video (PipeWire)', 'info', 'Devices'],
         'session-bus': ['socket.session_bus', 'Full session bus access', 'warning', 'Services', 'Can reach any session service, including services that run host commands outside the sandbox'],
         'system-bus': ['socket.system_bus', 'Full system bus access', 'warning', 'Services', 'Can request privileged host operations, subject to system service authorization'],
@@ -150,6 +151,7 @@ export function describePermission(arg) {
     case 'filesystem': {
       const v = value.replace(/:(ro|rw|create)$/, '');
       const readOnly = value.endsWith(':ro');
+      const path = permissionPath(v);
       const map = {
         host: ['filesystem.host', 'All system files', 'warning', 'Filesystem'],
         'host-os': ['filesystem.host_os', 'Host OS files', 'warning', 'Filesystem'],
@@ -160,7 +162,7 @@ export function describePermission(arg) {
         'xdg-run/pipewire-0': ['filesystem.pipewire', 'Direct PipeWire access', 'warning', 'Devices',
           'Can open any camera and other apps\' video streams, including screen shares, without asking'],
       };
-      const m = map[v];
+      const m = map[v] || (path === 'xdg-run/pipewire-0' ? map[path] : undefined);
       // The read-only qualifier is a flag rather than part of the label: the
       // site wraps the translated label with it, since word order differs.
       // :ro doesn't restrict a socket, so the PipeWire grant takes no qualifier.
@@ -180,7 +182,6 @@ export function describePermission(arg) {
       if (isSecretPath(v)) {
         return base('filesystem.secrets', `Files: ${value}`, 'warning', 'Filesystem', 'Holds private keys, saved passwords or login sessions');
       }
-      const path = permissionPath(v);
       const covers = (paths) => paths.some((target) => coversPath(path, target));
       const inside = (target) => path === target || path.startsWith(target + '/');
       // A read-only bind of a socket still permits connecting to it.
@@ -234,14 +235,13 @@ export function describePermission(arg) {
       return base('filesystem.other', `Files: ${value}`, 'caution', 'Filesystem');
     }
     case 'talk-name':
-      // Flatpak's own bus name lets the app run `flatpak-spawn --host`, i.e.
-      // any command outside the sandbox: a sandbox escape (isEscape), so red.
-      // Its sub-names (SystemHelper) aren't, but stay a step above 'info'.
-      if (value === 'org.freedesktop.Flatpak') {
+      // The Flatpak bus name, including a wildcard covering it, enables
+      // flatpak-spawn --host. Its individual subnames do not grant that API.
+      if (coversName(value, 'org.freedesktop.Flatpak')) {
         return base('talk_name.flatpak', `Talk to ${value}`, 'warning', 'Services', 'Can run commands on the host via flatpak-spawn');
       }
       if (value.startsWith('org.freedesktop.Flatpak.')) {
-        return base('talk_name.flatpak', `Talk to ${value}`, 'caution', 'Services', 'Can run commands on the host via flatpak-spawn');
+        return base('talk_name', `Talk to ${value}`, 'caution', 'Services', 'May communicate with a Flatpak subservice on the session bus, if available');
       }
       if (SECRET_SERVICE_NAMES.has(value)) {
         return base('talk_name.secrets', `Talk to ${value}`, 'warning', 'Services',
@@ -259,7 +259,7 @@ export function describePermission(arg) {
         return base('talk_name.dconf', `Host settings service: ${value}`, 'warning', 'Services',
           'Can change host desktop settings that may cause commands or extensions to run outside the sandbox');
       }
-      if (HOST_CODE_NAMES.some((name) => coversName(value, name)) || coversName(value, 'org.freedesktop.Flatpak')) {
+      if (HOST_CODE_NAMES.some((name) => coversName(value, name))) {
         return base('talk_name.host_code', `Host service: ${value}`, 'warning', 'Services',
           'May cause a host service to run scripts or commands outside the sandbox, equivalent to running host commands where the service permits it');
       }
@@ -352,15 +352,11 @@ export function describePermission(arg) {
 
 // Grants that reach outside the sandbox. The audit refuses them unless they
 // are declared, and a maintainer reviews the reason.
-const ESCAPE = ['--talk-name=org.freedesktop.Flatpak', '--filesystem=host', '--filesystem=/'];
+const ESCAPE = ['--filesystem=host', '--filesystem=/'];
 // Write access to flatpak's override files is an escape too: the app can grant
 // itself (or any other app) any permission, the Flatpak talk-name included.
 // Read-only access (a permission viewer) is not.
-const OVERRIDES = [
-  '--filesystem=xdg-data/flatpak', '--filesystem=xdg-data/flatpak/overrides',
-  '--filesystem=~/.local/share/flatpak', '--filesystem=~/.local/share/flatpak/overrides',
-  '--filesystem=/var/lib/flatpak', '--filesystem=/var/lib/flatpak/overrides',
-];
+const FLATPAK_DIRS = ['home/.local/share/flatpak', '/var/lib/flatpak'];
 // Declared although the site shows it in amber: the whole home folder.
 const ALSO_DECLARED = ['--filesystem=home'];
 
@@ -370,7 +366,12 @@ export const baseFs = (arg) => String(arg).replace(/^(--filesystem=[^:]+):(ro|rw
 
 export function isEscape(arg) {
   const base = baseFs(arg);
-  return ESCAPE.includes(base) || (OVERRIDES.includes(base) && !String(arg).endsWith(':ro'));
+  if (ESCAPE.includes(base)) return true;
+  if (base.startsWith('--talk-name=')) return coversName(base.slice('--talk-name='.length), 'org.freedesktop.Flatpak');
+  if (!base.startsWith('--filesystem=') || String(arg).endsWith(':ro')) return false;
+  const path = permissionPath(base.slice('--filesystem='.length));
+  return FLATPAK_DIRS.some((dir) =>
+    path === dir || path === dir + '/overrides' || path.startsWith(dir + '/overrides/'));
 }
 
 // Whether the finish-arg has to be declared in policy.dangerous_permissions:
