@@ -1,0 +1,78 @@
+id: io.github.niccokunzmann.ChildTimeKeeper
+# Child Time Keeper is a Python app (Kivy). The extra-data is upstream's own
+# release asset, child-time-keeper-<version>-flatpark-x86_64.tar.xz: the app,
+# its Python dependencies (wheels for the runtime's Python 3.14) and PortAudio,
+# built by upstream's release workflow in org.freedesktop.Sdk//26.08 from the
+# same manifest as its own Flatpak (packaging/flatpak/ in the upstream repo),
+# with the prefix /app/extra/child-time-keeper. apply_extra unpacks it there.
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+command: child-time-keeper
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Kivy/SDL2 window. X11 (also via XWayland) is used because only X11 lets an
+  # app keep itself fullscreen and on top; native Wayland forbids that.
+  - --socket=x11
+  - --share=ipc
+  # Only so the network monitor portal answers: updates wait for an internet
+  # connection that is not mobile data. (Flatpak downloads the update.)
+  - --share=network
+  - --device=dri
+  # Voice messages: recording and playback
+  - --socket=pulseaudio
+  # Lock screen / standby / log out / restart / shutdown via systemd-logind
+  - --system-talk-name=org.freedesktop.login1
+  # Lock screen via the desktop's screensaver service (KDE, GNOME, Xfce, ...)
+  - --talk-name=org.freedesktop.ScreenSaver
+  - --talk-name=org.gnome.ScreenSaver
+  # Standby / log out / restart / shutdown through the desktop when
+  # systemd-logind refuses the sandbox (GNOME, KDE, Xfce)
+  - --talk-name=org.gnome.SessionManager
+  - --talk-name=org.kde.Shutdown
+  - --talk-name=org.kde.ksmserver
+  - --talk-name=org.xfce.SessionManager
+  - --talk-name=org.freedesktop.PowerManagement
+  # Last resort when the D-Bus calls above or the Flatpak portal fail, for
+  # example under Ubuntu's AppArmor rules: loginctl, systemctl, xdg-screensaver,
+  # dm-tool, gnome-session-quit and xfce4-session-logout, and flatpak update,
+  # info and run for its own update, on the computer itself (flatpak-spawn
+  # --host). This lets the app run commands outside its sandbox.
+  - --talk-name=org.freedesktop.Flatpak
+  # Icon in the system tray (StatusNotifierItem)
+  - --talk-name=org.kde.StatusNotifierWatcher
+  # Export and import the settings file (to use them on another computer)
+  - --filesystem=xdg-download
+  # Register itself to start at login (~/.config/autostart)
+  - --filesystem=xdg-config/autostart:create
+modules:
+  - name: child-time-keeper
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 child-time-keeper-wrapper /app/bin/child-time-keeper
+      - install -Dm644 io.github.niccokunzmann.ChildTimeKeeper.desktop /app/share/applications/io.github.niccokunzmann.ChildTimeKeeper.desktop
+      - install -Dm644 io.github.niccokunzmann.ChildTimeKeeper.metainfo.xml /app/share/metainfo/io.github.niccokunzmann.ChildTimeKeeper.metainfo.xml
+      - install -Dm644 io.github.niccokunzmann.ChildTimeKeeper.svg /app/share/icons/hicolor/scalable/apps/io.github.niccokunzmann.ChildTimeKeeper.svg
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: child-time-keeper.tar.xz
+        only-arches:
+          - x86_64
+        url: https://github.com/niccokunzmann/restricted-screen-time/releases/download/v0.1.35/child-time-keeper-0.1.35-flatpark-x86_64.tar.xz
+        sha256: 86a8c42071be5856a1cd4a7ac6aaaee0f3f96f4e40b92dc0710e3ba93856772d
+        size: 17721604
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: child-time-keeper-wrapper
+      - type: file
+        path: io.github.niccokunzmann.ChildTimeKeeper.desktop
+      - type: file
+        path: io.github.niccokunzmann.ChildTimeKeeper.metainfo.xml
+      - type: file
+        path: io.github.niccokunzmann.ChildTimeKeeper.svg

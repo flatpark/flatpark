@@ -2,7 +2,7 @@ id: org.openmodelica.OpenModelica
 # Simulations generate and compile native code using the LLVM SDK extension
 # and SDK binutils and headers. The Platform runtime lacks the base toolchain.
 runtime: org.kde.Sdk
-runtime-version: "6.11"
+runtime-version: "6.12"
 sdk: org.kde.Sdk
 command: openmodelica
 separate-locales: false
@@ -29,19 +29,18 @@ modules:
       - install -Dm644 org.openmodelica.OpenModelica.metainfo.xml /app/share/metainfo/org.openmodelica.OpenModelica.metainfo.xml
       - install -Dm644 org.openmodelica.OpenModelica.png /app/share/icons/hicolor/256x256/apps/org.openmodelica.OpenModelica.png
     sources:
-      # The independently assembled release bundle contains unmodified official
-      # OpenModelica binaries, Debian dependency libraries and Qt WebEngine from
-      # an exact BaseApp commit. Its SOURCES.lock.json records all inputs. The
-      # release gate resolves every ELF dependency and runs a headless simulation
-      # inside KDE SDK 6.11 before publishing. No BaseApp is copied into our ref.
+      # The release bundle contains official OpenModelica binaries and Debian
+      # dependencies. SOURCES.lock.json records the inputs. The release gate
+      # checks ELF dependencies and runs simulations with KDE SDK 6.12, which
+      # supplies Qt WebEngine.
       # BEGIN MANAGED EXTRA-DATA
       - type: extra-data
         filename: omedit.tar.gz
         only-arches:
           - x86_64
-        url: https://github.com/rhgKc2yp/OMEdit-release/releases/download/v1.27.2-rd4fff4daf3cb20a3/omedit-1.27.2-rd4fff4daf3cb20a3-x86_64.tar.gz
-        sha256: c315913d31b962ef1790f23eb027440ee9060c3e3f47b321f889e21bef01aa1b
-        size: 252654291
+        url: https://github.com/rhgKc2yp/OMEdit-release/releases/download/v1.28.0-recc924f513319bbd/omedit-1.28.0-recc924f513319bbd-x86_64.tar.gz
+        sha256: 04b0be437aca88fc1a1ce38504eafe283d640fa4baa3f3c488a764224c36e1d3
+        size: 157581918
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh
