@@ -41,7 +41,7 @@ ones.
 | `sevenzip` | `sevenzip-v2` | GNOME 51 | 0.5 MB | 7-Zip `7zr`, `.7z` only (an app that unpacks other formats needs the full `7z`) | extra-data | SubtitleEdit |
 | `poppler-glib` | `poppler-glib-v2` | GNOME 51 | 1.5 MB | `libpoppler-glib.so.8` and `libpoppler`, PDF rendering for GLib apps | extra-data | Flux, Strata, Hylki, Inua |
 | `cups-client` | `cups-client-v1` | fd 26.08 | 0.3 MB | CUPS 2.4.20 `lp`, `lpstat`, `lpoptions` behind a wrapper that finds the CUPS socket Flatpak mounted; for print dialogs that run them | extra-data | WordCraft, PhotoCraft, PdfCraft, VectorCraft, GridCraft, DesignCraft; Bramble Letters, Notes, Values |
-| `sql-clients` | `sql-clients-v1` | fd 25.08 | 0.5 MB | `libmariadb.so.3` with its auth plugins, `libpq.so.5`, `libsybdb.so.5`, `sshpass` | extra-data | [HeidiSQL](../../registry/com.heidisql.HeidiSQL/com.heidisql.HeidiSQL.yml) (on KDE 6.11, a 25.08 base) |
+| `sql-clients` | `sql-clients-v2` | fd 26.08 | 0.5 MB | `libmariadb.so.3` with its auth plugins, `libpq.so.5`, `libsybdb.so.5`, `sshpass` | extra-data | [HeidiSQL](../../registry/com.heidisql.HeidiSQL/com.heidisql.HeidiSQL.yml) (on KDE 6.12, a 26.08 base) |
 | `opencv-imgproc` | `opencv-imgproc-v3` | fd 26.08 | 4.4 MB | OpenCV 4.13 core and imgproc | extra-data | WeMeet (loaded by the screen-share hook) |
 | `wemeet-screenshare-hook` | `wemeet-screenshare-hook-v2` | fd 26.08 | 0.1 MB | libportal and the XWayland screen-share hook | extra-data | WeMeet |
 | `openssl-1.1-compat` | `openssl-1.1-compat-v2` | fd 26.08 | 1.3 MB | `libssl.so.1.1` and `libcrypto.so.1.1` for payloads that predate OpenSSL 3. **1.1.1 is end-of-life**: a last resort | extra-data | None at the moment |
@@ -98,7 +98,7 @@ sources:
   - type: extra-data
     filename: sql-clients.tar.xz
     only-arches: [x86_64]
-    url: https://github.com/flatpark/prebuilt/releases/download/sql-clients-v1/sql-clients-sql-clients-v1-fd-25.08-x86_64.tar.xz
+    url: https://github.com/flatpark/prebuilt/releases/download/sql-clients-v2/sql-clients-sql-clients-v2-fd-26.08-x86_64.tar.xz
     sha256: …
     size: …
   # BEGIN MANAGED EXTRA-DATA
