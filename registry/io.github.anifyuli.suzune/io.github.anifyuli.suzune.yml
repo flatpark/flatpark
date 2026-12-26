@@ -1,0 +1,63 @@
+id: io.github.anifyuli.suzune
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+command: suzune
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  # The equalizer itself: a virtual output through the host's sound server.
+  - --socket=pulseaudio
+  # Moving other apps' sound into the equalizer. pipewire-pulse only lets a
+  # sandboxed client do that when it was granted all devices (it then counts as
+  # a "Manager"); tested without it: apps stay on the plain output and the
+  # equalizer has no effect. Also covers the GPU.
+  - --device=all
+  # Searching and importing headphone presets from AutoEQ, on GitHub.
+  - --share=network
+  # The tray icon, for switching presets with the window closed.
+  - --talk-name=org.kde.StatusNotifierWatcher
+modules:
+  - name: suzune
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 suzune-wrapper /app/bin/suzune
+      - install -Dm644 io.github.anifyuli.suzune.desktop /app/share/applications/io.github.anifyuli.suzune.desktop
+      - install -Dm644 io.github.anifyuli.suzune.metainfo.xml /app/share/metainfo/io.github.anifyuli.suzune.metainfo.xml
+      - install -Dm644 io.github.anifyuli.suzune.svg /app/share/icons/hicolor/scalable/apps/io.github.anifyuli.suzune.svg
+      # The tray icon, by name: the panel gives it its own colour.
+      - install -Dm644 io.github.anifyuli.suzune-symbolic.svg /app/share/icons/hicolor/symbolic/apps/io.github.anifyuli.suzune-symbolic.svg
+    sources:
+      # Opens the AppImage offline, without running it. Outside the managed
+      # block, which the updater rewrites.
+      - type: extra-data
+        filename: appimage-tools.tar.xz
+        only-arches: [x86_64]
+        url: https://github.com/flatpark/prebuilt/releases/download/appimage-tools-v3/appimage-tools-appimage-tools-v3-fd-26.08-x86_64.tar.xz
+        sha256: 2ad7847e871c2f7f24506ecf202ea971ab684aaa457e2f6a594f6bfac96f1297
+        size: 57508
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: suzune.AppImage
+        only-arches: [x86_64]
+        url: https://github.com/Anifyuli/suzune/releases/download/v0.5.0/Suzune_Simpletune-0.5.0-x86_64.AppImage
+        sha256: 8f2ca71f919e59cf8c2de5298e60b6c858de4770ccb646b32d485e10fc7b3af9
+        size: 47589880
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: suzune-wrapper
+      - type: file
+        path: io.github.anifyuli.suzune.desktop
+      - type: file
+        path: io.github.anifyuli.suzune.metainfo.xml
+      - type: file
+        path: io.github.anifyuli.suzune.svg
+      - type: file
+        path: io.github.anifyuli.suzune-symbolic.svg
