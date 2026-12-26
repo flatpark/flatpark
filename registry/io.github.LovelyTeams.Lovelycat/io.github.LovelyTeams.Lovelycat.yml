@@ -1,0 +1,48 @@
+id: io.github.LovelyTeams.Lovelycat
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+command: lovelycat
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # GPUI window: shared memory and the display servers, with DRI so Hashcat
+  # can use the host's GPUs through the OpenCL drivers in the runtime.
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # GitHub update checks and Hashcat, wordlist and component downloads.
+  - --share=network
+  # No file access: hash files, wordlists and disk images are chosen through
+  # the file-chooser portal.
+modules:
+  - name: lovelycat
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 lovelycat-wrapper /app/bin/lovelycat
+      - install -Dm644 io.github.LovelyTeams.Lovelycat.desktop /app/share/applications/io.github.LovelyTeams.Lovelycat.desktop
+      - install -Dm644 io.github.LovelyTeams.Lovelycat.metainfo.xml /app/share/metainfo/io.github.LovelyTeams.Lovelycat.metainfo.xml
+      - install -Dm644 io.github.LovelyTeams.Lovelycat.png /app/share/icons/hicolor/512x512/apps/io.github.LovelyTeams.Lovelycat.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: lovelycat-linux-x86_64.tar.gz
+        only-arches:
+          - x86_64
+        url: https://github.com/LovelyTeams/Lovelycat/releases/download/v0.0.2/lovelycat-linux-x86_64.tar.gz
+        sha256: 7038db699a57cb1642a8ae139bb913b28d08cd09d52ee2ce32b123e34a680322
+        size: 9286606
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: lovelycat-wrapper
+      - type: file
+        path: io.github.LovelyTeams.Lovelycat.desktop
+      - type: file
+        path: io.github.LovelyTeams.Lovelycat.metainfo.xml
+      - type: file
+        path: io.github.LovelyTeams.Lovelycat.png
