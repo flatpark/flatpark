@@ -1,0 +1,85 @@
+id: io.github.rwnicholas.RadicleGIT
+# RadicleGIT is a Python 3 + GTK 4 + Libadwaita + WebKitGTK 6.0 desktop client
+# that drives Git and the Radicle CLI. org.gnome.Sdk 51 provides Python 3,
+# PyGObject, GTK 4, Libadwaita 1, WebKitGTK 6.0, git, and ssh inside the
+# sandbox without needing host-command escapes.
+runtime: org.gnome.Sdk
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: radiclegit
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  - --share=ipc
+  # Native Wayland window with X11 fallback for X11 sessions.
+  - --socket=wayland
+  - --socket=fallback-x11
+  # GPU acceleration for WebKitGTK 6.0 rendering.
+  - --device=dri
+  # Local loopback UI server, Git remotes, and Radicle peer-to-peer node sync.
+  - --share=network
+  # Git over SSH and Radicle Ed25519 identity keys loaded in the host ssh-agent.
+  - --socket=ssh-auth
+  # Git user identity and settings for the SDK's git. Read-only: `git config
+  # --global` writes by rename, which a bind-mounted single file cannot take.
+  - --filesystem=~/.gitconfig:ro
+  - --filesystem=xdg-config/git:ro
+  # Radicle home directory (keys, config.json, local storage, and the live
+  # node/control.sock shared with any host radicle-node daemon).
+  - --filesystem=~/.radicle:create
+modules:
+  - name: radiclegit
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 radiclegit-wrapper /app/bin/radiclegit
+      - install -Dm644 io.github.rwnicholas.RadicleGIT.desktop /app/share/applications/io.github.rwnicholas.RadicleGIT.desktop
+      - install -Dm644 io.github.rwnicholas.RadicleGIT.metainfo.xml /app/share/metainfo/io.github.rwnicholas.RadicleGIT.metainfo.xml
+      - install -Dm644 io.github.rwnicholas.RadicleGIT.svg /app/share/icons/hicolor/scalable/apps/io.github.rwnicholas.RadicleGIT.svg
+    sources:
+      # Bundled downloads: radiclegit.tar.gz is the arch-independent Python +
+      # web UI release from rwnicholas/RadicleGIT; radicle.tar.xz is the
+      # official statically-linked Radicle CLI musl tarball (rad, radicle-node,
+      # git-remote-rad) from files.radicle.xyz. Both are resolved together by
+      # resolve-update.sh.
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: radiclegit.tar.gz
+        only-arches:
+          - x86_64
+        url: https://github.com/rwnicholas/RadicleGIT/releases/download/v1.0.3/radiclegit-v1.0.3.tar.gz
+        sha256: 4b9cd5b68c58fc2ac07879ce89961027dfc6d469090daa4575d6262beb779fd8
+        size: 87915
+      - type: extra-data
+        filename: radiclegit.tar.gz
+        only-arches:
+          - aarch64
+        url: https://github.com/rwnicholas/RadicleGIT/releases/download/v1.0.3/radiclegit-v1.0.3.tar.gz
+        sha256: 4b9cd5b68c58fc2ac07879ce89961027dfc6d469090daa4575d6262beb779fd8
+        size: 87915
+      - type: extra-data
+        filename: radicle.tar.xz
+        only-arches:
+          - x86_64
+        url: https://files.radicle.xyz/releases/1.11.0/radicle-1.11.0-x86_64-unknown-linux-musl.tar.xz
+        sha256: 91b92c9d44c801b5c3c414dd73ea5f7c2da5f066aaf21e45dcba4fcac1a22c5a
+        size: 12450864
+      - type: extra-data
+        filename: radicle.tar.xz
+        only-arches:
+          - aarch64
+        url: https://files.radicle.xyz/releases/1.11.0/radicle-1.11.0-aarch64-unknown-linux-musl.tar.xz
+        sha256: f6b57651fd547f7b613cc51a7b32d8cf08ed675a6a2efc6bc75fe489d4dd51ca
+        size: 10662808
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: radiclegit-wrapper
+      - type: file
+        path: io.github.rwnicholas.RadicleGIT.desktop
+      - type: file
+        path: io.github.rwnicholas.RadicleGIT.metainfo.xml
+      - type: file
+        path: io.github.rwnicholas.RadicleGIT.svg
