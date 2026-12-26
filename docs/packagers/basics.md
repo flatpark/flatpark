@@ -367,6 +367,25 @@ and any disclosed change go.
 
 The rest of the metainfo:
 
+- **Developer is required.** In `<developer><name>…</name></developer>`,
+  use the actual upstream author or organization. Prefer the author name in
+  the upstream project's metadata or README, or the GitHub profile's **Name**
+  field (not its username), or the equivalent on another forge. For example,
+  use Etienne Lescot for OpenScreen, not `getopenscreen`. For an app developed
+  by an organization, use its official display name consistently across its
+  apps; prefer an explicitly credited author over a mere publishing namespace.
+  Use the account username only when no meaningful name is available on the
+  upstream forge; never guess or infer a name from the username.
+  Verify the actual app repository and follow repository redirects. Where
+  `source_url` points at an independent build or mirror, check the upstream
+  repository instead (often recorded as `catalog.stars_repo`). For an app
+  with no public repository or owner account, use the vendor or named author(s).
+  Never leave it empty, name the packager in place of upstream, or use generic
+  labels such as "Community package", "contributors", or "developers".
+  An independently developed installer or fork is credited to its own
+  upstream author; proprietary extension payloads are credited to the vendor,
+  not the extension's packaging repo. Keep community-packaging disclosures
+  in the description, not in the developer field.
 - **Lead with what the app does.** Start the first description paragraph with
   a concise sentence explaining the app's main purpose: the site shows it in
   "About this app". Put packaging disclosures and usage instructions after it.

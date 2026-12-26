@@ -255,6 +255,10 @@ The [review runbook](../reviewers/review-runbook.md) is the full list. The
 common reasons a PR is sent back:
 
 - **Not run.** The PR doesn't say what was tested and what wasn't.
+- **Missing or generic developer.** Prefer the actual upstream author or
+  official organization display name (GitHub profile **Name**, not username);
+  use the username only as a fallback
+  ([rules](basics.md#the-metainfo-and-the-version)).
 - **Optional permissions granted by default** instead of documented as
   overrides; see [permissions](permissions.md).
 - **The wrong kind of source.** The app and anything it needs come in as
