@@ -1,0 +1,47 @@
+id: com.lovelymisclab.app
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: lovelymisclab
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Tauri/WebKitGTK window: shared memory and the display servers, with DRI for
+  # hardware-accelerated WebKit rendering.
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # AI providers, remote modules and the local MCP endpoint.
+  - --share=network
+  # No file access: imports and exports go through the file-chooser portal.
+modules:
+  - name: lovelymisclab
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 lovelymisclab-wrapper /app/bin/lovelymisclab
+      - install -Dm644 com.lovelymisclab.app.desktop /app/share/applications/com.lovelymisclab.app.desktop
+      - install -Dm644 com.lovelymisclab.app.metainfo.xml /app/share/metainfo/com.lovelymisclab.app.metainfo.xml
+      - install -Dm644 com.lovelymisclab.app.png /app/share/icons/hicolor/256x256/apps/com.lovelymisclab.app.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: LovelyMiscLab-linux-x64
+        only-arches:
+          - x86_64
+        url: https://github.com/LovelyTeams/LovelyMiscLab/releases/download/v0.3.2/LovelyMiscLab-0.3.2-linux-x64
+        sha256: 427bf20583eed18911149ce002bfe956f021a94ad39d83b119f19e630d04efea
+        size: 35795944
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: lovelymisclab-wrapper
+      - type: file
+        path: com.lovelymisclab.app.desktop
+      - type: file
+        path: com.lovelymisclab.app.metainfo.xml
+      - type: file
+        path: com.lovelymisclab.app.png
