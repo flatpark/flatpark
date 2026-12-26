@@ -76,6 +76,20 @@ catalog:
   category: Utility
   subcategories: [files, passwords]
   interface: cli
+  host_setup:
+    - en: Set up the host service.
+      zh-Hans: 设置宿主机服务。
+  web_ui:
+    url: http://127.0.0.1:8080/ui
+    launch:
+      en: Start the app before opening the URL.
+  optional_overrides:
+    - id: read-downloads
+      args: ["--filesystem=xdg-download:ro"]
+      detail: {en: Read files in Downloads.}
+  known_limitations:
+    - en: Launch at login is unavailable.
+  known_bugs: [10, 11, 12]
 website: https://example.org/
 maintainer:
   github: testuser
@@ -121,10 +135,37 @@ git -C "$registry" -c user.name=test -c user.email=test@example.org -c commit.gp
 
 data="$tmp/data"
 REGISTRY_DIR="$registry" DATA_DIR="$data" "$ROOT/scripts/catalog/gen-apps-json.sh"
-FLATPARK_DATA_DIR="$data" node "$ROOT/site/tools/enrich.mjs"
+cat > "$tmp/issues.mjs" <<'EOF'
+const fetchOriginal = globalThis.fetch;
+globalThis.fetch = async (url, opts) => {
+  const match = /^https:\/\/api\.github\.com\/repos\/flatpark\/flatpark\/issues\/(\d+)$/.exec(url);
+  if (!match) return fetchOriginal(url, opts);
+  const number = Number(match[1]);
+  if (number === 12) return new Response(null, { status: 503 });
+  return Response.json({ number, title: `Test issue ${number}`, state: number === 10 ? 'open' : 'closed' });
+};
+EOF
+FLATPARK_DATA_DIR="$data" node --import "$tmp/issues.mjs" "$ROOT/site/tools/enrich.mjs"
 
 out="$data/apps/io.flatpark.TestOne.json"
 assert_file "$out"
+node - "$out" "$data/catalog.json" <<'EOF'
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const read = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
+const app = read(process.argv[2]);
+const details = app.catalogDetails;
+assert.equal(app.webUi, false);
+assert.equal(details.host_setup[0]['zh-Hans'], '设置宿主机服务。');
+assert.equal(details.web_ui.url, 'http://127.0.0.1:8080/ui');
+assert.equal(details.web_ui.launch.en, 'Start the app before opening the URL.');
+assert.equal(details.known_limitations[0].en, 'Launch at login is unavailable.');
+assert.deepEqual(details.known_bugs.map(({ title, state }) => [title, state]), [
+  ['Test issue 10', 'open'], ['Test issue 11', 'closed'], [undefined, undefined],
+]);
+assert.equal(details.known_bugs[2].url, 'https://github.com/flatpark/flatpark/issues/12');
+assert.deepEqual(read(process.argv[3]).apps[0].optional_overrides, details.optional_overrides);
+EOF
 # permissions mapped from finish-args
 assert_contains "$out" "\"label\": \"Network access\""
 assert_contains "$out" "\"label\": \"Wayland display\""
@@ -239,7 +280,7 @@ cat > "$app/io.flatpark.TestOne.svg" <<'EOF'
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="blue"/></svg>
 EOF
 REGISTRY_DIR="$registry" DATA_DIR="$data" "$ROOT/scripts/catalog/gen-apps-json.sh" >/dev/null
-FLATPARK_DATA_DIR="$data" node "$ROOT/site/tools/enrich.mjs" >/dev/null 2>&1
+FLATPARK_DATA_DIR="$data" node --import "$tmp/issues.mjs" "$ROOT/site/tools/enrich.mjs" >/dev/null 2>&1
 assert_contains "$out" "\"webUi\": true"
 assert_contains "$out" "\"cli\": false"
 second_thumb="$(node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).iconThumb)' "$out")"

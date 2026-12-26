@@ -162,6 +162,61 @@ packaging:                    # anything beyond a plain launch
 - `packaging` declares what the package changes around the vendor's build;
   the kinds and levels are in [permissions](permissions.md#declaring-changes-to-how-the-app-runs).
 
+### App detail metadata
+
+Use these optional keys under `catalog` when the package has verified setup
+requirements, a local browser UI, optional permissions, limitations or tracked
+bugs. Keep detailed instructions in AppStream metainfo for other software centres.
+
+```yaml
+catalog:
+  host_setup:
+    - en: Install FUSE 3 on the host.
+      zh-Hans: 请在宿主机上安装 FUSE 3。
+  web_ui:
+    url: http://127.0.0.1:8080
+    launch:
+      en: Start the app and then open this address in your browser.
+      zh-Hans: 启动应用后，在浏览器中打开此地址。
+  optional_overrides:
+    - id: downloads-access
+      detail:
+        en: Allow read access to downloads.
+        zh-Hans: 允许读取下载文件夹。
+      args: ["--filesystem=xdg-download:ro"]
+  known_limitations:
+    - en: Launch at login is unavailable.
+      zh-Hans: 无法在登录时自动启动。
+```
+
+- `host_setup` lists steps that are necessary on the host for the app or a
+  named feature to work. Name the feature when the requirement only applies to
+  it. Keep optional tuning in metainfo.
+- `web_ui.url` is the package's default browser address, including any port
+  and path, using HTTP(S) on `localhost`, `127.0.0.1` or `[::1]`.
+  Use it for GUI apps with a browser interface too. The optional `launch`
+  note should explain whether the launcher opens the browser or the user
+  needs to open it and describe any prerequisites such as loading a model.
+- `optional_overrides` lists user-selectable enhancements. Each entry has a
+  stable, unique lowercase kebab-case `id`, a localized `detail`, and an
+  `args` list of literal Flatpak context options in `--option=value` form.
+  Use one argv element per item. Omit scope flags, the app ID, reset commands
+  and paths that users would have to replace. The public `/catalog.json`
+  exposes these entries as `apps[].optional_overrides` for Parkland.
+  Clients apply them to the enclosing app ID with user consent and should
+  remove only the settings they manage when a toggle is turned off.
+- `known_limitations` lists features unavailable or curtailed in the package.
+- `known_bugs` lists unique positive issue numbers from the FlatPark tracker.
+  Confirm each report applies to this package and remove references when the
+  package fix is available. The site reads titles and states from GitHub during
+  the build and retains the issue links if the lookup fails.
+
+Localized text is plain text keyed by locale, with English (`en`) required
+and Simplified Chinese (`zh-Hans`) encouraged. The app page falls back to
+English. Omit unused keys. The descriptor audit uses the site's YAML parser
+for these fields. Install site dependencies with `npm ci --prefix site`
+before auditing descriptors that use them.
+
 ### The manifest
 
 A typical manifest, trimmed (the full file is

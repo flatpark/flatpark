@@ -1,13 +1,15 @@
 #!/usr/bin/env node
 // Audit a FlatPark registry descriptor + its manifest against the review-bar
-// guardrails (see docs/reviewers/review-runbook.md). Dependency-free: the PR gate runs `node`
-// before any `npm ci`, so this uses the same manual line-scan style as
-// read-descriptor.mjs rather than a YAML library.
+// guardrails (see docs/reviewers/review-runbook.md). The build fields use
+// the same line scan as read-descriptor.mjs. Structured catalog details use
+// the site's existing YAML parser.
 //
 //   node scripts/audit-descriptor.mjs <flatpark.yml>
 //
 // Exit 0 = no hard failures (warnings allowed); exit 1 = hard failure(s).
 // Hard failures print `FAIL: ...`; advisory findings print `WARN: ...`.
+import { createRequire } from 'node:module';
+import { catalogDetails, detailFields } from './lib/catalog-details.mjs';
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -49,6 +51,19 @@ try {
 } catch (e) {
   process.stderr.write(`FAIL: cannot read ${file}: ${e.message || e}\n`);
   process.exit(1);
+}
+
+// Keep legacy fields on the line scanner. Parse YAML when a structured
+// detail is present so the audit and the exporter validate the same values.
+if (detailFields.some((field) => descText.includes(field))) {
+  try {
+    const siteRequire = createRequire(new URL('../site/package.json', import.meta.url));
+    catalogDetails(siteRequire('yaml').parse(descText)?.catalog);
+  } catch (e) {
+    fail(e.code === 'MODULE_NOT_FOUND'
+      ? 'install site dependencies (npm ci --prefix site) to audit structured catalog details'
+      : e.message);
+  }
 }
 
 let appId = '';

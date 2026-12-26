@@ -13,6 +13,8 @@ import { requiresOf, installWith } from '../src/lib/requires.mjs';
 import { starsRepoOf } from '../src/lib/stars.mjs';
 import { languages, normalizeAppstreamLang } from '../src/i18n/config.mjs';
 import { sectionFor, sectionsFor } from '../../scripts/lib/catalog-sections.mjs';
+import { catalogDetails } from '../../scripts/lib/catalog-details.mjs';
+import { issueLookup } from './known-bugs.mjs';
 import { baseFs, describePermission } from '../../scripts/lib/permission-levels.mjs';
 
 
@@ -608,6 +610,9 @@ function readDescriptor(dir) {
   return existsSync(path) ? YAML.parse(readFileSync(path, 'utf8')) || {} : null;
 }
 
+const lookupIssue = issueLookup();
+const overridesByApp = new Map();
+
 // The remote FlatPark's install commands name, from the catalog gen-apps-json.sh
 // wrote next to the app files.
 let catalogRemote;
@@ -768,6 +773,7 @@ async function enrichOne(file) {
   const out = { ...base };
   delete out._srcDir;
   delete out._manifest;
+  delete out.catalogDetails;
 
   // defaults so the page can render unconditionally
   out.developer = '';
@@ -886,11 +892,10 @@ async function enrichOne(file) {
     console.warn(`[enrich] ${base.id}: metainfo parse failed: ${e.message}`);
   }
 
-  // 3. flatpark.yml -> maintainer, website, policy
+  // 3. flatpark.yml -> maintainer, website, policy and catalog details
   try {
-    const fyPath = join(srcDir || '', 'flatpark.yml');
-    if (existsSync(fyPath)) {
-      const fy = YAML.parse(readFileSync(fyPath, 'utf8')) || {};
+    const fy = readDescriptor(srcDir);
+    if (fy) {
       if (fy.maintainer) out.maintainer = fy.maintainer;
       if (fy.website) out.website = fy.website;
       if (fy.policy?.proprietary) out.proprietary = true;
@@ -900,6 +905,9 @@ async function enrichOne(file) {
       out.webUi = fy.catalog?.interface === 'web';
       packagingDeclared = fy.packaging;
       out.requires = requiresOf(fy);
+      const { known_bugs, ...details } = catalogDetails(fy.catalog);
+      if (known_bugs) details.known_bugs = await Promise.all(known_bugs.map(lookupIssue));
+      if (Object.keys(details).length) out.catalogDetails = details;
     }
   } catch (e) {
     console.warn(`[enrich] ${base.id}: flatpark.yml parse failed: ${e.message}`);
@@ -962,6 +970,9 @@ async function enrichOne(file) {
   if (stars) out.upstreamStars = stars;
 
   writeFileSync(path, JSON.stringify(out, null, 2) + '\n');
+  if (out.catalogDetails?.optional_overrides) {
+    overridesByApp.set(out.id, out.catalogDetails.optional_overrides);
+  }
   return out.id;
 }
 
@@ -990,6 +1001,18 @@ await Promise.all(
   }),
 );
 console.log(`[enrich] enriched ${n}/${files.length} app file(s) in ${appsDir}`);
+// Per-app JSON is stripped from the published site. Expose the structured
+// override entries on the public catalog for clients such as Parkland.
+const catalogPath = join(dataDir, 'catalog.json');
+if (existsSync(catalogPath)) {
+  const catalog = JSON.parse(readFileSync(catalogPath, 'utf8'));
+  for (const app of catalog.apps) {
+    delete app.optional_overrides;
+    const overrides = overridesByApp.get(app.id);
+    if (overrides) app.optional_overrides = overrides;
+  }
+  writeFileSync(catalogPath, JSON.stringify(catalog, null, 2) + '\n');
+}
 for (const id of editorPicks) {
   if (!enrichedIds.has(id)) console.warn(`[enrich] featured list names unknown app ${id}`);
 }
