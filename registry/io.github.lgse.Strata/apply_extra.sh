@@ -4,13 +4,14 @@ set -eu
 # Runs offline at install time inside org.gnome.Platform. Upstream ships Strata
 # as a plain release tarball: one top-level directory holding the single
 # `strata` binary next to its licenses, desktop entry, icon and D-Bus service
-# files. Only the binary is needed at run time - the desktop entry, icon and
-# AppStream metainfo are shipped by the manifest at build time.
+# files and its bundled plugins. Only the binary and the plugins are needed at
+# run time - the desktop entry, icon and AppStream metainfo are shipped by the
+# manifest at build time.
 
 extra_root="${EXTRA_ROOT:-/app/extra}"
 cd "$extra_root"
 
-for f in strata.tar.gz poppler-glib.tar.xz; do
+for f in strata.tar.gz appimage-tools.tar.xz; do
     [ -f "$f" ] || { echo "missing extra-data: $f" >&2; exit 1; }
 done
 
@@ -26,20 +27,37 @@ bin="$(find stage -mindepth 2 -maxdepth 2 -type f -name strata -print | head -n1
 mkdir -p strata/bin strata/share/strata
 mv "$bin" strata/bin/strata
 
+# First-party plugins (font, certificate, SQLite, hex previews, git status) are
+# not compiled in: a release binary reads them from ../share/strata/plugins
+# beside itself, and without the tree they are missing from Settings ->
+# Plugins (lgse/strata docs/packaging.md, "Bundled plugins"). Older releases
+# carry no plugins/ directory.
+plugins="$(dirname "$bin")/plugins"
+if [ -d "$plugins" ]; then
+    mv "$plugins" strata/share/strata/plugins
+    find strata/share/strata/plugins -type d -exec chmod 0755 {} +
+    find strata/share/strata/plugins -type f -exec chmod 0644 {} +
+fi
+
 # Strata looks for <exe_dir>/../share/strata/install-source.toml - the marker
 # its own AUR packages install - to learn that a package manager owns the
 # binary. With it present the Updates settings show who installed Strata and
 # how to update it, and in-place self-update is refused instead of trying to
 # overwrite a read-only /app/extra.
+# `provider` tells Strata which kind of package this is; without it the marker
+# means an AUR package and its update check fails (lgse/strata#1503). 1.5.1
+# ignores the key, later releases read it.
 cat > strata/share/strata/install-source.toml <<'MARKER'
+provider = "flatpak"
 manager = "Flatpak"
 update_command = "flatpak update io.github.lgse.Strata"
 MARKER
 
 rm -rf stage strata.tar.gz
 
-# The prebuilt archive has one top-level poppler-glib/ directory holding lib/.
-rm -rf poppler-glib
-bsdtar --no-same-owner -xf poppler-glib.tar.xz
-[ -e poppler-glib/lib/libpoppler-glib.so.8 ] || { echo "libpoppler-glib.so.8 not found in poppler-glib.tar.xz" >&2; exit 1; }
-rm -f poppler-glib.tar.xz
+# The prebuilt archive has one top-level appimage-tools/ directory holding bin/.
+# /app/bin/unsquashfs links to it.
+rm -rf appimage-tools
+bsdtar --no-same-owner -xf appimage-tools.tar.xz
+[ -x appimage-tools/bin/unsquashfs ] || { echo "unsquashfs not found in appimage-tools.tar.xz" >&2; exit 1; }
+rm -f appimage-tools.tar.xz
