@@ -167,11 +167,6 @@ before the PR. Each item links to the page that explains it.
 
 ### .NET
 
-- Self-contained .NET 5 and older look for OpenSSL 1.1 and abort on a runtime
-  with only OpenSSL 3 ("No usable version of libssl"): the
-  `openssl-1.1-compat` [prebuilt](../prebuilt.md), appended **last** to
-  `LD_LIBRARY_PATH`. Check `tfm` in `<App>.runtimeconfig.json`; .NET 6 and later
-  don't need it.
 - Never delete a file listed in `<App>.deps.json`, even an unused native
   library: the host checks every entry at start and aborts if one is missing.
 - Avalonia tray: `--own-name=org.kde.*` ([tray](desktop-integration.md#tray-icon-missing)).
@@ -269,9 +264,11 @@ before the PR. Each item links to the page that explains it.
   go through DirectWrite, which only sees fonts registered under
   `HKLM\Software\Microsoft\Windows NT\CurrentVersion\Fonts`. Cellar registers
   the fonts it installs; a font copied into `C:\windows\Fonts` by hand isn't.
-- WPF falls back to a physical Arial and crashes in `TypefaceMap` without one,
-  so a WPF app's prefix needs the Microsoft core fonts, not Liberation
-  (`[fonts] core = "microsoft"`). If it flickers under wined3d, set
+- WPF crashes in `TypefaceMap` when it finds neither the font it asks for nor
+  Arial, and it reads Wine's font replacements, not `FontSubstitutes`. From
+  v1.3.0 Cellar writes those for the free fonts of `font_sets`, bold and italic
+  included, so a WPF app needs no Microsoft fonts; with an older `cellar-cli`
+  it does (`[fonts] core = "microsoft"`). If it flickers under wined3d, set
   `HKCU\Software\Microsoft\Avalon.Graphics` `DisableHWAcceleration=1`.
 - Hebrew, Thai and Sinhala drawn as boxes under a CJK UI font is a Wine
   limit, not the package: GDI shapes complex scripts against the base font only

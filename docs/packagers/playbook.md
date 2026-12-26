@@ -69,7 +69,7 @@ Write the files in [what a package is](basics.md) for the download chosen in
 problems are in [common problems](solutions/README.md). In particular:
 
 - **Pick the runtime** from [choosing a format](formats/README.md#choosing-the-runtime):
-  always the version the rest of the catalog is on, never an older one to dodge a
+  always the current version listed there, never an older one to dodge a
   build break. Moving the catalog to a new version is a
   [batch change](../reviewers/batch-changes.md).
 - **Stack recipes and known problems** → [common problems](solutions/README.md),
@@ -199,7 +199,7 @@ a no.
   and apps whose upstream uses publish-action update within minutes. No version
   is bumped by hand.
 - **A new upstream file that doesn't unpack opens an issue.** The pin is held,
-  so users stay on the last version that installs, and `scripts/ci-alert.sh`
+  so users stay on the last version that installs, and `scripts/ci/alert.sh`
   opens a `ci-alert` issue naming the app. Fix `registry/<id>/apply_extra.sh`,
   check it with `./scripts/check-apply-extra.sh <id>`, and the next run closes
   the issue. A failed `publish` opens the same kind of issue.

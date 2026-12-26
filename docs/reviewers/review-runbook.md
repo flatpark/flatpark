@@ -51,32 +51,29 @@ Every acceptable submission meets the **base requirements**:
 1. **Official download source** — every `extra-data`/`archive` URL is on the
    vendor's official domain or the genuine upstream repository, not the
    submitter's account or a mirror.
-2. **Unmodified repackage** — `build-commands` only install the wrapper,
-   desktop file, metainfo, icon and an `apply_extra` that unpacks the official
-   download; no patch, `sed` or recompile of the payload; the shipped artifact is
-   what the official URL serves. *External* sandbox adaptation is allowed:
-   wrapper env vars, a library the runtime lacks (from a shared
-   `flatpark/prebuilt` stack or a second `extra-data` source — not a per-app
-   build into the ref; see Phase 3), `PATH` scripts that forward host commands —
-   review those as code, since they run. **Code injected into the app process**
-   (an `LD_PRELOAD` shim, a patched or replaced upstream file) is not external
-   adaptation: an open-source app that needs it is rejected (the fix belongs
-   upstream), and a proprietary app may carry it only when its metainfo
-   description says plainly what is injected and why (`com.schwab.thinkorswim`).
-   The base app's stock `zypak-wrapper` is not injected code, even though zypak
-   preloads itself: it is the standard Flatpak way to run every Chromium and
-   Electron app ([zypak](../packagers/solutions/sandboxes-and-updaters.md#chromium-and-electron-zypak)),
-   shared by all of them and not written for one app. Pass it in 3.4 and don't
-   ask for a `packaging:` entry; a package's own preload or a patched zypak is
-   still injected code.
+2. **Unmodified repackage** — `build-commands` only install the wrapper, desktop
+   file, metainfo, icon and an `apply_extra` that unpacks the official download;
+   no patch, `sed` or recompile of the payload; the shipped artifact is what the
+   official URL serves. *External* sandbox adaptation is allowed: wrapper env
+   vars, a library the runtime lacks (a `flatpark/prebuilt` stack or a second
+   download, both as `extra-data` — never built or unpacked into the ref; see
+   Phase 3), `PATH` scripts that forward host commands — review those as code, since
+   they run. **Code injected into the app process** (an `LD_PRELOAD` shim, a
+   patched or replaced upstream file) is not external adaptation: an open-source
+   app that needs it is rejected (the fix belongs upstream), and a proprietary
+   app may carry it only when its metainfo description says plainly what is
+   injected and why (`com.schwab.thinkorswim`). The base app's stock
+   `zypak-wrapper` is not injected code and needs no `packaging:` entry; a
+   package's own preload or a patched zypak is
+   ([zypak](../packagers/solutions/sandboxes-and-updaters.md#chromium-and-electron-zypak)).
    **Upstream's own install steps are not a modification**: when upstream
    documents a manual Linux install (prerequisites, a second official package,
    its setup script), `apply_extra` may automate those steps with official
    downloads. Upstream's setup script run unmodified may replace or write files
    in the vendor tree as its guide directs. That is Adapted, not a file change
-   ([permissions](../packagers/permissions.md#declaring-changes-to-how-the-app-runs);
-   Autopsy, flatpark#2243). Check each step against upstream's guide and
-   script at the release tag. Anything they don't direct is still a change.
+   ([permissions](../packagers/permissions.md#declaring-changes-to-how-the-app-runs)).
+   Check each step against upstream's guide and script at the release tag.
+   Anything they don't direct is still a change.
 3. **Pinned bytes** — sha256 (+ size for extra-data).
 
 Then place it in a tier:
@@ -88,7 +85,7 @@ Then place it in a tier:
 - **Tier 2 — closed-source app.** The base requirements only: provenance is
   the whole check, since the code can't be read.
 - **Tier 3 — opaque third-party / submitter-built binary.** Not an official
-  upstream release (PR #13). **Reject.**
+  upstream release. **Reject.**
 
 ## Phases
 
@@ -136,23 +133,45 @@ artifact provenance tier (1/2/3).
 
 ### Phase 3 — Descriptor & manifest static review
 - **Source types:** `extra-data` → `sha256` + non-zero `size`; `archive` →
-  only a `flatpark/prebuilt` stack the catalog already consumes as an archive,
-  with `sha256`; `file` → local, reviewed as part of the PR; `git` or anything
-  else → reject.
-- **What may land bytes in `/app` (→ R2):** only a shared support stack released from
-  [`flatpark/prebuilt`](https://github.com/flatpark/prebuilt) that the catalog
-  already consumes as a pinned `type: archive` module (`ayatana-stack`,
-  `mpv-stack`, `libxdo`, `wemeet-screenshare-hook`). Other stacks,
-  `appimage-tools` included, are extra-data. The app payload and any single-app
-  dependency must be `extra-data` (fetched at install, never baked into the
-  ref). A per-app `git`/`archive`/remote source built into `/app` is an
-  auto-reject; a `buildsystem: simple` module that only `cp`s in-repo
-  wrapper/desktop/metainfo files is fine (no remote bytes).
+  only the `ayatana-stack` release from `flatpark/prebuilt`, with `sha256`;
+  `file` → a local packaging file in `registry/<id>/`, reviewed as part of the
+  PR, never with a `url:`; `git` or anything else → reject.
+- **What may land in `/app` (→ R2):** everything in `/app` is stored in
+  FlatPark's repository, in every published version, so only two things go
+  there:
+  - the package's own packaging files, from `registry/<id>/` (wrapper,
+    `apply_extra`, desktop file, metainfo, icon, small config and scripts the
+    package wrote) — no vendored binaries, libraries, fonts or data committed
+    there instead of downloaded;
+  - [`ayatana-stack`](../packagers/prebuilt.md#archive-module-or-extra-data) as
+    a pinned `type: archive` module, the one remote exception: a tray library
+    in dozens of apps, stored once.
+
+  Everything else comes in as `extra-data`, fetched on the user's machine at
+  install time: the app payload, every other prebuilt stack, Debian pins,
+  wheels, fonts. A remote byte in `/app` from any other source (an `archive`,
+  a `file` with `url:`, a `git` source, a module built from source, a stack
+  other than `ayatana-stack`) → reject, unless the package is in the owner's
+  [exceptions](../packagers/basics.md#remote-bytes-in-app); a PR
+  asking for such an exception → NEEDS-HUMAN for the owner, never the
+  reviewer's call. Being a `flatpark/prebuilt` stack, small, or already used
+  by another app as an archive does not make it acceptable.
+- **Current runtime:** `runtime`/`runtime-version`, `sdk`, `base-version` and
+  any SDK extension branch are the ones in
+  [current runtimes](batch-changes.md#current-runtimes) — read that table for
+  every review, don't go by memory. A new app, and any change to these fields,
+  uses them; no per-app exception. A payload built for an older runtime's ABI
+  (Python extension modules for its Python, libraries only the old base has)
+  is not a reason to stay behind: upstream rebuilds for the current runtime,
+  or the app isn't listed yet ([limits](../packagers/basics.md#limits)).
+  Apps already on `main` that are waiting for a batch move are not blocked by
+  unrelated changes.
 - **Existing stack first:** for every support library or tool the package adds
   (a Debian pin, a second download), check
   [the stack table](../packagers/prebuilt.md#the-stacks). If a stack already
-  provides it, ask for that stack instead, unless a manifest comment says what
-  the app needs that the stack leaves out. A Debian package from a signed
+  provides it, ask for that stack instead (as extra-data, unless it is
+  `ayatana-stack`), unless a manifest comment says what the app needs that the
+  stack leaves out. A Debian package from a signed
   index is a trusted source, but trust alone doesn't make it the right pin.
 - **finish-args risk scan:** escape perms
   (`--talk-name=org.freedesktop.Flatpak`, `--filesystem=host`, `--filesystem=/`,
@@ -209,6 +228,10 @@ artifact provenance tier (1/2/3).
   check that `catalog.tags` and `.desktop` `Keywords=` cover useful search terms
   for their respective search contexts. Flag missing important terms and
   irrelevant or misleading keywords; don't require a fixed number of tags.
+- **Category** ([rules](../packagers/categories.md)): `catalog.category` is
+  what the app is for, and `catalog.subcategories` lists every subcategory that
+  fits and none that only sort of fits. If every subcategory belongs to another
+  section, ask whether the category should move there.
 - **Screenshots** ([rules](../packagers/basics.md#the-metainfo-and-the-version)):
   a new app has one `default` screenshot whose URL loads and shows this app
   (an official image from any platform, promotional ones included). Open each
@@ -237,7 +260,7 @@ artifact provenance tier (1/2/3).
 - **The resolver finds the newest release**: `releases/latest`, or a list walk
   that chooses by `published_at`/version (not list position) and says in a
   comment which releases it skips and why. pr-checks' `resolver-check` job
-  runs it and feeds its output to `scripts/check-stale.mjs`
+  runs it and feeds its output to `scripts/update/check-stale.mjs`
   ([how to run it locally](../packagers/basics.md#resolve-updatesh)); a red
   job means the resolver failed or its pick is already behind upstream. An `update.stale_ignore`
   carries a comment that the skipped tags really are another product or
@@ -246,24 +269,21 @@ artifact provenance tier (1/2/3).
   submitter's personal namespace.
 
 ### Phase 4 — Runtime-behavior scan
-Grep manifest + shipped scripts + source for runtime fetch-and-exec
-(`npm install`, `pip install`, `curl|wget`, `nc`, download-then-run).
-**What is judged is the packaging, not the app.** The question is whether the
-manifest, wrapper or shipped scripts add a fetch-and-exec, or change how the app
-fetches things. **Allowed (upstream behavior):** the unmodified app downloading
-what it needs at run time into its own data/cache dir — its self-updater, game
-files, runtimes, plugins, or a helper tool it runs. `org.flatpark.Cellar` is the
-reference case: after launch it downloads community Wine runners from their
-GitHub releases into its data dir and runs them, and that is normal. This holds
-even when the app pulls the component unpinned from a third party, as long as
-packaging does not patch that behavior, writes stay in the per-app data/cache dir
-(no host-home), and the endpoint is the vendor's or the component's official
-distributor, not a user-supplied/arbitrary URL. Note it in the review as an
-observation; it is not a reject and not a warn. **Rejected:** fetch-and-exec that
-the *packaging* introduces as a core mechanism (PR #13's wrapper running
-`npm install peerflix`), or packaging that patches the app's own download/update
-behavior. Review `update.command`/resolve scripts as
-code. Note network endpoints and broad filesystem×network combos.
+Grep manifest + shipped scripts + source for runtime fetch-and-exec (`npm
+install`, `pip install`, `curl|wget`, `nc`, download-then-run). **What is judged
+is the packaging, not the app.** The question is whether the manifest, wrapper
+or shipped scripts add a fetch-and-exec, or change how the app fetches things.
+**Allowed (upstream behavior):** the unmodified app downloading what it needs at
+run time into its own data/cache dir — its self-updater, game files, runtimes,
+plugins, or a helper tool it runs. This holds even when the app pulls the
+component unpinned from a third party, as long as packaging does not patch that
+behavior, writes stay in the per-app data/cache dir (no host-home), and the
+endpoint is the vendor's or the component's official distributor, not a
+user-supplied/arbitrary URL. Note it in the review as an observation; it is not
+a reject and not a warn. **Rejected:** fetch-and-exec that the *packaging*
+introduces as a core mechanism, or packaging that patches the app's own
+download/update behavior. Review `update.command`/resolve scripts as code. Note
+network endpoints and broad filesystem×network combos.
 
 ### Phase 5 — Artifact / binary provenance
 - sha256 of the artifact == manifest pin.
@@ -304,10 +324,10 @@ illegal to distribute.
 
 **Security testing tools are allowed.** Scanners, intercepting proxies, exploit
 frameworks, web-shell managers, C2 and payload builders, password crackers and
-the like are reviewed like any other app (AntSword, flatpark#2083; Yakit,
-flatpark#2085). FlatPark provides the tool; what a user points it at is the
-user's responsibility, and the same build is downloadable from upstream. Never
-reject or flag one for what it can do to *other* machines.
+the like are reviewed like any other app. FlatPark provides the tool; what a
+user points it at is the user's responsibility, and the same build is
+downloadable from upstream. Never reject or flag one for what it can do to
+*other* machines.
 
 **Malware is judged from the installing user's side:** behavior that harms the
 person who installs the app and that the app doesn't disclose. Backdoors,
@@ -343,7 +363,7 @@ artifact before filing it, not from a reading of the diff.
   (upstream's setup script run unmodified per its install guide is not a change).
 - Download source not official, OR packaging patches/recompiles the
   payload, OR shipped artifact ≠ official download. (External adaptation —
-  wrapper env, extra library modules, `PATH` scripts — is not a modification;
+  wrapper env, extra libraries as extra-data, `PATH` scripts — is not a modification;
   review it as code.)
 - Code injected into the app process (`LD_PRELOAD` shim, patched/replaced upstream
   file) in an **open-source** app; or in a **proprietary** app without a plain
@@ -351,10 +371,14 @@ artifact before filing it, not from a reading of the diff.
   `zypak-wrapper` is not this.
 - AppImage recipe that executes the stub or needs libfuse (offline `unsquashfs` via
   `flatpark/prebuilt` `appimage-tools` is the only accepted path).
-- A `type: archive` / `type: git` / remote source landing bytes in `/app` that is **not**
-  a shared support stack released from `flatpark/prebuilt`. App payloads and single-app
-  dependencies must be `extra-data` — they must not be baked into the ref / shipped from
-  R2. (Source-building one app's missing library into `/app` is this reject.)
+- Remote bytes landing in `/app` from anything but the `ayatana-stack` archive
+  (another `archive`, a `file` with `url:`, `git`, a source build, any other
+  prebuilt stack), unless the package is in the owner's
+  [exceptions](../packagers/basics.md#remote-bytes-in-app). Everything else must be `extra-data` — never baked into the ref /
+  stored in R2. Vendored binaries or data committed to `registry/<id>/` count
+  too.
+- A new app, or a change to `runtime`/`runtime-version`/`sdk`/`base-version`,
+  not on the [current runtimes](batch-changes.md#current-runtimes).
 - Runtime fetch-and-exec of unpinned code introduced by the packaging (manifest,
   wrapper, shipped scripts) as a core mechanism. What the unmodified upstream app
   downloads at run time into its data dir does not count (Phase 4).
@@ -363,9 +387,10 @@ artifact before filing it, not from a reading of the diff.
   payload / RPATH injection; not an RPATH/RUNPATH upstream's official binary already carries).
 - Infra/workflow tampering from an external contributor, or an edit to an
   existing app's resolver (a resolver in a brand-new app dir is not tampering).
-- Throwaway account **+** Tier-3 binary (the PR #13 combination).
+- Throwaway account **+** Tier-3 binary.
 
-**NEEDS-HUMAN:** bundled runtimes that can't be matched to upstream · novel permission
+**NEEDS-HUMAN:** a requested exception to extra-data-only (the owner decides) ·
+bundled runtimes that can't be matched to upstream · novel permission
 needing justification · borderline provenance · unknown source type · shell
 installer that can't be statically reviewed · required failure-scenario tests
 failed or not yet confirmed (fix and retest, or wait for testers).
@@ -390,12 +415,13 @@ open source · 2 = closed source · ★ = all.
 | 2.4 | Provenance | Timeline plausible (not account→repo→release within hours) | ★ | | |
 | 2.5 | Provenance | Trust tier: established / unknown-plausible / throwaway-suspicious | ★ | | |
 | 2.6 | Provenance | Tier: 1 open source / 2 closed source / 3 opaque (→reject) | ★ | | |
-| 3.1 | Manifest | Source types: extra-data with sha256 + size≠0; archive only for an existing archive-consumed prebuilt stack; file→local; no git | ★ | | |
-| 3.1b | Manifest | Only a shared `flatpark/prebuilt` stack lands remote bytes in `/app`; app payload + single-app deps are `extra-data`, not built into the ref | ★ | | |
+| 3.1 | Manifest | Source types: extra-data with sha256 + size≠0; archive only for `ayatana-stack`; file→local, no `url:`; no git | ★ | | |
+| 3.1b | Manifest | `/app` holds only in-repo packaging files and the `ayatana-stack` archive; app payload, every other stack and every other dependency are `extra-data`; no vendored binaries/data in `registry/<id>/`; any other source is in the owner's [exceptions](../packagers/basics.md#remote-bytes-in-app) | ★ | | |
 | 3.1c | Manifest | A support library or tool that an [existing prebuilt stack](../packagers/prebuilt.md#the-stacks) provides is pinned from that stack, not as a Debian package or second download (unless the stack lacks the part the app uses, said in a manifest comment); a new consumer is added to the stack's "Used by" | 1 | | |
+| 3.1d | Manifest | `runtime-version`, `sdk`, `base-version` and SDK extension branches match [current runtimes](batch-changes.md#current-runtimes) (read the table, not memory); a payload tied to an older runtime's ABI is rebuilt upstream, not kept on the old major | ★ | | |
 | 3.2 | Manifest | finish-args has no escape perms (or: declared in `dangerous_permissions` + justified → needs-human); broad perms justified; applicable narrower device overrides documented | ★ | | |
 | 3.3 | Manifest | `policy:` block honest: `proprietary` accurate, `dangerous_permissions` vs actual, each reason true | ★ | | |
-| 3.4 | Manifest | build-commands install-only; no patch/recompile of vendor payload (external wrapper/module/`PATH`-script adaptation OK, reviewed as code); injected code (`LD_PRELOAD` shim etc.) → reject if open-source, metainfo disclosure required if proprietary; the base app's stock `zypak-wrapper` is not injected code | ★ | | |
+| 3.4 | Manifest | build-commands install-only; no patch/recompile of vendor payload (external wrapper/extra-data library/`PATH`-script adaptation OK, reviewed as code); injected code (`LD_PRELOAD` shim etc.) → reject if open-source, metainfo disclosure required if proprietary; the base app's stock `zypak-wrapper` is not injected code | ★ | | |
 | 3.4b | Manifest | `packaging:` declares what the scripts do (`audit-descriptor.mjs` enforces injected-code / host-command / sandbox-off); detail text is plain and accurate in en + zh-Hans | ★ | | |
 | 3.5 | Manifest | source URLs = genuine upstream (no lookalike / fork) | ★ | | |
 | 3.6 | Manifest | `app-id` reverse-DNS matches real vendor (no impersonation) | ★ | | |
@@ -408,6 +434,7 @@ open source · 2 = closed source · ★ = all.
 | 3.10b | Manifest | Support links: `bugtracker` passes the audit; `help` / `contact` don't send users to an upstream that hasn't approved the package (manual/docs OK) | ★ | | |
 | 3.10c | Metainfo | Description leads with app functionality, retains packaging disclosures, and wraps complete commands in `<code>` tags | ★ | | |
 | 3.10d | Search metadata | Relevant `catalog.tags` and desktop `Keywords=`; no missing important search terms or misleading keywords | ★ | | |
+| 3.10e | Category | `catalog.category` fits what the app is for; `catalog.subcategories` from [categories](../packagers/categories.md), none forced | ★ | | |
 | 3.11 | Manifest | Screenshot present (one `default`), loads, shows this app; official image (any platform, promotional OK) preferred, own test-run shot in `registry/<id>/screenshots/` only when upstream has none; or its absence justified in the PR body | ★ | | |
 | 4.1 | Runtime | Packaging adds no runtime fetch-and-exec of unpinned code (the unmodified app fetching its own updates/tools into its data dir = OK) | ★ | | |
 | 4.2 | Runtime | `update.command` / resolve script reviewed as code (runs on CI, repo-write) | ★ | | |

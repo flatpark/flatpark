@@ -1,8 +1,9 @@
 // Build-time brand palette extraction from an app's icon (PNG/WebP/SVG).
 // Generates harmonious light & dark card gradients and detects all-white icons
 // so every hero banner and spotlight tile looks crisp without relying on
-// unpredictable upstream screenshots.
-import { existsSync, readFileSync } from 'node:fs';
+// unpredictable upstream screenshots. Slides that do show a screenshot take
+// their backdrop from its edges instead (extractScreenshotBackdrop).
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import sharp from 'sharp';
 import { dataDir } from './data.mjs';
@@ -178,4 +179,74 @@ export function brandBannerStyle(palette) {
     `--fp-do:${palette.darkOrb}`,
     `--fp-glow:${palette.glow}`,
   ].join(';');
+}
+
+// Banner backdrop for a hero slide that shows a screenshot: the colour along the
+// screenshot's left and top edges (the two edges that sit inside the banner), so
+// the banner and the screenshot read as one surface. Returns null when the
+// screenshot is not on disk or has no opaque edge to sample.
+function screenshotFile(url, id, index) {
+  if (!url) return null;
+  if (url.startsWith('/')) {
+    const p = join(dataDir, url.replace(/^\//, ''));
+    return existsSync(p) ? p : null;
+  }
+  // Data enriched without the screenshot cache still points upstream; enrich names
+  // its cached copies <id>-<index>-<hash>.webp, so use that one when it is there.
+  const dir = join(dataDir, 'screenshots');
+  if (!id || !existsSync(dir)) return null;
+  const name = readdirSync(dir).find((f) => f.startsWith(`${id}-${index}-`));
+  return name ? join(dir, name) : null;
+}
+
+export async function extractScreenshotBackdrop(url, id = '', index = 0) {
+  const key = `shot::${url}::${id}::${index}`;
+  if (cache.has(key)) return cache.get(key);
+  let result = null;
+  const file = screenshotFile(url, id, index);
+  if (file) {
+    try {
+      const SIZE = 96;
+      const BAND = 4;
+      const { data, info } = await sharp(file)
+        .resize(SIZE, SIZE, { fit: 'fill' })
+        .ensureAlpha()
+        .raw()
+        .toBuffer({ resolveWithObject: true });
+      const rs = [], gs = [], bs = [];
+      for (let y = 0; y < info.height; y++) {
+        for (let x = 0; x < info.width; x++) {
+          if (x >= BAND && y >= BAND) continue;
+          const i = (y * info.width + x) * info.channels;
+          if (data[i + 3] < 230) continue;
+          rs.push(data[i]); gs.push(data[i + 1]); bs.push(data[i + 2]);
+        }
+      }
+      if (rs.length >= 20) {
+        const median = (arr) => arr.sort((a, b) => a - b)[arr.length >> 1];
+        const [r, g, b] = [median(rs), median(gs), median(bs)];
+        const [h, s, l] = rgbToHsl(r, g, b);
+        const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+        const dark = lum < 0.5;
+        // Light theme: a pale tint of the same hue (a cool neutral for grey screenshots);
+        // the screenshot then reads as a window on the banner rather than blending in.
+        const grey = s < 0.08;
+        const lh = grey ? 220 : h;
+        const ls = grey ? 0.14 : Math.min(0.5, Math.max(0.25, s * 0.6));
+        result = {
+          // Dark theme: far (top-left) end a touch lighter on dark screenshots, darker on
+          // light ones; the near end is the edge colour itself.
+          from: hslToCss(h, s, Math.min(1, Math.max(0, l + (dark ? 0.05 : -0.04)))),
+          to: `rgb(${r} ${g} ${b})`,
+          lightFrom: hslToCss(lh, ls, 0.955),
+          lightTo: hslToCss(lh + 12, ls, 0.895),
+          dark,
+        };
+      }
+    } catch {
+      result = null;
+    }
+  }
+  cache.set(key, result);
+  return result;
 }

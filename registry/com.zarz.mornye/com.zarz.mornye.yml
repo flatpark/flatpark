@@ -46,19 +46,6 @@ finish-args:
   - --filesystem=xdg-run/app/com.discordapp.Discord/discord-ipc-0
   # Deliberately withheld: home or host filesystem access.
 modules:
-  # Mornye plays through media_kit, which dlopen()s libmpv.so.2 and falls back
-  # to GStreamer when it is missing; the .deb doesn't carry libmpv, and the
-  # GNOME runtime has none. The prebuilt stack installs it under /app/lib,
-  # which is on the loader's default path inside the sandbox.
-  - name: mpv-stack
-    buildsystem: simple
-    build-commands:
-      - cp -a ./. /app/
-    sources:
-      - type: archive
-        url: https://github.com/flatpark/prebuilt/releases/download/mpv-v3/mpv-stack-mpv-v3-gnome-51-x86_64.tar.xz
-        sha256: 5c059a15941eb4fc69c831ccf9ee40a94fe04b2ec4d13a59bf7730094412bf58
-
   - name: mornye
     buildsystem: simple
     build-commands:
@@ -72,14 +59,27 @@ modules:
       - install -Dm644 com.zarz.mornye.metainfo.xml /app/share/metainfo/com.zarz.mornye.metainfo.xml
       - install -Dm644 com.zarz.mornye.png /app/share/icons/hicolor/512x512/apps/com.zarz.mornye.png
     sources:
+      # Mornye plays through media_kit, which dlopen()s libmpv.so.2 and falls
+      # back to GStreamer when it is missing; the .deb doesn't carry libmpv, and
+      # the GNOME runtime has none. FlatPark's prebuilt mpv-stack, unpacked by
+      # apply_extra to /app/extra/mpv-stack and named on LD_LIBRARY_PATH by the
+      # wrapper. Outside the managed block: the updater rewrites that block
+      # whole.
+      - type: extra-data
+        filename: mpv-stack.tar.xz
+        only-arches:
+          - x86_64
+        url: https://github.com/flatpark/prebuilt/releases/download/mpv-v3/mpv-stack-mpv-v3-gnome-51-x86_64.tar.xz
+        sha256: 5c059a15941eb4fc69c831ccf9ee40a94fe04b2ec4d13a59bf7730094412bf58
+        size: 1498524
       # BEGIN MANAGED EXTRA-DATA
       - type: extra-data
         filename: mornye.deb
         only-arches:
           - x86_64
-        url: https://github.com/mornyeapp/Mornye-Desktop/releases/download/v5.5.5/Mornye-v5.5.5-linux-amd64.deb
-        sha256: 235cf3fceb563d37f733e3c4f2a78254fe890dc9708217006b1374255d2f5b26
-        size: 73112060
+        url: https://github.com/mornyeapp/Mornye-Desktop/releases/download/v5.6.0/Mornye-v5.6.0-linux-amd64.deb
+        sha256: d5d43273232021936703864bd956282301673e04e4c6e499eaee94ac27858636
+        size: 74504624
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

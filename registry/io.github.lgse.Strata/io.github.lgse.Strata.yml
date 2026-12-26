@@ -1,16 +1,19 @@
-# Strata - a GTK 4 file manager, the official Linux release tarball repackaged
-# unmodified as extra-data.
+# Strata - a keyboard-first file manager, the official Linux release tarball
+# repackaged unmodified as extra-data.
 #
 # Upstream publishes one tarball per architecture with a single `strata` binary
-# beside its licenses, desktop entry, icon and D-Bus service files. The binary
-# links GTK 4, GtkSourceView 5, GStreamer and cairo/pango from
-# org.gnome.Platform//51; libpoppler-glib, the one library the runtime lacks,
-# comes from FlatPark's prebuilt poppler-glib stack.
+# beside its licenses, desktop entry, icon and D-Bus service files. Strata draws
+# its own UI (Vulkan, Wayland/X11) and links only glib, gdk-pixbuf, xkbcommon
+# and the C/C++ runtime directly, dlopening the rest (Vulkan, PulseAudio/ALSA,
+# fontconfig); all of it is in org.gnome.Platform//51. PDF rendering is built
+# in, so no extra library is needed.
 #
-# Image, PDF, RAW, media and archive previews are unavailable in this package:
-# Strata runs those parsers in a nested Bubblewrap sandbox and fails closed when
-# it cannot create one, and Flatpak forbids creating namespaces from inside the
-# sandbox. Text, source, Markdown and HTML previews run in process and work.
+# Previews of images, PDFs, media and archives run in a helper that Strata
+# starts in a sub-sandbox through org.freedesktop.portal.Flatpak, which every
+# app may call. The sub-sandbox sees all of /app but gets a cleared
+# environment, so nothing set in strata-wrapper reaches the helper or the tools
+# it runs. Releases up to 1.5.1 tried Bubblewrap there instead and showed
+# "Preview unavailable"; the portal path landed in lgse/strata#3664.
 id: io.github.lgse.Strata
 runtime: org.gnome.Platform
 runtime-version: "51"
@@ -20,14 +23,13 @@ separate-locales: false
 build-options:
   no-debuginfo: true
 finish-args:
-  # GTK 4 file manager.
   - --share=ipc
   - --socket=wayland
   - --socket=fallback-x11
   - --device=dri
   # Remote locations (SMB, SFTP through GVfs) and the opt-in update check.
   - --share=network
-  # Audio and video preview playback goes through GStreamer.
+  # Audio and video preview playback.
   - --socket=pulseaudio
   # Browsing a directory tree is the whole point of the app, and the document
   # portal can hand over a file the user picked once but cannot back a browsable
@@ -51,52 +53,50 @@ modules:
     build-commands:
       - install -Dm755 apply_extra.sh /app/bin/apply_extra
       - install -Dm755 strata-wrapper /app/bin/strata
+      # Strata's optional preview tools are looked up in /app/bin; these links
+      # point into extra-data that apply_extra unpacks (dangling until then).
+      - ln -s /app/extra/appimage-tools/bin/unsquashfs /app/bin/unsquashfs
       - install -Dm644 io.github.lgse.Strata.desktop /app/share/applications/io.github.lgse.Strata.desktop
       - install -Dm644 io.github.lgse.Strata.metainfo.xml /app/share/metainfo/io.github.lgse.Strata.metainfo.xml
       - install -Dm644 io.github.lgse.Strata.svg /app/share/icons/hicolor/scalable/apps/io.github.lgse.Strata.svg
     sources:
-      # libpoppler-glib.so.8 - the payload's only DT_NEEDED that
-      # org.gnome.Platform//51 lacks - from FlatPark's prebuilt poppler-glib
-      # stack (Poppler 26.10.0, GLib binding only, curl/gpgme/NSS off). The tag's
-      # manifest records the exact sources. apply_extra unpacks it to
-      # /app/extra/poppler-glib and the wrapper puts its lib/ on LD_LIBRARY_PATH.
-      #
-      # Extra-data rather than a build module: Strata is the stack's only
-      # consumer, so content addressing in FlatPark's repository would have
-      # nothing to deduplicate, and this way the bytes travel over GitHub's
-      # bandwidth at install time.
+      # unsquashfs, for AppImage icons in previews and thumbnails: one of the
+      # optional tools upstream lists for a Flatpak package (lgse/strata
+      # docs/packaging.md). FlatPark's prebuilt appimage-tools stack links only
+      # runtime libraries, so it runs in the preview sub-sandbox without any
+      # environment. apply_extra unpacks it to /app/extra/appimage-tools.
       #
       # Deliberately OUTSIDE the managed block below: update-pins.mjs rebuilds
       # that block from the resolver's sources and would drop anything else in it.
       - type: extra-data
-        filename: poppler-glib.tar.xz
+        filename: appimage-tools.tar.xz
         only-arches:
           - x86_64
-        url: https://github.com/flatpark/prebuilt/releases/download/poppler-glib-v2/poppler-glib-poppler-glib-v2-gnome-51-x86_64.tar.xz
-        sha256: c29f452aaa0170ee84a4458819e1575e47e5e05e1a047c84c01dae1a5bf8259d
-        size: 1561208
+        url: https://github.com/flatpark/prebuilt/releases/download/appimage-tools-v3/appimage-tools-appimage-tools-v3-fd-26.08-x86_64.tar.xz
+        sha256: 2ad7847e871c2f7f24506ecf202ea971ab684aaa457e2f6a594f6bfac96f1297
+        size: 57508
       - type: extra-data
-        filename: poppler-glib.tar.xz
+        filename: appimage-tools.tar.xz
         only-arches:
           - aarch64
-        url: https://github.com/flatpark/prebuilt/releases/download/poppler-glib-v2/poppler-glib-poppler-glib-v2-gnome-51-aarch64.tar.xz
-        sha256: 708e0e46c204668aa32349c1e60bfbc533c09a9d34a36398ac394fa20f9fc143
-        size: 1295588
+        url: https://github.com/flatpark/prebuilt/releases/download/appimage-tools-v3/appimage-tools-appimage-tools-v3-fd-26.08-aarch64.tar.xz
+        sha256: 96fbb5d8b79c53954bad1e2760efd34ab9267b9e6783b7c60930214e44cf7e18
+        size: 51796
       # BEGIN MANAGED EXTRA-DATA
       - type: extra-data
         filename: strata.tar.gz
         only-arches:
           - x86_64
-        url: https://github.com/lgse/strata/releases/download/v1.5.0/strata-1.5.0-x86_64-unknown-linux-gnu.tar.gz
-        sha256: 25d0d584f20de777616870f6f6a6b4bc0d347fb5161a09ac9cb3b82b6fdae813
-        size: 46964357
+        url: https://github.com/lgse/strata/releases/download/v1.5.1/strata-1.5.1-x86_64-unknown-linux-gnu.tar.gz
+        sha256: 78fba5741ebc6c304f518986c7f6011b37bd57081fe8da03089bfd21c6333b01
+        size: 51004533
       - type: extra-data
         filename: strata.tar.gz
         only-arches:
           - aarch64
-        url: https://github.com/lgse/strata/releases/download/v1.5.0/strata-1.5.0-aarch64-unknown-linux-gnu.tar.gz
-        sha256: ca59e2c26b9e92e59f62611dcd1267abc87b4e1f0d894160b83b1b6c245f9120
-        size: 43879475
+        url: https://github.com/lgse/strata/releases/download/v1.5.1/strata-1.5.1-aarch64-unknown-linux-gnu.tar.gz
+        sha256: bf3ac3b63422fc90c7d81118802a69b24b73351ecaca925e9425128da962f1ab
+        size: 47381458
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

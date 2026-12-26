@@ -1,0 +1,33 @@
+id: com.gamejolt.GameJolt
+name: Game Jolt
+summary: Discover, install, and play indie games
+website: https://gamejolt.com/app
+source_url: https://github.com/jedace07/com.gamejolt.GameJolt
+build:
+  manifest: com.gamejolt.GameJolt.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64]
+catalog:
+  category: Game
+  subcategories: [game-launchers]
+  upstream_approved: false
+  stars_repo: gamejolt/gamejolt
+  tags: [Game Jolt, GameJolt, Indie, Games, Launcher, Library]
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --filesystem=/run/media
+      reason: >-
+        Game Jolt installs and updates games on removable drives that the
+        desktop mounts under /run/media. Games run from the same directory.
+    - permission: --filesystem=/media
+      reason: >-
+        Some desktops mount external drives under /media. Game Jolt needs
+        write access there to install and update games on those drives.
+    - permission: --filesystem=/mnt
+      reason: >-
+        Players keep libraries on secondary drives mounted under /mnt.
+        Game Jolt needs the original path to update and launch installed games.

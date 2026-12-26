@@ -31,15 +31,22 @@ signed is in [security](../project/security.md#how-the-repository-is-signed).
 R2 storage is the only cost that grows with the catalog, so packages are
 shaped to keep it small:
 
-- **Extra-data first.** Only the wrapper, metainfo and icons reach R2, a few MB
-  per app; the vendor's file is downloaded at install time.
+- **Extra-data only.** Only the wrapper, metainfo and icons reach R2, a few MB
+  per app; the vendor's file, and every library or tool added next to it, is
+  downloaded at install time. The one shared exception is the `ayatana-stack`
+  tray library, stored once for every app that uses it; anything else in
+  `/app` needs the owner's approval
+  ([exceptions](../packagers/basics.md#remote-bytes-in-app)).
 - **Screenshots are linked** from upstream, never stored.
-- **No full source builds by default**: they store the whole compiled app,
+- **No source builds**: they store the whole compiled app,
   ten to seventy times an extra-data package.
-- **One version per ref.** Publishing only adds; objects leave on the weekly
-  `cleanup` (Saturday 02:00 UTC, or run by hand), which also prunes old
-  summaries and deletes finished GitHub Actions runs with their logs and
-  artifacts (`scripts/prune-actions-runs.sh` lists the ones it keeps).
+- **One version per ref.** Publishing only adds; everything superseded leaves
+  R2 on the weekly `cleanup` (Saturday 02:00 UTC, or run by hand): old
+  objects, summaries, refs and de-listed apps' discovery files. The same
+  workflow deletes finished GitHub Actions runs with their logs and artifacts
+  (`scripts/ci/prune-actions-runs.sh` lists the ones it keeps) and, daily,
+  the Actions caches no restore picks any more
+  (`scripts/ci/prune-actions-caches.sh`).
 
 R2 reads grow with users instead, and are kept off R2 by the edge cache
 (see the cache rules under [Cloudflare settings](#cloudflare-settings-that-must-stay)).
@@ -50,14 +57,50 @@ payload into its size column, so it overstates. Summing every ref still
 overcounts, because OSTree shares objects (one Electron BaseApp copy serves
 all Electron apps); `ostree pull --mirror` of every ref gives the live size.
 
-### Install counts
+### How a publish reads and writes R2
+
+R2 is the authoritative copy of the repository. A publish starts from the
+repository the previous publish cached (actions/cache), and `pull-r2.sh`
+makes it match R2. Listing the bucket is what that costs, so it is skipped
+when the cache is current: `sync-r2.sh` writes a random token to
+`.r2-state` in R2 and in the local repository as its last step, after
+setting R2's copy to `dirty` before its first upload. A cached repository
+whose token equals R2's is exactly what the last complete sync left. Anything
+else (a cleanup run changed R2, a sync stopped half way, the cache was not
+saved) gets the full reconcile.
+
+`pull-r2.sh` then records the repository's file list, and `sync-r2.sh`
+uploads only the files that differ from it, in the same order and with the
+same headers as a full sync. `FULL_PULL=1` and `FULL_SYNC=1` force the full
+comparison (`REWRITE_HEADERS=1` implies the second). If the published
+repository ever looks out of step with what was built, first dispatch a
+publish with **full_r2_compare** checked, which sets both.
+
+Publish never deletes from R2. Deleting is the weekly cleanup workflow's
+alone: it pulls in full (`FULL_PULL=1`, never the token skip), so the file
+list is all of R2, then drops dangling refs, de-lists and prunes, re-signs,
+and syncs with `RECLAIM=1`. Every file the list has and the repository no
+longer does was removed by that run, and `sync-r2.sh` deletes the same key
+from R2 once the new summary is live, refs before the objects they name.
+That covers what publishes leave behind too (summaries
+`flatpak build-update-repo` trimmed, dangling refs they dropped locally). A
+key the pull did not list is never deleted, a repository without
+`summary.idx` or any ref deletes nothing, and `RECLAIM=1` is refused outside
+GitHub Actions.
+
+### Install counts and stars
 
 The Worker records one row per install or update in Analytics Engine; the
 header comment in its source explains why it sits on `delta-indexes/*` and
-what it stores (no IP, no raw user agent). `install-stats.yml` rolls the rows
+what it stores (no IP, no raw user agent). `site-stats.yml` rolls the rows
 up daily at 01:30 UTC into `dl.flatpark.org/stats/daily/*.json` and
-`stats/totals.json`, which the site reads on its next publish. Analytics Engine
-keeps three months, so the daily files are the only long-term record.
+`stats/totals.json`. Analytics Engine keeps three months, so the daily files
+are the only long-term record.
+
+The same run counts each app's upstream GitHub stars into `stats/stars.json`
+(`site/tools/fetch-stars.mjs`). The site reads both files on its next publish
+and never calls the APIs itself, so a publish does not wait on them; the
+numbers can be a day behind, and a new listing shows its stars the next day.
 
 If counts look wrong, first check that the summary still advertises indexed
 deltas: the counting depends on exactly one delta-index request per pull.
@@ -65,7 +108,7 @@ deltas: the counting depends on exactly one delta-index request per pull.
 ### Test repositories
 
 `pr-test-repo.yml` keeps `pr/<N>/` in `flatpark-testing` in one of three
-states, decided by `scripts/test-repo-reconcile.sh <N>` from the PR and the
+states, decided by `scripts/test-repo/reconcile.sh <N>` from the PR and the
 bucket alone:
 
 - **live** while PR N is open and labeled `needs-testers`: the refs of the
@@ -102,7 +145,7 @@ holds.
 - **Cache headers**: everything under `pr/` is uploaded with
   `Cache-Control: public, max-age=300`. These files are rewritten on every
   push and deleted later, so the one-year `immutable` header production
-  objects get must never be used here; `scripts/sync-r2.sh` is not used
+  objects get must never be used here; `scripts/publish/sync-r2.sh` is not used
   for this bucket.
 - **Lifecycle rule**: R2 deletes objects under `pr/` after 120 days. It is a
   backstop for a purge that never ran, not part of the normal lifecycle.
@@ -146,7 +189,7 @@ expand to the host's paths, which are not mounted at that spelling. Use
   outside the organization is looked at before pr-checks runs, so a
   `needs-testers` label is enough to publish what pr-checks built.
   Maintainers approve held runs in the UI; the `triage` team (triage role on
-  this repository) approves them with `/approve-ci`, which `approve-ci.yml`
+  this repository) approves them with `/approve-ci`, which `commands.yml`
   turns into an API call. That workflow decides who may use it from the
   commenter's role on the repository, so giving someone the triage role lets
   them approve CI, and adding them to the organization lets their own PRs run
@@ -175,7 +218,7 @@ expand to the host's paths, which are not mounted at that spelling. Use
   request past 10 M a month (it passed that in November 2026 at ~650 k a day).
   - `flatpark cache`: `/objects/`, `/deltas/`, `/summaries/`, and
     `/summary.idx`, `/summary`, `/summary.sig`, `/config`. Eligible for cache,
-    edge TTL **from the origin's Cache-Control**, which `scripts/sync-r2.sh`
+    edge TTL **from the origin's Cache-Control**, which `scripts/publish/sync-r2.sh`
     sets: a year for content-addressed objects, `s-maxage=60` for the mutable
     files. The free plan can't set an edge TTL under 2 h in a rule, far too
     long for `summary.idx`, so the short TTL has to come from the header.

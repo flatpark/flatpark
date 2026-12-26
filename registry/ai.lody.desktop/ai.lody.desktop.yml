@@ -1,0 +1,92 @@
+id: ai.lody.desktop
+runtime: org.freedesktop.Sdk
+runtime-version: '26.08'
+sdk: org.freedesktop.Sdk
+base: org.electronjs.Electron2.BaseApp
+base-version: '26.08'
+command: lody
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # Lody's cloud workspace, agent providers and repository hosts.
+  - --share=network
+  # AI agent app (docs/packagers/permissions.md#ai-agent-apps): agents work on
+  # repositories wherever they live, the agent CLIs it drives keep their sign-ins
+  # in ~/.claude, ~/.codex and the like, and Lody's own daemon state lives in
+  # ~/.lody, shared with a host install of the lody CLI.
+  - --filesystem=home
+  # Electron safeStorage keeps the sign-in key in the system keyring.
+  - --talk-name=org.freedesktop.secrets
+  - --talk-name=org.kde.kwalletd5
+  - --talk-name=org.kde.kwalletd6
+  # Agent progress and permission requests.
+  - --talk-name=org.freedesktop.Notifications
+  # Tray icon.
+  - --talk-name=org.kde.StatusNotifierWatcher
+  - --unset-env=ELECTRON_RUN_AS_NODE
+  # mise tools installed for this app take precedence over the SDK's tools.
+  - --env=PATH=/app/lib/flatpark-mise/bin:/var/data/mise/shims:/app/bin:/usr/bin
+add-extensions:
+  org.flatpark.Mise:
+    directory: lib/flatpark-mise
+    version: '1'
+modules:
+  - name: lody
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - mkdir -p /app/lib/flatpark-mise
+      - install -Dm755 lody-wrapper /app/bin/lody
+      - install -Dm755 sdk-extension-launcher.sh /app/bin/flatpark-sdk-extension-launcher
+      - install -Dm644 ai.lody.desktop.desktop /app/share/applications/ai.lody.desktop.desktop
+      - install -Dm644 ai.lody.desktop.metainfo.xml /app/share/metainfo/ai.lody.desktop.metainfo.xml
+      - install -Dm644 ai.lody.desktop.png /app/share/icons/hicolor/512x512/apps/ai.lody.desktop.png
+    sources:
+      # Unpacks the AppImage in apply_extra; held to the stack's release by hand.
+      - type: extra-data
+        filename: appimage-tools.tar.xz
+        only-arches:
+          - x86_64
+        url: https://github.com/flatpark/prebuilt/releases/download/appimage-tools-v3/appimage-tools-appimage-tools-v3-fd-26.08-x86_64.tar.xz
+        sha256: 2ad7847e871c2f7f24506ecf202ea971ab684aaa457e2f6a594f6bfac96f1297
+        size: 57508
+      - type: extra-data
+        filename: appimage-tools.tar.xz
+        only-arches:
+          - aarch64
+        url: https://github.com/flatpark/prebuilt/releases/download/appimage-tools-v3/appimage-tools-appimage-tools-v3-fd-26.08-aarch64.tar.xz
+        sha256: 96fbb5d8b79c53954bad1e2760efd34ab9267b9e6783b7c60930214e44cf7e18
+        size: 51796
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: lody.AppImage
+        only-arches:
+          - x86_64
+        url: https://github.com/LodyAI/Lody/releases/download/lody-electron-v0.125.1/Lody-0.125.1-x86_64.AppImage
+        sha256: 93bd97bae16eea2732ca635b75ff717902ab464cfafb3bf7f0acb3259f04dddc
+        size: 270205738
+      - type: extra-data
+        filename: lody.AppImage
+        only-arches:
+          - aarch64
+        url: https://github.com/LodyAI/Lody/releases/download/lody-electron-v0.125.1/Lody-0.125.1-arm64.AppImage
+        sha256: 253ea7324bdd6acd4946ad602fca209efa8e4a61f906a36d6247832ec953aa39
+        size: 267052415
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: lody-wrapper
+      - type: file
+        path: ../_shared/sdk-extension-launcher.sh
+      - type: file
+        path: ai.lody.desktop.desktop
+      - type: file
+        path: ai.lody.desktop.metainfo.xml
+      - type: file
+        path: ai.lody.desktop.png

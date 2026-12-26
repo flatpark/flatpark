@@ -8,10 +8,9 @@ import Icon from '../../components/Icon.astro';
 import type { ICONS } from '../../lib/icons.mjs';
 import { isExtension, loadApps, loadCatalog } from '../../lib/data.mjs';
 import { loadCollections } from '../../lib/collections.mjs';
-import { brandBannerStyle, extractIconPalette } from '../../lib/accent.mjs';
 import { jsonForScript } from '../../lib/json-script.mjs';
 import { localeOnlyPaths } from '../../i18n/paths.mjs';
-import { getLangFromUrl, localizePath, sectionLabel, useTranslations } from '../../i18n';
+import { getLangFromUrl, languages, localizePath, sectionLabel, useTranslations } from '../../i18n';
 
 // Same page in every locale; the chrome around it is what differs.
 export const getStaticPaths = localeOnlyPaths;
@@ -20,7 +19,7 @@ const lang = getLangFromUrl(Astro.url);
 const t = useTranslations(lang);
 
 const { repo } = loadCatalog();
-const allApps = loadApps();
+const allApps = loadApps(lang);
 const collections = loadCollections(allApps);
 const apps = allApps.filter((a) => !isExtension(a));
 const HOME_COLLECTIONS = 5;
@@ -29,15 +28,15 @@ const hasStats = apps.some((a) => a.stats);
 const hasStars = apps.some((a) => a.upstreamStars);
 // Summed at build time and floored to the thousand with "+" so rebuilds do not jitter.
 const installs30 = apps.reduce((n, a) => n + (a.stats?.installs30 ?? 0), 0);
-const fmtNum = (n: number) => n.toLocaleString(lang === 'zh-Hans' ? 'zh-CN' : 'en-US');
+const statLocale = languages[lang].htmlLang;
+const fmtNum = (n: number) => n.toLocaleString(statLocale);
 const installsValue = installs30 >= 1000 ? Math.floor(installs30 / 1000) * 1000 : installs30;
 const installsSuffix = installs30 >= 1000 ? '+' : '';
 const installsLabel = `${fmtNum(installsValue)}${installsSuffix}`;
-const statLocale = lang === 'zh-Hans' ? 'zh-CN' : 'en-US';
-const titleSep = lang === 'zh-Hans' ? '' : ' ';
+const titleSep = languages[lang].wordSpace === false ? '' : ' ';
 const metrics = [
-  ...(hasStats ? [{ mode: 'installs', label: t('apps.metric.installs'), title: t('apps.metric.installs.title') }] : []),
-  ...(hasStars ? [{ mode: 'stars', label: t('apps.metric.stars'), title: t('apps.metric.stars.title') }] : []),
+  ...(hasStats ? [{ mode: 'installs', icon: 'download' as const, label: t('apps.metric.installs'), title: t('apps.metric.installs.title') }] : []),
+  ...(hasStars ? [{ mode: 'stars', icon: 'star' as const, label: t('apps.metric.stars'), title: t('apps.metric.stars.title') }] : []),
 ];
 const byAdded = (a, b) => (b.added || '').localeCompare(a.added || '');
 const byInstalls30 = (a, b) =>
@@ -50,6 +49,7 @@ const initialHomeCards = ordered.slice(0, INITIAL_HOME_CARDS);
 const homeCatalog = ordered.map((a) => ({
   id: a.id,
   n: a.name,
+  ...(a.defaultName && a.defaultName !== a.name ? { f: a.defaultName } : {}),
   s: a.summary || '',
   c: a.section || a.category || 'utilities',
   i: a.iconThumb || a.icon || '',
@@ -72,16 +72,21 @@ const tabs = [
 
 // Curated icons for the top-right Collections banner — round-robin across collections
 // so the mosaic showcases diverse app suites instead of one single suite.
+// Both banners are tiled edge to edge with a faded icon wall behind the text;
+// a wall shorter than the grid repeats.
+const WALL_CELLS = 36; // 9 columns x 4 rows, enough to cover the tilted banner
+const fillWall = <T,>(list: T[]): T[] =>
+  list.length ? Array.from({ length: WALL_CELLS }, (_, i) => list[i % list.length]) : [];
 const seenIcons = new Set<string>();
-const collectionWallIcons: { icon: string; name: string }[] = [];
+const collectionWallIcons: { id: string; icon: string; name: string }[] = [];
 const maxCollectionLen = Math.max(0, ...collections.map((c) => c.apps.length));
-for (let idx = 0; idx < maxCollectionLen && collectionWallIcons.length < 12; idx++) {
+for (let idx = 0; idx < maxCollectionLen && collectionWallIcons.length < WALL_CELLS; idx++) {
   for (const col of collections) {
     const member = col.apps[idx];
     if (member?.icon && !seenIcons.has(member.icon)) {
       seenIcons.add(member.icon);
-      collectionWallIcons.push({ icon: member.iconThumb || member.icon, name: member.name });
-      if (collectionWallIcons.length >= 12) break;
+      collectionWallIcons.push({ id: member.id, icon: member.iconThumb || member.icon, name: member.name });
+      if (collectionWallIcons.length >= WALL_CELLS) break;
     }
   }
 }
@@ -102,97 +107,44 @@ const takeUnique = (source, count, predicate = () => true) => {
   return picked;
 };
 
-// Bottom-right spotlight tiles: 2 popular apps with icons from distinct sections.
-const spotlightPicked = [];
-const spotlightSections = new Set<string>();
-for (const app of ordered) {
-  if (showcasedIds.has(app.id) || !app.icon) continue;
-  const sec = app.section || 'utilities';
-  if (spotlightSections.has(sec)) continue;
-  showcasedIds.add(app.id);
-  spotlightSections.add(sec);
-  spotlightPicked.push(app);
-  if (spotlightPicked.length >= 2) break;
-}
-if (spotlightPicked.length < 2) {
-  spotlightPicked.push(...takeUnique(ordered, 2 - spotlightPicked.length));
-}
-const spotlightTiles = await Promise.all(
-  spotlightPicked.map(async (app) => {
-    const palette = await extractIconPalette(app.icon, app.id);
-    return {
-      app,
-      style: brandBannerStyle(palette),
-      forceDark: palette.forceDark,
-    };
-  }),
-);
 
 // High-density dual leaderboards (6 unique apps each, zero overlap with hero or each other).
 const popularBoard = takeUnique(ordered, 6);
 const freshBoard = takeUnique([...apps].sort(byAdded), 6);
 
-// Top 6 categories with live counts for a slim horizontal category strip.
+// Category chips tiled (decoratively, not links) behind the Browse-all banner text:
+// every section by size, each row starting further along the list so rows differ.
+// Icon colour per category, for the light and the dark banner.
+const categoryStyle: Record<string, { light: string; dark: string; icon: keyof typeof ICONS }> = {
+  development: { light: '#3b6fd8', dark: '#78a2f7', icon: 'code-xml' },
+  ai: { light: '#7c4dff', dark: '#b294ff', icon: 'sparkles' },
+  utilities: { light: '#1f7a4c', dark: '#3fb97a', icon: 'wrench' },
+  'audio-video': { light: '#c94a38', dark: '#f08373', icon: 'audio-lines' },
+  internet: { light: '#0e7c86', dark: '#4cc7d1', icon: 'globe' },
+  office: { light: '#b56b16', dark: '#e8a855', icon: 'file-text' },
+  graphics: { light: '#b83b7a', dark: '#e87cb2', icon: 'palette' },
+  games: { light: '#2b8a3e', dark: '#5fd177', icon: 'gamepad-2' },
+  system: { light: '#4c566a', dark: '#98a6bd', icon: 'sliders' },
+  science: { light: '#2c6e91', dark: '#6ab3d9', icon: 'flask-conical' },
+  finance: { light: '#2d7a46', dark: '#5dc77f', icon: 'chart-column' },
+  security: { light: '#7a5c3e', dark: '#c9a27e', icon: 'lock' },
+  communication: { light: '#2f6fa3', dark: '#6fb0e3', icon: 'message-circle' },
+};
+const fallbackCategoryStyle: { light: string; dark: string; icon: keyof typeof ICONS } = { light: '#4c566a', dark: '#98a6bd', icon: 'layout-grid' };
 const sectionCounts = new Map<string, number>();
 for (const app of apps) {
   const slug = app.section || 'utilities';
   sectionCounts.set(slug, (sectionCounts.get(slug) || 0) + 1);
 }
-const topCategories = [...sectionCounts.entries()]
+const categoryChips = [...sectionCounts.entries()]
   .sort((a, b) => b[1] - a[1])
-  .slice(0, 6)
-  .map(([slug, count]) => ({ slug, count, label: sectionLabel(lang, slug) }));
-
-const categoryStyle: Record<string, { color: string; icon: keyof typeof ICONS }> = {
-  development: {
-    color: 'text-[#3b6fd8] dark:text-[#78a2f7]',
-    icon: 'code-xml',
-  },
-  ai: {
-    color: 'text-[#7c4dff] dark:text-[#b294ff]',
-    icon: 'sparkles',
-  },
-  utilities: {
-    color: 'text-[#1f7a4c] dark:text-[#3fb97a]',
-    icon: 'wrench',
-  },
-  'audio-video': {
-    color: 'text-[#c94a38] dark:text-[#f08373]',
-    icon: 'audio-lines',
-  },
-  internet: {
-    color: 'text-[#0e7c86] dark:text-[#4cc7d1]',
-    icon: 'globe',
-  },
-  office: {
-    color: 'text-[#b56b16] dark:text-[#e8a855]',
-    icon: 'file-text',
-  },
-  graphics: {
-    color: 'text-[#b83b7a] dark:text-[#e87cb2]',
-    icon: 'palette',
-  },
-  games: {
-    color: 'text-[#2b8a3e] dark:text-[#5fd177]',
-    icon: 'gamepad-2',
-  },
-  system: {
-    color: 'text-[#4c566a] dark:text-[#98a6bd]',
-    icon: 'sliders',
-  },
-  science: {
-    color: 'text-[#2c6e91] dark:text-[#6ab3d9]',
-    icon: 'flask-conical',
-  },
-  finance: {
-    color: 'text-[#2d7a46] dark:text-[#5dc77f]',
-    icon: 'chart-column',
-  },
-};
-const fallbackCategoryStyle: { color: string; icon: keyof typeof ICONS } = {
-  color: 'text-brand',
-  icon: 'layout-grid',
-};
+  .map(([slug, count]) => ({ slug, count, label: sectionLabel(lang, slug), ...(categoryStyle[slug] || fallbackCategoryStyle) }));
+const CHIP_ROWS = 5;
+const CHIPS_PER_ROW = 9;
+const categoryRows = categoryChips.length
+  ? Array.from({ length: CHIP_ROWS }, (_, r) =>
+      Array.from({ length: CHIPS_PER_ROW }, (_, c) => categoryChips[(r * 4 + c) % categoryChips.length]))
+  : [];
 ---
 
 <Base
@@ -202,34 +154,31 @@ const fallbackCategoryStyle: { color: string; icon: keyof typeof ICONS } = {
   <Topbar repo={repo} />
 
   <main>
-    <!-- Clean Editorial Discover Header (subtle 2px optical inset balances the rounded-2xl card curve below) -->
-    <section class="mx-auto max-w-7xl px-5 pt-6 pb-4">
-      <h1 class="pl-0.5 text-3xl font-extrabold tracking-tight text-ink sm:text-[2.15rem]">
-        {t('home.discover.title')}
-      </h1>
-    </section>
+    <!-- No visible page title: the showcase opens the page. The h1 stays for
+         screen readers and the document outline. -->
+    <h1 class="sr-only">{repo.title}</h1>
 
     <!-- High-Density MS Store Style Bento Showcase (unified 16px grid rhythm) -->
-    <section class="mx-auto max-w-7xl px-5 pb-4">
+    <section class="mx-auto max-w-7xl px-5 pt-6 pb-4">
       <div class="grid gap-4 lg:grid-cols-12">
         <!-- Left (7 cols): Brand-Colored Hero App Showcase Carousel -->
         <div class="min-w-0 lg:col-span-7">
           <Featured apps={allApps} />
         </div>
 
-        <!-- Right (5 cols): Stacked Wide Collections Banner + Two App Spotlight Tiles -->
+        <!-- Right (5 cols): Collections banner over the Browse-all banner -->
         <div class="flex min-w-0 flex-col gap-4 lg:col-span-5">
           <!-- Top-right: Curated Collections Banner with Tilted App Icon Wall -->
           <a
             href={localizePath('/collections/', lang)}
-            class="group relative flex min-h-[12.5rem] flex-1 items-end overflow-hidden rounded-2xl bg-[radial-gradient(circle_at_80%_25%,rgba(74,144,232,0.34),transparent_58%),linear-gradient(135deg,#102038_0%,#111318_55%,#0a0a0a_100%)] p-5"
+            class="group relative flex min-h-[8.5rem] flex-1 items-end overflow-hidden rounded-2xl home-banner p-5"
           >
             {collectionWallIcons.length > 0 && (
               <div
-                class="pointer-events-none absolute -right-3 -top-4 grid w-[52%] -rotate-6 grid-cols-4 gap-3 opacity-95 transition duration-500 group-hover:-rotate-3 group-hover:scale-[1.03]"
+                class="pointer-events-none absolute -inset-x-6 -top-8 grid -rotate-6 grid-cols-9 gap-2.5 opacity-45 transition duration-500 group-hover:-rotate-3 group-hover:scale-[1.03]"
                 aria-hidden="true"
               >
-                {collectionWallIcons.map((item) => (
+                {fillWall(collectionWallIcons).map((item) => (
                   <img
                     src={item.icon}
                     alt=""
@@ -241,53 +190,51 @@ const fallbackCategoryStyle: { color: string; icon: keyof typeof ICONS } = {
                 ))}
               </div>
             )}
-            <div class="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0a0a0a] via-[#0a0a0a]/75 to-transparent"></div>
-            <div class="relative z-10 max-w-[65%]">
-              <h2 class="text-lg font-extrabold tracking-tight text-white sm:text-xl">
+            <div class="banner-text-scrim pointer-events-none absolute inset-0" aria-hidden="true"></div>
+            <div class="banner-text relative z-10 max-w-[65%]">
+              <h2 class="text-lg font-extrabold tracking-tight">
                 {t('home.bento.collections.title')}
               </h2>
-              <p class="mt-1 text-xs font-medium text-white/70">
+              <p class="home-banner-muted mt-1 text-xs font-medium">
                 {t('home.bento.collections.cta', { count: collections.length })}
               </p>
             </div>
           </a>
 
-          <!-- Bottom-right: Two Compact Brand-Colored App Spotlight Tiles -->
-          {spotlightTiles.length > 0 && (
-            <div class="grid grid-cols-2 gap-4">
-              {spotlightTiles.map(({ app, style, forceDark }) => (
-                <a
-                  href={localizePath(`/apps/${app.id}/`, lang)}
-                  class:list={[
-                    'brand-banner relative flex h-40 flex-col justify-between overflow-hidden rounded-2xl p-5',
-                    forceDark && 'is-dark-surface',
-                  ]}
-                  style={style}
-                >
-                  <div class="flex justify-end">
-                    {app.icon ? (
-                      <img
-                        src={app.iconThumb || app.icon}
-                        alt=""
-                        width="56"
-                        height="56"
-                        loading="lazy"
-                        class="app-icon h-14 w-14 object-contain"
-                      />
-                    ) : (
-                      <span class="grid h-14 w-14 place-items-center rounded-2xl bg-black/10 text-base font-black">
-                        {app.name.slice(0, 2).toUpperCase()}
+          <!-- Bottom-right: Browse-all banner, the same treatment as Collections: a tilted,
+               faded wall of category chips (decoration only) behind the text. -->
+          <a
+            href={localizePath('/apps/', lang)}
+            class="group relative flex min-h-[8.5rem] flex-1 items-end overflow-hidden rounded-2xl home-banner p-5"
+          >
+            {categoryRows.length > 0 && (
+              <div
+                class="pointer-events-none absolute -inset-x-10 -inset-y-8 flex rotate-6 flex-col justify-center gap-2.5 opacity-60 transition duration-500 group-hover:rotate-3 group-hover:scale-[1.03]"
+                aria-hidden="true"
+              >
+                {categoryRows.map((row, r) => (
+                  <div class:list={['flex w-max gap-2.5', ['ml-0', '-ml-12', '-ml-6', '-ml-16', '-ml-3'][r % 5]]}>
+                    {row.map((cat) => (
+                      <span class="home-banner-chip inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium whitespace-nowrap">
+                        <Icon name={cat.icon} size={15} strokeWidth={2.1} class="home-banner-chip-icon" style={`--c-l:${cat.light};--c-d:${cat.dark}`} />
+                        <span>{cat.label}</span>
+                        <span class="home-banner-chip-count tabular-nums">{cat.count}</span>
                       </span>
-                    )}
+                    ))}
                   </div>
-                  <div class="min-w-0">
-                    <div class="truncate text-[15px] font-extrabold tracking-tight">{app.name}</div>
-                    <div class="brand-banner-muted mt-0.5 truncate text-xs">{app.summary}</div>
-                  </div>
-                </a>
-              ))}
+                ))}
+              </div>
+            )}
+            <div class="banner-text-scrim pointer-events-none absolute inset-0" aria-hidden="true"></div>
+            <div class="banner-text relative z-10">
+              <h2 class="text-lg font-extrabold tracking-tight whitespace-nowrap">
+                {t('home.catalog.browse_count', { count: apps.length })}
+              </h2>
+              <p class="home-banner-muted mt-1 text-xs font-medium">
+                {t('home.bento.browse.body', { count: sectionCounts.size })}
+              </p>
             </div>
-          )}
+          </a>
         </div>
       </div>
     </section>
@@ -297,10 +244,10 @@ const fallbackCategoryStyle: { color: string; icon: keyof typeof ICONS } = {
       <div class="grid gap-4 lg:grid-cols-2">
         <!-- Popular Leaderboard -->
         <div class="bento-card rounded-2xl p-5">
-          <div class="mb-3 flex items-center justify-between">
+          <div class="mb-2 flex items-center justify-between">
             <a
-              href="#apps"
-              class="group inline-flex items-center gap-1 text-[16px] font-bold tracking-tight text-ink transition hover:text-brand"
+              href={metrics.length ? localizePath(`/apps/?sort=${metrics[0].mode}`, lang) : '#apps'}
+              class="group inline-flex items-center gap-1 text-lg font-bold tracking-tight text-ink transition hover:text-brand"
             >
               <span>{t('home.board.popular')}</span>
               <Icon name="chevron-right" size={16} strokeWidth={2.2} class="text-muted transition group-hover:translate-x-0.5 group-hover:text-brand" />
@@ -310,30 +257,30 @@ const fallbackCategoryStyle: { color: string; icon: keyof typeof ICONS } = {
             {popularBoard.map((app) => (
               <a
                 href={localizePath(`/apps/${app.id}/`, lang)}
-                class="flex items-center gap-3 py-2"
+                class="flex items-center gap-3.5 py-2.5"
               >
                 {app.icon ? (
                   <img
                     src={app.iconThumb || app.icon}
                     alt=""
-                    width="40"
-                    height="40"
+                    width="56"
+                    height="56"
                     loading="lazy"
-                    class="app-icon h-10 w-10 shrink-0 object-contain"
+                    class="app-icon h-14 w-14 shrink-0 object-contain"
                   />
                 ) : (
-                  <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand/12 text-xs font-black text-brand">
+                  <span class="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-brand/12 text-sm font-black text-brand">
                     {app.name.slice(0, 2).toUpperCase()}
                   </span>
                 )}
                 <div class="min-w-0 flex-1">
-                  <div class="flex items-center gap-1.5 text-[13.5px] leading-tight font-bold text-ink">
+                  <div class="flex items-center gap-1.5 text-[15px] leading-tight font-bold text-ink">
                     <span class="truncate">{app.name}</span>
                     {app.upstreamApproved && (
-                      <Icon name="shield" size={12} solid class="-translate-y-[1.5px] text-brand" />
+                      <Icon name="shield" size={13} solid class="-translate-y-[1.5px] text-brand" />
                     )}
                   </div>
-                  <div class="truncate text-xs text-muted">
+                  <div class="mt-0.5 truncate text-[13px] text-muted">
                     {sectionLabel(lang, app.section) || app.category}
                   </div>
                 </div>
@@ -344,10 +291,10 @@ const fallbackCategoryStyle: { color: string; icon: keyof typeof ICONS } = {
 
         <!-- New Arrivals Leaderboard -->
         <div class="bento-card rounded-2xl p-5">
-          <div class="mb-3 flex items-center justify-between">
+          <div class="mb-2 flex items-center justify-between">
             <a
               href={localizePath('/apps/', lang)}
-              class="group inline-flex items-center gap-1 text-[16px] font-bold tracking-tight text-ink transition hover:text-brand"
+              class="group inline-flex items-center gap-1 text-lg font-bold tracking-tight text-ink transition hover:text-brand"
             >
               <span>{t('home.board.fresh')}</span>
               <Icon name="chevron-right" size={16} strokeWidth={2.2} class="text-muted transition group-hover:translate-x-0.5 group-hover:text-brand" />
@@ -357,30 +304,30 @@ const fallbackCategoryStyle: { color: string; icon: keyof typeof ICONS } = {
             {freshBoard.map((app) => (
               <a
                 href={localizePath(`/apps/${app.id}/`, lang)}
-                class="flex items-center gap-3 py-2"
+                class="flex items-center gap-3.5 py-2.5"
               >
                 {app.icon ? (
                   <img
                     src={app.iconThumb || app.icon}
                     alt=""
-                    width="40"
-                    height="40"
+                    width="56"
+                    height="56"
                     loading="lazy"
-                    class="app-icon h-10 w-10 shrink-0 object-contain"
+                    class="app-icon h-14 w-14 shrink-0 object-contain"
                   />
                 ) : (
-                  <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand/12 text-xs font-black text-brand">
+                  <span class="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-brand/12 text-sm font-black text-brand">
                     {app.name.slice(0, 2).toUpperCase()}
                   </span>
                 )}
                 <div class="min-w-0 flex-1">
-                  <div class="flex items-center gap-1.5 text-[13.5px] leading-tight font-bold text-ink">
+                  <div class="flex items-center gap-1.5 text-[15px] leading-tight font-bold text-ink">
                     <span class="truncate">{app.name}</span>
                     {app.upstreamApproved && (
-                      <Icon name="shield" size={12} solid class="-translate-y-[1.5px] text-brand" />
+                      <Icon name="shield" size={13} solid class="-translate-y-[1.5px] text-brand" />
                     )}
                   </div>
-                  <div class="truncate text-xs text-muted">
+                  <div class="mt-0.5 truncate text-[13px] text-muted">
                     {sectionLabel(lang, app.section) || app.category}
                   </div>
                 </div>
@@ -390,73 +337,39 @@ const fallbackCategoryStyle: { color: string; icon: keyof typeof ICONS } = {
         </div>
       </div>
 
-      <!-- Compact Single-Row Category Strip (6 cols align cleanly with 2-col boards & 3-col app grid) -->
-      {topCategories.length > 0 && (
-        <div class="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-          {topCategories.map((cat) => {
-            const style = categoryStyle[cat.slug] || fallbackCategoryStyle;
-            return (
-              <a
-                href={localizePath(`/apps/?section=${encodeURIComponent(cat.slug)}`, lang)}
-                class="bento-card bento-card-interactive group flex items-center gap-3 rounded-2xl px-5 py-3.5"
-              >
-                <span class:list={['inline-flex shrink-0 items-center justify-center', style.color]}>
-                  <Icon name={style.icon} size={18} strokeWidth={2} />
-                </span>
-                <div class="min-w-0">
-                  <div class="truncate text-[13.5px] font-bold tracking-tight text-ink transition-colors duration-200 group-hover:text-brand">
-                    {cat.label}
-                  </div>
-                  <div class="text-[11.5px] text-muted">
-                    {t('home.categories.count', { n: cat.count })}
-                  </div>
-                </div>
-              </a>
-            );
-          })}
-        </div>
-      )}
     </section>
 
     <!-- Main Catalog Section -->
     <section id="apps" class="mx-auto max-w-7xl px-5 pb-12">
-      <div class="flex flex-wrap items-center justify-between gap-4 pb-2">
-        <h2 class="text-xl font-extrabold tracking-tight text-ink sm:text-2xl">
-          {t('home.catalog.title')}
-        </h2>
-        <a
-          href={localizePath('/apps/', lang)}
-          class="group inline-flex items-center gap-1 text-sm font-semibold text-muted transition hover:text-brand"
-        >
-          <span>{t('home.catalog.browse_count', { count: apps.length })}</span>
-          <Icon name="chevron-right" size={15} strokeWidth={2.2} class="transition group-hover:translate-x-0.5" />
-        </a>
-      </div>
-
-      <!-- Sticky Catalog Controls (single compact row on mobile, breathing naturally on desktop) -->
+      <!-- Sticky catalog bar: the section title with its tabs beside it, the metric toggle at the end -->
       <div
-        class="sticky top-[var(--topbar-h)] z-20 -mx-5 mt-2 flex flex-nowrap items-center justify-between gap-2
+        class="sticky top-[var(--topbar-h)] z-20 -mx-5 flex flex-nowrap items-center justify-between gap-2
           bg-canvas/90 px-5 py-2 backdrop-blur-md sm:gap-3 sm:py-2.5"
       >
-        <div
-          role="tablist"
-          aria-label={t('apps.sort.label')}
-          data-seg-group
-          class="no-scrollbar relative inline-flex min-w-0 items-center gap-0.5 overflow-x-auto rounded-xl bg-surface p-1 text-sm"
-        >
-          <span class="seg-thumb" data-seg-thumb aria-hidden="true"></span>
-          {tabs.map((tab, i) => (
-            <button
-              type="button"
-              role="tab"
-              class:list={['seg', i === 0 && 'is-active', tab.mode === 'collections' && 'hidden sm:inline-flex']}
-              aria-selected={i === 0 ? 'true' : 'false'}
-              data-sort-tab={tab.mode}
-              data-window-field={tab.field}
-              data-window-days={tab.days}
-              title={tab.title}
-            >{tab.label}</button>
-          ))}
+        <div class="flex min-w-0 items-center gap-3 sm:gap-5">
+          <h2 class="shrink-0 text-xl font-extrabold tracking-tight text-ink sm:text-2xl">
+            {t('home.catalog.title')}
+          </h2>
+          <div
+            role="tablist"
+            aria-label={t('apps.sort.label')}
+            data-seg-group
+            class="no-scrollbar relative inline-flex min-w-0 items-center gap-0.5 overflow-x-auto rounded-xl bg-surface p-1 text-sm"
+          >
+            <span class="seg-thumb" data-seg-thumb aria-hidden="true"></span>
+            {tabs.map((tab, i) => (
+              <button
+                type="button"
+                role="tab"
+                class:list={['seg', i === 0 && 'is-active', tab.mode === 'collections' && 'hidden sm:inline-flex']}
+                aria-selected={i === 0 ? 'true' : 'false'}
+                data-sort-tab={tab.mode}
+                data-window-field={tab.field}
+                data-window-days={tab.days}
+                title={tab.title}
+              >{tab.label}</button>
+            ))}
+          </div>
         </div>
 
         <div class="flex shrink-0 items-center gap-2.5">
@@ -473,11 +386,12 @@ const fallbackCategoryStyle: { color: string; icon: keyof typeof ICONS } = {
                 <button
                   type="button"
                   role="radio"
-                  class:list={['seg', i === 0 && 'is-active']}
+                  class:list={['seg w-7 px-0 sm:w-8 sm:px-0', i === 0 && 'is-active']}
                   aria-checked={i === 0 ? 'true' : 'false'}
+                  aria-label={m.label}
                   title={m.title}
                   data-metric={m.mode}
-                >{m.label}</button>
+                ><Icon name={m.icon} size={15} strokeWidth={2.1} /></button>
               ))}
             </div>
           )}
@@ -529,6 +443,7 @@ const fallbackCategoryStyle: { color: string; icon: keyof typeof ICONS } = {
       <div class="mt-8 flex justify-center">
         <a
           href={localizePath('/apps/', lang)}
+          data-apps-link={localizePath('/apps/', lang)}
           data-more
           class="inline-flex h-10 items-center gap-1.5 rounded-full border border-line bg-surface-elevated px-6 text-sm font-semibold text-ink transition hover:border-ink/30 hover:bg-surface"
         >

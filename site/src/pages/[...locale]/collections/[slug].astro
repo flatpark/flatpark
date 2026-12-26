@@ -4,15 +4,15 @@ import Topbar from '../../../components/Topbar.astro';
 import AppCard from '../../../components/AppCard.astro';
 import CollectionIcons from '../../../components/CollectionIcons.astro';
 import Icon from '../../../components/Icon.astro';
+import InstallDoneModal from '../../../components/InstallDoneModal.astro';
 import { loadApps, loadCatalog } from '../../../lib/data.mjs';
 import { installAllCmd, loadCollections, localized } from '../../../lib/collections.mjs';
 import { pathsForLocales } from '../../../i18n/paths.mjs';
 import { getLangFromUrl, localizePath, useTranslations } from '../../../i18n';
 
 export function getStaticPaths() {
-  const apps = loadApps();
-  return pathsForLocales(() =>
-    loadCollections(apps).map((collection) => ({ params: { slug: collection.slug }, props: { collection } })),
+  return pathsForLocales((lang) =>
+    loadCollections(loadApps(lang)).map((collection) => ({ params: { slug: collection.slug }, props: { collection } })),
   );
 }
 
@@ -81,6 +81,7 @@ const showGroupTitles = collection.groups.length > 1;
                 </span>
               </button>
             </div>
+            <InstallDoneModal command={installCmd} name={collection.name} repo={repo} />
           </div>
           <p class="mt-3 text-xs text-muted">
             {t('collection.setup_hint', { repo: repo.title })}{' '}

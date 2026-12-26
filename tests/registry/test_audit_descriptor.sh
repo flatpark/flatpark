@@ -1,0 +1,278 @@
+#!/usr/bin/env bash
+# Tests for scripts/audit-descriptor.mjs — the review-bar guardrails.
+set -u
+. "$(dirname "${BASH_SOURCE[0]}")/../lib/setup.sh"
+AUDIT="node $ROOT/scripts/audit-descriptor.mjs"
+F="$ROOT/tests/fixtures/audit"
+
+# G1: a fully-pinned descriptor passes (exit 0)
+$AUDIT "$F/good/flatpark.yml" >/dev/null 2>&1
+assert_eq "$?" "0"
+
+# G1: extra-data without sha256 hard-fails (exit 1, FAIL line)
+out="$($AUDIT "$F/bad-unpinned/flatpark.yml" 2>&1)"; rc=$?
+assert_eq "$rc" "1"
+printf '%s' "$out" | grep -qF "FAIL:" || { echo "FAIL: expected FAIL line for unpinned"; exit 1; }
+
+# G2(a): escape permission hard-fails and names the perm
+out="$($AUDIT "$F/bad-escape/flatpark.yml" 2>&1)"; rc=$?
+assert_eq "$rc" "1"
+printf '%s' "$out" | grep -qF "filesystem=host" || { echo "FAIL: escape perm not reported"; exit 1; }
+
+# G2(a): writable flatpak overrides are an escape (the app can grant itself
+# anything); read-only ones are not; declaring downgrades it to a warning.
+ov="$(mktemp -d)"
+cp "$F/good/flatpark.yml" "$F/good/manifest.yml" "$F/good/com.example.App.svg" "$ov/"
+sed -i 's|^  - --socket=wayland|&\n  - --filesystem=xdg-data/flatpak/overrides:create|' "$ov/manifest.yml"
+out="$($AUDIT "$ov/flatpark.yml" 2>&1)"; rc=$?
+assert_eq "$rc" "1"
+printf '%s' "$out" | grep -qF "sandbox-escape permission: --filesystem=xdg-data/flatpak/overrides:create" || { echo "FAIL: writable overrides not reported"; exit 1; }
+sed -i 's|  dangerous_permissions: \[\]|  dangerous_permissions:\n    - permission: --filesystem=xdg-data/flatpak/overrides\n      reason: Edits other apps'"'"' permissions.|' "$ov/flatpark.yml"
+$AUDIT "$ov/flatpark.yml" >/dev/null 2>&1
+assert_eq "$?" "0"
+sed -i 's|overrides:create|overrides:ro|' "$ov/manifest.yml"
+sed -i '/^  dangerous_permissions:/,$d' "$ov/flatpark.yml"; echo '  dangerous_permissions: []' >> "$ov/flatpark.yml"
+out="$($AUDIT "$ov/flatpark.yml" 2>&1)"; rc=$?
+rm -rf "$ov"
+assert_eq "$rc" "0"
+printf '%s' "$out" | grep -qF "sandbox-escape" && { echo "FAIL: read-only overrides reported as escape"; exit 1; }
+
+# update.command must be a simple relative script path
+out="$($AUDIT "$F/bad-updatecmd/flatpark.yml" 2>&1)"; rc=$?
+assert_eq "$rc" "1"
+printf '%s' "$out" | grep -qiF "update.command" || { echo "FAIL: update.command not reported"; exit 1; }
+
+# Catalog icon: the site only picks up <id>.svg|png, so a differently named
+# icon file is a hard fail (it would ship a card with initials instead).
+noicon="$(mktemp -d)"
+cp "$F/good/flatpark.yml" "$F/good/manifest.yml" "$noicon/"
+cp "$F/good/com.example.App.svg" "$noicon/lion.svg"
+out="$($AUDIT "$noicon/flatpark.yml" 2>&1)"; rc=$?
+rm -rf "$noicon"
+assert_eq "$rc" "1"
+printf '%s' "$out" | grep -qF "catalog icon" || { echo "FAIL: missing icon not reported"; exit 1; }
+
+# catalog.subcategories: slugs from SUBSECTIONS only, each once; none on an
+# extension; all of them in another section than the category is a warning.
+sc="$(mktemp -d)"
+cp "$F/good/flatpark.yml" "$F/good/manifest.yml" "$F/good/com.example.App.svg" "$sc/"
+printf 'catalog:\n  category: Development\n  subcategories: [databases, coding-agents]\n' >> "$sc/flatpark.yml"
+out="$($AUDIT "$sc/flatpark.yml" 2>&1)"; rc=$?
+assert_eq "$rc" "0"
+printf '%s' "$out" | grep -qF "subcategories" && { echo "FAIL: valid subcategories reported: $out"; exit 1; }
+sed -i 's|\[databases, coding-agents\]|[databases, database, databases]|' "$sc/flatpark.yml"
+out="$($AUDIT "$sc/flatpark.yml" 2>&1)"; rc=$?
+assert_eq "$rc" "1"
+printf '%s' "$out" | grep -qF "catalog.subcategories database not in the list" || { echo "FAIL: unknown subcategory not reported"; exit 1; }
+printf '%s' "$out" | grep -qF "lists databases more than once" || { echo "FAIL: duplicate subcategory not reported"; exit 1; }
+sed -i 's|\[databases, database, databases\]|[terminals]|' "$sc/flatpark.yml"
+out="$($AUDIT "$sc/flatpark.yml" 2>&1)"; rc=$?
+assert_eq "$rc" "0"
+printf '%s' "$out" | grep -qF "WARN: every catalog.subcategories entry belongs to another section" || { echo "FAIL: off-section subcategories not warned"; exit 1; }
+sed -i 's|\[terminals\]|[api-clients]|' "$sc/flatpark.yml"
+# The .desktop's Categories= hints at the subcategory, and goes quiet once one
+# it points at is listed.
+printf '[Desktop Entry]\nType=Application\nName=Example\nExec=example\nCategories=Development;Database;\n' > "$sc/com.example.App.desktop"
+out="$($AUDIT "$sc/flatpark.yml" 2>&1)"
+printf '%s' "$out" | grep -qF "com.example.App.desktop has Categories=Database: catalog.subcategories probably wants databases" || { echo "FAIL: Database hint missing: $out"; exit 1; }
+sed -i 's|\[api-clients\]|[api-clients, databases]|' "$sc/flatpark.yml"
+out="$($AUDIT "$sc/flatpark.yml" 2>&1)"
+printf '%s' "$out" | grep -qF "probably wants" && { echo "FAIL: Database hint despite databases: $out"; exit 1; }
+rm "$sc/com.example.App.desktop"
+sed -i 's|^  manifest: manifest.yml|&\n  extends: com.example.Parent|' "$sc/flatpark.yml"
+out="$($AUDIT "$sc/flatpark.yml" 2>&1)"
+rm -rf "$sc"
+printf '%s' "$out" | grep -qF "catalog.subcategories on an extension" || { echo "FAIL: extension subcategories not reported"; exit 1; }
+
+# G3: runtime npm install warns but does NOT fail (exit 0, WARN line)
+out="$($AUDIT "$F/warn-runtimefetch/flatpark.yml" 2>&1)"; rc=$?
+assert_eq "$rc" "0"
+printf '%s' "$out" | grep -qF "WARN:" || { echo "FAIL: expected WARN line for runtime fetch"; exit 1; }
+
+# G6: packaging transparency. An LD_PRELOAD in a wrapper must be declared as
+# injected-code; an open-source app may not declare it at all; kinds are a
+# closed set.
+pk="$(mktemp -d)"
+cp "$F/good/flatpark.yml" "$F/good/manifest.yml" "$F/good/com.example.App.svg" "$pk/"
+printf '#!/bin/sh\nexport LD_PRELOAD=/app/lib/shim.so\nexec /app/extra/app "$@"\n' > "$pk/app-wrapper"
+out="$($AUDIT "$pk/flatpark.yml" 2>&1)"; rc=$?
+assert_eq "$rc" "1"
+printf '%s' "$out" | grep -qF '"injected-code"' || { echo "FAIL: undeclared LD_PRELOAD not reported"; exit 1; }
+printf 'packaging:\n  - kind: injected-code\n    detail: Reports a fixed PID to the tray code.\n' >> "$pk/flatpark.yml"
+$AUDIT "$pk/flatpark.yml" >/dev/null 2>&1
+assert_eq "$?" "0"
+sed -i 's/proprietary: true/proprietary: false/' "$pk/flatpark.yml"
+out="$($AUDIT "$pk/flatpark.yml" 2>&1)"; rc=$?
+assert_eq "$rc" "1"
+printf '%s' "$out" | grep -qF "not allowed for an open-source app" || { echo "FAIL: OSS injected-code not rejected"; exit 1; }
+sed -i 's/proprietary: false/proprietary: true/; s/kind: injected-code/kind: magic/' "$pk/flatpark.yml"
+out="$($AUDIT "$pk/flatpark.yml" 2>&1)"; rc=$?
+assert_eq "$rc" "1"
+printf '%s' "$out" | grep -qF 'unknown kind "magic"' || { echo "FAIL: unknown packaging kind not reported"; exit 1; }
+rm -rf "$pk"
+
+# G2(b): the PipeWire socket fails until declared, with or without :ro
+pw="$(mktemp -d)"
+cp "$F/good/flatpark.yml" "$F/good/manifest.yml" "$F/good/com.example.App.svg" "$pw/"
+sed -i 's|  - --socket=wayland|  - --socket=wayland\n  - --filesystem=xdg-run/pipewire-0:ro|' "$pw/manifest.yml"
+out="$($AUDIT "$pw/flatpark.yml" 2>&1)"; rc=$?
+assert_eq "$rc" "1"
+printf '%s' "$out" | grep -qF "xdg-run/pipewire-0:ro not declared" || { echo "FAIL: undeclared PipeWire socket not reported"; exit 1; }
+sed -i 's|  dangerous_permissions: \[\]|  dangerous_permissions:\n    - permission: --filesystem=xdg-run/pipewire-0\n      reason: Records the screen.|' "$pw/flatpark.yml"
+out="$($AUDIT "$pw/flatpark.yml" 2>&1)"; rc=$?
+assert_eq "$rc" "0"
+printf '%s' "$out" | grep -qF "pipewire-0" && { echo "FAIL: declared PipeWire socket still reported"; exit 1; }
+rm -rf "$pw"
+
+# Every sandbox escape is red on the site; read-only Flatpak dirs are not escapes.
+node --input-type=module -e '
+const m = await import(process.argv[1]);
+const want = { "--talk-name=org.freedesktop.Flatpak": "warning", "--filesystem=/": "warning",
+  "--filesystem=xdg-data/flatpak/overrides:create": "warning", "--filesystem=/var/lib/flatpak": "warning",
+  "--filesystem=xdg-data/flatpak:ro": "caution", "--talk-name=org.freedesktop.Flatpak.SystemHelper": "caution" };
+for (const [a, l] of Object.entries(want)) if (m.describePermission(a).level !== l) throw new Error(a + " is " + m.describePermission(a).level);
+' "$ROOT/scripts/lib/permission-levels.mjs" || { echo "FAIL: escape permission levels"; exit 1; }
+
+# G2: every red permission on the site is declared with a reason. An undeclared
+# one, a bare string (no reason to show), an entry without a reason and a stale
+# entry fail; a reason may span lines and doesn't swallow the policy keys after it.
+dr="$(mktemp -d)"
+cp "$F/good/flatpark.yml" "$F/good/manifest.yml" "$F/good/com.example.App.svg" "$dr/"
+sed -i 's|  - --socket=wayland|  - --socket=wayland\n  - --talk-name=org.freedesktop.secrets\n  - --device=all   # USB keys|' "$dr/manifest.yml"
+out="$($AUDIT "$dr/flatpark.yml" 2>&1)"; rc=$?
+assert_eq "$rc" "1"
+printf '%s' "$out" | grep -qF "org.freedesktop.secrets not declared" || { echo "FAIL: undeclared keyring not reported"; exit 1; }
+printf '%s' "$out" | grep -qF -- "--device=all not declared" || { echo "FAIL: commented finish-arg not checked"; exit 1; }
+cat > "$dr/policy.yml" <<'Y'
+policy:
+  dangerous_permissions:
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: Keeps the login token in the
+        system keyring: like other apps.
+    - --device=all
+  proprietary: false
+Y
+sed -i '/^policy:/,$d' "$dr/flatpark.yml"; cat "$dr/policy.yml" >> "$dr/flatpark.yml"
+out="$($AUDIT "$dr/flatpark.yml" 2>&1)"; rc=$?
+assert_eq "$rc" "1"
+printf '%s' "$out" | grep -qF "secrets" && { echo "FAIL: declared keyring still reported"; exit 1; }
+printf '%s' "$out" | grep -qF -- "--device=all has no reason" || { echo "FAIL: bare-string entry not reported"; exit 1; }
+sed -i 's|^    - --device=all$|    - permission: --device=all|' "$dr/flatpark.yml"
+out="$($AUDIT "$dr/flatpark.yml" 2>&1)"; rc=$?
+assert_eq "$rc" "1"
+printf '%s' "$out" | grep -qF "FAIL: policy.dangerous_permissions: --device=all has no reason" || { echo "FAIL: entry without reason not failed"; exit 1; }
+sed -i 's|^    - permission: --device=all$|&\n      reason: >-\n        Talks to USB security keys.|; s|^  proprietary: false|  proprietary: true|' "$dr/flatpark.yml"
+$AUDIT "$dr/flatpark.yml" >/dev/null 2>&1
+assert_eq "$?" "0"
+# Declared but not granted.
+sed -i 's|^  - --device=all.*$||' "$dr/manifest.yml"
+out="$($AUDIT "$dr/flatpark.yml" 2>&1)"; rc=$?
+assert_eq "$rc" "1"
+printf '%s' "$out" | grep -qF -- "--device=all is not in the manifest's finish-args" || { echo "FAIL: stale declaration not reported"; exit 1; }
+rm -rf "$dr"
+
+# catalog.stars_repo: a build/packaging-repo source_url warns until it says
+# which repository's stars count; a malformed value is a hard failure.
+st="$(mktemp -d)"
+cp "$F/good/flatpark.yml" "$F/good/manifest.yml" "$F/good/com.example.App.svg" "$st/"
+sed -i 's|^name: Example App|name: Example App\nsource_url: https://github.com/someone/app-release|' "$st/flatpark.yml"
+out="$($AUDIT "$st/flatpark.yml" 2>&1)"; rc=$?
+assert_eq "$rc" "0"
+printf '%s' "$out" | grep -qF "looks like a build/packaging repo" || { echo "FAIL: build-repo source_url without stars_repo not reported"; exit 1; }
+printf 'catalog:\n  stars_repo: upstream/app\n' >> "$st/flatpark.yml"
+out="$($AUDIT "$st/flatpark.yml" 2>&1)"
+printf '%s' "$out" | grep -qF "build/packaging repo" && { echo "FAIL: declared stars_repo still reported"; exit 1; }
+sed -i 's|  stars_repo: upstream/app|  stars_repo: none|' "$st/flatpark.yml"
+$AUDIT "$st/flatpark.yml" >/dev/null 2>&1 || { echo "FAIL: stars_repo: none rejected"; exit 1; }
+sed -i 's|  stars_repo: none|  stars_repo: https://github.com/upstream/app|' "$st/flatpark.yml"
+if $AUDIT "$st/flatpark.yml" >/dev/null 2>&1; then echo "FAIL: malformed stars_repo accepted"; exit 1; fi
+rm -rf "$st"
+
+# catalog.interface: gui (default) | cli | web. A Terminal=true launcher must
+# say cli or web, cli needs Terminal=true, and nothing else is a value.
+ti="$(mktemp -d)"
+cp "$F/good/flatpark.yml" "$F/good/manifest.yml" "$F/good/com.example.App.svg" "$ti/"
+printf '[Desktop Entry]\nType=Application\nName=Example\nExec=app\nTerminal=true\n' > "$ti/com.example.App.desktop"
+out="$($AUDIT "$ti/flatpark.yml" 2>&1)"; rc=$?
+assert_eq "$rc" "1"
+printf '%s' "$out" | grep -qF "set catalog.interface" || { echo "FAIL: Terminal=true without catalog.interface not reported"; exit 1; }
+printf 'catalog:\n  interface: gui\n' >> "$ti/flatpark.yml"
+if $AUDIT "$ti/flatpark.yml" >/dev/null 2>&1; then echo "FAIL: interface: gui with Terminal=true accepted"; exit 1; fi
+sed -i 's|  interface: gui|  interface: cli|' "$ti/flatpark.yml"
+$AUDIT "$ti/flatpark.yml" >/dev/null 2>&1 || { echo "FAIL: interface: cli with Terminal=true rejected"; exit 1; }
+sed -i 's|  interface: cli|  interface: web|' "$ti/flatpark.yml"
+$AUDIT "$ti/flatpark.yml" >/dev/null 2>&1 || { echo "FAIL: interface: web with Terminal=true rejected"; exit 1; }
+sed -i 's|  interface: web|  interface: cmd|' "$ti/flatpark.yml"
+if $AUDIT "$ti/flatpark.yml" >/dev/null 2>&1; then echo "FAIL: interface: cmd accepted"; exit 1; fi
+sed -i 's|  interface: cmd|  interface: cli|; s|^Terminal=true$|Terminal=false|' "$ti/flatpark.yml" "$ti/com.example.App.desktop"
+out="$($AUDIT "$ti/flatpark.yml" 2>&1)"; rc=$?
+assert_eq "$rc" "1"
+printf '%s' "$out" | grep -qF "needs Terminal=true" || { echo "FAIL: interface: cli without Terminal=true not reported"; exit 1; }
+sed -i 's|  interface: cli|  interface: gui|' "$ti/flatpark.yml"
+$AUDIT "$ti/flatpark.yml" >/dev/null 2>&1 || { echo "FAIL: interface: gui rejected"; exit 1; }
+rm -rf "$ti"
+
+# Support links: the metainfo bugtracker is FlatPark's tracker unless upstream
+# approved an open-source package or a build repository made it.
+bt="$(mktemp -d)"
+mkdir "$bt/com.example.App"; reg="$bt/com.example.App"
+cp "$F/good/flatpark.yml" "$F/good/manifest.yml" "$F/good/com.example.App.svg" "$reg/"
+mi() { printf '<component>\n  <url type="homepage">https://example.com</url>\n%s</component>\n' "$1" > "$reg/com.example.App.metainfo.xml"; }
+FPI='https://github.com/flatpark/flatpark/issues'
+mi "  <url type=\"bugtracker\">$FPI</url>
+"
+$AUDIT "$reg/flatpark.yml" >/dev/null 2>&1 || { echo "FAIL: FlatPark bugtracker rejected"; exit 1; }
+mi ''
+out="$($AUDIT "$reg/flatpark.yml" 2>&1)"; rc=$?
+assert_eq "$rc" "1"
+printf '%s' "$out" | grep -qF 'no <url type="bugtracker">' || { echo "FAIL: missing bugtracker not reported"; exit 1; }
+mi '  <url type="bugtracker">https://github.com/example/app/issues</url>
+'
+sed -i 's/proprietary: true/proprietary: false/' "$reg/flatpark.yml"
+out="$($AUDIT "$reg/flatpark.yml" 2>&1)"; rc=$?
+assert_eq "$rc" "1"
+printf '%s' "$out" | grep -qF "upstream has not approved" || { echo "FAIL: unapproved upstream bugtracker not reported"; exit 1; }
+printf 'catalog:\n  upstream_approved: true\n' >> "$reg/flatpark.yml"
+$AUDIT "$reg/flatpark.yml" >/dev/null 2>&1 || { echo "FAIL: approved upstream bugtracker rejected"; exit 1; }
+sed -i 's/proprietary: false/proprietary: true/' "$reg/flatpark.yml"
+out="$($AUDIT "$reg/flatpark.yml" 2>&1)"; rc=$?
+assert_eq "$rc" "1"
+printf '%s' "$out" | grep -qF "a closed-source package" || { echo "FAIL: closed-source upstream bugtracker not reported"; exit 1; }
+# a build repository (stars_repo names upstream) takes its own issues, never upstream's
+sed -i 's/  upstream_approved: true/  stars_repo: vendor\/app/' "$reg/flatpark.yml"
+sed -i '1a source_url: https://github.com/example/app-release' "$reg/flatpark.yml"
+mi '  <url type="bugtracker">https://github.com/example/app-release/issues</url>
+'
+$AUDIT "$reg/flatpark.yml" >/dev/null 2>&1 || { echo "FAIL: build-repo bugtracker rejected"; exit 1; }
+mi '  <url type="bugtracker">https://github.com/vendor/app/issues</url>
+'
+if $AUDIT "$reg/flatpark.yml" >/dev/null 2>&1; then echo "FAIL: upstream bugtracker accepted for a build repo"; exit 1; fi
+rm -rf "$bt"
+
+# G6b: a fixed value exported by a launcher script belongs in finish-args;
+# values built from other variables, list variables and nested ones stay.
+ev="$(mktemp -d)"
+cp "$F/good/flatpark.yml" "$F/good/manifest.yml" "$F/good/com.example.App.svg" "$ev/"
+printf '#!/bin/sh\nexport TMPDIR="$XDG_RUNTIME_DIR/app/$FLATPAK_ID"\nexport PATH="/app/extra/bin:/usr/bin"\nif [ -n "${WAYLAND_DISPLAY:-}" ]; then\n    export QT_QPA_PLATFORM=wayland\nfi\nexec /app/extra/app "$@"\n' > "$ev/app-wrapper"
+$AUDIT "$ev/flatpark.yml" >/dev/null 2>&1 || { echo "FAIL: dynamic/list/nested wrapper exports rejected"; $AUDIT "$ev/flatpark.yml"; exit 1; }
+sed -i '2a export WEBKIT_DISABLE_DMABUF_RENDERER=1' "$ev/app-wrapper"
+out="$($AUDIT "$ev/flatpark.yml" 2>&1)"; rc=$?
+assert_eq "$rc" "1"
+printf '%s' "$out" | grep -qF -- "--env=WEBKIT_DISABLE_DMABUF_RENDERER=1" || { echo "FAIL: fixed wrapper export not reported"; exit 1; }
+sed -i 's/^export WEBKIT_DISABLE_DMABUF_RENDERER=1$/export FOO="${FOO:-bar}"/' "$ev/app-wrapper"
+out="$($AUDIT "$ev/flatpark.yml" 2>&1)"; rc=$?
+assert_eq "$rc" "1"
+printf '%s' "$out" | grep -qF -- "--env=FOO=bar" || { echo "FAIL: \${VAR:-default} wrapper export not reported"; exit 1; }
+rm -rf "$ev"
+
+# Regression: every shipping registry app must pass (no hard fail). pr-checks
+# sets FLATPARK_CATALOG_AUDITED after its own audit step has swept the catalog.
+# One node per app, as many at once as there are CPUs.
+if [ "${FLATPARK_CATALOG_AUDITED:-}" != "1" ]; then
+  printf '%s\n' "$ROOT"/registry/*/flatpark.yml | xargs -P "$(nproc 2>/dev/null || echo 4)" -I{} \
+    sh -c 'node "$1" "$2" >/dev/null 2>&1 || { echo "FAIL: audit hard-failed on shipping app $2"; node "$1" "$2"; exit 1; }' \
+    _ "$ROOT/scripts/audit-descriptor.mjs" {} \
+    || exit 1
+fi
+
+echo "ok test_audit_descriptor"

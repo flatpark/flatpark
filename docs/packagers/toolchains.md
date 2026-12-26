@@ -142,7 +142,7 @@ without an editor has no such step; its page links to
 
 ### What the audit checks
 
-`audit-descriptor.mjs` (G8, constants in `scripts/flatpark-mise.mjs`) fails an
+`audit-descriptor.mjs` (G8, constants in `scripts/lib/flatpark-mise.mjs`) fails an
 app that declares `org.flatpark.Mise`, or whose `PATH` names
 `/app/lib/flatpark-mise`, when:
 

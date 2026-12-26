@@ -34,19 +34,6 @@ finish-args:
   # instead.
   # - --env=DOTNET_BUNDLE_EXTRACT_BASE_DIR=/var/cache/.net
 modules:
-  # Subtitle Edit loads libmpv.so.2 via dlopen and never spawns the `mpv` CLI,
-  # so the 10 MB /app/bin/mpv the stack ships is dead weight for this app.
-  - name: mpv-stack
-    buildsystem: simple
-    build-commands:
-      - cp -a ./. /app/
-    cleanup:
-      - /bin/mpv
-    sources:
-      - type: archive
-        url: https://github.com/flatpark/prebuilt/releases/download/mpv-v3/mpv-stack-mpv-v3-gnome-51-x86_64.tar.xz
-        sha256: 5c059a15941eb4fc69c831ccf9ee40a94fe04b2ec4d13a59bf7730094412bf58
-
   - name: subtitleedit
     buildsystem: simple
     build-commands:
@@ -70,6 +57,11 @@ modules:
       # fails at filter-graph parse time. It carries the codec libraries it
       # links (x264, x265, lame, rubberband, libass) inside its own archive.
       #
+      # mpv-stack supplies libmpv.so.2 and libplacebo, which Subtitle Edit
+      # dlopens for the video preview. It never spawns the `mpv` CLI, so
+      # apply_extra drops the stack's bin/, and its libass, since libmpv binds
+      # ffmpeg-full's newer one.
+      #
       # Deliberately OUTSIDE the managed block below: update-pins.mjs rebuilds
       # that block from the resolver's sources and would drop anything else in it.
       - type: extra-data
@@ -79,6 +71,13 @@ modules:
         url: https://github.com/flatpark/prebuilt/releases/download/ffmpeg-full-v3/ffmpeg-full-ffmpeg-full-v3-gnome-51-x86_64.tar.xz
         sha256: 3ae0b24a8d7e134ca034e9f0eb0a6efbfc7e467fd90bf967a750fd3872055e28
         size: 13655872
+      - type: extra-data
+        filename: mpv-stack.tar.xz
+        only-arches:
+          - x86_64
+        url: https://github.com/flatpark/prebuilt/releases/download/mpv-v3/mpv-stack-mpv-v3-gnome-51-x86_64.tar.xz
+        sha256: 5c059a15941eb4fc69c831ccf9ee40a94fe04b2ec4d13a59bf7730094412bf58
+        size: 1498524
       - type: extra-data
         filename: leptonica.tar.xz
         only-arches:

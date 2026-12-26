@@ -4,8 +4,10 @@ set -eu
 # Vibe is a Tauri/WebKitGTK app staged by apply_extra at /app/extra/bin,
 # alongside the whisper.cpp engine ("sona") it starts as a sidecar and finds by
 # looking next to its own executable. The libraries both link are supplied by
-# org.gnome.Platform, except libxdo, which the manifest builds into /app/lib.
-# Transcoding uses the runtime's ffmpeg, which Vibe resolves from PATH.
+# org.gnome.Platform, except libxdo, which apply_extra unpacks from FlatPark's
+# prebuilt stack to /app/extra/libxdo. Transcoding uses the runtime's ffmpeg,
+# which Vibe resolves from PATH.
+export LD_LIBRARY_PATH="/app/extra/libxdo/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 
 # apply_extra resolves the launcher's upstream name from the .deb's own .desktop
 # file and records it next to the staged tree, so it is not hardcoded here.

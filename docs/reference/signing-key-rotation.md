@@ -74,6 +74,6 @@ signature: public key not found"). The fix is in
 
 ### Testing
 
-`tests/key-rotation/run.sh` runs a whole rotation in podman, with a server
+`tests/e2e/key-rotation/run.sh` runs a whole rotation in podman, with a server
 running the real publish scripts and clients on flatpak 1.12, 1.14 and 1.16,
 user and system installs. Run it after changing anything that signs.

@@ -153,6 +153,45 @@ app_record_path() {
     printf '%s/%s/flatpark.yml\n' "$REGISTRY_DIR" "$app_id"
 }
 
+# The R2 state token (pull-r2.sh, sync-r2.sh): a random value sync-r2.sh
+# writes to $repo/.r2-state and to R2 as its very last step, after setting R2's
+# copy to "dirty" before its first upload. A local repo whose token matches
+# R2's is exactly what the last complete sync left there, so pull-r2.sh can
+# trust it without listing the bucket.
+R2_STATE_FILE=.r2-state
+
+# r2_manifest <repo>: one "path<TAB>signature" line per file, sorted, for
+# telling which files changed since a pull (sync-r2.sh uploads only those)
+# and, in cleanup, which are gone (deleted from R2 with RECLAIM=1).
+# Content-addressed files (objects/ except *.commitmeta, deltas/) never change
+# under the same name, so their size is enough; everything else (refs,
+# summaries, commitmeta, config, discovery files) is hashed. stats/ is not part
+# of the repo (site-stats.yml owns it) and the token is not content.
+r2_manifest() {
+    local repo="$1"
+    (
+        cd "$repo" || exit 1
+        find . -type f ! -path ./stats/\* ! -name "$R2_STATE_FILE" \
+            \( \( -path ./objects/\* ! -name \*.commitmeta \) -o -path ./deltas/\* \) \
+            -printf '%P\tsize:%s\n'
+        find . -type f ! -path ./stats/\* ! -name "$R2_STATE_FILE" \
+            ! \( \( -path ./objects/\* ! -name \*.commitmeta \) -o -path ./deltas/\* \) \
+            -printf '%P\0' | xargs -0 -r md5sum | awk '{ p = substr($0, 35); print p "\tmd5:" $1 }'
+    ) | LC_ALL=C sort
+}
+
+# Read the descriptors of many apps in one node process, for a loop that calls
+# load_app on each: starting node per app was most of such a loop's time.
+# load_app still reads one that is not cached (or that failed) on its own.
+declare -gA _FP_DESC_CACHE=()
+preload_apps() {
+    [ "$#" -gt 0 ] || return 0
+    need node
+    local records=() id
+    for id in "$@"; do records+=("$(app_record_path "$id")"); done
+    eval "$(node "$ROOT/scripts/read-descriptor.mjs" --cache "${records[@]}")"
+}
+
 load_app() {
     local app_id="${1:?load_app: app id required}"
     local record app_dir
@@ -190,10 +229,14 @@ load_app() {
         fi
     done
 
-    need node
     local desc
-    desc="$(node "$ROOT/scripts/read-descriptor.mjs" "$record")" \
-        || die "failed to read descriptor: $record"
+    if [ -n "${_FP_DESC_CACHE[$record]+set}" ]; then
+        desc="${_FP_DESC_CACHE[$record]}"
+    else
+        need node
+        desc="$(node "$ROOT/scripts/read-descriptor.mjs" "$record")" \
+            || die "failed to read descriptor: $record"
+    fi
     local _FP_ID _FP_NAME _FP_SUMMARY _FP_BRANCH _FP_MANIFEST _FP_MODE _FP_EXTENDS _FP_SHARED _FP_ARCHES \
           _FP_CATEGORY _FP_TAGS _FP_WEBSITE _FP_SOURCE_URL _FP_UPDATE_COMMAND _FP_UPDATE_AUTO
     # shellcheck disable=SC1090

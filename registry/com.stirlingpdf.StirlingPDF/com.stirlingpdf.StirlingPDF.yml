@@ -28,6 +28,11 @@ finish-args:
   # ~/.var/app/com.stirlingpdf.StirlingPDF/.config/Stirling-PDF, which keeps the
   # data inside the sandbox rather than granting any part of the real home.
   - --persist=.config/Stirling-PDF
+  # tauri-plugin-single-instance owns <tauri identifier>.SingleInstance. Without
+  # the name every launch starts a second copy, so a PDF opened from the file
+  # manager or the stirlingpdf:// link that ends a browser login never reaches the
+  # window already running.
+  - --own-name=stirling.pdf.dev.SingleInstance
   # The engine lists the OCR languages it offers from this directory, and tesseract
   # reads its models and output presets from it.
   - --env=TESSDATA_PREFIX=/app/extra/cli/tesseract/share/tessdata
@@ -82,9 +87,9 @@ modules:
         filename: stirling-pdf.deb
         only-arches:
           - x86_64
-        url: https://github.com/Stirling-Tools/Stirling-PDF/releases/download/v3.6.2/Stirling-PDF-linux-x86_64.deb
-        sha256: 3a8e4f0a134916666c4856b9828b070bb420ee1ef2e8235d8c22e0bd0304a2ee
-        size: 240122318
+        url: https://github.com/Stirling-Tools/Stirling-PDF/releases/download/v3.6.3/Stirling-PDF-linux-x86_64.deb
+        sha256: 3b4eee6c2a655c1f418c8b23dce95d57067ff12b7d4cee42b79099075768e561
+        size: 258700854
       - type: extra-data
         filename: ghostscript-snap.tgz
         only-arches:

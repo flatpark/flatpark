@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2034  # TR_* state is read by the scripts that source this
-# Shared by the per-PR test repository scripts (#585): test-repo-plan.sh,
-# test-repo-reconcile.sh and test-repo-publish.sh. Source lib/common.sh first.
+# Shared by the per-PR test repository scripts (#585): scripts/test-repo/plan.sh,
+# scripts/test-repo/reconcile.sh and scripts/test-repo/publish.sh. Source lib/common.sh first.
 #
 # A PR labeled needs-testers gets an OSTree repository of its own at
 # https://test.flatpark.org/pr/<N>/ (bucket flatpark-testing), built from the

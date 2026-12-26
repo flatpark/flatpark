@@ -79,6 +79,7 @@ build:
   arches: [x86_64, aarch64]   # default: [x86_64]
 catalog:
   category: Office
+  subcategories: [documents] # optional, slugs from categories.md
   tags: [Example, Demo]
   upstream_approved: true     # only with a row in upstream-approvals.md
   stars_repo: owner/name      # only when source_url is not upstream's repo; or none
@@ -106,12 +107,19 @@ packaging:                    # anything beyond a plain launch
   `apply_extra.sh` unpacks one name on either arch.
 - `catalog.category` picks the app's section on the site. Use a freedesktop
   main category (`AudioVideo`, `Development`, `Education`, `Game`, `Graphics`,
-  `Network`, `Office`, `Science`, `System`, `Utility`), `Finance`, or
-  FlatPark's own `AI` for AI clients, agents and local model runners. The
+  `Network`, `Office`, `Science`, `System`, `Utility`), `Finance`, `Security`, or
+  one of FlatPark's own: `AI` for AI clients, agents and local model runners,
+  `Communication` for messengers, team chat, meetings and mail. `Network` is
+  browsers, downloads and file transfer; an SSH client is `System`. The
   audit rejects anything the site has no section for; the full list is the
-  map in `scripts/catalog-sections.mjs`. Flathub's "Productivity" is its label
-  for `Office`, and mail clients are `Office` too. Whether an app is a
+  map in `scripts/lib/catalog-sections.mjs`. Flathub's "Productivity" is its label
+  for `Office`. Whether an app is a
   command-line tool isn't a category: its category stays what the tool is for.
+- `catalog.subcategories` files the app under the finer filters inside a
+  section, such as Development › Database clients or AI › Coding agents. Pick
+  from the fixed list in [categories](categories.md), which gives examples of
+  apps already filed under each one. A subcategory that belongs to another
+  section lists the app there too. Leave it out when none fits.
 - `catalog.tags` helps users find the app in the site's search. Include relevant
   core features, common abbreviations, supported formats (e.g. GGUF, DOCX),
   integrations and recognizable aliases. Use terms users would actually search
@@ -138,15 +146,15 @@ packaging:                    # anything beyond a plain launch
   `source_url` is the contributor's own packaging repository (a `-flatpak`
   repo). When the developer publishes releases from a repository of
   their own, name it here so the audit knows it is meant. Extensions never show
-  stars. The PR audit warns about a `source_url` that looks like a build or
+  stars. Stars are counted once a day, so a new listing or a changed
+  `stars_repo` shows on the site the day after. The PR audit warns about a `source_url` that looks like a build or
   packaging repository and has no `stars_repo`.
-- `source_url` is where the app comes from: upstream's source if it is open,
-  the [build repository](#build-repositories) if one makes the release, the
+- `source_url` is where the app comes from: upstream's source if it is open, the
+  [build repository](#build-repositories) if one makes the release, the
   contributor's packaging repository if the package came from one. A closed app
-  without any of these points at the vendor's download page. Never an
-  unrelated packaging repository, such as a Flathub manifest the package was
-  once modelled on: FlatPark's package doesn't come from it, and the
-  Packaging row already links the registry.
+  without any of these points at the vendor's download page. Never an unrelated
+  packaging repository, such as a Flathub manifest the package was once modelled
+  on.
 - `requires` lists other Flatpak apps the app runs with. Flatpak has no
   dependency between apps, so the site's install command installs them too,
   and the app page says they are needed; a `.flatpakref` can't bring them.
@@ -205,7 +213,7 @@ modules:
 - **Runtime.** Use the current major of the app's runtime:
   `org.freedesktop.Platform` / `org.freedesktop.Sdk` 26.08,
   `org.gnome.Platform` / `org.gnome.Sdk` 51, or
-  `org.kde.Platform` / `org.kde.Sdk` 6.11. Never an older major for one app.
+  `org.kde.Platform` / `org.kde.Sdk` 6.12. Never an older major for one app.
   Which one to pick depends on what the payload brings with it; see
   [choosing a format](formats/README.md).
 - **`apply_extra` must be installed to `/app/bin/apply_extra`.** That path is
@@ -255,8 +263,6 @@ What it must do:
   directory, or the launcher binary itself. Updates are merged without a
   human, so read the name out of the archive (a `.deb`'s own desktop entry
   `Exec=` is the authority for Electron builds) and fail if it is ambiguous.
-  tldraw renamed its launcher in 1.12 and the refreshed pin shipped an app
-  nobody could install ([#130](https://github.com/flatpark/flatpark/issues/130)).
 - Check the binary it is about to hand to the wrapper exists, and fail with a
   clear message if not. An upstream that changes its archive layout then fails
   the update check instead of shipping a broken app.
@@ -301,10 +307,9 @@ packager reads the wrapper first.
 Set a variable with a fixed value in `finish-args` as `--env=NAME=value`, with
 a comment saying why, not as an `export` in the wrapper:
 
-- **The user can change it.** `flatpak override --env=NAME=…` and
-  `flatpak run --env=NAME=…` win over `finish-args`. An `export` in the wrapper
-  runs after both and overwrites them, so a user can't turn a workaround off
-  ([#1754](https://github.com/flatpark/flatpark/issues/1754)).
+- **The user can change it.** `flatpak override --env=NAME=…` and `flatpak run
+  --env=NAME=…` win over `finish-args`. An `export` in the wrapper runs after
+  both and overwrites them, so a user can't turn a workaround off.
 - **It can be seen.** `flatpak info --show-permissions` and override editors
   such as Flatseal list it; nobody has to read a script.
 
@@ -324,11 +329,9 @@ a comment saying why it isn't in the manifest:
 
 #### Workaround variables are explained in the metainfo
 
-A variable that works around a bug (a renderer, a display backend, a locale)
-is right for the app and driver versions it was tested with. When either
-changes, it can stop being needed or start doing harm: dbx sets
-`WEBKIT_DISABLE_DMABUF_RENDERER` itself per GPU, and the package's forced value
-broke its window on GNOME ([#1754](https://github.com/flatpark/flatpark/issues/1754)).
+A variable that works around a bug (a renderer, a display backend, a locale) is
+right for the app and driver versions it was tested with. When either changes,
+it can stop being needed or start doing harm.
 
 - Grep the app's startup code for the variable first. An app that sets it
   itself needs nothing from the package.
@@ -371,6 +374,14 @@ The rest of the metainfo:
   unmodified. A closed-source package that injects code says what it injects
   instead of "unmodified". A package from a [build repository](#build-repositories)
   names that repository and points its support links there.
+- **Add the app's name in other languages** when upstream uses it, as a
+  translated `<name>`, such as `<name xml:lang="zh_CN">企业微信</name>` next to
+  `<name>WeCom</name>`. The site shows it on pages in that language, puts it
+  next to the untagged name in page titles, and matches it in search. GNOME
+  Software and KDE Discover show it to users of that language. Only the name
+  is used this way: the description stays in the untagged language. Which
+  `xml:lang` tags count for which site language is listed in
+  `site/src/i18n/config.mjs` (`appstream`).
 - **Wrap commands in `<code>` tags.** Put each complete command, including its
   arguments, in its own tag, with surrounding prose and punctuation outside.
   The site uses this markup to detect `flatpak run` and `flatpak override`
@@ -508,7 +519,7 @@ else. It does no hashing and touches no file:
   channel, set `update.stale_ignore` in `flatpark.yml` to a regex matching
   their tag or release name (`'Nightly|Beta'`, `'^(?!ffmpeg-full-)'`), with a
   comment saying why. Check locally with
-  `printf '%s\t%s\n' <id> "$(cd registry/<id> && ./resolve-update.sh | tr -d '\n')" > /tmp/r.tsv && node scripts/check-stale.mjs /tmp/r.tsv`.
+  `printf '%s\t%s\n' <id> "$(cd registry/<id> && ./resolve-update.sh | tr -d '\n')" > /tmp/r.tsv && node scripts/update/check-stale.mjs /tmp/r.tsv`.
 - Use `${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"}` on GitHub API
   calls; unauthenticated runs are rate-limited and fail.
 - GitHub release assets carry `digest` (`sha256:…`) and `size` in the API, so a
@@ -561,7 +572,7 @@ The steps:
 
 1. Run `resolve-update.sh`. If its `version` equals the newest `<release>` in
    the metainfo, stop.
-2. `scripts/update-pins.mjs` downloads every source, computes its SHA-256 and
+2. `scripts/update/update-pins.mjs` downloads every source, computes its SHA-256 and
    size, rewrites the managed block and prepends a `<release>` to the metainfo.
    **These two files are the only ones an update touches.**
 3. `check-apply-extra.sh` unpacks the new download with the app's
@@ -581,7 +592,7 @@ screenshots, a changed `finish-args`. The pin refresh would race that PR and
 ship the release without them. Set `auto: false` under `update:` with a comment
 saying why; both triggers then skip the app and the upstream PR is reviewed and
 merged by hand. Keep the resolver: when the upstream PR doesn't come,
-`FORCE=1 ./scripts/check-updates.sh <id>` runs it anyway.
+`FORCE=1 ./scripts/update/check-updates.sh <id>` runs it anyway.
 
 `debian-pins.yml` re-pins the managed Debian blocks on its own schedule, because
 Debian deletes a superseded package from its pool and new installs would fail
@@ -625,6 +636,12 @@ What follows from extra-data, and what to do instead:
   first, else a second extra-data download (an upstream binary, a Debian
   package) or a new stack ([the order](prebuilt.md#when-to-use-one)).
   Don't compile it into `/app`.
+- **Nothing remote lands in `/app`.** `/app` is stored in FlatPark's
+  repository, so it holds only the package's own files from `registry/<id>/`
+  and the `ayatana-stack` archive. Every other byte from elsewhere, prebuilt
+  stacks included, is extra-data; don't commit a vendor binary or data file to
+  `registry/<id>/` either. See [remote bytes in `/app`](#remote-bytes-in-app)
+  for the exceptions.
 - **The download must be a stable public URL with fixed bytes.** A URL that
   always serves "the latest" changes under the pin and fails installs until it
   is re-pinned; resolve it to a versioned URL. A CDN that serves different bytes
@@ -635,7 +652,22 @@ What follows from extra-data, and what to do instead:
   file changed. Closed-source apps may, when nothing else works, and the
   metainfo says what and why. See the [packaging levels](../project/trust.md#packaging-changes).
 - **One runtime major for the whole catalog.** An app that only works on an
-  older runtime is not listed until it works on the current one.
+  older runtime is not listed until it works on the current one. That
+  includes a payload built against an older runtime's libraries or Python
+  (extension modules for its Python version): ask upstream for a build for
+  the current one.
+
+### Remote bytes in `/app`
+
+The only remote source built into `/app` is the
+[`ayatana-stack`](prebuilt.md#archive-module-or-extra-data) archive: a tray
+library in dozens of apps, stored once. Any other needs the project owner's
+approval, and is listed here and explained in a comment above the source in
+the manifest:
+
+| App | What lands in `/app` | Why |
+|---|---|---|
+| [GSE Profiler](../../registry/io.github.todevelopers.GseProfiler/io.github.todevelopers.GseProfiler.yml) | `systemd-python` (PyPI sdist, built) and `pathspec` (PyPI wheel) | Merged before the rule; to be reworked |
 
 ### Build repositories
 
@@ -681,6 +713,7 @@ repository's maintainer, not by sending users there.
 | [OpenModelica](../../registry/org.openmodelica.OpenModelica/org.openmodelica.OpenModelica.metainfo.xml) | [rhgKc2yp/OMEdit-release](https://github.com/rhgKc2yp/OMEdit-release) | official binaries need Qt WebEngine and runtime libraries bundled around them |
 | [Ghostty](../../registry/com.mitchellh.ghostty/com.mitchellh.ghostty.metainfo.xml) | [tuna-os/blueshell](https://github.com/tuna-os/blueshell) | no official Linux build |
 | [DaVinci Resolve](../../registry/com.blackmagic.Resolve/com.blackmagic.Resolve.metainfo.xml), [Studio](../../registry/com.blackmagic.ResolveStudio/com.blackmagic.ResolveStudio.metainfo.xml) | [night199uk/resolve-flatpak](https://github.com/night199uk/resolve-flatpak) | the Linux installer is a personally maintained one |
+| [Game Jolt](../../registry/com.gamejolt.GameJolt/com.gamejolt.GameJolt.metainfo.xml) | [jedace07/com.gamejolt.GameJolt](https://github.com/jedace07/com.gamejolt.GameJolt) | official download links expire after 24 hours, so the installer requests a fresh link on first launch |
 | [Beremiz](../../registry/org.beremiz.Beremiz/org.beremiz.Beremiz.metainfo.xml) | [rhgKc2yp/beremiz-release](https://github.com/rhgKc2yp/beremiz-release) | bundles the unmodified sources, MatIEC, Python dependencies and C compiler independently of the official Snap |
 | [Hermes Light](../../registry/com.nousresearch.hermes-light/com.nousresearch.hermes-light.metainfo.xml) | [tunix/hermes-desktop-light](https://github.com/tunix/hermes-desktop-light) | upstream has no Linux desktop release; builds the remote-only Electron client from upstream tags |
 | [VLC Nightly](../../registry/org.videolan.VLCNightly/org.videolan.VLCNightly.metainfo.xml) | [jing2uo/vlc-nightly-release](https://github.com/jing2uo/vlc-nightly-release) | builds VLC's development branch, not the stable release |

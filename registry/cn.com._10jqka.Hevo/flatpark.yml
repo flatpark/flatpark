@@ -1,0 +1,54 @@
+# FlatPark catalog descriptor for THS Hevo (同花顺远航版).
+#
+# FlatPark (https://flatpark.org/) is a signed Flatpak remote that repackages
+# official vendor downloads as extra-data - it does not build from source. This
+# file is the catalog entry; cn.com._10jqka.Hevo.yml is the Flatpak
+# manifest it points at.
+#
+# read-descriptor.mjs in flatpark/flatpark is a line scanner, not a YAML parser,
+# so keep the plain two-space block style below exactly as it is.
+id: cn.com._10jqka.Hevo
+name: THS Hevo
+summary: Chinese stock market quotes, charts and data, run with Wine
+website: https://www.10jqka.com.cn
+source_url: https://download.10jqka.com.cn
+build:
+  manifest: cn.com._10jqka.Hevo.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64]
+catalog:
+  category: Finance
+  subcategories: [trading]
+  tags:
+    - Finance
+    - Stocks
+    - Wine
+    - 同花顺
+    - 股票
+# Other Flatpak apps it runs with, installed alongside by the site's install
+# command (Flatpak has no dependency between apps). Wine is read from where
+# flatpak installed it (the manifest's read-only grants).
+requires:
+  - remote: flathub
+    ref: org.winehq.Wine//stable-26.08
+    name: Wine
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: true
+  dangerous_permissions:
+    - permission: --allow=multiarch
+      reason: >-
+        Lets Wine run the installer's 32-bit Windows code: Flatpak's default
+        system-call filter otherwise kills it, even though Wine needs no 32-bit
+        Linux libraries. It opens no files or devices.
+packaging:
+  - kind: support-files
+    detail:
+      en: "Two of Wine's own DLLs (ntdll and kernelbase) are replaced for this app only by builds with a fix upstream Wine does not have yet, which parts of the terminal need. Microsoft's Visual C++ 6 and 2005 runtimes and MFC are installed into its Wine prefix on first launch. The terminal itself is not changed."
+      zh-Hans: "仅对本应用，把 Wine 自带的两个 DLL（ntdll 和 kernelbase）换成带有修复的构建，上游 Wine 尚无此修复，而终端的部分功能依赖它。首次启动时还会在它的 Wine 环境里安装微软的 Visual C++ 6、2005 运行库和 MFC。终端程序本身未作改动。"
+  - kind: seeded-config
+    detail:
+      en: "Before the installer first runs, the Wine prefix is set to never start HevoInstall.exe, the part of it that adds Lumi, the vendor's AI assistant, so Lumi is not installed."
+      zh-Hans: "首次运行安装程序之前，Wine 环境就设为不启动其中负责添加 AI 助手 Lumi 的 HevoInstall.exe，因此不会安装 Lumi。"

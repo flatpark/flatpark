@@ -2,6 +2,7 @@
 import '../styles/global.css';
 import Footer from '../components/Footer.astro';
 import PageTransition from '../components/PageTransition.astro';
+import LangSuggest from '../components/LangSuggest.astro';
 import { jsonForScript } from '../lib/json-script.mjs';
 import { buildSkeletonMarkup, classifyRoute } from '../lib/skeleton-markup.mjs';
 import en from '../i18n/locales/en.json';
@@ -54,11 +55,13 @@ const clientStrings = {
 };
 
 // What the search index cannot carry, because it is one file for all locales:
-// the category labels in this reader's language, and the path prefix their app
-// pages live under. Slugs come from the dictionary rather than the catalog so
-// the layout does not have to load app data on every page.
+// the category labels in this reader's language, the path prefix their app
+// pages live under, and the locale that picks an app's name from its `names`.
+// Slugs come from the dictionary rather than the catalog so the layout does
+// not have to load app data on every page.
 const searchMeta = {
   base: localizePath('/', lang),
+  lang,
   sections: Object.fromEntries(
     Object.keys(en)
       .filter((k) => k.startsWith('section.'))
@@ -138,12 +141,14 @@ const searchMeta = {
     </div>
     <slot />
     {footer !== 'none' && <Footer />}
+    <LangSuggest />
 
     <script type="application/json" data-i18n set:html={jsonForScript(clientStrings)}></script>
     <script type="application/json" data-search-meta set:html={jsonForScript(searchMeta)}></script>
 
     <script>
       import { initSearch } from '../scripts/search.js';
+      import { prefersUser, userScoped } from '../lib/install-scope.mjs';
       import { initBrowseCatalog } from '../scripts/apps-browse.js';
       import { initHomeCatalog } from '../scripts/home-catalog.js';
       import { initSwipe } from '../scripts/swipe.js';
@@ -153,6 +158,7 @@ const searchMeta = {
       import { initNavSkeleton } from '../scripts/nav-skeleton.js';
       import { bindBackLinks, initBackTracker } from '../scripts/back-link.js';
       import { initInstantPress } from '../scripts/instant-press.js';
+      import { initLangSuggest } from '../scripts/lang-suggest.js';
       import { LANG_COOKIE } from '../i18n/negotiate.mjs';
 
       let pageAC: AbortController | null = null;
@@ -195,6 +201,9 @@ const searchMeta = {
       // are reading.
       initSearch(S, { signal });
       bindBackLinks({ signal });
+      // Before the switcher binding below: the hint's switch link is a
+      // `[data-lang-pick]` link too, but only once this has filled it in.
+      initLangSuggest({ signal });
 
       // Language switcher: remember an explicit pick. The edge function on `/`
       // (functions/index.js) reads this cookie and stops guessing from
@@ -337,47 +346,10 @@ const searchMeta = {
         const searchClose = siteHeader.querySelector<HTMLButtonElement>('[data-mobile-search-close]');
         const searchInput = siteHeader.querySelector<HTMLInputElement>('[data-search]');
 
-        // Sliding language segmented pill inside the mobile drawer: smoothly glides
-        // the active white thumb across locale swaps without collapsing the sheet.
-        const langSeg = siteHeader.querySelector<HTMLElement>('[data-mobile-lang-seg]');
-        const langThumb = langSeg?.querySelector<HTMLElement>('[data-lang-thumb]');
-        const positionLangThumb = (target: HTMLElement | null, animate: boolean) => {
-          if (!langThumb || !target) return;
-          const x = target.offsetLeft;
-          const w = target.offsetWidth;
-          if (w <= 0) return;
-          const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-          langThumb.style.transition =
-            animate && !reduced
-              ? 'transform 260ms cubic-bezier(0.32, 0.72, 0, 1), width 260ms cubic-bezier(0.32, 0.72, 0, 1)'
-              : 'none';
-          langThumb.style.width = `${w}px`;
-          langThumb.style.transform = `translate3d(${x}px, 0, 0)`;
-        };
-
-        const syncMobileLangThumb = () => {
-          if (!langSeg || !langThumb) return;
-          const currentLink = langSeg.querySelector<HTMLElement>('a[aria-current="true"]');
-          if (!currentLink) return;
-          const w = window as Window & { __fpLangThumbFrom?: { x: number; w: number } };
-          if (w.__fpLangThumbFrom) {
-            const from = w.__fpLangThumbFrom;
-            delete w.__fpLangThumbFrom;
-            langThumb.style.transition = 'none';
-            langThumb.style.width = `${from.w}px`;
-            langThumb.style.transform = `translate3d(${from.x}px, 0, 0)`;
-            void langThumb.offsetWidth;
-            positionLangThumb(currentLink, true);
-          } else {
-            positionLangThumb(currentLink, false);
-          }
-        };
-
         const setMenu = (open: boolean) => {
           if (open) {
             delete siteHeader.dataset.mobileSearchOpen;
             siteHeader.dataset.mobileMenuOpen = '';
-            requestAnimationFrame(syncMobileLangThumb);
           } else {
             delete siteHeader.dataset.mobileMenuOpen;
           }
@@ -393,9 +365,6 @@ const searchMeta = {
           }
         };
 
-        if ('mobileMenuOpen' in siteHeader.dataset) {
-          requestAnimationFrame(syncMobileLangThumb);
-        }
 
         menuToggle?.addEventListener('click', () => setMenu(!('mobileMenuOpen' in siteHeader.dataset)), { signal });
         backdrop?.addEventListener('click', () => setMenu(false), { signal });
@@ -405,16 +374,7 @@ const searchMeta = {
           const link = e.target instanceof Element ? e.target.closest<HTMLAnchorElement>('a[href]') : null;
           if (!link) return;
           if (link.hasAttribute('data-lang-pick')) {
-            const w = window as Window & {
-              __fpKeepMobileMenu?: boolean;
-              __fpLangScrollY?: number;
-              __fpLangThumbFrom?: { x: number; w: number };
-            };
-            const prevActive = langSeg?.querySelector<HTMLElement>('a[aria-current="true"]');
-            if (prevActive && prevActive !== link && prevActive.offsetWidth > 0) {
-              w.__fpLangThumbFrom = { x: prevActive.offsetLeft, w: prevActive.offsetWidth };
-              positionLangThumb(link, true);
-            }
+            const w = window as Window & { __fpKeepMobileMenu?: boolean; __fpLangScrollY?: number };
             w.__fpKeepMobileMenu = true;
             w.__fpLangScrollY = window.scrollY;
             if (location.search && !link.search) {
@@ -913,11 +873,15 @@ const searchMeta = {
             setMenu(false);
             try { navigator.vibrate?.(5); } catch {}
             let ok = true;
+            const user = prefersUser();
+            const cmd = user ? userScoped(btn.dataset.installCopy) : btn.dataset.installCopy || '';
             try {
-              await navigator.clipboard.writeText(btn.dataset.installCopy || '');
+              await navigator.clipboard.writeText(cmd);
             } catch {
               ok = false;
             }
+            // The page's InstallDoneModal (when present) opens on this.
+            root.dispatchEvent(new CustomEvent('fp:install-copy', { detail: { ok, user } }));
             if (copiedSlot) {
               copiedSlot.textContent = ok ? S.copiedInstall : S.copyFailed;
               btn.dataset.copied = 'true';

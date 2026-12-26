@@ -10,7 +10,7 @@ in its `flatpark.yml`) must have a row in the Approved table below linking the
 issue, PR, or discussion where the upstream maintainer authorized the FlatPark
 listing. When flipping the flag, cite the same link in the commit message and add
 the row in the same PR. CI enforces the flag→row direction
-(`scripts/check-approvals.sh`): a `true` flag with no row here fails `pr-checks`;
+(`scripts/registry/check-approvals.sh`): a `true` flag with no row here fails `pr-checks`;
 a row without the flag only warns (e.g. a withdrawal in progress).
 
 Ruling an app upstream-approved requires an **auditable source** — a link a
@@ -28,9 +28,11 @@ Developers who said no to a listing are recorded in
 | App | ID | Approval | Date |
 |-----|----|----------|------|
 | Child Time Keeper | `io.github.niccokunzmann.ChildTimeKeeper` | Approved by construction — submitted and maintained by its own developer, whose release workflow builds the tree this package installs and runs `flatpark/publish-action` ([niccokunzmann/restricted-screen-time@aff1e0f](https://github.com/niccokunzmann/restricted-screen-time/commit/aff1e0fcacd8e0edebfea302ed6e9799ee3b77b1)) | 2026-12-21 |
+| Strata | `io.github.lgse.Strata` | [lgse/strata#1503 (comment)](https://github.com/lgse/strata/issues/1503#issuecomment-8085041438) — l0gicgate (LGSE, the owning organization; Strata's top contributor): "FlatPark is now an approved way to install Strata, so please keep the listing and go ahead with the developer-approved shield"; upstream also added FlatPark to its README and `docs/packaging.md` ([lgse/strata#3664](https://github.com/lgse/strata/pull/3664)) | 2026-12-26 |
 | Instally | `io.github.gabors0.Instally` | Approved by construction — submitted and maintained by its own developer, who added `flatpark/publish-action` to upstream releases ([gabors0/instally@f5daf82](https://github.com/gabors0/instally/commit/f5daf8210bbb1fc475e3a2836bb8fde86fd19621)) | 2026-12-22 |
 | PopcornBox | `io.github.fastrizwaan.PopcornBox` | Approved by construction — submitted and maintained by its own developer ([flatpark#2373](https://github.com/flatpark/flatpark/pull/2373)) | 2026-12-22 |
 | Lull | `io.github.yuriireal.Lull` | Approved by construction — submitted and maintained by its own developer, who added `flatpark/publish-action` to upstream releases ([yuriireal/lull@9e0e369](https://github.com/yuriireal/lull/commit/9e0e369e1cb6709a1b08bcabf168f349b35e68f8125ce2bf80a9b6ea2b025cc5)) | 2026-12-20 |
+| Immich-Go GUI | `io.github.shitan198u.immich-go-gui` | Approved by construction — submitted and maintained by its own developer ([flatpark#2388](https://github.com/flatpark/flatpark/pull/2388)) | 2026-12-22 |
 | Gitify | `io.gitify.Gitify` | [gitify-app/gitify#3374 (comment)](https://github.com/gitify-app/gitify/issues/3374#issuecomment-7808271313) — afonsojramos (Gitify maintainer): "We're happy to approve Gitify's distribution through FlatPark. Feel free to add the developer-approved badge and feature Gitify on the homepage."; packaging-specific support stays with FlatPark, upstream issues go upstream | 2026-12-17 |
 | NVGram | `in.ashuchoudhury.nvgram` | Approved by construction — submitted and maintained by its own developer ([flatpark#2272](https://github.com/flatpark/flatpark/pull/2272)) | 2026-12-18 |
 | GNOME Extensions Store | `org.tunaos.ExtensionsStore` | Approved by construction — submitted and maintained by its own developer ([flatpark#2165](https://github.com/flatpark/flatpark/pull/2165)) | 2026-12-17 |
@@ -167,3 +169,7 @@ Developers who said no to a listing are recorded in
 | Depot | `io.github.jedace07.Depot` | Approved by construction — submitted and maintained by its own developer ([flatpark#1983](https://github.com/flatpark/flatpark/pull/1983)) | 2026-12-10 |
 | Stickler | `ng.tshia.Stickler` | Approved by construction — submitted and maintained by its own developer ([flatpark#1984](https://github.com/flatpark/flatpark/pull/1984)) | 2026-12-10 |
 | Immutable Shield | `io.github.d0s1s.ImmutableShield` | Approved by construction — submitted and maintained by its own developer ([flatpark#2249](https://github.com/flatpark/flatpark/pull/2249)) | 2026-12-18 |
+| Marmota Office | `net.wi7.MarmotaOffice` | Approved by construction — submitted and maintained by its own developer ([flatpark#2409](https://github.com/flatpark/flatpark/pull/2409), asked for in [flatpark#2395](https://github.com/flatpark/flatpark/issues/2395)) | 2026-12-23 |
+| Gözcü | `io.github.erenseymen.gozcu` | Approved by construction — submitted and maintained by its own developer ([flatpark#2407](https://github.com/flatpark/flatpark/pull/2407)) | 2026-12-23 |
+| PyMOL-GTK | `io.github.antux912012.PyMOLGTK` | Approved by construction — submitted and maintained by its own developer (resubmission of [flatpark#2262](https://github.com/flatpark/flatpark/pull/2262)) | 2026-12-23 |
+| ViTE | `io.github.fastrizwaan.ViTE` | Approved by construction — submitted and maintained by its own developer ([flatpark#2424](https://github.com/flatpark/flatpark/pull/2424)) | 2026-12-23 |

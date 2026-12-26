@@ -239,10 +239,12 @@ stops only the client, so run `flatpak kill <id>` after every test.
 
 ### Checks CI runs
 
-- `pr-checks`: validates the descriptor, runs `audit-descriptor.mjs` and the
-  test suite, checks links, runs `check-apply-extra.sh` when a pin changed, and
-  builds the changed app. A fork's build runs without secrets, signed with a
-  throwaway key.
+- `pr-checks`: validates the descriptor, runs `audit-descriptor.mjs`, checks
+  links, runs `check-apply-extra.sh` when a pin changed, and builds the changed
+  app. A PR that only touches `registry/<id>/` directories is checked for those
+  apps alone; one that touches anything else (scripts, tests, config, the site,
+  docs, workflows) also gets the catalog-wide audit and the test suite. A
+  fork's build runs without secrets, signed with a throwaway key.
 - `audit-descriptor.mjs` fails a package whose scripts inject code, run host
   commands or turn off an inner sandbox without declaring it, and a package
   without `<id>.png` or `<id>.svg`.
@@ -256,9 +258,15 @@ common reasons a PR is sent back:
 - **Optional permissions granted by default** instead of documented as
   overrides; see [permissions](permissions.md).
 - **The wrong kind of source.** The app and anything it needs come in as
-  `extra-data`, with `sha256` and `size`. An `archive` source is only for a
-  prebuilt stack the catalog already consumes that way. `git` sources aren't
-  accepted.
+  `extra-data`, with `sha256` and `size`: every prebuilt stack, Debian pin,
+  wheel and font. The only `archive` source is the `ayatana-stack` prebuilt;
+  a `file` source is a local packaging file, never a `url:`. `git` sources
+  aren't accepted. Anything else in `/app` needs the project owner's approval
+  ([exceptions](basics.md#remote-bytes-in-app)).
+- **Not on the current runtime.** A new app uses the runtime, Sdk and base
+  app versions in [current runtimes](../reviewers/batch-changes.md#current-runtimes),
+  even when its payload was built for an older one: upstream rebuilds it
+  ([limits](basics.md#limits)).
 - **Download not from the official channel:** the vendor's domain or the real
   upstream repository, never a personal account or mirror.
 - **The vendor's build changed** without declaring it, or at all for an

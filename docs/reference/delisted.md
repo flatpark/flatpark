@@ -33,6 +33,7 @@ word, or a "fine, but it won't be official", goes under
 | Titanium Inspector | `io.github.justcoding121.TitaniumInspector` | [justcoding121/titanium-web-proxy#1051 (comment)](https://github.com/justcoding121/titanium-web-proxy/issues/1051#issuecomment-5842744780): "we are not going to support a Flatpak install. Please remove the FlatPark listing"; system proxy and root CA trust need the host session; de-listed in [flatpark#448](https://github.com/flatpark/flatpark/pull/448) | 2026-09-26 |
 | Avash | `io.github.AdrienAvalon.avash` | [AdrienAvalon/avash#42 (comment)](https://github.com/AdrienAvalon/avash/issues/42#issuecomment-6013722734): "I'd prefer the listing be removed"; upstream is going to Flathub under the same id and won't vouch for a build pipeline it doesn't run; de-listed in [flatpark#547](https://github.com/flatpark/flatpark/pull/547) | 2026-10-06 |
 | En Croissant | `org.encroissant.app` | [franciscoBSalgueiro/en-croissant#924 (comment)](https://github.com/franciscoBSalgueiro/en-croissant/issues/924#issuecomment-6389505639): "I'm not going to endorse third party builds of En Croissant for safety reasons"; de-listed in [flatpark#839](https://github.com/flatpark/flatpark/pull/839) | 2026-10-24 |
+| DinoX | `im.dinox.dinox` | [flatpark#2513](https://github.com/flatpark/flatpark/issues/2513): the maintainer never approved the listing and asked for its removal even if permissions and description were corrected; DinoX ships its own signed Flatpak at [flatpak.dinox.im](https://flatpak.dinox.im/) and the maintainer will submit it to FlatPark themselves when ready; de-listed in [flatpark#2514](https://github.com/flatpark/flatpark/pull/2514) | 2026-12-26 |
 
 ## Upstream didn't back it
 
@@ -83,6 +84,19 @@ back if the Flathub package stops following upstream or is marked end-of-life.
 | App | ID | Flathub package | De-listed |
 |-----|----|-----------------|-----------|
 | Epic Games Launcher | `com.epicgames.eglv2` | [`com.epicgames.launcher`](https://flathub.org/apps/com.epicgames.launcher) (not verified), listed 2026-11-13 and maintained by experienced community packagers (CommandMC of Heroic, with commits from GloriousEggroll), who say Epic's team approved it in private ([flathub/flathub#11033](https://github.com/flathub/flathub/pull/11033)); new installs here dropped off once it was up | [#1883](https://github.com/flatpark/flatpark/pull/1883), 2026-12-07 |
+
+## Replaced by another package here
+
+The maintainer chose a different package already in FlatPark over this one:
+another package of the same vendor's software, or another app that does the same
+job. It is a different app, not a new id for the same one. It comes back only if
+the maintainer decides the replacement no longer does the job.
+
+| App | ID | Replaced by | De-listed |
+|-----|----|-------------|-----------|
+| THS (同花顺) | `cn.com._10jqka.THS` | THS Hevo (同花顺远航版, `cn.com._10jqka.Hevo`), the vendor's Windows terminal run with Wine, which has more features than the Linux client. Maintainer's decision; installed copies don't move by themselves: `flatpak install flatpark cn.com._10jqka.Hevo` | [#2416](https://github.com/flatpark/flatpark/pull/2416), 2026-12-23 |
+| Snipaste | `com.snipaste.Snipaste` | Mark Shot (`io.github.jswysnemc.MarkShot`), an open-source screenshot, annotation and pinning tool with native Wayland support. Snipaste's updates kept failing here; most recently its download and website hosts didn't resolve in CI. Maintainer's decision; installed copies don't move by themselves: `flatpak install flatpark io.github.jswysnemc.MarkShot` | [#2422](https://github.com/flatpark/flatpark/pull/2422), 2026-12-23 |
+| CodeBuddy CN | `com.tencent.codebuddycn` | WorkBuddy (`com.tencent.WorkBuddy`, or `com.tencent.WorkBuddyAI` for the international edition), Tencent's AI agent workspace, which the vendor now offers in place of the CodeBuddy IDE. Maintainer's decision; installed copies don't move by themselves: `flatpak install flatpark com.tencent.WorkBuddy` | [#2501](https://github.com/flatpark/flatpark/pull/2501), 2026-12-25 |
 
 ## Renamed
 
