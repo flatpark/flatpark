@@ -342,9 +342,24 @@ const searchMeta = {
         const menuToggle = siteHeader.querySelector<HTMLButtonElement>('[data-mobile-menu-toggle]');
         const mobileDrawer = siteHeader.querySelector<HTMLElement>('.mobile-drawer');
         const backdrop = siteHeader.querySelector<HTMLElement>('[data-mobile-backdrop]');
+        const mobileLangRoot = siteHeader.querySelector<HTMLElement>('[data-mobile-lang]');
+        const mobileLangToggle = siteHeader.querySelector<HTMLButtonElement>('[data-mobile-lang-toggle]');
+        const mobileLangPanel = siteHeader.querySelector<HTMLElement>('[data-mobile-lang-panel]');
         const searchOpen = siteHeader.querySelector<HTMLButtonElement>('[data-mobile-search-open]');
         const searchClose = siteHeader.querySelector<HTMLButtonElement>('[data-mobile-search-close]');
         const searchInput = siteHeader.querySelector<HTMLInputElement>('[data-search]');
+
+        const setMobileLang = (open: boolean) => {
+          if (!mobileLangRoot || !mobileLangToggle || !mobileLangPanel) return;
+          if (open) {
+            mobileLangRoot.dataset.open = '';
+          } else {
+            delete mobileLangRoot.dataset.open;
+          }
+          mobileLangToggle.setAttribute('aria-expanded', String(open));
+          mobileLangPanel.setAttribute('aria-hidden', String(!open));
+          mobileLangPanel.inert = !open;
+        };
 
         const setMenu = (open: boolean) => {
           if (open) {
@@ -352,6 +367,7 @@ const searchMeta = {
             siteHeader.dataset.mobileMenuOpen = '';
           } else {
             delete siteHeader.dataset.mobileMenuOpen;
+            setMobileLang(false);
           }
           menuToggle?.setAttribute('aria-expanded', String(open));
         };
@@ -367,6 +383,9 @@ const searchMeta = {
 
 
         menuToggle?.addEventListener('click', () => setMenu(!('mobileMenuOpen' in siteHeader.dataset)), { signal });
+        mobileLangToggle?.addEventListener('click', () => {
+          setMobileLang(!mobileLangRoot || !('open' in mobileLangRoot.dataset));
+        }, { signal });
         backdrop?.addEventListener('click', () => setMenu(false), { signal });
         // Collapse the mobile sheet immediately on nav link tap, EXCEPT when
         // switching languages so the user stays inside the sheet seamlessly.
