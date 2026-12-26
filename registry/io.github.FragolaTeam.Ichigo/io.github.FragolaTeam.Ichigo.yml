@@ -30,8 +30,6 @@ finish-args:
   - --talk-name=com.feralinteractive.GameMode
   # Controller enumeration.
   - --filesystem=/run/udev:ro
-  # Screenshots are saved here without a file dialog.
-  - --filesystem=xdg-pictures
   # The user's MangoHud configuration.
   - --filesystem=xdg-config/MangoHud:ro
   # Find the gamescope and MangoHud extensions.
@@ -43,7 +41,8 @@ finish-args:
 add-extensions:
   org.freedesktop.Platform.VulkanLayer:
     directory: lib/extensions/vulkan
-    versions: "25.08;26.08"
+    # Match the Freedesktop base runtime branch; extensions remain optional.
+    version: "26.08"
     subdirectories: true
     no-autodownload: true
     autodelete: false
