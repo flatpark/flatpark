@@ -1,0 +1,28 @@
+id: ninja.binary.BinaryNinjaFree
+name: Binary Ninja Free
+summary: Disassembler, decompiler and binary analysis platform (free edition)
+website: https://binary.ninja/
+source_url: https://github.com/Vector35/binaryninja-api
+build:
+  manifest: ninja.binary.BinaryNinjaFree.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64, aarch64]
+catalog:
+  category: Development
+  tags:
+    - Reverse Engineering
+    - Disassembler
+    - Decompiler
+    - Debugger
+    - Binary Analysis
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: true
+  dangerous_permissions:
+    - permission: --allow=devel
+      reason: >-
+        Lets Binary Ninja's bundled LLDB debugger use ptrace to start and
+        inspect the programs you debug inside the sandbox. It also unblocks
+        the other development system calls Flatpak normally refuses.
