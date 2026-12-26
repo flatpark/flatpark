@@ -173,12 +173,14 @@ artifact provenance tier (1/2/3).
   `ayatana-stack`), unless a manifest comment says what the app needs that the
   stack leaves out. A Debian package from a signed
   index is a trusted source, but trust alone doesn't make it the right pin.
-- **finish-args risk scan:** escape perms
-  (`--talk-name=org.freedesktop.Flatpak`, `--filesystem=host`, `--filesystem=/`,
-  writable Flatpak override directories) are rejected unless declared in `policy.dangerous_permissions` **with a
-  justification**; declared ones go to a maintainer (NEEDS-HUMAN), who grants
-  them when the app's feature needs them. Warn on `--device=all`,
-  `--filesystem=home`, needless `--share=network`.
+- **finish-args risk scan:** all [high-risk permissions](../packagers/permissions.md#declaring-high-risk-permissions),
+  including direct and indirect host command access, and the amber grants
+  covering all of home (`home` or `~`) or writable whole `xdg-config` / `xdg-data`
+  are rejected unless declared in `policy.dangerous_permissions` **with a
+  justification**. Declared sandbox escapes go to a maintainer (NEEDS-HUMAN),
+  who grants them when the app's feature needs them. Warn on `--device=all`,
+  `--filesystem=home`, needless `--share=network`. Grant CUPS only if upstream
+  grants it or printing is core to the app; prefer the Inhibit portal where supported.
   For CUDA-only packages, flag `--device=all` unless a separate device or
   compatibility need is justified; CUDA compute itself uses `--device=dri`.
   Check the metainfo for the opt-in fallback. ROCm and mixed CUDA/ROCm
@@ -257,7 +259,7 @@ artifact provenance tier (1/2/3).
   upstream for support (a forum, Discussions, a chat invite). A manual or
   docs page is fine. Wrong → request changes.
 - **`policy:` block vs reality:** `proprietary` accurate; `dangerous_permissions`
-  covers the high-risk finish-args actually used, each with a `reason:` that is
+  covers the finish-args requiring declarations, each with a `reason:` that is
   true and says what the app does with it (it is shown on the app page).
 - **build-commands:** read every line; flag network fetch, `curl|bash`, writes
   outside the build dir, and **any modification of the vendor payload/behavior**.
@@ -362,8 +364,9 @@ artifact before filing it, not from a reading of the diff.
 **AUTO-REJECT (any one):**
 - Compliance / legality violation (piracy, malware, trademark, illegal-to-distribute).
   A security testing tool is not one of these; see Phase 6.
-- Sandbox-escape permission (`--talk-name=org.freedesktop.Flatpak`, `--filesystem=host`/`/`,
-  writable Flatpak override directories) **not** declared in `policy.dangerous_permissions` with a justification (declared → NEEDS-HUMAN).
+- A [high-risk permission](../packagers/permissions.md#declaring-high-risk-permissions)
+  or declared-amber grant **not** declared in `policy.dangerous_permissions`
+  with a justification (declared sandbox escapes → NEEDS-HUMAN).
 - A `git` source; an unpinned source (archive/extra-data without sha256;
   extra-data `size: 0`).
 - Tier 3 provenance (opaque third-party / submitter-built binary).

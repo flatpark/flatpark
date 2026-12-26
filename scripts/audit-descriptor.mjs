@@ -541,8 +541,8 @@ if (manifestName && existsSync(join(dirname(file), manifestName))) {
 }
 
 // G2 — high-risk permissions (scripts/lib/permission-levels.mjs): everything the
-// site shows in red, the sandbox escapes and the whole home folder are declared
-// in policy.dangerous_permissions, each with a reason the site shows next to
+// site shows in red and the designated broad amber filesystem grants are
+// declared in policy.dangerous_permissions, each with a reason the site shows next to
 // the permission (docs/packagers/permissions.md#declaring-high-risk-permissions).
 // A declared escape still warns, so a maintainer reviews it.
 const REASON_DOC = 'docs/packagers/permissions.md#declaring-high-risk-permissions';

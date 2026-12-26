@@ -31,6 +31,11 @@ policy:
         the host's Docker daemon, which is its whole purpose. Access to that
         socket is root-equivalent on the host: any container can mount any host
         path.
+    - permission: --filesystem=xdg-run/docker.sock
+      reason: >-
+        Controls PHP, database and Nginx containers through the user Docker
+        daemon. Its API can run code with the service user's host access,
+        equivalent to running host commands as that user.
 
 # What this package does around the vendor's build; shown on the site as the
 # packaging level. See docs/packagers/playbook.md (golden rule 1).

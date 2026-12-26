@@ -18,4 +18,12 @@ update:
   command: ./resolve-update.sh
 policy:
   proprietary: false
-  dangerous_permissions: []
+  dangerous_permissions:
+    - permission: --filesystem=~/snap/steam/common/.local/share/Steam/steamapps:ro
+      reason: >-
+        Reads game files in the Steam Snap library to locate the original game
+        data. It can read other installed games and data in that directory.
+    - permission: --filesystem=~/snap/steam/common/.local/share/Steam/config/libraryfolders.vdf:ro
+      reason: >-
+        Reads the Steam Snap library configuration to locate installed game
+        files. This exposes the host Steam library paths.

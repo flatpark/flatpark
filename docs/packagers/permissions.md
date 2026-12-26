@@ -25,11 +25,16 @@ description, so each user decides. Permissions show on every app's page.
 - **The app's own `~/.something`:** Flatpak only redirects the XDG directories.
   An app that writes a dotdir in your home loses it on every restart unless the
   package grants it.
-- **High-risk permissions** (running commands outside the sandbox, devices,
-  direct PipeWire access, the whole home directory) are declared in `flatpark.yml`, argued for in the
+- **High-risk permissions** (running commands outside the sandbox, all devices,
+  direct PipeWire access) are declared in `flatpark.yml`, argued for in the
   PR and reviewed by a maintainer. They are granted when the app's main feature
   needs them, or when leaving them out would take more overrides than a user
   can be expected to manage. The app page marks them with a warning.
+  The whole home directory and writable access to the entire XDG configuration
+  or data directory are medium-risk but must also be declared.
+- **Printing and idle inhibition:** do not grant CUPS by default unless upstream
+  grants it or printing is core to the app. Use the Inhibit portal wherever
+  the app supports it. CUPS and ScreenSaver services are routine permissions.
 - **The developer decides for their own app.** When upstream says how they want
   the package to behave, we follow it, and declare what it needs.
 
@@ -153,14 +158,63 @@ instead.
 
 ### Declaring high-risk permissions
 
-Every permission the app page shows in red has to be declared under
-`policy.dangerous_permissions` in `flatpark.yml`, with a reason, and so does
-`--filesystem=home`. The red ones are the sandbox escapes below, the full session
+Permission colours are review hints, not a rating of whether the app is safe:
+red draws attention to direct or indirect host execution and other sensitive
+access; amber indicates broad access to files, devices or host services;
+grey and green indicate routine grants. Every red permission requires a
+reason in `policy.dangerous_permissions` in `flatpark.yml`. The whole home
+directory (`home` or `~`, including read-only) and writable access to the entire
+`xdg-config` or `xdg-data` directory are amber but also require a reason.
+Read-only access to the entire XDG directories is amber without mandatory
+declaration. Explicit grants to writable host code-loading locations or
+credential stores remain red. The red ones also include the sandbox escapes below, the full session
 or system bus, `--device=all`, `--filesystem=host`, `host-os` and `host-etc`,
 the [PipeWire socket](#the-pipewire-socket), a path that holds keys, saved
 passwords or login sessions (`~/.ssh`, `~/.gnupg`, browser profiles, other apps'
 data under `~/.var/app`), and the keyring's bus names
 (`org.freedesktop.secrets`, `org.gnome.keyring`, `org.kde.kwalletd*`).
+Also declared are host container and virtualization sockets, writable host
+startup files and module or extension directories, access to other Snap apps'
+data and Sequoia keys, and session bus grants to host execution services or
+online accounts. Owning a sensitive bus name also permits talking to it; a
+wildcard that includes such a name is flagged too (both the base name and
+its subnames). Equivalent paths and parent directories count, including
+read-only access where reading credentials or connecting to a socket is the
+risk. Writable access to individual Flatpak override files counts too.
+
+Container and virtualization services can be an indirect equivalent of
+running host commands. A Docker or Podman API can run code with the service
+user's access to the host; unrestricted access to a root-run daemon, including
+system libvirt, can be equivalent to root. A read-only filesystem mount
+does not make the socket's API read-only. The service's own authorization
+still applies.
+
+Other indirect routes are writable autostart, user service, extension and
+module directories (host processes can load that code later), session bus
+access to services such as systemd and KWin that can run host code, and
+writable Flatpak overrides (an app can grant itself host command access).
+The full session bus also reaches services that can execute host commands.
+Broad writable home, XDG configuration and XDG data grants can similarly
+affect host startup files. They remain amber with a required declaration,
+while explicit grants to code-loading locations are red. Explain these
+consequences in the reason, even where an app only uses a narrower feature.
+
+Writable desktop launchers, GTK and LibreOffice configuration, Tuna extension
+manifests, and the SculptForge Blender bridge directory may also cause host
+processes to launch code. The GNOME Shell and extension services, direct
+dconf access, the system systemd service and host software management
+services are high-risk even where their operations require host authorization.
+Direct access to the portal permission store is also high-risk because it can
+change saved portal permissions for applications.
+Explicit X11 access, raw input devices, agent sockets, cryptographic tokens,
+identity broker access and read-only agent session logs are medium-risk;
+the existing declaration requirement for home still applies.
+Fallback X11 and PulseAudio remain informational.
+Direct Bluetooth, connected device and call control, session and power
+management, and host browser web app management are also medium-risk:
+apps can initiate operations or change host or connected device state.
+CUPS and ScreenSaver services are informational.
+
 [`scripts/lib/permission-levels.mjs`](../../scripts/lib/permission-levels.mjs) is the
 list; the site and the descriptor audit both read it.
 
@@ -173,16 +227,16 @@ policy:
         narrower grant for them.
 ```
 
-The page puts a **?** next to the permission, and the reason shows when it is
-hovered or tapped. Write it for a user deciding whether to install: one or two
+The app page shows the declared reason beside each permission. Write it for a
+user deciding whether to install: one or two
 sentences, in English, on what the app does with the permission, not that it
 "needs" it. A `:ro`, `:rw` or `:create` suffix doesn't matter: a declaration of
 `--filesystem=home` covers `--filesystem=home:ro`. Argue the permission in the
 PR as well.
 
-The descriptor audit fails a red permission that isn't declared, an entry
-without a `reason:` (or written as a bare string), and an entry the manifest
-doesn't grant.
+The descriptor audit fails a permission requiring a declaration that isn't
+declared, an entry without a `reason:` (or written as a bare string), and an
+entry the manifest doesn't grant.
 
 Reaching outside the sandbox (`--filesystem=host`, `--filesystem=/`,
 `--talk-name=org.freedesktop.Flatpak`, and write access to Flatpak's override
