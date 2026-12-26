@@ -86,8 +86,9 @@ downloads besides the app's own, per arch, and what moves each one:
   in the managed block, and updates itself.
 - A set held to one release outside the block moves by hand, all at once, and
   every bump means reviewing the whole set.
-- A Python app needs a wheel for every transitive dependency on each arch and
-  the runtime's Python; PyQt or PySide must match the runtime's Python and Qt
+- A Python app needs compatible wheels for dependencies missing from the
+  payload and runtime, on each arch and the runtime's Python; PyQt or PySide
+  must also match the Qt libraries they use
   ([Python](solutions/by-stack.md#python)).
 
 Stop and ask the packager before packaging when any of these is in view: pins

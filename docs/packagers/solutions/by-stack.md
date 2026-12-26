@@ -223,18 +223,42 @@ before the PR. Each item links to the page that explains it.
 
 ### Python
 
-- Python apps run on the runtime's Python (GNOME carries it with PyGObject).
-  Each wheel the runtime lacks is a [bundled download](../basics.md#bundled-downloads)
+- Use the runtime's Python. Choose the [runtime](../formats/README.md#choosing-the-runtime)
+  by the libraries the app needs: freedesktop when sufficient, GNOME for
+  PyGObject, KDE for PySide6 (supplied by `org.kde.Platform` since 6.12).
+  When the runtime's PySide6 meets upstream's requirements, no
+  `io.qt.PySide.BaseApp` or separate PySide6 wheels are needed. If upstream
+  pins an exact PySide6 version, use GNOME or freedesktop instead and bundle
+  the pinned PySide6 and matching Shiboken6 wheels. PyQt is not provided
+  by KDE; use GNOME or freedesktop with compatible PyQt, Qt and SIP wheels.
+  Don't mix runtime and bundled Qt.
+- Resolve the transitive dependencies missing from the payload and runtime.
+  Each missing wheel is a [bundled download](../basics.md#bundled-downloads)
   per arch, unpacked by `apply_extra` into a directory the launcher puts on
-  `PYTHONPATH`. A native wheel is built for one Python (`cp314`): have
-  `apply_extra` fail when the runtime's Python differs, so a runtime bump
-  can't ship a broken import
-  ([Immurok Settings](../../../registry/com.immurok.Settings/apply_extra.sh)).
-- Every transitive dependency needs a wheel for each arch and that Python; one
-  that has only an sdist would have to be built, which is the
-  [maintenance cost](../can-it-be-packaged.md#maintenance-cost) to stop on.
-- PyQt and PySide must match the runtime's Python and Qt: on `org.kde.Platform`
-  check both versions against the wheel before starting.
+  `PYTHONPATH`. Resolve stable, non-yanked PyPI wheels with URL, SHA-256 and size.
+- In `resolve-update.sh`, follow upstream's locks for the app release
+  ([Androidbox](../../../registry/dev.wolklaw.Androidbox/resolve-update.sh))
+  and respect all version constraints, including transitive ones. Where
+  upstream has no constraint, track the latest compatible stable release.
+  For high-risk dependencies, allow automatic updates within the tested
+  major version (2.3 to 2.5, not 2 to 3); review major bumps separately,
+  even if a new upstream lock or constraint requires one
+  ([Dangerzone's release-line resolver](../../../registry/press.freedom.dangerzone/resolve-update.sh)).
+- Select wheels compatible with the runtime's Python and arch: pure Python,
+  `abi3` or CPython-specific tags and compatible manylinux tags as applicable.
+  Have `apply_extra` check the Python ABI and import native modules, so a
+  runtime bump can't ship a broken import. For a single missing native wheel
+  on multiple arches, see
+  [Immurok Settings](../../../registry/com.immurok.Settings/apply_extra.sh).
+- [YTSage](../../../registry/io.github.oop7.YTSage/io.github.oop7.YTSage.yml)
+  uses KDE's PySide6 and bundles the missing dependencies. Its
+  [resolver](../../../registry/io.github.oop7.YTSage/resolve-update.sh)
+  automatically updates the app wheel and unconstrained upstream dependencies;
+  [apply_extra](../../../registry/io.github.oop7.YTSage/apply_extra.sh)
+  checks dependency metadata and imports native modules before accepting pins.
+- Follow the [maintenance cost](../can-it-be-packaged.md#maintenance-cost)
+  check, including the stop-and-ask rule for pins that move by hand together
+  or dependencies that would have to be built.
 - Wheels that only carry native libraries (AMD's ROCm SDK) keep their
   relative layout under `/app/extra`, and the launcher adds their library
   directories to `LD_LIBRARY_PATH`
