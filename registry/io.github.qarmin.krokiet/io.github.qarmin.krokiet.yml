@@ -1,0 +1,50 @@
+id: io.github.qarmin.krokiet
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+command: krokiet
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  # Slint's renderer can use the host GPU; the software renderer remains available.
+  - --device=dri
+  # Scanning and acting on files across mounted volumes is Krokiet's main feature.
+  - --filesystem=host
+modules:
+  - name: krokiet
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 krokiet-wrapper /app/bin/krokiet
+      - install -Dm644 io.github.qarmin.krokiet.desktop /app/share/applications/io.github.qarmin.krokiet.desktop
+      - install -Dm644 io.github.qarmin.krokiet.metainfo.xml /app/share/metainfo/io.github.qarmin.krokiet.metainfo.xml
+      - install -Dm644 io.github.qarmin.krokiet.svg /app/share/icons/hicolor/scalable/apps/io.github.qarmin.krokiet.svg
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: linux_krokiet_x86_64
+        only-arches: [x86_64]
+        url: https://github.com/qarmin/czkawka/releases/download/12.0.2/linux_krokiet_x86_64
+        sha256: 070a32c7e43c58ce00db6b288ab7a8284ba767e83cfd02ab1366f0c80f49ed0f
+        size: 63103488
+      - type: extra-data
+        filename: linux_krokiet_arm64
+        only-arches: [aarch64]
+        url: https://github.com/qarmin/czkawka/releases/download/12.0.2/linux_krokiet_arm64
+        sha256: f45b7fb03d708f29392115b970a05413dd5f518f9778984ff2a0bec8ccac73b3
+        size: 57251544
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: krokiet-wrapper
+      - type: file
+        path: io.github.qarmin.krokiet.desktop
+      - type: file
+        path: io.github.qarmin.krokiet.metainfo.xml
+      - type: file
+        path: io.github.qarmin.krokiet.svg
