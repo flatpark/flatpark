@@ -56,15 +56,25 @@ modules:
       # Strata's optional preview tools are looked up in /app/bin; these links
       # point into extra-data that apply_extra unpacks (dangling until then).
       - ln -s /app/extra/appimage-tools/bin/unsquashfs /app/bin/unsquashfs
+      - ln -s /app/extra/ffmpegthumbnailer/bin/ffmpegthumbnailer /app/bin/ffmpegthumbnailer
+      - |
+        for tool in magick convert raw-identify simple_dcraw dcraw_emu; do
+            ln -s "/app/extra/imagemagick/bin/$tool" "/app/bin/$tool"
+        done
       - install -Dm644 io.github.lgse.Strata.desktop /app/share/applications/io.github.lgse.Strata.desktop
       - install -Dm644 io.github.lgse.Strata.metainfo.xml /app/share/metainfo/io.github.lgse.Strata.metainfo.xml
       - install -Dm644 io.github.lgse.Strata.svg /app/share/icons/hicolor/scalable/apps/io.github.lgse.Strata.svg
     sources:
-      # unsquashfs, for AppImage icons in previews and thumbnails: one of the
-      # optional tools upstream lists for a Flatpak package (lgse/strata
-      # docs/packaging.md). FlatPark's prebuilt appimage-tools stack links only
-      # runtime libraries, so it runs in the preview sub-sandbox without any
-      # environment. apply_extra unpacks it to /app/extra/appimage-tools.
+      # The optional tools upstream lists for a Flatpak package (lgse/strata
+      # docs/packaging.md), each from a FlatPark prebuilt stack whose binaries
+      # link only runtime libraries, so they run in the preview sub-sandbox
+      # without any environment. apply_extra unpacks each to
+      # /app/extra/<stack>:
+      # - appimage-tools: unsquashfs, for AppImage icons;
+      # - ffmpegthumbnailer: faster video thumbnails than the FFmpeg fallback;
+      # - imagemagick: magick/convert for Photoshop files and more camera RAW
+      #   formats, plus LibRaw's raw-identify (RAW metadata), simple_dcraw
+      #   (embedded RAW previews) and dcraw_emu.
       #
       # Deliberately OUTSIDE the managed block below: update-pins.mjs rebuilds
       # that block from the resolver's sources and would drop anything else in it.
@@ -82,6 +92,34 @@ modules:
         url: https://github.com/flatpark/prebuilt/releases/download/appimage-tools-v3/appimage-tools-appimage-tools-v3-fd-26.08-aarch64.tar.xz
         sha256: 96fbb5d8b79c53954bad1e2760efd34ab9267b9e6783b7c60930214e44cf7e18
         size: 51796
+      - type: extra-data
+        filename: ffmpegthumbnailer.tar.xz
+        only-arches:
+          - x86_64
+        url: https://github.com/flatpark/prebuilt/releases/download/ffmpegthumbnailer-v1/ffmpegthumbnailer-ffmpegthumbnailer-v1-fd-26.08-x86_64.tar.xz
+        sha256: 854496d8f39e45b6e61c6a0a5309973cf7a782a8cdf87e664d826a97cbe401a3
+        size: 97524
+      - type: extra-data
+        filename: ffmpegthumbnailer.tar.xz
+        only-arches:
+          - aarch64
+        url: https://github.com/flatpark/prebuilt/releases/download/ffmpegthumbnailer-v1/ffmpegthumbnailer-ffmpegthumbnailer-v1-fd-26.08-aarch64.tar.xz
+        sha256: 1a1a66c36bd3ba91ee0a6af4d25c6183bdfe1b3da377d41e55368f13e95be787
+        size: 80552
+      - type: extra-data
+        filename: imagemagick.tar.xz
+        only-arches:
+          - x86_64
+        url: https://github.com/flatpark/prebuilt/releases/download/imagemagick-v1/imagemagick-imagemagick-v1-fd-26.08-x86_64.tar.xz
+        sha256: b427731a72945cc434d4046a2a90b19458c7540dc6f9cdf51e29515e31f3a833
+        size: 2502080
+      - type: extra-data
+        filename: imagemagick.tar.xz
+        only-arches:
+          - aarch64
+        url: https://github.com/flatpark/prebuilt/releases/download/imagemagick-v1/imagemagick-imagemagick-v1-fd-26.08-aarch64.tar.xz
+        sha256: deba347be83e710986f579ee91565f47977793007da88eab1f415cf7c76a76d0
+        size: 2069804
       # BEGIN MANAGED EXTRA-DATA
       - type: extra-data
         filename: strata.tar.gz
