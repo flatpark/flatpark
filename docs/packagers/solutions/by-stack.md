@@ -168,10 +168,9 @@ before the PR. Each item links to the page that explains it.
 ### .NET
 
 - Self-contained .NET 5 and older look for OpenSSL 1.1 and abort on a runtime
-  with only OpenSSL 3 ("No usable version of libssl"): the
-  `openssl-1.1-compat` [prebuilt](../prebuilt.md), appended **last** to
-  `LD_LIBRARY_PATH`. Check `tfm` in `<App>.runtimeconfig.json`; .NET 6 and later
-  don't need it.
+  with only OpenSSL 3 ("No usable version of libssl"). OpenSSL 1.1.1 is
+  end-of-life and FlatPark ships no shim for it, so such an app waits for an
+  upstream build on .NET 6 or later. Check `tfm` in `<App>.runtimeconfig.json`.
 - Never delete a file listed in `<App>.deps.json`, even an unused native
   library: the host checks every entry at start and aborts if one is missing.
 - Avalonia tray: `--own-name=org.kde.*` ([tray](desktop-integration.md#tray-icon-missing)).
