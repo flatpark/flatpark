@@ -1,0 +1,84 @@
+id: io.github.FragolaTeam.Ichigo
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: ichigo
+separate-locales: false
+build-options:
+  no-debuginfo: true
+# build-aux/test-packaging.py fails when these drift from the upstream release manifest in any
+# way that docs/PACKAGING.md does not list.
+finish-args:
+  # --device=input appeared in Flatpak 1.16: refuse older ones with a clear message.
+  - --require-version=1.16.0
+  # Game downloads, the game portal and runner downloads; --share=ipc is for X11 shared memory.
+  - --share=network
+  - --share=ipc
+  # Games run through Wine on XWayland, also in Wayland sessions, so x11 is not a fallback.
+  - --socket=x11
+  - --socket=wayland
+  - --socket=pulseaudio
+  # GPU (OpenGL, Vulkan, NVIDIA device nodes) and controllers (evdev). Not --device=all:
+  # raw HID and uinput stay closed, see the description in the metainfo.
+  - --device=dri
+  - --device=input
+  # Wine needs ptrace, 32-bit execution and a /dev/shm shared by the app's instances.
+  - --allow=devel
+  - --allow=multiarch
+  - --allow=per-app-dev-shm
+  # GameMode daemon on the host.
+  - --talk-name=com.feralinteractive.GameMode
+  # Controller enumeration.
+  - --filesystem=/run/udev:ro
+  # Screenshots are saved here without a file dialog.
+  - --filesystem=xdg-pictures
+  # The user's MangoHud configuration.
+  - --filesystem=xdg-config/MangoHud:ro
+  # Find the gamescope and MangoHud extensions.
+  - --env=PATH=/app/bin:/usr/bin:/app/utils/bin:/usr/lib/extensions/vulkan/gamescope/bin:/app/lib/extensions/vulkan/gamescope/bin:/usr/lib/extensions/vulkan/MangoHud/bin:/app/lib/extensions/vulkan/MangoHud/bin
+  # Vulkan layers and data from the extensions, the Steam runtime and the host.
+  - --env=XDG_DATA_DIRS=/app/share:/usr/share:/usr/share/runtime/share:/run/host/user-share:/run/host/share:/usr/lib/pressure-vessel/overrides/share:/usr/lib/extensions/vulkan/share:/app/lib/extensions/vulkan/share
+  - --unset-env=STEAM_RUNTIME_PREFER_HOST_LIBRARIES
+  - --env=DBUS_FATAL_WARNINGS=0
+add-extensions:
+  org.freedesktop.Platform.VulkanLayer:
+    directory: lib/extensions/vulkan
+    versions: "25.08;26.08"
+    subdirectories: true
+    no-autodownload: true
+    autodelete: false
+    add-ld-path: lib
+    merge-dirs: share/vulkan/icd.d;share/vulkan/explicit_layer.d;share/vulkan/implicit_layer.d
+modules:
+  - name: ichigo
+    buildsystem: simple
+    build-commands:
+      - install -d /app/lib/extensions/vulkan
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 ichigo-wrapper /app/bin/ichigo
+      - install -Dm644 io.github.FragolaTeam.Ichigo.desktop /app/share/applications/io.github.FragolaTeam.Ichigo.desktop
+      - install -Dm644 io.github.FragolaTeam.Ichigo.metainfo.xml /app/share/metainfo/io.github.FragolaTeam.Ichigo.metainfo.xml
+      - install -Dm644 io.github.FragolaTeam.Ichigo.png /app/share/icons/hicolor/512x512/apps/io.github.FragolaTeam.Ichigo.png
+      - install -Dm644 io.github.FragolaTeam.Ichigo.service /app/share/dbus-1/services/io.github.FragolaTeam.Ichigo.service
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: ichigo-linux-x86_64.tar.zst
+        only-arches:
+          - x86_64
+        url: https://github.com/FragolaTeam/Ichigo/releases/download/v1.0.0/ichigo-linux-x86_64.tar.zst
+        sha256: 6e715b0a0eb2f3f15b41ba36f789644080ff3fff7621acb7dceb74b113522696
+        size: 4576340
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: ichigo-wrapper
+      - type: file
+        path: io.github.FragolaTeam.Ichigo.desktop
+      - type: file
+        path: io.github.FragolaTeam.Ichigo.metainfo.xml
+      - type: file
+        path: io.github.FragolaTeam.Ichigo.png
+      - type: file
+        path: io.github.FragolaTeam.Ichigo.service
