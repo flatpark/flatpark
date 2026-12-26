@@ -130,7 +130,7 @@ export function describePermission(arg) {
         // The agents don't hand out the keys, but sign and log in with them.
         'ssh-auth': ['socket.ssh_auth', 'SSH agent', 'caution', 'System', 'Can log in with the keys loaded in your SSH agent'],
         pcsc: ['socket.pcsc', 'Smart card access', 'caution', 'Devices', 'Can use host smart cards, subject to token authorization'],
-        cups: ['socket.cups', 'Printing (CUPS)', 'caution', 'System', 'Can submit print jobs and may manage existing jobs, subject to print server authorization'],
+        cups: ['socket.cups', 'Printing (CUPS)', 'info', 'System'],
         'gpg-agent': ['socket.gpg_agent', 'GPG agent', 'caution', 'System', 'Can sign and decrypt with your GPG keys through the agent'],
       };
       const m = map[value];
@@ -157,17 +157,19 @@ export function describePermission(arg) {
         'host-os': ['filesystem.host_os', 'Host OS files', 'warning', 'Filesystem'],
         'host-etc': ['filesystem.host_etc', 'Host /etc', 'warning', 'Filesystem'],
         home: ['filesystem.home', 'Home folder', 'caution', 'Filesystem'],
+        'home/.config': ['filesystem.xdg_config', 'Host configuration folder', 'caution', 'Filesystem', 'May access other apps\' settings and credentials; writable access can change host configuration, including startup files'],
+        'home/.local/share': ['filesystem.xdg_data', 'Host data folder', 'caution', 'Filesystem', 'May access other apps\' data; writable access can change files loaded by host applications'],
         // A grant on the path, but what it opens is the PipeWire daemon: every
         // camera and other apps' video streams, with no portal asking first.
         'xdg-run/pipewire-0': ['filesystem.pipewire', 'Direct PipeWire access', 'warning', 'Devices',
           'Can open any camera and other apps\' video streams, including screen shares, without asking'],
       };
-      const m = map[v] || (path === 'xdg-run/pipewire-0' ? map[path] : undefined);
+      const m = map[v] || map[path];
       // The read-only qualifier is a flag rather than part of the label: the
       // site wraps the translated label with it, since word order differs.
       // :ro doesn't restrict a socket, so the PipeWire grant takes no qualifier.
       if (m && m[0] === 'filesystem.pipewire') return base(m[0], m[1], m[2], m[3], m[4]);
-      if (m) return { ...base(m[0], m[1] + (readOnly ? ' (read-only)' : ''), m[2], m[3]), readOnly };
+      if (m) return { ...base(m[0], m[1] + (readOnly ? ' (read-only)' : ''), m[2], m[3], m[4]), readOnly };
       // The gpg-agent's socket directory is the same grant as --socket=gpg-agent.
       if (v === 'xdg-run/gnupg') {
         return base('socket.gpg_agent', 'GPG agent', 'caution', 'System', 'Can sign and decrypt with your GPG keys through the agent');
@@ -241,7 +243,7 @@ export function describePermission(arg) {
         return base('talk_name.flatpak', `Talk to ${value}`, 'warning', 'Services', 'Can run commands on the host via flatpak-spawn');
       }
       if (value.startsWith('org.freedesktop.Flatpak.')) {
-        return base('talk_name', `Talk to ${value}`, 'caution', 'Services', 'May communicate with a Flatpak subservice on the session bus, if available');
+        return base('talk_name.flatpak_subservice', `Talk to ${value}`, 'caution', 'Services', 'May communicate with a Flatpak subservice on the session bus, if available');
       }
       if (SECRET_SERVICE_NAMES.has(value)) {
         return base('talk_name.secrets', `Talk to ${value}`, 'warning', 'Services',
@@ -299,11 +301,6 @@ export function describePermission(arg) {
         return base('talk_name.session_control', `Session or power control: ${value}`, 'caution', 'Services',
           'May request logout, shutdown, suspend or inhibit normal session operations, depending on the service and host authorization');
       }
-      if (['org.freedesktop.ScreenSaver', 'org.gnome.ScreenSaver', 'org.cinnamon.ScreenSaver',
-        'org.mate.ScreenSaver', 'org.xfce.ScreenSaver'].some((name) => coversName(value, name))) {
-        return base('talk_name.screensaver', `Screen lock control: ${value}`, 'caution', 'Services',
-          'May lock the screen or inhibit automatic locking, depending on the desktop');
-      }
       if (coversName(value, 'org.gnome.Epiphany.WebAppProvider')) {
         return base('talk_name.webapp_provider', `Host web app management: ${value}`, 'caution', 'Services',
           'May install or remove web apps managed by the host browser');
@@ -315,14 +312,14 @@ export function describePermission(arg) {
           'May indirectly execute code outside the sandbox through system services or software installation, subject to host authorization');
       }
       const management = [
-        ['org.freedesktop.NetworkManager', 'Network management', 'Can request changes to host network connections'],
-        ['org.freedesktop.ModemManager1', 'Modem management', 'Can request access to and control of host modems'],
-        ['org.freedesktop.UDisks2', 'Disk management', 'Can request storage and mount operations'],
+        ['org.freedesktop.NetworkManager', 'network', 'Network management', 'Can request changes to host network connections'],
+        ['org.freedesktop.ModemManager1', 'modem', 'Modem management', 'Can request access to and control of host modems'],
+        ['org.freedesktop.UDisks2', 'disk', 'Disk management', 'Can request storage and mount operations'],
       ];
       const m = management.find(([name]) => coversName(value, name));
       if (m) {
-        return base('system_talk_name.management', `${m[1]}: ${value}`, 'caution', 'Services',
-          m[2] + ', subject to host authorization');
+        return base(`system_talk_name.${m[1]}`, `${m[2]}: ${value}`, 'caution', 'Services',
+          m[3] + ', subject to host authorization');
       }
       return base('system_talk_name', `System service: ${value}`, 'caution', 'Services');
     }
@@ -357,12 +354,19 @@ const ESCAPE = ['--filesystem=host', '--filesystem=/'];
 // itself (or any other app) any permission, the Flatpak talk-name included.
 // Read-only access (a permission viewer) is not.
 const FLATPAK_DIRS = ['home/.local/share/flatpak', '/var/lib/flatpak'];
-// Declared although the site shows it in amber: the whole home folder.
+// Broad filesystem grants that are amber but still require a declaration.
 const ALSO_DECLARED = ['--filesystem=home'];
+const WRITE_DECLARED = ['--filesystem=xdg-config', '--filesystem=xdg-data'];
 
 // A --filesystem grant without its :ro / :rw / :create mode, so home:ro and
 // host:ro match a declaration of home and host.
-export const baseFs = (arg) => String(arg).replace(/^(--filesystem=[^:]+):(ro|rw|create)$/, '$1');
+export function baseFs(arg) {
+  const base = String(arg).replace(/^(--filesystem=[^:]+):(ro|rw|create)$/, '$1');
+  if (!base.startsWith('--filesystem=')) return base;
+  const path = permissionPath(base.slice('--filesystem='.length));
+  const broad = { home: 'home', 'home/.config': 'xdg-config', 'home/.local/share': 'xdg-data' };
+  return broad[path] ? '--filesystem=' + broad[path] : base;
+}
 
 export function isEscape(arg) {
   const base = baseFs(arg);
@@ -377,5 +381,7 @@ export function isEscape(arg) {
 // Whether the finish-arg has to be declared in policy.dangerous_permissions:
 // everything the site shows in red, the sandbox escapes, and ALSO_DECLARED.
 export function needsDeclaration(arg) {
-  return describePermission(arg)?.level === 'warning' || isEscape(arg) || ALSO_DECLARED.includes(baseFs(arg));
+  const base = baseFs(arg);
+  return describePermission(arg)?.level === 'warning' || isEscape(arg) || ALSO_DECLARED.includes(base) ||
+    (WRITE_DECLARED.includes(base) && !String(arg).endsWith(':ro'));
 }

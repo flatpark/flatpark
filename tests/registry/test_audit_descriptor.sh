@@ -145,7 +145,7 @@ const groups = {
     "--filesystem=xdg-data/gnome-shell/extensions/scribe:create",
     "--filesystem=home/.local/share/gnome-shell/extension-updates",
     "--filesystem=xdg-data/gnome-shell", "--filesystem=xdg-config/gtk-3.0",
-    "--filesystem=xdg-config/pkcs11:create", "--filesystem=xdg-config:ro",
+    "--filesystem=xdg-config/pkcs11:create",
     "--filesystem=xdg-data/sequoia:ro", "--filesystem=~/snap:ro",
     "--talk-name=org.gnome.OnlineAccounts", "--talk-name=org.kde.KWin",
     "--talk-name=org.freedesktop.systemd1", "--talk-name=org.kde.*",
@@ -185,13 +185,11 @@ const groups = {
     "--filesystem=xdg-data/evolution:ro", "--filesystem=xdg-cache/evolution:ro",
     "--filesystem=xdg-config/evolution:ro", "--filesystem=/tmp",
     "--filesystem=/var/tmp", "--filesystem=/run/log/journal:ro", "--filesystem=/var/log/journal:ro",
-    "--allow=bluetooth", "--socket=cups", "--talk-name=org.bluez.obex",
+    "--allow=bluetooth", "--talk-name=org.bluez.obex",
     "--talk-name=org.pipewire.Telephony", "--talk-name=org.kde.kdeconnect",
     "--talk-name=org.gnome.Shell.Extensions.GSConnect",
     "--talk-name=org.gnome.SessionManager", "--talk-name=org.kde.Shutdown",
-    "--talk-name=org.freedesktop.PowerManagement", "--talk-name=org.freedesktop.ScreenSaver",
-    "--talk-name=org.gnome.ScreenSaver", "--talk-name=org.cinnamon.ScreenSaver",
-    "--talk-name=org.mate.ScreenSaver", "--talk-name=org.xfce.ScreenSaver",
+    "--talk-name=org.freedesktop.PowerManagement",
     "--talk-name=org.gnome.Epiphany.WebAppProvider",
     "--talk-name=org.gnome.SessionManager.*",
   ],
@@ -217,7 +215,9 @@ for (const arg of ["--filesystem=xdg-config/autostart:ro", "--filesystem=xdg-con
   if (m.needsDeclaration(arg)) throw new Error(arg + " incorrectly requires a declaration");
 }
 for (const arg of ["--share=ipc", "--talk-name=org.freedesktop.Notifications",
-  "--socket=fallback-x11", "--socket=pulseaudio", "--talk-name=org.freedesktop.impl.portal.PermissionStoreBackup.*"]) {
+  "--socket=fallback-x11", "--socket=pulseaudio", "--socket=cups",
+  "--talk-name=org.freedesktop.ScreenSaver", "--talk-name=org.gnome.ScreenSaver",
+  "--talk-name=org.freedesktop.impl.portal.PermissionStoreBackup.*"]) {
   if (m.describePermission(arg).level !== "info" || m.needsDeclaration(arg))
     throw new Error(arg + " rule changed");
 }
@@ -227,8 +227,21 @@ for (const arg of ["--talk-name=org.freedesktop.Flatpak.*",
 }
 if (m.describePermission("--talk-name=org.freedesktop.Flatpak.SystemHelper").detail.includes("flatpak-spawn"))
   throw new Error("session subservice incorrectly claims host command access");
-if (m.describePermission("--filesystem=home").level !== "caution" ||
-    !m.needsDeclaration("--filesystem=home")) throw new Error("home rule changed");
+for (const [arg, declared] of [
+  ["--filesystem=home", true], ["--filesystem=~:ro", true],
+  ["--filesystem=xdg-config", true], ["--filesystem=xdg-data:create", true],
+  ["--filesystem=xdg-config:ro", false], ["--filesystem=xdg-data:ro", false],
+  ["--filesystem=~/.config", true], ["--filesystem=~/.local/share:ro", false],
+]) {
+  if (m.describePermission(arg).level !== "caution" || m.needsDeclaration(arg) !== declared)
+    throw new Error(arg + " has incorrect broad filesystem policy");
+}
+if (m.baseFs("--filesystem=~:ro") !== m.baseFs("--filesystem=home") ||
+    m.baseFs("--filesystem=~/.config") !== m.baseFs("--filesystem=xdg-config"))
+  throw new Error("filesystem declaration aliases differ");
+const management = ["NetworkManager", "ModemManager1", "UDisks2"].map(n =>
+  m.describePermission("--system-talk-name=org.freedesktop." + n).key);
+if (new Set(management).size !== management.length) throw new Error("management translation keys overlap");
 ' "$ROOT/scripts/lib/permission-levels.mjs" || { echo "FAIL: expanded permission levels"; exit 1; }
 
 # G2: every red permission on the site is declared with a reason. An undeclared

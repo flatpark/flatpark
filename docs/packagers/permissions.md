@@ -30,7 +30,11 @@ description, so each user decides. Permissions show on every app's page.
   PR and reviewed by a maintainer. They are granted when the app's main feature
   needs them, or when leaving them out would take more overrides than a user
   can be expected to manage. The app page marks them with a warning.
-  The whole home directory is medium-risk but must also be declared.
+  The whole home directory and writable access to the entire XDG configuration
+  or data directory are medium-risk but must also be declared.
+- **Printing and idle inhibition:** do not grant CUPS by default unless upstream
+  grants it or printing is core to the app. Use the Inhibit portal wherever
+  the app supports it. CUPS and ScreenSaver services are routine permissions.
 - **The developer decides for their own app.** When upstream says how they want
   the package to behave, we follow it, and declare what it needs.
 
@@ -154,9 +158,16 @@ instead.
 
 ### Declaring high-risk permissions
 
-Every permission the app page shows in red has to be declared under
-`policy.dangerous_permissions` in `flatpark.yml`, with a reason, and so does
-`--filesystem=home`. The red ones are the sandbox escapes below, the full session
+Permission colours are review hints, not a rating of whether the app is safe:
+red draws attention to direct or indirect host execution and other sensitive
+access; amber indicates broad access to files, devices or host services;
+grey and green indicate routine grants. Every red permission requires a
+reason in `policy.dangerous_permissions` in `flatpark.yml`. The whole home
+directory (`home` or `~`, including read-only) and writable access to the entire
+`xdg-config` or `xdg-data` directory are amber but also require a reason.
+Read-only access to the entire XDG directories is amber without mandatory
+declaration. Explicit grants to writable host code-loading locations or
+credential stores remain red. The red ones also include the sandbox escapes below, the full session
 or system bus, `--device=all`, `--filesystem=host`, `host-os` and `host-etc`,
 the [PipeWire socket](#the-pipewire-socket), a path that holds keys, saved
 passwords or login sessions (`~/.ssh`, `~/.gnupg`, browser profiles, other apps'
@@ -183,9 +194,10 @@ module directories (host processes can load that code later), session bus
 access to services such as systemd and KWin that can run host code, and
 writable Flatpak overrides (an app can grant itself host command access).
 The full session bus also reaches services that can execute host commands.
-A writable home grant can similarly alter shell startup files; its existing
-declaration requirement is unchanged. Explain these consequences in the
-reason, even where an app only uses a narrower feature.
+Broad writable home, XDG configuration and XDG data grants can similarly
+affect host startup files. They remain amber with a required declaration,
+while explicit grants to code-loading locations are red. Explain these
+consequences in the reason, even where an app only uses a narrower feature.
 
 Writable desktop launchers, GTK and LibreOffice configuration, Tuna extension
 manifests, and the SculptForge Blender bridge directory may also cause host
@@ -198,9 +210,10 @@ Explicit X11 access, raw input devices, agent sockets, cryptographic tokens,
 identity broker access and read-only agent session logs are medium-risk;
 the existing declaration requirement for home still applies.
 Fallback X11 and PulseAudio remain informational.
-Direct Bluetooth, printing, connected device and call control, session and
-screen lock control, and host browser web app management are also medium-risk:
+Direct Bluetooth, connected device and call control, session and power
+management, and host browser web app management are also medium-risk:
 apps can initiate operations or change host or connected device state.
+CUPS and ScreenSaver services are informational.
 
 [`scripts/lib/permission-levels.mjs`](../../scripts/lib/permission-levels.mjs) is the
 list; the site and the descriptor audit both read it.
@@ -214,16 +227,16 @@ policy:
         narrower grant for them.
 ```
 
-The page puts a **?** next to the permission, and the reason shows when it is
-hovered or tapped. Write it for a user deciding whether to install: one or two
+The app page shows the declared reason beside each permission. Write it for a
+user deciding whether to install: one or two
 sentences, in English, on what the app does with the permission, not that it
 "needs" it. A `:ro`, `:rw` or `:create` suffix doesn't matter: a declaration of
 `--filesystem=home` covers `--filesystem=home:ro`. Argue the permission in the
 PR as well.
 
-The descriptor audit fails a red permission that isn't declared, an entry
-without a `reason:` (or written as a bare string), and an entry the manifest
-doesn't grant.
+The descriptor audit fails a permission requiring a declaration that isn't
+declared, an entry without a `reason:` (or written as a bare string), and an
+entry the manifest doesn't grant.
 
 Reaching outside the sandbox (`--filesystem=host`, `--filesystem=/`,
 `--talk-name=org.freedesktop.Flatpak`, and write access to Flatpak's override
