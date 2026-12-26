@@ -11,7 +11,7 @@ set -eu
 extra_root="${EXTRA_ROOT:-/app/extra}"
 cd "$extra_root"
 
-for f in strata.tar.gz appimage-tools.tar.xz; do
+for f in strata.tar.gz appimage-tools.tar.xz ffmpegthumbnailer.tar.xz imagemagick.tar.xz; do
     [ -f "$f" ] || { echo "missing extra-data: $f" >&2; exit 1; }
 done
 
@@ -55,9 +55,15 @@ MARKER
 
 rm -rf stage strata.tar.gz
 
-# The prebuilt archive has one top-level appimage-tools/ directory holding bin/.
-# /app/bin/unsquashfs links to it.
-rm -rf appimage-tools
-bsdtar --no-same-owner -xf appimage-tools.tar.xz
-[ -x appimage-tools/bin/unsquashfs ] || { echo "unsquashfs not found in appimage-tools.tar.xz" >&2; exit 1; }
-rm -f appimage-tools.tar.xz
+# Each prebuilt archive has one top-level <stack>/ directory holding bin/; the
+# links in /app/bin point into them.
+for stack in appimage-tools ffmpegthumbnailer imagemagick; do
+    rm -rf "$stack"
+    bsdtar --no-same-owner -xf "$stack.tar.xz"
+    rm -f "$stack.tar.xz"
+done
+for tool in appimage-tools/bin/unsquashfs ffmpegthumbnailer/bin/ffmpegthumbnailer \
+            imagemagick/bin/magick imagemagick/bin/raw-identify \
+            imagemagick/bin/simple_dcraw imagemagick/bin/dcraw_emu; do
+    [ -x "$tool" ] || { echo "missing $tool after unpacking" >&2; exit 1; }
+done
