@@ -209,11 +209,12 @@ export function classify(hit, since) {
 // Text from upstream, made safe to post: no @mentions, no #refs into this
 // repo, no markdown that breaks the row.
 export function defuse(s) {
-  return s.replace(/@(?=[\w-])/g, '@\u200b').replace(/#(?=\d)/g, '#\u200b')
+  return quietUrl(s).replace(/@(?=[\w-])/g, '@\u200b').replace(/#(?=\d)/g, '#\u200b')
     .replace(/[[\]]/g, (c) => `\\${c}`).replace(/</g, '&lt;').replace(/\|/g, '\\|');
 }
 
-export const quietUrl = (url) => url.replace(/^https:\/\/github\.com\//, 'https://redirect.github.com/');
+// Every github.com link, the issue's own and any inside a quote.
+export const quietUrl = (s) => s.replace(/https:\/\/github\.com\//g, 'https://redirect.github.com/');
 
 export function render({ since, watched, unwatched, rows }) {
   const sections = [

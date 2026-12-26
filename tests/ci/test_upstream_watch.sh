@@ -47,7 +47,7 @@ console.log(JSON.stringify([forgeOf("https://github.com/o/r"), forgeOf("https://
 console.log(JSON.stringify(readDescriptor("id: a.b\nsource_url: https://github.com/o/r\nupstream:\n  # note\n  manifest: x.yml\npolicy:\n")),
   JSON.stringify(readDescriptor("id: a.b\nupstream:\n  proprietary: true\n")));
 const md = render({ since, watched: 3, unwatched: ["x"], rows: [{ cls: "likely", ids: ["a.b"], title: "Crash @dev",
-  url: "https://github.com/o/r/issues/9", kind: "new issue", state: "open", authors: ["u"], quote: "via flatpak, see #4" }] });
+  url: "https://github.com/o/r/issues/9", kind: "new issue", state: "open", authors: ["u"], quote: "via flatpak, see #4 and https://github.com/o/r/issues/5" }] });
 console.log(md.split("\n").filter((l) => l.startsWith("- [ ]") || l.startsWith("  >")).join("\n"));
 ')"
 lines() { sed -n "$1p" <<<"$out"; }
@@ -63,6 +63,6 @@ has "$(lines 4)" 'null,null]' "download pages and sourceforge are not forges"
 has "$(lines 5)" '"upstreamFlatpak":true' "upstream.manifest marks upstream's own Flatpak"
 has "$(lines 5)" '"upstreamFlatpak":false}' "other upstream keys do not"
 has "$(lines 6)" "- [ ] \`a.b\`: [Crash @​dev](https://redirect.github.com/o/r/issues/9)" "digest row"
-has "$(lines 7)" "  > via flatpak, see #​4" "digest quote"
+has "$(lines 7)" "  > via flatpak, see #​4 and https://redirect.github.com/o/r/issues/5" "digest quote: no refs, no backlinks"
 
 echo "$TEST_NAME: ok"
