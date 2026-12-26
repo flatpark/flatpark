@@ -148,6 +148,7 @@ const searchMeta = {
 
     <script>
       import { initSearch } from '../scripts/search.js';
+      import { prefersUser, userScoped } from '../lib/install-scope.mjs';
       import { initBrowseCatalog } from '../scripts/apps-browse.js';
       import { initHomeCatalog } from '../scripts/home-catalog.js';
       import { initSwipe } from '../scripts/swipe.js';
@@ -872,11 +873,15 @@ const searchMeta = {
             setMenu(false);
             try { navigator.vibrate?.(5); } catch {}
             let ok = true;
+            const user = prefersUser();
+            const cmd = user ? userScoped(btn.dataset.installCopy) : btn.dataset.installCopy || '';
             try {
-              await navigator.clipboard.writeText(btn.dataset.installCopy || '');
+              await navigator.clipboard.writeText(cmd);
             } catch {
               ok = false;
             }
+            // The page's InstallDoneModal (when present) opens on this.
+            root.dispatchEvent(new CustomEvent('fp:install-copy', { detail: { ok, user } }));
             if (copiedSlot) {
               copiedSlot.textContent = ok ? S.copiedInstall : S.copyFailed;
               btn.dataset.copied = 'true';
