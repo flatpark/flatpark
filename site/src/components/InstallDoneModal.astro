@@ -1,0 +1,339 @@
+---
+// Shown after an Install pill copies its command: where the command goes next
+// (a terminal), a per-user/system-wide switch that re-copies on every flip, the
+// one-time remote setup folded away for first-timers, and a reminder that the
+// app page's "Report an issue" is the first stop for any problem. Lives inside the pill's
+// `[data-install]` root; the copy handler in Base.astro dispatches
+// `fp:install-copy` on that root with `{ ok, user }`, and the script below
+// opens the dialog in the matching state.
+import Icon from './Icon.astro';
+import { getLangFromUrl, localizePath, useTranslations } from '../i18n';
+import { userScoped } from '../lib/install-scope.mjs';
+
+interface Props {
+  command: string;
+  name: string;
+  icon?: string;
+  repo: {
+    title: string;
+    remoteName: string;
+    repoFileUrl: string;
+    runtimeRemoteName: string;
+    runtimeRepoUrl: string;
+  };
+}
+const { command, name, icon, repo } = Astro.props;
+const lang = getLangFromUrl(Astro.url);
+const t = useTranslations(lang);
+
+const setupFor = (user: boolean) =>
+  [
+    [repo.remoteName, repo.repoFileUrl],
+    [repo.runtimeRemoteName, repo.runtimeRepoUrl],
+  ]
+    .map(([remote, url]) => `flatpak${user ? ' --user' : ''} remote-add --if-not-exists ${remote} ${url}`)
+    .join('\n');
+
+const codeBox = 'relative rounded-xl border border-line';
+const codeText =
+  'overflow-auto py-3 pr-20 pl-3.5 font-mono text-[12px] leading-relaxed text-ink/85 select-all whitespace-pre-wrap break-all';
+const copyBtn =
+  'group/cp absolute top-2 right-2 inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg border border-line bg-canvas px-2 text-[11px] font-medium text-muted shadow-2xs outline-none transition-colors hover:border-ink/25 hover:text-ink focus-visible:ring-2 focus-visible:ring-brand data-copied:border-emerald-500/40 data-copied:text-emerald-600 dark:data-copied:text-emerald-400';
+---
+
+<div
+  data-install-done-modal
+  data-cmd-system={command}
+  data-cmd-user={userScoped(command)}
+  data-setup-system={setupFor(false)}
+  data-setup-user={setupFor(true)}
+  data-copy-text={t('action.copy')}
+  data-copied-text={t('detail.install.copied')}
+  data-failed-text={t('action.copy_failed')}
+  hidden
+  tabindex="-1"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="install-done-title"
+  class="fixed inset-0 z-50 flex items-center justify-center p-4 text-left outline-none sm:p-6"
+>
+  <div data-install-done-backdrop class="fixed inset-0 bg-black/30 backdrop-blur-[4px] dark:bg-black/60" aria-hidden="true"></div>
+
+  <div
+    data-install-done-sheet
+    class="relative z-10 flex max-h-[88vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-line/80 bg-surface-elevated shadow-[0_24px_60px_-15px_rgba(0,0,0,0.2)] dark:shadow-2xl"
+  >
+    <div class="flex items-center gap-3.5 px-6 pt-6 pb-4 sm:px-7">
+      <span class="relative shrink-0">
+        {icon ? (
+          <img src={icon} alt="" width="44" height="44" class="app-icon h-11 w-11 object-contain" />
+        ) : (
+          <span class="grid h-11 w-11 place-items-center rounded-xl bg-brand/10 text-brand" aria-hidden="true">
+            <Icon name="layers" size={20} strokeWidth={2} />
+          </span>
+        )}
+        <span
+          data-install-done-ok
+          class="absolute -right-1 -bottom-1 grid h-5 w-5 place-items-center rounded-full bg-emerald-500 text-white ring-2 ring-surface-elevated"
+          aria-hidden="true"
+        >
+          <Icon name="check" size={12} strokeWidth={3.2} />
+        </span>
+      </span>
+      <div class="min-w-0 flex-1">
+        <h3 id="install-done-title" class="text-[17px] font-bold tracking-tight text-ink">
+          <span data-install-done-ok>{t('install_done.title')}</span>
+          <span data-install-done-fail hidden>{t('install_done.title_failed')}</span>
+        </h3>
+        <div class="truncate text-[13px] text-muted">{name}</div>
+      </div>
+      <button
+        type="button"
+        data-install-done-close
+        aria-label={t('search.hint.close')}
+        class="-mt-6 -mr-3 inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center self-start rounded-lg text-muted/80 outline-none transition-colors hover:bg-surface hover:text-ink focus-visible:ring-2 focus-visible:ring-brand sm:-mr-4"
+      >
+        <Icon name="x" size={17} strokeWidth={2} />
+      </button>
+    </div>
+
+    <div class="overflow-y-auto overscroll-contain border-t border-line/70 px-6 pt-5 pb-6 sm:px-7">
+      <p class="text-sm leading-relaxed text-ink/85">
+        <span data-install-done-ok>{t('install_done.body')}</span>
+        <span data-install-done-fail hidden>{t('install_done.body_failed')}</span>
+      </p>
+
+      <div class="mt-4 mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+        <span class="text-xs font-semibold text-muted">{t('install_done.cmd_label')}</span>
+        <button
+          type="button"
+          role="switch"
+          aria-checked="false"
+          data-install-done-user
+          class="group/sw ml-auto inline-flex cursor-pointer items-center gap-2 rounded-md text-xs font-medium text-ink/80 outline-none focus-visible:ring-2 focus-visible:ring-brand/50"
+        >
+          <span>{t('install_done.user')}</span>
+          <code class="rounded bg-ink/[0.06] px-1 font-mono text-[11px] text-ink/70 dark:bg-white/[0.08]">--user</code>
+          <span class="inline-flex h-[18px] w-8 shrink-0 items-center rounded-full bg-ink/20 transition-colors duration-180 group-aria-checked/sw:bg-brand dark:bg-white/20">
+            <span class="ml-0.5 h-3.5 w-3.5 rounded-full bg-white shadow-xs transition-transform duration-180 ease-[cubic-bezier(0.32,0.72,0,1)] group-aria-checked/sw:translate-x-3.5"></span>
+          </span>
+        </button>
+      </div>
+      <div class:list={[codeBox, 'bg-surface']}>
+        <pre class:list={[codeText, 'max-h-32']}><code data-install-done-cmd>{command}</code></pre>
+        <button type="button" class={copyBtn} data-install-done-copy="cmd" aria-live="polite">
+          <Icon name="copy" size={12} strokeWidth={2} class="group-data-copied/cp:hidden" />
+          <Icon name="check" size={12} strokeWidth={2.6} class="hidden group-data-copied/cp:block" />
+          <span data-label>{t('action.copy')}</span>
+        </button>
+      </div>
+
+      <details class="group/setup mt-3 rounded-xl border border-line/80 open:bg-surface/50">
+        <summary class="flex cursor-pointer list-none items-center gap-2 rounded-xl px-3.5 py-2.5 text-[13px] font-medium text-ink/85 outline-none select-none hover:text-ink focus-visible:ring-2 focus-visible:ring-brand [&::-webkit-details-marker]:hidden">
+          <Icon name="terminal" size={14} strokeWidth={2} class="shrink-0 text-muted" />
+          <span class="flex-1">{t('install_done.setup.summary', { repo: repo.title })}</span>
+          <Icon name="chevron-down" size={15} strokeWidth={2} class="shrink-0 text-muted transition-transform duration-200 group-open/setup:rotate-180" />
+        </summary>
+        <div class="px-3.5 pb-3.5">
+          <p class="text-xs leading-relaxed text-muted">{t('install_done.setup.body')}</p>
+          <div class:list={[codeBox, 'mt-2 bg-canvas']}>
+            <pre class={codeText}><code data-install-done-setup>{setupFor(false)}</code></pre>
+            <button type="button" class={copyBtn} data-install-done-copy="setup" aria-live="polite">
+              <Icon name="copy" size={12} strokeWidth={2} class="group-data-copied/cp:hidden" />
+              <Icon name="check" size={12} strokeWidth={2.6} class="hidden group-data-copied/cp:block" />
+              <span data-label>{t('action.copy')}</span>
+            </button>
+          </div>
+          <a
+            href={localizePath('/docs/users/setup/', lang)}
+            class="mt-2.5 inline-flex items-center gap-1 text-xs font-medium text-brand hover:underline"
+          >
+            <span>{t('install_done.setup.more')}</span>
+            <Icon name="arrow-right" size={12} strokeWidth={2} />
+          </a>
+        </div>
+      </details>
+
+      <div class="mt-5 flex items-start gap-3 rounded-xl bg-brand/[0.07] p-4 ring-1 ring-brand/20 ring-inset">
+        <span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-brand/12 text-brand" aria-hidden="true">
+          <Icon name="bug" size={16} strokeWidth={2} />
+        </span>
+        <div class="min-w-0 flex-1">
+          <div class="text-sm font-bold text-ink">{t('install_done.report.title')}</div>
+          <p class="mt-0.5 text-[13px] leading-relaxed text-ink/75">{t('install_done.report.body')}</p>
+        </div>
+      </div>
+
+      <div class="mt-5 flex items-center justify-end gap-2.5">
+        <button
+          type="button"
+          data-install-done-close
+          class="inline-flex h-9 cursor-pointer items-center justify-center rounded-xl bg-brand px-5 text-sm font-semibold text-white transition hover:bg-brand-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        >
+          {t('install_done.ok')}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { acquireScrollLock } from '../scripts/scroll-lock.js';
+  import { setPrefersUser } from '../lib/install-scope.mjs';
+
+  let installDoneAC: AbortController | null = null;
+
+  function bindInstallDone(root: HTMLElement, signal: AbortSignal) {
+    const modal = root.querySelector<HTMLElement>('[data-install-done-modal]');
+    const sheet = modal?.querySelector<HTMLElement>('[data-install-done-sheet]');
+    const backdrop = modal?.querySelector<HTMLElement>('[data-install-done-backdrop]');
+    if (!modal || !sheet) return;
+    const cmdEl = modal.querySelector<HTMLElement>('[data-install-done-cmd]');
+    const setupEl = modal.querySelector<HTMLElement>('[data-install-done-setup]');
+    const userSwitch = modal.querySelector<HTMLButtonElement>('[data-install-done-user]');
+    const copyBtns = [...modal.querySelectorAll<HTMLButtonElement>('[data-install-done-copy]')];
+    const ds = modal.dataset;
+
+    const showScope = (user: boolean) => {
+      userSwitch?.setAttribute('aria-checked', String(user));
+      if (cmdEl) cmdEl.textContent = (user ? ds.cmdUser : ds.cmdSystem) || '';
+      if (setupEl) setupEl.textContent = (user ? ds.setupUser : ds.setupSystem) || '';
+    };
+
+    // A copy button's own label carries the result, so the switch (which
+    // copies the install command) reports through the install box's button.
+    const timers = new Map<HTMLElement, ReturnType<typeof setTimeout>>();
+    const setCopyState = (btn: HTMLElement, state: 'copied' | 'failed' | null) => {
+      const label = btn.querySelector<HTMLElement>('[data-label]');
+      clearTimeout(timers.get(btn));
+      if (state === 'copied') btn.dataset.copied = '';
+      else delete btn.dataset.copied;
+      if (label) label.textContent = state === 'copied' ? ds.copiedText || '' : state === 'failed' ? ds.failedText || '' : ds.copyText || '';
+      if (state) timers.set(btn, setTimeout(() => setCopyState(btn, null), 1600));
+    };
+    const copyFrom = async (btn: HTMLElement | undefined, el: HTMLElement | null) => {
+      try { navigator.vibrate?.(5); } catch {}
+      let ok = true;
+      try {
+        await navigator.clipboard.writeText(el?.textContent || '');
+      } catch {
+        ok = false;
+      }
+      if (btn) setCopyState(btn, ok ? 'copied' : 'failed');
+    };
+    const cmdBtn = copyBtns.find((b) => b.dataset.installDoneCopy === 'cmd');
+
+    const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let anims: Animation[] = [];
+    let closing = false;
+    let releaseScroll: (() => void) | null = null;
+    const cancel = () => {
+      for (const a of anims) a.cancel();
+      anims = [];
+    };
+    const unlock = () => {
+      releaseScroll?.();
+      releaseScroll = null;
+    };
+
+    const open = (ok: boolean, user: boolean) => {
+      showScope(user);
+      for (const b of copyBtns) setCopyState(b, null);
+      for (const el of modal.querySelectorAll<HTMLElement>('[data-install-done-ok]')) el.hidden = !ok;
+      for (const el of modal.querySelectorAll<HTMLElement>('[data-install-done-fail]')) el.hidden = ok;
+      cancel();
+      closing = false;
+      if (!releaseScroll) releaseScroll = acquireScrollLock();
+      modal.hidden = false;
+      modal.focus({ preventScroll: true });
+      if (reduced() || typeof sheet.animate !== 'function') return;
+      const ease = 'cubic-bezier(0.22, 1, 0.36, 1)';
+      anims.push(
+        sheet.animate(
+          [
+            { opacity: 0, transform: 'translate3d(0, 14px, 0) scale(0.97)' },
+            { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)' },
+          ],
+          { duration: 260, easing: ease },
+        ),
+      );
+      if (backdrop) anims.push(backdrop.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: ease }));
+    };
+
+    const close = () => {
+      if (modal.hidden || closing) return;
+      cancel();
+      if (reduced() || typeof sheet.animate !== 'function') {
+        modal.hidden = true;
+        unlock();
+        return;
+      }
+      closing = true;
+      const ease = 'cubic-bezier(0.4, 0, 0.2, 1)';
+      const a = sheet.animate(
+        [
+          { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)' },
+          { opacity: 0, transform: 'translate3d(0, 10px, 0) scale(0.97)' },
+        ],
+        { duration: 190, easing: ease, fill: 'forwards' },
+      );
+      anims.push(a);
+      if (backdrop) {
+        anims.push(backdrop.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 190, easing: ease, fill: 'forwards' }));
+      }
+      a.onfinish = () => {
+        closing = false;
+        modal.hidden = true;
+        unlock();
+        cancel();
+      };
+    };
+
+    root.addEventListener('fp:install-copy', (e) => {
+      const detail = (e as CustomEvent<{ ok: boolean; user: boolean }>).detail;
+      open(Boolean(detail?.ok), Boolean(detail?.user));
+    }, { signal });
+    // Each flip copies the command it switches to, so flipping back and forth
+    // always leaves the shown command on the clipboard.
+    userSwitch?.addEventListener('click', () => {
+      const user = userSwitch.getAttribute('aria-checked') !== 'true';
+      showScope(user);
+      setPrefersUser(user);
+      copyFrom(cmdBtn, cmdEl);
+    }, { signal });
+    for (const btn of copyBtns) {
+      btn.addEventListener('click', () => {
+        copyFrom(btn, btn.dataset.installDoneCopy === 'setup' ? setupEl : cmdEl);
+      }, { signal });
+    }
+    for (const btn of modal.querySelectorAll<HTMLElement>('[data-install-done-close]')) {
+      btn.addEventListener('click', close, { signal });
+    }
+    backdrop?.addEventListener('click', close, { signal });
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) close();
+    }, { signal });
+    document.addEventListener('keydown', (e) => {
+      if (!modal.hidden && e.key === 'Escape') {
+        e.preventDefault();
+        close();
+      }
+    }, { signal });
+    signal.addEventListener('abort', () => {
+      cancel();
+      unlock();
+      for (const id of timers.values()) clearTimeout(id);
+    }, { once: true });
+  }
+
+  function initInstallDone() {
+    installDoneAC?.abort();
+    installDoneAC = new AbortController();
+    for (const root of document.querySelectorAll<HTMLElement>('[data-install]')) {
+      bindInstallDone(root, installDoneAC.signal);
+    }
+  }
+
+  document.addEventListener('astro:page-load', initInstallDone);
+  document.addEventListener('astro:before-swap', () => installDoneAC?.abort());
+</script>
