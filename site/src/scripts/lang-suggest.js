@@ -71,7 +71,7 @@ export function initLangSuggest({ signal } = {}) {
 
   const offer = offers[target];
   box.setAttribute('lang', offer.htmlLang);
-  box.setAttribute('aria-label', offer.text);
+  box.setAttribute('aria-label', `${offer.text} ${offer.action}`);
   box.querySelector('[data-lang-suggest-text]').textContent = offer.text;
   const go = box.querySelector('[data-lang-suggest-go]');
   go.textContent = offer.action;
