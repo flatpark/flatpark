@@ -87,9 +87,12 @@ catalog:
     - id: read-downloads
       args: ["--filesystem=xdg-download:ro"]
       detail: {en: Read files in Downloads.}
+    - id: home-and-devices
+      args: ["--filesystem=home", "--device=all"]
+      detail: {en: Use home files and additional devices.}
   known_limitations:
     - en: Launch at login is unavailable.
-  known_bugs: [10, 11, 12]
+  known_bugs: [10, 11, 12, 13, 14, 15, 16]
 website: https://example.org/
 maintainer:
   github: testuser
@@ -142,6 +145,10 @@ globalThis.fetch = async (url, opts) => {
   if (!match) return fetchOriginal(url, opts);
   const number = Number(match[1]);
   if (number === 12) return new Response(null, { status: 503 });
+  if (number === 13) return Response.json({ number, title: 'Pull request', state: 'open', pull_request: {} });
+  if (number === 14) return new Response(null, { status: 404 });
+  if (number === 15) return new Response(null, { status: 410 });
+  if (number === 16) return Response.json({ number: 17, title: 'Other issue', state: 'open' });
   return Response.json({ number, title: `Test issue ${number}`, state: number === 10 ? 'open' : 'closed' });
 };
 EOF
@@ -164,7 +171,11 @@ assert.deepEqual(details.known_bugs.map(({ title, state }) => [title, state]), [
   ['Test issue 10', 'open'], ['Test issue 11', 'closed'], [undefined, undefined],
 ]);
 assert.equal(details.known_bugs[2].url, 'https://github.com/flatpark/flatpark/issues/12');
-assert.deepEqual(read(process.argv[3]).apps[0].optional_overrides, details.optional_overrides);
+const exported = read(process.argv[3]).apps[0].optional_overrides;
+assert.deepEqual(exported, details.optional_overrides);
+assert.deepEqual(exported[1].permissions.map(({ key, level, writable }) => [key, level, writable]), [
+  ['filesystem.home', 'caution', true], ['device.all', 'warning', undefined],
+]);
 EOF
 # permissions mapped from finish-args
 assert_contains "$out" "\"label\": \"Network access\""

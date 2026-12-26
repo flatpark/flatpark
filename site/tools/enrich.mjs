@@ -15,7 +15,7 @@ import { languages, normalizeAppstreamLang } from '../src/i18n/config.mjs';
 import { sectionFor, sectionsFor } from '../../scripts/lib/catalog-sections.mjs';
 import { catalogDetails } from '../../scripts/lib/catalog-details.mjs';
 import { issueLookup } from './known-bugs.mjs';
-import { baseFs, describePermission } from '../../scripts/lib/permission-levels.mjs';
+import { baseFs, describePermission, overridePermissions } from '../../scripts/lib/permission-levels.mjs';
 
 
 // How a terminal launcher is used is a property of how the app runs, not what
@@ -906,7 +906,16 @@ async function enrichOne(file) {
       packagingDeclared = fy.packaging;
       out.requires = requiresOf(fy);
       const { known_bugs, ...details } = catalogDetails(fy.catalog);
-      if (known_bugs) details.known_bugs = await Promise.all(known_bugs.map(lookupIssue));
+      if (known_bugs) {
+        const bugs = (await Promise.all(known_bugs.map(lookupIssue))).filter(Boolean);
+        if (bugs.length) details.known_bugs = bugs;
+      }
+      if (details.optional_overrides) {
+        details.optional_overrides = details.optional_overrides.map((override) => ({
+          ...override,
+          permissions: overridePermissions(override.args),
+        }));
+      }
       if (Object.keys(details).length) out.catalogDetails = details;
     }
   } catch (e) {

@@ -9,7 +9,7 @@
 // Exit 0 = no hard failures (warnings allowed); exit 1 = hard failure(s).
 // Hard failures print `FAIL: ...`; advisory findings print `WARN: ...`.
 import { createRequire } from 'node:module';
-import { catalogDetails, detailFields } from './lib/catalog-details.mjs';
+import { catalogDetails, hasCatalogDetails } from './lib/catalog-details.mjs';
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -22,6 +22,11 @@ import { baseFs, isEscape, needsDeclaration } from './lib/permission-levels.mjs'
 import { MISE_DIRECTORY, MISE_DOCS, MISE_ID, MISE_VERSION, misePathProblem, pathArg } from './lib/flatpark-mise.mjs';
 
 const file = process.argv[2];
+if (file === '--needs-site-deps') {
+  const files = process.argv.slice(3);
+  process.stdout.write(files.some((path) => hasCatalogDetails(readFileSync(path, 'utf8'))) ? 'true\n' : 'false\n');
+  process.exit(0);
+}
 if (!file) {
   process.stderr.write('usage: audit-descriptor.mjs <flatpark.yml>\n');
   process.exit(2);
@@ -55,7 +60,7 @@ try {
 
 // Keep legacy fields on the line scanner. Parse YAML when a structured
 // detail is present so the audit and the exporter validate the same values.
-if (detailFields.some((field) => descText.includes(field))) {
+if (hasCatalogDetails(descText)) {
   try {
     const siteRequire = createRequire(new URL('../site/package.json', import.meta.url));
     catalogDetails(siteRequire('yaml').parse(descText)?.catalog);

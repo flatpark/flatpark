@@ -11,17 +11,70 @@ const localized = (value) => record(value) && text(value.en) &&
 const list = (value, valid) => Array.isArray(value) && value.length > 0 && value.every(valid);
 const unique = (values) => new Set(values).size === values.length;
 
+// The same probe is used for individual audits and the PR's dependency setup.
+export const hasCatalogDetails = (source) => detailFields.some((field) => source.includes(field));
+
 function localUrl(value) {
   if (typeof value !== 'string' || !/^https?:\/\/[^\s\\]+$/.test(value)) return false;
-  const url = URL.parse(value);
-  return !!url && !url.username && !url.password &&
-    ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+  try {
+    const url = new URL(value);
+    return !url.username && !url.password &&
+      ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+  } catch {
+    return false;
+  }
 }
 
-// Each option is one argv element. Scope, target app and user consent belong
-// to the consumer. Only context-setting flags are accepted here.
-const overrideArg = (arg) => typeof arg === 'string' &&
-  /^--(?:no(?:filesystem|socket|device|-talk-name)|system-no-talk-name|un(?:share|set-env)|disallow|filesystem|socket|device|talk-name|system-talk-name|own-name|system-own-name|share|env|allow|persist)=[^\x00-\x1f\x7f]+$/.test(arg);
+// Values accepted by Flatpak for the corresponding context switches. The
+// structured format takes one literal argv element and leaves scope and the
+// application ID to the consumer.
+const shares = ['ipc', 'network'];
+const sockets = [
+  'x11', 'wayland', 'fallback-x11', 'pulseaudio', 'system-bus', 'session-bus',
+  'ssh-auth', 'pcsc', 'cups', 'gpg-agent', 'inherit-wayland-socket',
+];
+const devices = ['dri', 'input', 'usb', 'kvm', 'shm', 'all'];
+const features = ['devel', 'multiarch', 'bluetooth', 'canbus', 'per-app-dev-shm'];
+const enums = {
+  share: shares, unshare: shares,
+  socket: sockets, nosocket: sockets,
+  device: devices, nodevice: devices,
+  allow: features, disallow: features,
+};
+const envName = /^[A-Za-z_][A-Za-z0-9_]*$/;
+const busName = /^(?:[A-Za-z_-][A-Za-z0-9_-]*\.)+(?:[A-Za-z_-][A-Za-z0-9_-]*|\*)$/;
+const filesystem = /^(?:host(?:-os|-etc|-root)?|home|(?:\/|~\/)[^:]*|xdg-(?:desktop|documents|download|music|pictures|public-share|videos|templates|config|cache|data)(?:\/[^:]+)?|xdg-run\/[^:]+)$/;
+const filesystemPath = (value) => filesystem.test(value) && !value.split('/').includes('..');
+
+function overrideArg(arg) {
+  const match = typeof arg === 'string' && /^--([a-z-]+)=([^\x00-\x1f\x7f]+)$/.exec(arg);
+  if (!match) return false;
+  const [, flag, value] = match;
+  if (Object.hasOwn(enums, flag)) return enums[flag].includes(value);
+  switch (flag) {
+    case 'env': {
+      const separator = value.indexOf('=');
+      return separator > 0 && envName.test(value.slice(0, separator));
+    }
+    case 'unset-env':
+      return envName.test(value);
+    case 'talk-name':
+    case 'no-talk-name':
+    case 'system-talk-name':
+    case 'system-no-talk-name':
+    case 'own-name':
+    case 'system-own-name':
+      return value.length <= 255 && busName.test(value);
+    case 'filesystem':
+      return filesystemPath(value.replace(/:(?:ro|rw|create)$/, ''));
+    case 'nofilesystem':
+      return filesystemPath(value);
+    case 'persist':
+      return !value.startsWith('/') && !value.includes(':') && !value.split('/').includes('..');
+    default:
+      return false;
+  }
+}
 
 export function catalogDetails(catalog) {
   const details = {};

@@ -19,8 +19,14 @@ catalog:
     - MySQL
     - Development Environment
   host_setup:
-    - en: "Start a Docker daemon on the host before using phpo."
-      zh-Hans: "使用 phpo 前，请先在宿主机上启动 Docker 守护进程。"
+    - en: "phpo needs a running Docker-compatible service. It uses host Docker by default. See About to configure Podman or another endpoint."
+      zh-Hans: "phpo 需要运行中的 Docker 兼容服务，默认使用宿主机上的 Docker。如需配置 Podman 或其他端点，请参阅“关于”。"
+  optional_overrides:
+    - id: faster-rendering
+      args: ["--env=WEBKIT_DISABLE_DMABUF_RENDERER=0"]
+      detail:
+        en: "Try the faster WebKit rendering path. Switch this off again if the window appears blank."
+        zh-Hans: "尝试更快的 WebKit 渲染方式。如果窗口显示空白，请关闭此选项。"
 update:
   command: ./resolve-update.sh
 policy:

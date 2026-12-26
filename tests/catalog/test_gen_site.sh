@@ -53,6 +53,10 @@ build:
   manifest: io.flatpark.TestOne.yml
 catalog:
   category: Utility
+  optional_overrides:
+    - id: read-and-write-home
+      detail: {en: Access project files by path.}
+      args: ["--filesystem=home"]
 EOF
 cat > "$two_dir/flatpark.yml" <<'EOF'
 id: io.flatpark.TestTwo
@@ -146,6 +150,9 @@ assert_contains "$index" "Search apps"
 assert_contains "$index" "data-app-card"
 # Install counts and upstream stars on detail pages, install/star sorting on the
 # browse page, and the metric toggle beside Popular on the home page.
+assert_contains "$detail" "Home folder (read and write)"
+assert_contains "$detail" "flatpak override --user --filesystem=home io.flatpark.TestOne"
+assert_contains "$site_out/zh-Hans/apps/io.flatpark.TestOne/index.html" "主目录（可读写）"
 assert_contains "$detail" ">56</span>"
 assert_contains "$detail" "new installs in 30 days"
 assert_contains "$detail" ">4,321</span>"

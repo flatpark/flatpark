@@ -1,5 +1,5 @@
 ---
-import { useTranslations } from '../i18n';
+import { permissionText, useTranslations } from '../i18n';
 
 const { details, appId, lang } = Astro.props;
 const t = useTranslations(lang);
@@ -36,6 +36,18 @@ const shellArg = (arg) => /^[-\w./:=@,+]+$/.test(arg) ? arg : "'" + arg.replaceA
           {overrides.map((override) => (
             <li>
               {localized(override.detail)}
+              {(override.permissions ?? []).map((permission) => {
+                const { label, detail } = permissionText(lang, permission);
+                return (
+                  <p class:list={[
+                    'mt-1 text-xs',
+                    permission.level === 'warning' ? 'text-red-600 dark:text-red-400' : 'text-amber-700 dark:text-amber-400',
+                  ]}>
+                    <strong>{permission.writable ? t('perm.read_write', { label }) : label}</strong>
+                    {detail && <span class="ml-1">{detail}</span>}
+                  </p>
+                );
+              })}
               <code class="block break-all text-xs text-muted" dir="ltr">
                 {['flatpak', 'override', '--user', ...override.args.map(shellArg), appId].join(' ')}
               </code>

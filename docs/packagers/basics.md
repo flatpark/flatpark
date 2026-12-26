@@ -202,14 +202,20 @@ catalog:
   `args` list of literal Flatpak context options in `--option=value` form.
   Use one argv element per item. Omit scope flags, the app ID, reset commands
   and paths that users would have to replace. The public `/catalog.json`
-  exposes these entries as `apps[].optional_overrides` for Parkland.
-  Clients apply them to the enclosing app ID with user consent and should
-  remove only the settings they manage when a toggle is turned off.
+  exposes these entries as `apps[].optional_overrides` for Parkland, with an
+  additional `permissions` array derived from the same caution and warning
+  classifications as default grants. Entries in that array carry English
+  labels and localization keys, and mark writable filesystem access explicitly.
+  Before applying an override, show its purpose, exact arguments and permission
+  disclosures, then ask for consent. Apply it only to an installation with
+  the matching app ID and FlatPark origin. When turning a toggle off, restore
+  any previous settings and leave unrelated overrides in place.
 - `known_limitations` lists features unavailable or curtailed in the package.
 - `known_bugs` lists unique positive issue numbers from the FlatPark tracker.
   Confirm each report applies to this package and remove references when the
   package fix is available. The site reads titles and states from GitHub during
-  the build and retains the issue links if the lookup fails.
+  the build. Temporary lookup failures retain the tracker link. GitHub
+  responses that identify a pull request or a missing issue omit the entry.
 
 Localized text is plain text keyed by locale, with English (`en`) required
 and Simplified Chinese (`zh-Hans`) encouraged. The app page falls back to

@@ -92,9 +92,19 @@ jobs:
           fi
           echo "scope=$scope" >> "$GITHUB_OUTPUT"
           echo "ids=$ids" >> "$GITHUB_OUTPUT"
+      - name: Check whether the app audit needs site dependencies
+        id: audit-deps
+        if: steps.scope.outputs.scope == 'app'
+        env:
+          IDS: ${{ steps.scope.outputs.ids }}
+        run: |
+          files=()
+          for id in $IDS; do files+=("registry/$id/flatpark.yml"); done
+          required="$(node scripts/audit-descriptor.mjs --needs-site-deps "${files[@]}")"
+          echo "required=$required" >> "$GITHUB_OUTPUT"
       # What setup-node's `cache: npm` did; node itself is in the image.
       - name: Restore npm cache
-        if: steps.scope.outputs.scope != 'none'
+        if: steps.scope.outputs.scope == 'docs' || steps.scope.outputs.scope == 'full' || steps.audit-deps.outputs.required == 'true'
         uses: actions/cache@v6
         with:
           path: ~/.npm
@@ -102,7 +112,7 @@ jobs:
           restore-keys: |
             npm-
       - name: Install site deps
-        if: steps.scope.outputs.scope != 'none'
+        if: steps.scope.outputs.scope == 'docs' || steps.scope.outputs.scope == 'full' || steps.audit-deps.outputs.required == 'true'
         working-directory: site
         run: npm ci || npm install --no-audit --no-fund
       - name: Validate registry descriptors
