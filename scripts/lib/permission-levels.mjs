@@ -103,6 +103,7 @@ export function describePermission(arg) {
         host: ['filesystem.host', 'All system files', 'warning', 'Filesystem'],
         'host-os': ['filesystem.host_os', 'Host OS files', 'warning', 'Filesystem'],
         'host-etc': ['filesystem.host_etc', 'Host /etc', 'warning', 'Filesystem'],
+        'host-root': ['filesystem.root', 'The whole filesystem', 'warning', 'Filesystem'],
         home: ['filesystem.home', 'Home folder', 'caution', 'Filesystem'],
         // A grant on the path, but what it opens is the PipeWire daemon: every
         // camera and other apps' video streams, with no portal asking first.
@@ -157,6 +158,21 @@ export function describePermission(arg) {
   }
 }
 
+
+// Keep optional grants separate from the package's default permissions.
+// Clients get the same risk labels as the app page, with the filesystem mode
+// explicit for the grants whose labels do not already describe it.
+export function overridePermissions(args) {
+  return args.map(describePermission).filter((permission) =>
+    permission?.level === 'warning' || permission?.level === 'caution',
+  ).map((permission) => {
+    if (permission.key.startsWith('filesystem.') && permission.key !== 'filesystem.pipewire' &&
+        !permission.value.endsWith(':ro')) {
+      return { ...permission, writable: true };
+    }
+    return permission;
+  });
+}
 
 // Grants that reach outside the sandbox. The audit refuses them unless they
 // are declared, and a maintainer reviews the reason.
