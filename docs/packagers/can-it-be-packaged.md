@@ -146,9 +146,19 @@ description says what doesn't work.
 
 - **Closed source** is fine with `policy.proprietary: true`, as long as the
   licence allows downloading from the vendor for personal use.
-- **Downloaders and streaming clients** get a look at the service's terms and
-  copyright first.
-- **Piracy, malware and trademark impersonation** are never listed.
+- **Downloaders and streaming clients** are not held to a copyright review.
+  An app that can find, stream or download content its rights holders haven't
+  licensed (a music client using third-party sources, a video downloader) is
+  fine when it is openly published on its own repository, such as GitHub, and
+  users download its official releases there. FlatPark doesn't review what the
+  sources it reaches carry; the PR says that the app carries this copyright
+  risk. It is de-listed at once when a rights holder sends us a clear notice
+  asking for removal, or when upstream receives a DMCA or similar takedown
+  ([de-listing](../project/policies.md#de-listing)).
+- **Piracy, malware and trademark impersonation** are never listed. Piracy here
+  means an app whose own download is an unlicensed copy, such as a cracked
+  build or a repack, or a project already taken down for infringement; not a
+  client that can reach unlicensed content.
 - **Security testing tools** (scanners, proxies, exploit frameworks, web-shell
   managers) are fine. Malware here means hidden behavior that harms the person
   installing the app, not what a tool can do to other systems.

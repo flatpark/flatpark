@@ -330,6 +330,19 @@ Non-FOSS / proprietary is **allowed** — not a rejection reason. Reject only fo
 purpose/legality: piracy, malware, trademark-infringing impersonation, content
 illegal to distribute.
 
+**Copyright of what an app reaches is not reviewed.** A music or video
+client, downloader or player that can find, stream or download content its
+rights holders haven't licensed (third-party sources, scrapers, plugins) is not
+piracy, and is not rejected or sent to NEEDS-HUMAN for it, when the app is
+openly published on its own repository (GitHub, for example) and the package
+uses its official release. Don't look for licences from the services it
+reaches. Check only that the PR body states the copyright risk; if it doesn't,
+ask for it (a change request, not a rejection). Piracy here means the shipped
+download is itself an unlicensed copy (a cracked build, a repack, a keygen) or
+the project was already taken down for infringement. A rights holder's notice
+or an upstream DMCA takedown de-lists the app at once
+([de-listing](../project/policies.md#de-listing)).
+
 **Security testing tools are allowed.** Scanners, intercepting proxies, exploit
 frameworks, web-shell managers, C2 and payload builders, password crackers and
 the like are reviewed like any other app. FlatPark provides the tool; what a
@@ -361,7 +374,8 @@ artifact before filing it, not from a reading of the diff.
 
 **AUTO-REJECT (any one):**
 - Compliance / legality violation (piracy, malware, trademark, illegal-to-distribute).
-  A security testing tool is not one of these; see Phase 6.
+  A security testing tool is not one of these, nor a client that can reach
+  unlicensed content; see Phase 6.
 - Sandbox-escape permission (`--talk-name=org.freedesktop.Flatpak`, `--filesystem=host`/`/`,
   writable Flatpak override directories) **not** declared in `policy.dangerous_permissions` with a justification (declared → NEEDS-HUMAN).
 - A `git` source; an unpinned source (archive/extra-data without sha256;
@@ -455,6 +469,7 @@ open source · 2 = closed source · ★ = all.
 | 5.6 | Artifact | IOC scan clean (persistence/miner/reverse-shell/hardcoded-IP/embedded-ELF/RPATH injection; an upstream-built RUNPATH is noted, not an IOC) | ★ | | |
 | 6.1 | Compliance | Purpose legal & policy-compliant (not piracy/malware/trademark/illegal-to-distribute) | ★ | | |
 | 6.2 | Compliance | Non-FOSS is NOT a rejection reason | ★ | | |
+| 6.3 | Compliance | App that can reach unlicensed content: openly published upstream, official release, PR body states the copyright risk (no copyright review of the sources) | ★ | | |
 | 7.1 | Verdict | Overall: AUTO-REJECT / NEEDS-HUMAN / PASS | ★ | | |
 | 7.2 | Verdict | Hard-fail triggers hit (list) | ★ | | |
 | 7.3 | Verdict | PR comment drafted; reviewer recommends only, human merges | ★ | | |

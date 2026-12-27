@@ -153,6 +153,10 @@ Check at least:
     nothing official and the app couldn't be
     run far enough to take one
     ([screenshots](basics.md#the-metainfo-and-the-version)).
+  - **Copyright risk:** for an app that can find, stream or download
+    content its rights holders may not have licensed, say so, and that it
+    is de-listed on a rights holder's notice or an upstream takedown
+    ([rules](can-it-be-packaged.md#content-and-licences)).
   - **Flathub:** if the app is on Flathub, why it should be here too
     ([rules](can-it-be-packaged.md#apps-already-on-flathub)).
   - **Prior requests:** links to the Flatpak requests on the app's own tracker
@@ -290,4 +294,6 @@ common reasons a PR is sent back:
   the app's data directory, even from a moving "latest" URL (Cellar downloading
   Wine runners after launch is an example).
 - **`policy.proprietary` not set honestly.**
-- **No legitimate purpose:** piracy, malware or trademark impersonation.
+- **No legitimate purpose:** piracy, malware or trademark impersonation. A
+  client that can reach unlicensed content is not piracy
+  ([rules](can-it-be-packaged.md#content-and-licences)).

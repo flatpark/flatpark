@@ -116,6 +116,12 @@ The trust question is **where the bytes you run come from**, not the license:
 - **Non-FOSS is allowed.** Openness is not a requirement. We reject apps based
   on their purpose, not their license: piracy, malware, trademark impersonation,
   or anything illegal to distribute.
+- **Copyright of what an app reaches isn't reviewed.** An app that can find,
+  stream or download content without its rights holders' licence is listed
+  when it is openly published on its own repository (GitHub, for example) and
+  users download its official releases there. Its PR says that it carries this
+  copyright risk. Piracy means the app's own download is an unlicensed copy
+  (a cracked build, a repack), not what the app can reach.
 - **Security testing tools are allowed.** Scanners, proxies, exploit frameworks,
   web-shell managers and similar tools are listed like any other app; how they
   are used is up to the user. What is never listed is malware: an app with
@@ -132,6 +138,9 @@ An app leaves FlatPark when:
   the official download is gone;
 - **a release is malicious** or damages users' systems; it is removed at once
   ([security](security.md));
+- **a rights holder or a takedown asks.** A clear notice from a rights holder
+  asking us to remove an app, or a DMCA or similar takedown against its
+  upstream, removes it at once;
 - **its main feature can't work in the sandbox** and can't be fixed. An app
   that works with some features missing can stay, and its description says
   what doesn't work (a proxy client without TUN mode, for example).
