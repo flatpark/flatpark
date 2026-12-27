@@ -174,3 +174,4 @@ Developers who said no to a listing are recorded in
 | Gözcü | `io.github.erenseymen.gozcu` | Approved by construction — submitted and maintained by its own developer ([flatpark#2407](https://github.com/flatpark/flatpark/pull/2407)) | 2026-12-23 |
 | PyMOL-GTK | `io.github.antux912012.PyMOLGTK` | Approved by construction — submitted and maintained by its own developer (resubmission of [flatpark#2262](https://github.com/flatpark/flatpark/pull/2262)) | 2026-12-23 |
 | ViTE | `io.github.fastrizwaan.ViTE` | Approved by construction — submitted and maintained by its own developer ([flatpark#2424](https://github.com/flatpark/flatpark/pull/2424)) | 2026-12-23 |
+| Ichigo | `io.github.FragolaTeam.Ichigo` | Approved by construction — submitted and maintained by its own upstream developer ([flatpark#2547](https://github.com/flatpark/flatpark/pull/2547)) | 2026-12-26 |
