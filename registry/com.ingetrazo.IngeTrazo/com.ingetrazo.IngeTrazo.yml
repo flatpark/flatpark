@@ -5,7 +5,10 @@ id: com.ingetrazo.IngeTrazo
 # PySide6 / Qt 6, and the libraries those wheels need). Nothing Qt or Python
 # comes from the runtime. ldd inside org.freedesktop.Platform//26.08 reports
 # no missing libraries; libGL and libEGL are not shipped in the tarball, so
-# the runtime's copies are the ones that load.
+# the runtime's copies are the ones that load. The aarch64 tarball has the
+# same layout; every library its ELF files need and don't bundle (glibc,
+# X11/xcb, Wayland, GL/EGL, GLib, PulseAudio, libdrm and the GStreamer
+# libraries its Qt multimedia plugin links) is in the 26.08 runtime.
 runtime: org.freedesktop.Platform
 runtime-version: "26.08"
 sdk: org.freedesktop.Sdk
@@ -69,6 +72,13 @@ modules:
         url: https://github.com/ingelibre/ingetrazo/releases/download/v0.6.6/IngeTrazo-0.6.6-linux-x86_64.tar.gz
         sha256: 870e02c60fbee3349a37b228dacc6da12e7ac9eab4d23fae0de469be50a707a1
         size: 185119543
+      - type: extra-data
+        filename: ingetrazo.tar.gz
+        only-arches:
+          - aarch64
+        url: https://github.com/ingelibre/ingetrazo/releases/download/v0.6.6/IngeTrazo-0.6.6-linux-aarch64.tar.gz
+        sha256: 078ae34bf487c736dc61e1bd13fff457b3c90dc337098e7935a3cd675a964ec6
+        size: 205158269
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh
