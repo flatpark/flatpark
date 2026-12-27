@@ -1,0 +1,9 @@
+#!/bin/sh
+# The tarball is the app's /app tree, unpacked to /app/extra/diction. Installed
+# under both program names, diction and diction-search-provider.
+# Both variables are lists, so they can't go in finish-args:
+# its share/ has the color themes, icons and the bundled dictionary,
+export XDG_DATA_DIRS="/app/extra/diction/share:${XDG_DATA_DIRS:-/app/share:/usr/share}"
+# and its bin/ has wl-paste, which reads the selected text for --scan.
+export PATH="$PATH:/app/extra/diction/bin"
+exec "/app/extra/diction/bin/${0##*/}" "$@"
