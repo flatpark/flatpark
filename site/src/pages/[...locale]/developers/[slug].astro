@@ -33,6 +33,10 @@ const initials =
   (developer.name.match(/[A-Za-z0-9]/g) ?? []).slice(0, 2).join('').toUpperCase() ||
   developer.name.slice(0, 2).toUpperCase();
 const typeLabel = t(`developer.type.${developer.type}`);
+// A company's page is headed "Company" rather than "Developer"; the type badge
+// would then only repeat it, so a company shows none.
+const isCompany = developer.type === 'company';
+const kicker = isCompany ? typeLabel : t('developer.kicker');
 const linkLabel = developer.linkKind === 'website' ? t('developer.link.website') : t('developer.link.github');
 ---
 
@@ -52,7 +56,7 @@ const linkLabel = developer.linkKind === 'website' ? t('developer.link.website')
     <!-- developer card -->
     <section class="mx-auto max-w-6xl px-5 pt-4">
       <div class="rounded-2xl border border-line bg-surface p-6 md:p-8">
-        <span class="text-[11px] font-extrabold tracking-widest text-brand uppercase">{t('developer.kicker')}</span>
+        <span class="text-[11px] font-extrabold tracking-widest text-brand uppercase">{kicker}</span>
         <div class="mt-3 flex flex-col gap-5 sm:flex-row sm:items-center">
           {developer.avatar ? (
             <img
@@ -75,9 +79,11 @@ const linkLabel = developer.linkKind === 'website' ? t('developer.link.website')
           <div class="min-w-0 flex-1">
             <h1 class="text-3xl font-extrabold tracking-tight md:text-4xl">{developer.name}</h1>
             <div class="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-sm">
-              <span class="inline-flex items-center rounded-full bg-brand/10 px-2.5 py-0.5 text-xs font-semibold text-brand">
-                {typeLabel}
-              </span>
+              {!isCompany && (
+                <span class="inline-flex items-center rounded-full bg-brand/10 px-2.5 py-0.5 text-xs font-semibold text-brand">
+                  {typeLabel}
+                </span>
+              )}
               {developer.github && <span class="font-mono text-xs text-muted">@{developer.github}</span>}
               <span class="font-semibold text-muted">{t(one ? 'developer.count.one' : 'developer.count', { count })}</span>
             </div>
