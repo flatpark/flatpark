@@ -666,6 +666,7 @@ export function initSearch(strings, { signal } = {}) {
       categories,
       license: [
         ['open-source', strings.searchFilterOpenSource],
+        ['source-available', strings.searchFilterSourceAvailable],
         ['proprietary', strings.searchFilterProprietary],
       ],
       arches: [['aarch64', 'aarch64'], ['x86_64', 'x86_64']],

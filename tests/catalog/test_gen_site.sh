@@ -34,7 +34,7 @@ cat > "$one_dir/io.flatpark.TestOne.metainfo.xml" <<'EOF'
   <name>Test One</name>
   <name xml:lang="zh_CN">测试一号</name>
   <summary>First test app</summary>
-  <project_license>MIT</project_license>
+  <project_license>LicenseRef-proprietary=https://example.org/terms</project_license>
   <developer id="io.flatpark"><name>FlatPark Test Dev</name></developer>
   <description>
     <p>A test application for FlatPark.</p>
@@ -56,6 +56,7 @@ developer:
   github: FlatParkDev
 catalog:
   category: Utility
+  classification: source-available
   optional_overrides:
     - id: read-and-write-home
       detail: {en: Access project files by path.}
@@ -154,6 +155,13 @@ assert_contains "$index" "Test One"
 assert_contains "$index" "Test Two"
 assert_contains "$index" "Search apps"
 assert_contains "$index" "data-app-card"
+assert_contains "$detail" ">Classification<"
+assert_contains "$detail" ">Source Available<"
+assert_contains "$detail" 'href="https://example.org/terms"'
+assert_contains "$detail" ">Proprietary<"
+assert_contains "$site_out/zh-Hans/apps/io.flatpark.TestOne/index.html" ">源码可用<"
+assert_contains "$site_out/search-index.json" '"license":"source-available"'
+assert_contains "$index" '"searchFilterSourceAvailable":"Source Available"'
 # Install counts and upstream stars on detail pages, install/star sorting on the
 # browse page, and the metric toggle beside Popular on the home page.
 assert_contains "$detail" "Home folder (read and write)"

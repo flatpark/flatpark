@@ -9,6 +9,7 @@
 // Exit 0 = no hard failures (warnings allowed); exit 1 = hard failure(s).
 // Hard failures print `FAIL: ...`; advisory findings print `WARN: ...`.
 import { createRequire } from 'node:module';
+import { appClassifications } from './lib/app-classification.mjs';
 import { catalogDetails, hasCatalogDetails, upstreamIssuesProblem } from './lib/catalog-details.mjs';
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
@@ -162,6 +163,12 @@ const UPSTREAM_LISTS = {
     else if (section === 'build' && k === 'branch') buildBranch = unquote(v);
     else if (section === 'catalog' && k === 'stars_repo') starsRepo = unquote(v);
     else if (section === 'catalog' && k === 'upstream_issues') upstreamIssues = unquote(v);
+    else if (section === 'catalog' && k === 'classification') {
+      const classification = unquote(v.replace(/\s+#.*$/, ''));
+      if (!appClassifications.includes(classification)) {
+        fail(`catalog.classification must be one of: ${appClassifications.join(', ')}`);
+      }
+    }
     else if (section === 'catalog' && k === 'category') category = unquote(v);
     else if (section === 'catalog' && k === 'interface') iface = unquote(v);
     else if (section === 'update' && k === 'command') updateCommand = unquote(v);

@@ -941,6 +941,7 @@ async function enrichOne(file) {
       }
       if (fy.policy?.proprietary) out.proprietary = true;
       if (fy.build?.mode) out.buildMode = fy.build.mode;
+      out.classification = fy.catalog?.classification;
       out.upstreamApproved = !!fy.catalog?.upstream_approved; // upstream developer consented to this listing
       // Upstream's own tracker, for the app page's "Upstream issues" row
       // (scripts/lib/catalog-details.mjs); the metainfo bugtracker stays
