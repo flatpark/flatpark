@@ -1,0 +1,80 @@
+id: us.dasmat.losos.companion
+# The freedesktop base, because the app runs on the GTK 3 / WebKitGTK 4.1 stack
+# its AppImage carries, not on a runtime's. The AppImage is linuxdeploy-built
+# and brings glib, GTK 3, libsoup 3, WebKitGTK, WebKit's helper processes and
+# its fonts from its build machine; from the runtime it takes only libc,
+# X11/Wayland, fontconfig/freetype and the GPU drivers. The AppDir is kept whole
+# and started through its own AppRun, as upstream's own Flatpak does (build-
+# flatpak.sh in dasmatus/losos).
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+command: losos-app
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # GTK 3 / WebKitGTK 4.1 front end; shared memory between the UI and WebKit's
+  # web process.
+  - --share=ipc
+  # Native Wayland with X11 as the fallback, not --socket=x11. The AppImage's
+  # linuxdeploy GTK hook leaves its `export GDK_BACKEND=x11` line commented
+  # out, and its bundled GTK 3 has the Wayland backend, so the app opens a
+  # Wayland window; X11 is only needed where there is no Wayland session.
+  - --socket=wayland
+  - --socket=fallback-x11
+  # Sound playback, as in the developer's own Flatpak.
+  - --socket=pulseaudio
+  # WebKitGTK rendering through the GPU.
+  - --device=dri
+  # Connects to a LosOS box on the local network (mDNS discovery) or by
+  # address, and syncs with it.
+  - --share=network
+  # "Sync files to this device" keeps a ~/LosOS folder in the user's home in
+  # sync with LosOS Cloud, both ways; another account gets a "LosOS (name)"
+  # folder. Declared under policy.dangerous_permissions.
+  - --filesystem=home
+  # The app uses the keychain (libsecret is bundled); the handbook says it
+  # reports when it cannot reach the keychain.
+  - --talk-name=org.freedesktop.secrets
+modules:
+  - name: losos
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 losos-wrapper /app/bin/losos-app
+      - install -Dm644 us.dasmat.losos.companion.desktop /app/share/applications/us.dasmat.losos.companion.desktop
+      - install -Dm644 us.dasmat.losos.companion.metainfo.xml /app/share/metainfo/us.dasmat.losos.companion.metainfo.xml
+      - install -Dm644 us.dasmat.losos.companion.png /app/share/icons/hicolor/512x512/apps/us.dasmat.losos.companion.png
+    sources:
+      # appimage-offset and unsquashfs for apply_extra, which unpacks the
+      # AppImage without running it. Extra-data rather than a module in /app:
+      # a system-wide install runs apply_extra with only the runtime's /usr
+      # and /app/extra visible. Kept outside the managed block, which
+      # update-pins rebuilds from the resolver's output.
+      - type: extra-data
+        filename: appimage-tools.tar.xz
+        only-arches:
+          - x86_64
+        url: https://github.com/flatpark/prebuilt/releases/download/appimage-tools-v3/appimage-tools-appimage-tools-v3-fd-26.08-x86_64.tar.xz
+        sha256: 2ad7847e871c2f7f24506ecf202ea971ab684aaa457e2f6a594f6bfac96f1297
+        size: 57508
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: losos.AppImage
+        only-arches:
+          - x86_64
+        url: https://github.com/dasmatus/losos/releases/download/v0.8.0/losos-app-linux-x86_64-v0.8.0.AppImage
+        sha256: a815c4d14654e8250f9a60ea17ad1b072e11d52cfc3cd2d211a2edcb2ce8ca18
+        size: 126806520
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: losos-wrapper
+      - type: file
+        path: us.dasmat.losos.companion.desktop
+      - type: file
+        path: us.dasmat.losos.companion.metainfo.xml
+      - type: file
+        path: us.dasmat.losos.companion.png

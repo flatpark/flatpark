@@ -27,6 +27,7 @@ Developers who said no to a listing are recorded in
 
 | App | ID | Approval | Date |
 |-----|----|----------|------|
+| LosOS | `us.dasmat.losos.companion` | [flatpark#2549](https://github.com/flatpark/flatpark/issues/2549) — dasmatus (Matus Mastena), the developer and repo owner: "I am the developer of LosOS. This issue is my public approval to list the LosOS app on FlatPark." | 2026-12-27 |
 | PipeWire Soundpad | `ru.arabianq.pwsp` | [flatpark#1250 (comment)](https://github.com/flatpark/flatpark/pull/1250#issuecomment-8111361685) — arabianq, the developer and repo owner: "I'm happy to approve the distribution of PWSP through FlatPark and would be glad to receive the developer-approved mark." | 2026-12-27 |
 | RadicleGIT | `io.github.rwnicholas.RadicleGIT` | Approved by construction — submitted and maintained by its own developer ([flatpark#2555](https://github.com/flatpark/flatpark/pull/2555)), who added `flatpark/publish-action` to upstream releases ([rwnicholas/RadicleGIT@1d6fb97](https://github.com/rwnicholas/RadicleGIT/commit/1d6fb97f0b9d5e95d8e131ac8bc8912d54ea3e0d)) | 2026-12-26 |
 | Suzune Simpletune | `io.github.anifyuli.suzune` | Approved by construction — submitted and maintained by its own developer ([flatpark#2535](https://github.com/flatpark/flatpark/pull/2535)), who added `flatpark/publish-action` to upstream releases | 2026-12-26 |
