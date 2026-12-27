@@ -144,6 +144,8 @@ jobs:
           restore-keys: |
             flatpark-og-
       - name: Re-sign + rebuild discovery and site
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           ./scripts/publish/publish-repo.sh
           while IFS= read -r id; do ./scripts/catalog/gen-discovery.sh "$id"; done < <(./scripts/registry/scan-registry.sh --ids)
