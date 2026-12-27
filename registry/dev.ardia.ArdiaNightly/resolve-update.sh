@@ -3,35 +3,42 @@
 #
 # Upstream publishes CI engine artifacts (engine-*, windows-engine-*) alongside
 # browser nightlies (vX.Y.Z-nightly.N). Pick the newest non-draft nightly tag
-# that carries both Linux tarballs. FlatPark's update-pins.mjs downloads each
-# archive and computes its sha256 and size.
+# (by version) that carries both Linux tarballs. FlatPark's update-pins.mjs
+# downloads each archive and computes its sha256 and size.
 set -euo pipefail
 
 repo="ardia-browser/ardia"
-api="https://api.github.com/repos/$repo/releases?per_page=40"
+api="https://api.github.com/repos/$repo"
+auth=(${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"})
 
 need() { command -v "$1" >/dev/null 2>&1 || { echo "missing command: $1" >&2; exit 1; }; }
 need curl
 need jq
 
-rels="$(curl -fsSL ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} "$api")"
-pick="$(jq -c '
-  [ .[]
-    | select(.draft == false)
-    | select(.tag_name | test("^v[0-9]+\\.[0-9]+\\.[0-9]+-nightly\\.[0-9]+$"))
+# The engine prereleases are published dozens a day and push every nightly out
+# of the newest releases page, so find nightly tags by ref name and look up the
+# newest few releases by tag.
+tags="$(curl -fsSL "${auth[@]}" "$api/git/matching-refs/tags/v" \
+  | jq -r '.[].ref | sub("^refs/tags/"; "")
+           | select(test("^v[0-9]+\\.[0-9]+\\.[0-9]+-nightly\\.[0-9]+$"))' \
+  | sort -V | tail -n 5)"
+
+pick=""
+for tag in $(tac <<<"$tags"); do
+  rel="$(curl -fsSL "${auth[@]}" "$api/releases/tags/$tag" 2>/dev/null)" || continue
+  pick="$(jq -c '
+    select(.draft == false)
     | (.tag_name | sub("^v"; "")) as $ver
     | {
         version: $ver,
-        publishedAt: .published_at,
         releaseDate: (.published_at | .[0:10]),
         x64: ([.assets[] | select(.name == ("Ardia-" + $ver + "-linux-x64.tar.xz")) | .browser_download_url] | first),
         arm64: ([.assets[] | select(.name == ("Ardia-" + $ver + "-linux-arm64.tar.xz")) | .browser_download_url] | first)
       }
     | select(.x64 != null and .arm64 != null)
-  ]
-  | sort_by(.publishedAt)
-  | last // empty
-' <<<"$rels")"
+  ' <<<"$rel")"
+  [ -n "$pick" ] && break
+done
 
 [ -n "$pick" ] || { echo "no Ardia nightly release with x86_64 and arm64 Linux tarballs found" >&2; exit 1; }
 
