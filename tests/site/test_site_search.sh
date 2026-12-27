@@ -72,7 +72,7 @@ import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 
 const root = process.argv[2];
-const { buildIndex, runQuery, filterAppHits } = await import(root + '/site/src/scripts/search.js');
+const { buildIndex, runQuery, filterAppHits, clearSearchFilters } = await import(root + '/site/src/scripts/search.js');
 const { GET } = await import(root + '/site/src/pages/search-index.json.ts');
 const fixtures = [
   { name: 'Editor', section: 'ai', sections: ['ai', 'development', 'development'], arches: ['aarch64', 'x86_64'], license: { label: 'MIT OR Apache-2.0' } },
@@ -82,6 +82,8 @@ const fixtures = [
   { name: 'Epsilon', section: 'development', proprietary: false, license: null },
   { name: 'Zeta', section: 'office', license: { label: 'MIT AND LicenseRef-Custom' } },
   { name: 'Eta', section: 'office', summary: 'Spreadsheet', arches: ['aarch64'], license: { label: 'MIT' } },
+  { name: 'AyuGram', section: 'communication', summary: 'Messenger', license: { label: 'GPL-3.0-with-OpenSSL-exception' } },
+  { name: 'PyMOL GTK', section: 'science', summary: 'Molecular visualization', license: { label: 'LicenseRef-PyMOL-Open-Source AND BSD-3-Clause' } },
 ];
 for (const app of fixtures) {
   writeFileSync(process.env.FLATPARK_DATA_DIR + '/apps/' + app.name + '.json', JSON.stringify({
@@ -90,9 +92,13 @@ for (const app of fixtures) {
 }
 const docs = [{ slug: 'setup', title: 'Installation', headings: ['Install FlatPark'] }];
 const index = buildIndex(await GET().json(), {}, docs);
+for (const name of ['AyuGram', 'PyMOL GTK']) {
+  assert.equal(index.apps.find((app) => app.name === name).license, 'open-source');
+}
 const hits = runQuery(index, 'editor').apps;
-const filter = (choices = {}, source = hits) =>
-  filterAppHits(source, Object.fromEntries(Object.entries(choices).map(([group, values]) => [group, new Set(values)])));
+const selections = (choices) =>
+  Object.fromEntries(Object.entries(choices).map(([group, values]) => [group, new Set(values)]));
+const filter = (choices = {}, source = hits) => filterAppHits(source, selections(choices));
 const names = (result) => result.apps.map(({ app }) => app.name);
 const count = (result, group, value) => result.counts[group].get(value) || 0;
 
@@ -115,7 +121,11 @@ assert.equal(count(combined, 'categories', 'office'), 1);
 assert.equal(count(combined, 'license', 'proprietary'), 0);
 assert.equal(count(combined, 'arches', 'x86_64'), 2);
 assert.deepEqual(names(filter({ ...selected, license: ['proprietary'] })), []);
-assert.deepEqual(names(filter()), names(unfiltered));
+const active = selections(selected);
+const options = Object.values(selected).flat().map(() => ({ checkbox: { checked: true } }));
+clearSearchFilters(active, options);
+assert.deepEqual(filterAppHits(hits, active), unfiltered);
+assert.ok(options.every(({ checkbox }) => !checkbox.checked));
 assert.deepEqual(names(filter({ arches: ['aarch64'] }, index.apps.map((app) => ({ app })))), ['Editor', 'Eta', 'Gamma']);
 assert.deepEqual(runQuery(index, 'installation').apps, []);
 assert.equal(runQuery(index, 'installation').docs[0].doc.slug, 'setup');

@@ -215,6 +215,11 @@ export function filterAppHits(hits, selected) {
   return { apps, counts };
 }
 
+export function clearSearchFilters(selected, options) {
+  for (const group of FILTER_GROUPS) selected[group].clear();
+  for (const { checkbox } of options) checkbox.checked = false;
+}
+
 function scoreDocToken(doc, tok) {
   let best = 0;
   const bump = (n) => {
@@ -672,8 +677,8 @@ export function initSearch(strings, { signal } = {}) {
     };
     mFilters.querySelector('[data-search-filter-groups]').innerHTML = FILTER_GROUPS.map((group) => `
       <details name="search-filter-group" class="min-w-0 rounded-lg bg-surface">
-        <summary data-filter-group="${group}" class="cursor-pointer rounded-lg px-2 py-1.5 font-medium text-ink hover:bg-surface-hover data-[selected=true]:text-brand">${escapeHtml(labels[group])}</summary>
-        <div role="group" aria-label="${escapeHtml(labels[group])}" class="grid max-h-[min(26vh,10rem)] grid-cols-2 overflow-y-auto overscroll-contain px-1 pb-1 sm:grid-cols-1">
+        <summary data-filter-group="${group}" class="cursor-pointer rounded-lg px-2 py-1.5 font-medium text-ink hover:bg-surface-hover data-[selected=true]:text-brand">${escapeHtml(labels[group])} <span class="tabular-nums"></span></summary>
+        <div role="group" aria-label="${escapeHtml(labels[group])}" class="grid max-h-[min(26vh,10rem)] grid-cols-2 overflow-y-auto overscroll-contain px-1 pb-1 sm:grid-cols-1 [@media(max-height:400px)]:max-h-none">
           ${options[group].map(([value, label]) => `
             <label class="flex cursor-pointer items-start gap-1.5 rounded px-1 py-1 text-ink hover:bg-surface-hover">
               <input type="checkbox" name="${group}" value="${escapeHtml(value)}" class="mt-0.5 shrink-0 accent-brand">
@@ -898,7 +903,11 @@ export function initSearch(strings, { signal } = {}) {
     mFilters.hidden = !appHits.length && !hasFilters;
     mClearFilters.hidden = !hasFilters;
     for (const summary of mFilters.querySelectorAll('[data-filter-group]')) {
-      summary.dataset.selected = String(selectedFilters[summary.dataset.filterGroup].size > 0);
+      const n = selectedFilters[summary.dataset.filterGroup].size;
+      summary.dataset.selected = String(n > 0);
+      summary.lastElementChild.textContent = n
+        ? `(${fill(strings.searchFilterSelected, { n: filterNumber.format(n) })})`
+        : '';
     }
     for (const { checkbox, count } of mFilterOptions) {
       count.textContent = `(${filterNumber.format(counts[checkbox.name].get(checkbox.value) || 0)})`;
@@ -1046,16 +1055,16 @@ export function initSearch(strings, { signal } = {}) {
             class="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted transition-colors duration-140 hover:bg-surface hover:text-ink sm:hidden"
           >${svgIcon(ICONS.x, 16, '', 2.1)}</button>
         </div>
-        <div data-search-modal-filters hidden class="shrink-0 border-b border-line/70 px-4 py-2 text-[12px] sm:px-5">
+        <div data-search-modal-filters hidden class="min-h-0 overflow-y-auto overscroll-contain border-b border-line/70 px-4 py-2 text-[12px] sm:px-5">
           <div data-search-filter-groups class="grid items-start gap-1 sm:grid-cols-3 sm:gap-2"></div>
           <button type="button" data-search-filter-clear hidden class="mt-1 cursor-pointer rounded px-2 py-1 font-medium text-brand hover:bg-surface">
             ${escapeHtml(strings.searchFilterClear)}
           </button>
         </div>
-        <div id="search-modal-list" data-search-modal-scroller role="listbox" aria-label="${escapeHtml(strings.searchApps || 'Search results')}" class="relative mr-1 mb-2.5 min-h-0 flex-1 overflow-y-auto overscroll-contain sm:mb-0">
+        <div id="search-modal-list" data-search-modal-scroller role="listbox" aria-label="${escapeHtml(strings.searchApps || 'Search results')}" class="relative mr-1 mb-2.5 min-h-[4.5rem] flex-1 overflow-y-auto overscroll-contain sm:mb-0">
           <div data-search-modal-spacer style="position:relative;width:100%;height:0px;"></div>
         </div>
-        <div data-search-modal-empty hidden class="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 px-6 text-center"></div>
+        <div data-search-modal-empty hidden class="flex min-h-[4.5rem] flex-1 flex-col items-center justify-center gap-3 px-6 text-center"></div>
         <footer aria-hidden="true" class="hidden shrink-0 items-center justify-between gap-3 border-t border-line/70 px-5 py-2.5 text-[12px] text-muted sm:flex">
           <div class="flex items-center gap-4">
             <span class="inline-flex items-center gap-1.5">
@@ -1102,8 +1111,7 @@ export function initSearch(strings, { signal } = {}) {
     });
 
     mClearFilters.addEventListener('click', () => {
-      for (const group of FILTER_GROUPS) selectedFilters[group].clear();
-      for (const { checkbox } of mFilterOptions) checkbox.checked = false;
+      clearSearchFilters(selectedFilters, mFilterOptions);
       mInput.focus();
       renderModal(mInput.value);
     });
