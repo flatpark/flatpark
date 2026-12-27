@@ -3,6 +3,7 @@ set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/../lib/setup.sh"
 skip_unless node
 use_tmp
+export FLATPARK_ALLOW_FILE_PINS=1
 
 printf 'OLD-CONTENT' > "$tmp/old.bin"
 printf 'NEW-CONTENT-LONGER' > "$tmp/new.bin"
@@ -177,12 +178,28 @@ mk_release() { # <tag> <digest-or-empty> <size>
     > "$tmp/api/repos/o/r/releases/tags/$1"
 }
 mkdir -p "$tmp/api"
-python3 -u -m http.server 0 --bind 127.0.0.1 --directory "$tmp/api" >"$tmp/http.log" 2>&1 &
+python3 -u - "$tmp/api" >"$tmp/http.log" 2>&1 <<'PY' &
+from functools import partial
+from http.server import HTTPServer, SimpleHTTPRequestHandler
+import sys
+
+class API(SimpleHTTPRequestHandler):
+    def do_GET(self):
+        if self.headers.get("Authorization"):
+            self.send_error(403)
+            return
+        super().do_GET()
+
+with HTTPServer(("127.0.0.1", 0), partial(API, directory=sys.argv[1])) as server:
+    print(f"Fixture port {server.server_port}")
+    server.serve_forever()
+PY
 http_pid=$!
 trap 'kill $http_pid 2>/dev/null; rm -rf "$tmp"' EXIT
 for _ in $(seq 50); do grep -q 'port' "$tmp/http.log" && break; sleep 0.1; done
 port="$(sed -n 's/.* port \([0-9]*\).*/\1/p' "$tmp/http.log" | head -n1)"
 export FLATPARK_GITHUB_API="http://127.0.0.1:$port"
+export GITHUB_TOKEN=fixture-token
 mk_manifest "$gh_url" "$old_sha" "$old_size"
 mk_metainfo "1.0"
 mk_release v1.0 "$old_sha" "$old_size"
@@ -202,7 +219,7 @@ assert_contains "$tmp/manifest.yml" "size: $new_size"
 mk_release v2.0 "" "$new_size"
 run '{"version":"2.0","sources":[{"filename":"app.bin","url":"'"$gh_url2"'"}]}'
 assert_eq "$RC" "10"
-unset FLATPARK_GITHUB_API
+unset FLATPARK_GITHUB_API GITHUB_TOKEN
 
 # Flow-style only-arches (`only-arches: [x86_64]`) scopes a pin like the block
 # list does: a resolver naming each source's arch finds its pin, so an
@@ -229,5 +246,31 @@ EOF
 mk_metainfo "1.0"
 run "$(printf '{"version":"1.0","sources":[{"filename":"app.bin","arch":"x86_64","url":"file://%s/old.bin","sha256":"%s","size":%s},{"filename":"app.bin","arch":"aarch64","url":"file://%s/new.bin","sha256":"%s","size":%s}]}' "$tmp" "$old_sha" "$old_size" "$tmp" "$new_sha" "$new_size")"
 assert_eq "$RC" "10"
+
+# Invalid resolver fields are rejected even when a digest/size shortcut would
+# skip the download. Neither output file changes.
+mk_manifest "file://$tmp/old.bin" "$old_sha" "$old_size"
+mk_metainfo "1.0"
+cp "$tmp/manifest.yml" "$tmp/before.yml"
+cp "$tmp/app.metainfo.xml" "$tmp/before.xml"
+for field in '"filename":"subdir/app.bin"' '"filename":"app.bin\n"' \
+             '"arch":"other"' '"size":"3\n"' '"sha256":"invalid"' \
+             '"url":"https://example.org/app.bin\n"' '"url":"https://127.0.0.1/app.bin"' \
+             '"url":"http://example.org/app.bin"'; do
+  run "$(printf '{"version":"2.0","sources":[{"filename":"app.bin","url":"https://example.org/app.bin","sha256":"%s","size":3,%s}]}' "$new_sha" "$field")"
+  assert_eq "$RC" "1"
+  cmp "$tmp/before.yml" "$tmp/manifest.yml"
+  cmp "$tmp/before.xml" "$tmp/app.metainfo.xml"
+done
+
+unset FLATPARK_ALLOW_FILE_PINS
+run "$(printf '{"version":"2.0","sources":[{"filename":"app.bin","url":"file://%s/new.bin","sha256":"%s","size":3}]}' "$tmp" "$new_sha")"
+assert_eq "$RC" "1"
+
+# Versions containing a dollar sign are inserted literally into the XML.
+run "$(printf '{"version":"2.0$1","sources":[{"filename":"Antigravity IDE.tar.gz","url":"https://example.org/app.bin","sha256":"%s","size":3}]}' "$new_sha")"
+assert_eq "$RC" "0"
+assert_contains "$tmp/app.metainfo.xml" 'version="2.0$1"'
+assert_contains "$tmp/manifest.yml" 'filename: Antigravity IDE.tar.gz'
 
 echo "test_update_pins: PASS"

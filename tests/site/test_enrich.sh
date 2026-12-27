@@ -13,6 +13,9 @@ mkdir -p "$app"
 cat > "$app/io.flatpark.TestOne.svg" <<'EOF'
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="red"/></svg>
 EOF
+# A link to an image outside the app directory must stay uncached.
+ln -s "$tmp/independent.svg" "$app/linked.png"
+cp "$app/io.flatpark.TestOne.svg" "$tmp/independent.svg"
 cat > "$app/io.flatpark.TestOne.yml" <<'EOF'
 id: io.flatpark.TestOne
 runtime: org.freedesktop.Platform
@@ -55,7 +58,7 @@ cat > "$app/io.flatpark.TestOne.metainfo.xml" <<'EOF'
     <p>一个用于 FlatPark 的测试应用。</p>
     <ul><li>特性 alpha</li></ul>
   </description>
-  <screenshots><screenshot type="default"><caption>Main</caption><caption xml:lang="zh-Hans">主界面</caption><image>https://example.org/shot.png</image></screenshot><screenshot><caption>Own</caption><image>https://raw.githubusercontent.com/flatpark/flatpark/main/registry/io.flatpark.TestOne/own.png</image></screenshot><screenshot><caption>Gone</caption><image>https://raw.githubusercontent.com/flatpark/flatpark/main/registry/io.flatpark.TestOne/gone.png</image></screenshot></screenshots>
+  <screenshots><screenshot type="default"><caption>Main</caption><caption xml:lang="zh-Hans">主界面</caption><image>https://example.org/shot.png</image></screenshot><screenshot><caption>Own</caption><image>https://raw.githubusercontent.com/flatpark/flatpark/main/registry/io.flatpark.TestOne/own.png</image></screenshot><screenshot><caption>Gone</caption><image>https://raw.githubusercontent.com/flatpark/flatpark/main/registry/io.flatpark.TestOne/gone.png</image></screenshot><screenshot><image>https://raw.githubusercontent.com/flatpark/flatpark/main/registry/io.flatpark.TestOne/linked.png</image></screenshot><screenshot><image>http://127.0.0.1/fixture.png</image></screenshot></screenshots>
   <releases>
     <release version="1.0" date="2026-01-01">
       <description><p>First release.</p><ul><li>Fixed beta</li><li xml:lang="zh-Hans">修复 beta</li></ul></description>
@@ -234,6 +237,10 @@ assert_contains "$out" "\"text\": \"Optional cap: \""
 assert_contains "$out" "\"version\": \"1.0\""
 assert_contains "$out" "\"label\": \"MIT\""
 assert_contains "$out" "https://example.org/shot.png"
+if grep -q '127.0.0.1/fixture.png' "$out"; then
+    echo "FAIL: a screenshot blocked by the destination policy was published"
+    exit 1
+fi
 assert_contains "$out" "\"registryFile\": \"registry/io.flatpark.TestOne/own.png\""
 assert_contains "$out" "\"url\": \"/screenshots/io.flatpark.TestOne-1-"
 ls "$data"/screenshots/io.flatpark.TestOne-1-*.webp >/dev/null || { echo "FAIL: registry screenshot not cached"; exit 1; }
@@ -245,6 +252,11 @@ assert_file "$data$first_thumb"
 assert_file "$data/icons/io.flatpark.TestOne.svg"
 assert_contains "$out" "\"registryFile\": \"registry/io.flatpark.TestOne/gone.png\""
 assert_contains "$out" "\"missing\": true"
+assert_ok node -e '
+  const shot = JSON.parse(require("fs").readFileSync(process.argv[1])).screenshots
+    .find((s) => s.registryFile?.endsWith("/linked.png"));
+  if (!shot?.missing || shot.url.startsWith("/screenshots/")) process.exit(1);
+' "$out"
 # Permissions and sections are emitted as stable keys next to their English
 # text: the site translates the key and falls back to the text, so both have
 # to survive. A label without its key would silently pin the panel to English.

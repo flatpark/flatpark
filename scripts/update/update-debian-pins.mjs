@@ -27,30 +27,85 @@
 //   # END MANAGED DEBIAN
 //
 // `filename` minus `.deb` is the binary package name — that is the whole contract.
-// The package index carries the URL, the SHA-256 and the size, so nothing is
-// downloaded here: one index per suite/component, whatever the number of apps.
+// The signed InRelease authenticates the package index. The index supplies the
+// URL, SHA-256 and size for each pin, so the packages themselves are not fetched.
 //
 // Prints one line per change, and exits 0 whether or not anything moved. A
 // missing package in the suite is an error (exit 1): silently keeping a stale pin
 // is the failure this script exists to prevent.
 import { readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { gunzipSync } from 'node:zlib';
+import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import { fetchPublic } from '../lib/public-http.mjs';
 
-const ROOT = new URL('..', import.meta.url).pathname.replace(/\/$/, '');
-const REGISTRY = join(ROOT, 'registry');
-const MIRROR = process.env.DEBIAN_MIRROR || 'https://deb.debian.org/debian';
+const REGISTRY = process.env.REGISTRY_DIR || fileURLToPath(new URL('../../registry/', import.meta.url));
+const MIRROR = (process.env.DEBIAN_MIRROR || 'https://deb.debian.org/debian').replace(/\/$/, '');
+const KEYRING = resolve(process.env.DEBIAN_KEYRING || '/usr/share/keyrings/debian-archive-keyring.gpg');
+const MAX_RELEASE_SIZE = 1024 * 1024;
 const BEGIN = /^(\s*)#\s*BEGIN MANAGED DEBIAN\s+(\S+)\s+(\S+)\s*$/;
 const END = /^\s*#\s*END MANAGED DEBIAN\s*$/;
 
+async function download(path, limit) {
+  const url = `${MIRROR}/${path}`;
+  const res = await fetchPublic(url, { httpsOnly: url.startsWith('https:'), signal: AbortSignal.timeout(120_000) });
+  if (!res.ok || !res.body) {
+    await res.body?.cancel();
+    throw new Error(`HTTP ${res.status} for ${url}`);
+  }
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of res.body) {
+    size += chunk.length;
+    if (size > limit) throw new Error(`Debian metadata exceeds ${limit} bytes for ${path}`);
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks, size);
+}
+
+const releaseCache = new Map();
+async function release(suite) {
+  if (releaseCache.has(suite)) return releaseCache.get(suite);
+  const input = await download(`dists/${suite}/InRelease`, MAX_RELEASE_SIZE);
+  const signed = spawnSync('gpgv', ['--keyring', KEYRING, '--output', '-', '-'], {
+    input, encoding: 'utf8',
+  });
+  if (signed.error || signed.status !== 0) {
+    throw new Error(`could not verify Debian ${suite} InRelease`, { cause: signed.error || signed.stderr });
+  }
+  const expires = /^Valid-Until: (.+)$/m.exec(signed.stdout);
+  if (expires && !(Date.parse(expires[1]) > Date.now())) throw new Error(`expired Debian ${suite} InRelease`);
+  const releaseSuite = /^(?:Suite|Codename): (.+)$/gm;
+  if (![...signed.stdout.matchAll(releaseSuite)].some((m) => m[1] === suite)) {
+    throw new Error(`Debian InRelease does not match ${suite}`);
+  }
+  const section = /^SHA256:\r?\n((?:[ \t][^\n]+\n?)+)/m.exec(signed.stdout)?.[1] || '';
+  const hashes = new Map([...section.matchAll(/^[ \t]+([a-f0-9]{64})[ \t]+(\d+)[ \t]+(\S+)[ \t\r]*$/gm)]
+    .map(([, sha256, size, path]) => [path, { sha256, size: Number(size) }]));
+  const metadata = { hashes, byHash: /^Acquire-By-Hash: yes$/m.test(signed.stdout) };
+  releaseCache.set(suite, metadata);
+  return metadata;
+}
+
 const indexCache = new Map();
 async function index(suite, component) {
+  if (![suite, component].every((part) => /^[a-z0-9][a-z0-9-]*$/.test(part))) {
+    throw new Error('invalid Debian suite or component');
+  }
   const key = `${suite}/${component}`;
   if (indexCache.has(key)) return indexCache.get(key);
-  const url = `${MIRROR}/dists/${suite}/${component}/binary-amd64/Packages.gz`;
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
-  const text = gunzipSync(Buffer.from(await res.arrayBuffer())).toString('utf8');
+  const dir = `${component}/binary-amd64`;
+  const metadata = await release(suite);
+  const expected = metadata.hashes.get(`${dir}/Packages.gz`);
+  if (!expected) throw new Error(`no signed Debian index hash for ${key}`);
+  const file = metadata.byHash ? `by-hash/SHA256/${expected.sha256}` : 'Packages.gz';
+  const bytes = await download(`dists/${suite}/${dir}/${file}`, expected.size);
+  if (bytes.length !== expected.size || createHash('sha256').update(bytes).digest('hex') !== expected.sha256) {
+    throw new Error(`Debian index does not match signed InRelease for ${key}`);
+  }
+  const text = gunzipSync(bytes).toString('utf8');
   const map = new Map();
   for (const para of text.split('\n\n')) {
     const name = /^Package: (.+)$/m.exec(para);
@@ -74,8 +129,10 @@ const ids = process.argv.slice(2).length
   ? process.argv.slice(2)
   : readdirSync(REGISTRY).filter((d) => existsSync(join(REGISTRY, d, 'flatpark.yml')));
 
-let changed = 0;
+const updates = new Map();
+const changes = [];
 for (const id of ids) {
+  if (!/^[\w-][\w.-]*$/.test(id)) throw new Error('invalid registry app id');
   const dir = join(REGISTRY, id);
   const manifest = join(dir, `${id}.yml`);
   if (!existsSync(manifest)) continue;
@@ -119,9 +176,8 @@ for (const id of ids) {
     }
     if (!found) throw new Error(`${id}: ${pkg} is not in ${suite} (${componentList})`);
     if (found.url !== e.url || found.sha256 !== e.sha256 || found.size !== e.size) {
-      console.log(`${id}: ${pkg} -> ${found.version}`);
+      changes.push(`${id}: ${pkg} -> ${found.version}`);
       touched = true;
-      changed++;
     }
     const arches = e.arches.length ? e.arches : ['x86_64'];
     out.push(`${indent}- type: extra-data`);
@@ -133,7 +189,8 @@ for (const id of ids) {
     out.push(`${indent}  size: ${found.size}`);
   }
   if (touched) {
-    writeFileSync(manifest, [...lines.slice(0, start + 1), ...out, ...lines.slice(end)].join('\n'));
+    updates.set(manifest, [...lines.slice(0, start + 1), ...out, ...lines.slice(end)].join('\n'));
   }
 }
-if (!changed) console.log('debian pins: up to date');
+for (const [manifest, contents] of updates) writeFileSync(manifest, contents);
+console.log(changes.length ? changes.join('\n') : 'debian pins: up to date');

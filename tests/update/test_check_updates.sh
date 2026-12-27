@@ -7,6 +7,7 @@ set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/../lib/setup.sh"
 skip_unless node
 use_tmp
+export FLATPARK_ALLOW_FILE_PINS=1
 reg="$tmp/registry"
 
 printf 'OLD' > "$tmp/old.bin"; printf 'NEW-PAYLOAD' > "$tmp/new.bin"

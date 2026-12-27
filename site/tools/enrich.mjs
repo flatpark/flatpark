@@ -2,10 +2,10 @@
 // parsed from the developer repo's Flatpak manifest, AppStream metainfo, and
 // flatpark.yml. Best-effort: a missing or malformed source is skipped, never
 // fatal, so the build always proceeds.
-import { readFileSync, writeFileSync, readdirSync, existsSync, mkdirSync, rmSync } from 'node:fs';
+import { readFileSync, writeFileSync, readdirSync, existsSync, mkdirSync, rmSync, realpathSync } from 'node:fs';
 import { execSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { basename, dirname, extname, join } from 'node:path';
+import { basename, dirname, extname, join, relative, isAbsolute, sep } from 'node:path';
 import YAML from 'yaml';
 import { XMLParser } from 'fast-xml-parser';
 import sharp from 'sharp';
@@ -16,6 +16,7 @@ import { sectionFor, sectionsFor } from '../../scripts/lib/catalog-sections.mjs'
 import { catalogDetails } from '../../scripts/lib/catalog-details.mjs';
 import { issueLookup } from './known-bugs.mjs';
 import { baseFs, describePermission, overridePermissions } from '../../scripts/lib/permission-levels.mjs';
+import { fetchPublic, publicUrl } from '../../scripts/lib/public-http.mjs';
 
 
 // How a terminal launcher is used is a property of how the app runs, not what
@@ -300,8 +301,15 @@ const registryShotPrefix = 'https://raw.githubusercontent.com/flatpark/flatpark/
 function registryShot(id, srcDir, url) {
   if (!srcDir || !url.startsWith(`${registryShotPrefix}${id}/`)) return null;
   const rel = url.slice(registryShotPrefix.length);
-  const file = join(srcDir, rel.slice(id.length + 1));
-  return { rel, bytes: existsSync(file) ? readFileSync(file) : null };
+  const name = rel.slice(id.length + 1);
+  const missing = { rel, bytes: null };
+  if (name.split('/').some((part) => !part || part === '.' || part === '..')) return missing;
+  const file = join(srcDir, name);
+  if (!existsSync(file)) return missing;
+  const target = realpathSync(file);
+  const inside = relative(realpathSync(srcDir), target);
+  if (!inside || inside === '..' || inside.startsWith(`..${sep}`) || isAbsolute(inside)) return missing;
+  return { rel, bytes: readFileSync(target) };
 }
 
 // FLATPARK_ENRICH_SCREENSHOTS=0 leaves every upstream screenshot hotlinked:
@@ -326,19 +334,24 @@ async function cacheScreenshots(id, shots, srcDir) {
       }
     }
     if (!cacheShots) { out.push(s); continue; }
-    const hash = createHash('sha1').update(s.url);
+    // Discard remote images cached before destination checks were in place.
+    const hash = createHash('sha1').update(reg ? s.url : `public-http:${s.url}`);
     if (reg) hash.update(reg.bytes);
     const h = hash.digest('hex').slice(0, 10);
     const name = `${id}-${i}-${h}.webp`;
     const dest = join(shotsDir, name);
     const localUrl = `/screenshots/${name}`;
-    keptShots.add(name);
-    if (existsSync(dest)) { out.push({ ...s, url: localUrl }); continue; }
     try {
+      if (!reg) publicUrl(s.url);
+      keptShots.add(name);
+      if (existsSync(dest)) { out.push({ ...s, url: localUrl }); continue; }
       let bytes = reg?.bytes;
       if (!bytes) {
-        const res = await fetch(s.url, { signal: AbortSignal.timeout(20000) });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const res = await fetchPublic(s.url, { signal: AbortSignal.timeout(20000) });
+        if (!res.ok) {
+          await res.body?.cancel();
+          throw new Error(`HTTP ${res.status}`);
+        }
         bytes = Buffer.from(await res.arrayBuffer());
       }
       await sharp(bytes)
@@ -347,6 +360,10 @@ async function cacheScreenshots(id, shots, srcDir) {
         .toFile(dest);
       out.push({ ...s, url: localUrl });
     } catch (e) {
+      if (e.code === 'ERR_NON_PUBLIC_URL') {
+        console.warn(`[enrich] ${id}: screenshot ${i} skipped (${e.message})`);
+        continue;
+      }
       console.warn(`[enrich] ${id}: screenshot ${i} cache failed (${e.message}); hotlinking`);
       out.push(s);
     }
