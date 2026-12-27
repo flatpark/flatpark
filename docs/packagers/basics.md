@@ -175,7 +175,7 @@ packaging:                    # anything beyond a plain launch
   belong to the same developer. Every developer gets a page at
   `/developers/<slug>/` listing their apps: the developer name under an app's
   title opens it, and the app's details show the external link as "Developer
-  site". `name` is optional and overrides the `<developer><name>` shown on the
+  site" ("Company site" for a company). `name` is optional and overrides the `<developer><name>` shown on the
   site.
 - `source_url` is where the app comes from: upstream's source if it is open, the
   [build repository](#build-repositories) if one makes the release, the

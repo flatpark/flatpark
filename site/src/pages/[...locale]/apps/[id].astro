@@ -111,7 +111,8 @@ const upstreamIssuesLabel = (() => {
 
 // The header name opens the developer's page on this site; the details row
 // is the developer's own site, labelled as such and shown as the address it
-// opens (github.com/arabianq, wps.cn), so the two never read as one link.
+// opens (github.com/arabianq, wps.cn), so the two never read as one link. A
+// company's row says "Company site" instead of "Developer site".
 const developerSiteLabel = (() => {
   const href = app.developerInfo?.href;
   if (!href) return '';
@@ -126,7 +127,7 @@ const developerSiteLabel = (() => {
 const detailRows = [
   developerSiteLabel
     ? {
-        label: t('detail.row.developer_site'),
+        label: t(app.developerInfo.type === 'company' ? 'detail.row.company_site' : 'detail.row.developer_site'),
         value: developerSiteLabel,
         title: app.developerInfo.href,
         href: app.developerInfo.href,
