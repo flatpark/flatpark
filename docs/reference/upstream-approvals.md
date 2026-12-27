@@ -27,6 +27,7 @@ Developers who said no to a listing are recorded in
 
 | App | ID | Approval | Date |
 |-----|----|----------|------|
+| PipeWire Soundpad | `ru.arabianq.pwsp` | [flatpark#1250 (comment)](https://github.com/flatpark/flatpark/pull/1250#issuecomment-8111361685) — arabianq, the developer and repo owner: "I'm happy to approve the distribution of PWSP through FlatPark and would be glad to receive the developer-approved mark." | 2026-12-27 |
 | RadicleGIT | `io.github.rwnicholas.RadicleGIT` | Approved by construction — submitted and maintained by its own developer ([flatpark#2555](https://github.com/flatpark/flatpark/pull/2555)), who added `flatpark/publish-action` to upstream releases ([rwnicholas/RadicleGIT@1d6fb97](https://github.com/rwnicholas/RadicleGIT/commit/1d6fb97f0b9d5e95d8e131ac8bc8912d54ea3e0d)) | 2026-12-26 |
 | Suzune Simpletune | `io.github.anifyuli.suzune` | Approved by construction — submitted and maintained by its own developer ([flatpark#2535](https://github.com/flatpark/flatpark/pull/2535)), who added `flatpark/publish-action` to upstream releases | 2026-12-26 |
 | Child Time Keeper | `io.github.niccokunzmann.ChildTimeKeeper` | Approved by construction — submitted and maintained by its own developer, whose release workflow builds the tree this package installs and runs `flatpark/publish-action` ([niccokunzmann/restricted-screen-time@aff1e0f](https://github.com/niccokunzmann/restricted-screen-time/commit/aff1e0fcacd8e0edebfea302ed6e9799ee3b77b1)) | 2026-12-21 |
