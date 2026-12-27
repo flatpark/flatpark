@@ -589,7 +589,10 @@ else. It does no hashing and touches no file:
 }
 ```
 
-- `filename` must match the one in the manifest.
+- `filename` must match the one in the manifest and be a plain filename
+  without directory components.
+- Use a public `https://` URL without credentials. When the pin updater
+  downloads the file, every redirect must also go to a public HTTPS URL.
 - `releaseDate` is upstream's release date. If upstream doesn't publish one,
   leave it out and the release is dated the day the update is picked up. A
   `<release>` with no date is ignored by Flatpak, which then shows no version

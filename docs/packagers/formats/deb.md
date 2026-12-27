@@ -104,8 +104,7 @@ ships (a clipboard helper, Ghostscript, `sshpass`), look in this order: an
 binary, a Debian package pinned as extra-data, and only then a new prebuilt
 stack ([the full order](../prebuilt.md#when-to-use-one)).
 
-A Debian pin goes in its own managed block, which `debian-pins.yml` re-resolves
-from the suite's package index:
+A Debian pin goes in its own managed block:
 
 ```yaml
 # BEGIN MANAGED DEBIAN trixie main
@@ -117,6 +116,10 @@ from the suite's package index:
   size: 303052
 # END MANAGED DEBIAN
 ```
+
+Before refreshing the pin, `debian-pins.yml` verifies the suite's `InRelease`
+against the Debian archive keyring and checks the package index's SHA-256 and
+size against that signed metadata.
 
 [Gyroflow](../../../registry/xyz.gyroflow.Gyroflow/apply_extra.sh) pins
 `libc++1-19`, `libc++abi1-19` and `libunwind-19` this way. Lessons from doing it:

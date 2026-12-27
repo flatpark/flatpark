@@ -33,7 +33,7 @@ mise unuse -g node           # 再删掉
 
 项目里的 `mise.toml`（或 `.tool-versions`）在应用里和在系统上一样生效，只是沙箱带来三点不同：
 
-- **应用要能看到这个文件夹。**大多数 IDE 能看到你的文档文件夹；其他位置用 `flatpak override --user --filesystem=/path/to/projects <app-id>` 开放（见 [flatpak override](override.md)）。
+- **应用要能看到这个文件夹。**大多数 IDE 能看到你的文档文件夹，编程 agent 默认能访问你的主目录。如果项目不在应用已有权限的目录里，用 `flatpak override --user --filesystem=/path/to/projects <app-id>` 授予访问权限（见 [flatpak override](override.md)）。
 - **在应用里重新信任一次。**mise 使用项目配置前会先确认信任，并且按应用分别记住：你在系统上信任过的项目，对应用来说是新的。在项目里运行 `mise trust`。
 - **在应用里装项目的工具。**系统上装的工具在沙箱里看不到。在项目里运行一次 `mise install`；在那之前，应用从没装过的工具会提示 "command not found"。
 

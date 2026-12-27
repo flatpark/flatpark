@@ -14,7 +14,7 @@ order: 7
 
 ## 报告问题
 
-在 [github.com/flatpark/flatpark/issues/new/choose](https://github.com/flatpark/flatpark/issues/new/choose) 用 **App problem** 表单开 issue。表单要两段输出：
+点击应用页面上的「报告问题」，打开已填好应用 id 的 FlatPark **App problem** 表单。如果是安装或更新的通用问题，直接打开 [App problem 表单](https://github.com/flatpark/flatpark/issues/new?template=1-bug.yml)，在应用 id 一栏填 `none`。表单要两段输出：
 
 - `rpak doctor <app-id>`：发行版、桌面、flatpak 配置、override 和应用的下载地址，一次收齐。它不改动任何东西，也不会带上 home 路径和用户名。没装 [rpak](rpak.md) 的话，下载下来直接运行一次就行，表单里有命令。
 - 在终端运行 `flatpak run <app-id>` 并复现问题时的输出：崩溃信息只有这里有。
