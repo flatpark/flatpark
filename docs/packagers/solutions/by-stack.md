@@ -223,18 +223,41 @@ before the PR. Each item links to the page that explains it.
 
 ### Python
 
-- Python apps run on the runtime's Python (GNOME carries it with PyGObject).
-  Each wheel the runtime lacks is a [bundled download](../basics.md#bundled-downloads)
-  per arch, unpacked by `apply_extra` into a directory the launcher puts on
-  `PYTHONPATH`. A native wheel is built for one Python (`cp314`): have
-  `apply_extra` fail when the runtime's Python differs, so a runtime bump
-  can't ship a broken import
+- Prefer a self-contained upstream build: a tarball or AppImage that carries
+  its own Python, toolkit and dependencies (PyInstaller, Nuitka, calibre's
+  own build). Package it on `org.freedesktop.Platform` like any other
+  self-contained payload ([TagStudio](../../../registry/com.cyanvoxel.tagstudio/com.cyanvoxel.tagstudio.yml),
+  [Vial](../../../registry/today.vial.Vial/today.vial.Vial.yml)); nothing
+  depends on the runtime's Python or on wheels we resolve. When such a build
+  exists, don't assemble the app from the runtime's Python packages or a pile
+  of Debian packages instead. Use the rules below only when there is none.
+- Otherwise use the runtime's Python and choose the
+  [runtime](../formats/README.md#choosing-the-runtime) by the libraries the
+  app needs: freedesktop when that's enough, GNOME for PyGObject, KDE 6.12+
+  for PySide6 (`org.kde.Platform` ships it, so no `io.qt.PySide.BaseApp` or
+  PySide6 wheels). If upstream pins a PySide6 the runtime doesn't have, or
+  uses PyQt (KDE doesn't ship it), use freedesktop or GNOME and bundle the
+  pinned binding wheels with their Qt (Shiboken6, or PyQt's Qt and SIP).
+  Don't mix the runtime's Qt with a bundled one.
+- Each dependency missing from the payload and runtime is a
+  [bundled download](../basics.md#bundled-downloads): a stable, non-yanked
+  PyPI wheel per arch, unpacked by `apply_extra` into a directory the
+  launcher puts on `PYTHONPATH`. Pick wheels the runtime's Python can load
+  (pure Python, `abi3`, or its `cpXY` tag with a compatible manylinux tag),
+  and have `apply_extra` check the Python version and import the native
+  modules, so a runtime bump can't ship a broken import
   ([Immurok Settings](../../../registry/com.immurok.Settings/apply_extra.sh)).
-- Every transitive dependency needs a wheel for each arch and that Python; one
-  that has only an sdist would have to be built, which is the
+- In `resolve-update.sh`, take upstream's exact pins for the release and stop
+  when the dependency list changes
+  ([Androidbox](../../../registry/dev.wolklaw.Androidbox/resolve-update.sh)).
+  An unpinned dependency may follow its latest stable wheel if `apply_extra`
+  checks each wheel's declared requirements
+  ([YTSage](../../../registry/io.github.oop7.YTSage/resolve-update.sh)), or
+  stay on the major version that was tested, with a major bump reviewed by
+  hand ([Dangerzone](../../../registry/press.freedom.dangerzone/resolve-update.sh)).
+- A dependency with only an sdist would have to be built: that, and pins
+  that move by hand together, are the
   [maintenance cost](../can-it-be-packaged.md#maintenance-cost) to stop on.
-- PyQt and PySide must match the runtime's Python and Qt: on `org.kde.Platform`
-  check both versions against the wheel before starting.
 - Wheels that only carry native libraries (AMD's ROCm SDK) keep their
   relative layout under `/app/extra`, and the launcher adds their library
   directories to `LD_LIBRARY_PATH`

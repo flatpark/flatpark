@@ -388,6 +388,8 @@ jobs:
       # Install counts and upstream stars come from the daily site-stats run
       # (stats/totals.json, stats/stars.json on R2), not from here.
       - name: Build the site (full catalog)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: ./scripts/catalog/gen-site.sh $(./scripts/registry/scan-registry.sh --ids | tr '\n' ' ')
 
       - name: Sync repo to R2 (objects first, summary last)

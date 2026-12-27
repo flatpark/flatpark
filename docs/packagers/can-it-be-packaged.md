@@ -86,8 +86,9 @@ downloads besides the app's own, per arch, and what moves each one:
   in the managed block, and updates itself.
 - A set held to one release outside the block moves by hand, all at once, and
   every bump means reviewing the whole set.
-- A Python app needs a wheel for every transitive dependency on each arch and
-  the runtime's Python; PyQt or PySide must match the runtime's Python and Qt
+- A Python app without a self-contained upstream build needs a wheel for
+  each dependency missing from the payload and runtime, on each arch and the
+  runtime's Python; PyQt or PySide must also match the Qt libraries they use
   ([Python](solutions/by-stack.md#python)).
 
 Stop and ask the packager before packaging when any of these is in view: pins
@@ -145,9 +146,19 @@ description says what doesn't work.
 
 - **Closed source** is fine with `policy.proprietary: true`, as long as the
   licence allows downloading from the vendor for personal use.
-- **Downloaders and streaming clients** get a look at the service's terms and
-  copyright first.
-- **Piracy, malware and trademark impersonation** are never listed.
+- **Downloaders and streaming clients** are not held to a copyright review.
+  An app that can find, stream or download content its rights holders haven't
+  licensed (a music client using third-party sources, a video downloader) is
+  fine when it is openly published on its own repository, such as GitHub, and
+  users download its official releases there. FlatPark doesn't review what the
+  sources it reaches carry; the PR says that the app carries this copyright
+  risk. It is de-listed at once when a rights holder sends us a clear notice
+  asking for removal, or when upstream receives a DMCA or similar takedown
+  ([de-listing](../project/policies.md#de-listing)).
+- **Piracy, malware and trademark impersonation** are never listed. Piracy here
+  means an app whose own download is an unlicensed copy, such as a cracked
+  build or a repack, or a project already taken down for infringement; not a
+  client that can reach unlicensed content.
 - **Security testing tools** (scanners, proxies, exploit frameworks, web-shell
   managers) are fine. Malware here means hidden behavior that harms the person
   installing the app, not what a tool can do to other systems.

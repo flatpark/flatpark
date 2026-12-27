@@ -1,0 +1,14 @@
+#!/bin/sh
+set -eu
+
+# The Horizon launcher is one self-contained binary staged by apply_extra at
+# /app/extra/horizon-launcher. It links only libxkbcommon(-x11), libxcb,
+# libudev and glibc from org.freedesktop.Platform and dlopens Vulkan and the
+# Wayland/X11 client libraries. Game builds, instances, worlds and the Java
+# runtimes it downloads go under $XDG_DATA_HOME/horizon-launcher, which Flatpak
+# points at ~/.var/app/dev.playhorizon.Horizon/data.
+
+# HORIZON_LAUNCHER_NO_SELF_UPDATE and FONTCONFIG_FILE are set in the manifest's
+# finish-args.
+
+exec /app/extra/horizon-launcher "$@"

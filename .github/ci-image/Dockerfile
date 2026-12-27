@@ -68,6 +68,6 @@ RUN set -eu; arch="$TARGETARCH"; \
 FROM base AS build
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
-      flatpak flatpak-builder bubblewrap fuse3 appstream \
+      flatpak flatpak-builder bubblewrap fuse3 appstream gpgv debian-archive-keyring \
       elfutils patch desktop-file-utils \
  && rm -rf /var/lib/apt/lists/*

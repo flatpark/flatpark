@@ -35,6 +35,10 @@ node scripts/audit-descriptor.mjs registry/com.example.App/flatpark.yml
 ./scripts/publish.sh --verify com.example.App
 ```
 
+If the descriptor uses [structured app details](basics.md#app-detail-metadata),
+run `npm ci --prefix site` before the audit. Descriptors without those fields
+can still be audited directly with Node.
+
 `publish.sh --verify` builds the app, installs it from a temporary local remote
 to prove the repo is installable, then removes both.
 `check-apply-extra.sh` unpacks the real download the way a system-wide install
@@ -56,6 +60,9 @@ mounted at the same path:
 ./scripts/ci-container.sh ./scripts/publish.sh com.example.App
 ./scripts/ci-container.sh bash tests/run-tests.sh   # the suite, build tests included
 ```
+
+For structured app details or a full registry audit, install the site
+dependencies first with `./scripts/ci-container.sh npm ci --prefix site`.
 
 Leave `--verify` off in the container: it installs into the container's own
 Flatpak, which isn't where you test. `publish.sh` leaves a signed repo in
@@ -146,6 +153,10 @@ Check at least:
     nothing official and the app couldn't be
     run far enough to take one
     ([screenshots](basics.md#the-metainfo-and-the-version)).
+  - **Copyright risk:** for an app that can find, stream or download
+    content its rights holders may not have licensed, say so, and that it
+    is de-listed on a rights holder's notice or an upstream takedown
+    ([rules](can-it-be-packaged.md#content-and-licences)).
   - **Flathub:** if the app is on Flathub, why it should be here too
     ([rules](can-it-be-packaged.md#apps-already-on-flathub)).
   - **Prior requests:** links to the Flatpak requests on the app's own tracker
@@ -283,4 +294,6 @@ common reasons a PR is sent back:
   the app's data directory, even from a moving "latest" URL (Cellar downloading
   Wine runners after launch is an example).
 - **`policy.proprietary` not set honestly.**
-- **No legitimate purpose:** piracy, malware or trademark impersonation.
+- **No legitimate purpose:** piracy, malware or trademark impersonation. A
+  client that can reach unlicensed content is not piracy
+  ([rules](can-it-be-packaged.md#content-and-licences)).

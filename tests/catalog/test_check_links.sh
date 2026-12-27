@@ -6,11 +6,61 @@ skip_unless node
 use_tmp
 data="$tmp/data"; mkdir -p "$data/apps"
 
+# Exercise the production DNS and redirect checks with a simulated transport.
+node --input-type=module - "$ROOT/scripts/lib/public-http.mjs" <<'JS'
+import assert from 'node:assert/strict';
+import dns from 'node:dns';
+import http from 'node:http';
+import https from 'node:https';
+import { EventEmitter } from 'node:events';
+import { syncBuiltinESMExports } from 'node:module';
+import { Readable } from 'node:stream';
+
+const connected = [];
+dns.lookup = (host, options, done) => {
+  assert.equal(options.all, true);
+  const internal = { address: '127.0.0.1', family: 4 };
+  const publicAddress = { address: '93.184.216.34', family: 4 };
+  done(null, host === 'internal.example' ? [internal] : [internal, publicAddress]);
+};
+http.request = (url, options, receive) => {
+  const request = new EventEmitter();
+  request.end = () => options.lookup(url.hostname, { all: true }, (error, addresses) => {
+    if (error) return request.emit('error', error);
+    assert.deepEqual(addresses.map(({ address }) => address), ['93.184.216.34']);
+    connected.push(url.pathname);
+    const location = {
+      '/redirect': '/ok',
+      '/internal': 'http://internal.example/',
+      '/downgrade': 'http://upstream.example/ok',
+    }[url.pathname];
+    const response = Readable.from([Buffer.from('ok')]);
+    response.statusCode = location ? 302 : 200;
+    response.headers = location ? { location } : {};
+    receive(response);
+  });
+  return request;
+};
+https.request = http.request;
+syncBuiltinESMExports();
+const { fetchPublic, publicUrl } = await import(process.argv[2]);
+assert.throws(() => publicUrl('file:///fixture'), { code: 'ERR_NON_PUBLIC_URL' });
+for (const host of ['127.1', '169.254.1.1', '[::1]', '[::ffff:127.0.0.1]', '[fd00::1]']) {
+  assert.throws(() => publicUrl(`http://${host}/`), { code: 'ERR_NON_PUBLIC_URL' });
+}
+const result = await fetchPublic('http://upstream.example/redirect');
+assert.equal(result.url, 'http://upstream.example/ok');
+assert.equal(await result.text(), 'ok');
+await assert.rejects(fetchPublic('http://upstream.example/internal'), { code: 'ERR_NON_PUBLIC_URL' });
+await assert.rejects(fetchPublic('https://upstream.example/downgrade', { httpsOnly: true }), { code: 'ERR_NON_PUBLIC_URL' });
+assert.deepEqual(connected, ['/redirect', '/ok', '/internal', '/downgrade']);
+JS
+
 # App with no external URLs -> nothing to check.
 cat > "$data/apps/io.flatpark.NoLinks.json" <<'EOF'
 { "id": "io.flatpark.NoLinks", "name": "No Links", "screenshots": [], "website": "", "urls": {}, "sourceUrl": "" }
 EOF
-# App with one dead URL (refused localhost port) -> exercises the broken path
+# App with one dead URL (blocked loopback destination) -> exercises the broken path
 # hermetically, no external network.
 cat > "$data/apps/io.flatpark.BadLink.json" <<'EOF'
 { "id": "io.flatpark.BadLink", "name": "Bad Link", "screenshots": [{ "url": "http://127.0.0.1:9/missing.png" }], "website": "", "urls": {}, "sourceUrl": "" }
@@ -22,9 +72,10 @@ out="$(FLATPARK_DATA_DIR="$data" LINK_CHECK_TIMEOUT_MS=2000 node "$ROOT/site/too
 rc=$?
 set -e
 [ "$rc" -eq 1 ] || { echo "FAIL: expected exit 1 with a dead link, got $rc"; exit 1; }
-printf '%s' "$out" | node -e 'const d=JSON.parse(require("fs").readFileSync(0,"utf8")); if(d.checked!==1||d.broken!==1){console.error("checked="+d.checked+" broken="+d.broken);process.exit(1)}'
+printf '%s' "$out" | node -e 'const d=JSON.parse(require("fs").readFileSync(0,"utf8")); if(d.checked!==1||d.broken!==1||d.results[0].error!=="ERR_NON_PUBLIC_URL"){console.error("checked="+d.checked+" broken="+d.broken);process.exit(1)}'
 
 rm "$data/apps/io.flatpark.BadLink.json"
+export NODE_OPTIONS="${NODE_OPTIONS:+$NODE_OPTIONS }--import=\"$ROOT/tests/lib/loopback-http.mjs\""
 
 # A transport-level error (connection reset) is retried before it is believed,
 # and a host on the soft-OK list is waived entirely. A local server that resets
@@ -116,6 +167,8 @@ pins="$tmp/pins.tsv"
 # Right size -> clean.
 printf 'io.flatpark.Pin\thttp://127.0.0.1:%s/payload.bin\t10\n' "$port" > "$pins"
 assert_ok env FLATPARK_DATA_DIR="$data" LINK_CHECK_EXTRA_DATA="$pins" node "$ROOT/site/tools/check-links.mjs"
+assert_ok node "$ROOT/scripts/registry/download-extra-data.mjs" "http://127.0.0.1:$port/payload.bin" "$tmp/payload.bin"
+assert_eq "$(cat "$tmp/payload.bin")" "0123456789"
 
 # Re-uploaded (size drifted from the pin) and deleted (404) -> both broken.
 printf 'io.flatpark.Pin\thttp://127.0.0.1:%s/payload.bin\t11\nio.flatpark.Pin\thttp://127.0.0.1:%s/gone.bin\t10\n' "$port" "$port" > "$pins"
