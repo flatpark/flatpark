@@ -69,5 +69,13 @@ if [ -f "$seed" ] && [ ! -e "$MISE_DATA_DIR/.flatpark-seeded" ]; then
         && : > "$MISE_DATA_DIR/.flatpark-seeded"
 fi
 
+# mise starting itself again (hooks, tasks, mise x) goes through here too.
+export __MISE_BIN=/app/lib/flatpark-mise/bin/mise
+
 # exec -a keeps argv[0]: called as a shim (node, uv, ...), mise runs that tool.
-exec -a "$0" /app/lib/flatpark-mise/extra/bin/mise "$@"
+# The binary must not be named mise, mise.* or mise-*: since 2026.12.10
+# (jdx/mise#16928) mise on Linux reads the file the kernel ran (AT_EXECFN),
+# and when that has a mise name it runs as mise and ignores an argv[0] that
+# isn't a path to that same file. The shims link to this script, not to the
+# binary, so every shim call would print mise's own output instead.
+exec -a "$0" /app/lib/flatpark-mise/extra/bin/origin-mise-bin "$@"

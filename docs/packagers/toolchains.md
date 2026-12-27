@@ -157,7 +157,7 @@ app that declares `org.flatpark.Mise`, or whose `PATH` names
 ### The wrapper
 
 `registry/org.flatpark.Mise/mise-wrapper.sh` is the extension's `bin/mise`,
-next to the real binary in `extra/bin/mise`. With `FLATPARK_MISE=off` it
+next to the real binary in `extra/bin/origin-mise-bin`. With `FLATPARK_MISE=off` it
 hands a tool's call to the next command of that name on `PATH` past mise's
 own directories and stops. Otherwise it drops the variables a mise on
 the host leaves in the environment (`flatpak run` passes them in: shell-hook
@@ -167,5 +167,7 @@ suggested tools once into the app's mise config, turns self-update off and
 disables
 the asdf and vfox backends, which run plugin scripts; a value the user sets
 with `flatpak override --env` is kept. Then it runs the binary with
-`exec -a "$0"`, so a shim call reaches mise under the tool's name. A fix to it
+`exec -a "$0"`, so a shim call reaches mise under the tool's name. The binary
+must not have a mise name (`mise`, `mise.*`, `mise-*`): mise then trusts the
+file the kernel ran over `argv[0]` and every shim runs mise itself. A fix to it
 ships with the extension, without rebuilding the apps.
