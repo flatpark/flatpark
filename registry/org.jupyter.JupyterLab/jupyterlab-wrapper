@@ -1,0 +1,23 @@
+#!/bin/sh
+set -eu
+
+# JupyterLab Desktop is an Electron app staged by apply_extra to
+# /app/extra/jupyterlab from upstream's .deb. Run it through zypak-wrapper
+# (from org.electronjs.Electron2.BaseApp) so Chromium keeps its sandbox inside
+# the Flatpak one rather than running with --no-sandbox.
+# --ozone-platform-hint=auto picks Wayland when available, X11 otherwise.
+
+# A value leaked from the launching environment (a terminal inside another
+# Electron app) would start the binary as plain Node; the manifest unsets it
+# for zypak's children, this covers the first exec.
+unset ELECTRON_RUN_AS_NODE
+
+# Chromium writes the tray icon and other files it hands to the desktop into
+# $TMPDIR; the sandbox's /tmp is private, so point it at the per-app runtime
+# dir, which is the same path inside and outside. Built from another variable,
+# so it can't go in finish-args.
+export TMPDIR="${XDG_RUNTIME_DIR}/app/${FLATPAK_ID}"
+
+launcher="$(cat /app/extra/launcher 2>/dev/null || true)"
+[ -n "$launcher" ] || launcher=jupyterlab-desktop
+exec zypak-wrapper "/app/extra/jupyterlab/$launcher" --ozone-platform-hint=auto "$@"

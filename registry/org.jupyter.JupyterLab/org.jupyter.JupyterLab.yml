@@ -1,0 +1,80 @@
+id: org.jupyter.JupyterLab
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+# Electron app: layer in the Electron base app, which ships zypak. zypak
+# redirects Chromium's SUID sandbox onto the Flatpak sandbox so the app keeps an
+# internal sandbox (the wrapper runs it via zypak-wrapper) instead of
+# --no-sandbox. The payload itself is still the vendor's own release, fetched
+# as extra-data.
+base: org.electronjs.Electron2.BaseApp
+base-version: "26.08"
+command: jupyterlab
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Electron (Chromium) client from upstream's electron-builder .deb. The GTK3,
+  # NSS, libsecret and X11 libraries in its Depends come from the runtime.
+  - --share=ipc
+  # The JupyterLab server and its kernels talk to the window over localhost;
+  # pip/conda installs and extension downloads need the network.
+  - --share=network
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # Notebooks are folders in your home: the server's file browser starts at
+  # $HOME, kernels open data files by path, and the environment chooser looks
+  # for existing conda and venv environments there. Jupyter and IPython also
+  # keep their settings in ~/.jupyter and ~/.ipython, which would be lost on
+  # every restart without it. Declared in flatpark.yml; the metainfo gives the
+  # override that narrows it.
+  - --filesystem=home
+  # Strip a leaked ELECTRON_RUN_AS_NODE so the binary and zypak's zygote
+  # children start as the GUI app rather than as plain Node.
+  - --unset-env=ELECTRON_RUN_AS_NODE
+  # mise (org.flatpark.Mise) first: tools the user installs with it in
+  # JupyterLab's terminal (uv, node, another Python) run inside the sandbox.
+  # A session's own environment is put in front of this by the app when it
+  # starts the server, so notebooks still use the selected environment.
+  # Switched off with FLATPARK_MISE=off (docs/packagers/toolchains.md).
+  - --env=PATH=/app/lib/flatpark-mise/bin:/var/data/mise/shims:/app/bin:/usr/bin
+add-extensions:
+  org.flatpark.Mise:
+    directory: lib/flatpark-mise
+    version: '1'
+modules:
+  - name: jupyterlab
+    buildsystem: simple
+    build-commands:
+      - mkdir -p /app/lib/flatpark-mise
+      # Suggested tools (mise.toml), copied into the app's mise config the
+      # first time mise runs; `mise install` then installs them.
+      - install -Dm644 mise.toml /app/share/flatpark/mise/config.toml
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 jupyterlab-wrapper /app/bin/jupyterlab
+      - install -Dm644 org.jupyter.JupyterLab.desktop /app/share/applications/org.jupyter.JupyterLab.desktop
+      - install -Dm644 org.jupyter.JupyterLab.metainfo.xml /app/share/metainfo/org.jupyter.JupyterLab.metainfo.xml
+      - install -Dm644 org.jupyter.JupyterLab.png /app/share/icons/hicolor/512x512/apps/org.jupyter.JupyterLab.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: jupyterlab.deb
+        only-arches:
+          - x86_64
+        url: https://github.com/jupyterlab/jupyterlab-desktop/releases/download/v4.6.3-1/JupyterLab-Setup-Debian-x64.deb
+        sha256: 447210fe8128ab4fa2d792aec31fbb8e080c4abdacd74f87666146fd4131378a
+        size: 424957956
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: jupyterlab-wrapper
+      - type: file
+        path: mise.toml
+      - type: file
+        path: org.jupyter.JupyterLab.desktop
+      - type: file
+        path: org.jupyter.JupyterLab.metainfo.xml
+      - type: file
+        path: org.jupyter.JupyterLab.png
