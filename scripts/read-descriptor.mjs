@@ -7,6 +7,7 @@
 // controlled, so we extract exactly the known paths (id, name, summary,
 // website, source_url, build.{manifest,branch,mode,extends,shared,arches},
 // catalog.{category,subcategories,tags},
+// developer.{type,github,url,name},
 // update.{command,auto}). Keeping it dependency-free means the core bash pipeline only
 // needs `node`, not an npm install.
 //
@@ -133,6 +134,12 @@ export function parse(file) {
           inTags = false;
         }
       }
+    } else if (section === 'developer') {
+      // The site reads this block for the developer's identity (person,
+      // organization or company); keep the four scalar keys as written so the
+      // audit can reject unknown ones.
+      d.developer ??= {};
+      d.developer[key] = unquote(val);
     } else if (section === 'update') {
       if (key === 'command') d.update_command = unquote(val);
       else if (key === 'auto') d.update_auto = unquote(val);
