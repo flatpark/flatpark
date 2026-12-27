@@ -153,6 +153,8 @@ export function buildIndex(apps, sections = {}, docs = [], lang = '') {
   }).map((a) => ({
     ...a,
     label: label(a.section),
+    sections: [...new Set([a.section, ...(a.sections || [])])],
+    arches: [...new Set(a.arches || [])],
     nameL: a.name.toLowerCase(),
     idL: a.id.toLowerCase(),
     summaryL: (a.summary || '').toLowerCase(),
@@ -184,6 +186,38 @@ export function buildIndex(apps, sections = {}, docs = [], lang = '') {
   }));
 
   return { apps: list, categories, docs: docList };
+}
+
+const FILTER_GROUPS = ['categories', 'license', 'arches'];
+const filterValues = (app) => ({
+  categories: app.sections,
+  license: app.license ? [app.license] : [],
+  arches: app.arches,
+});
+
+export function filterAppHits(hits, selected) {
+  const counts = Object.fromEntries(FILTER_GROUPS.map((group) => [group, new Map()]));
+  const apps = [];
+  for (const hit of hits) {
+    const values = filterValues(hit.app);
+    const misses = FILTER_GROUPS.filter((group) =>
+      selected[group]?.size && !values[group].some((value) => selected[group].has(value)),
+    );
+    if (!misses.length) apps.push(hit);
+    // Count each option against the query and selections in the other groups.
+    for (const group of FILTER_GROUPS) {
+      if (misses.length && (misses.length !== 1 || misses[0] !== group)) continue;
+      for (const value of values[group]) {
+        counts[group].set(value, (counts[group].get(value) || 0) + 1);
+      }
+    }
+  }
+  return { apps, counts };
+}
+
+export function clearSearchFilters(selected, options) {
+  for (const group of FILTER_GROUPS) selected[group].clear();
+  for (const { checkbox } of options) checkbox.checked = false;
 }
 
 function scoreDocToken(doc, tok) {
@@ -595,6 +629,9 @@ export function initSearch(strings, { signal } = {}) {
   let mCount = null;
   let mClear = null;
   let mEscKbd = null;
+  let mFilters = null;
+  let mFilterOptions = null;
+  let mClearFilters = null;
   let mScroller = null;
   let mSpacer = null;
   let mEmpty = null;
@@ -617,6 +654,43 @@ export function initSearch(strings, { signal } = {}) {
   let mResizeObserver = null;
   let mLastMouseX = -1;
   let mLastMouseY = -1;
+  const selectedFilters = Object.fromEntries(FILTER_GROUPS.map((group) => [group, new Set()]));
+  const filterNumber = new Intl.NumberFormat(meta.lang || undefined);
+
+  const ensureModalFilters = () => {
+    if (mFilterOptions) return;
+    const categories = [...new Set(index.apps.flatMap((app) => app.sections))]
+      .map((slug) => [slug, meta.sections[slug] || slug])
+      .sort((a, b) => a[1].localeCompare(b[1], meta.lang));
+    const options = {
+      categories,
+      license: [
+        ['open-source', strings.searchFilterOpenSource],
+        ['proprietary', strings.searchFilterProprietary],
+      ],
+      arches: [['aarch64', 'aarch64'], ['x86_64', 'x86_64']],
+    };
+    const labels = {
+      categories: strings.searchCategories,
+      license: strings.searchFilterLicense,
+      arches: strings.searchFilterArches,
+    };
+    mFilters.querySelector('[data-search-filter-groups]').innerHTML = FILTER_GROUPS.map((group) => `
+      <details name="search-filter-group" class="min-w-0 rounded-lg bg-surface">
+        <summary data-filter-group="${group}" class="cursor-pointer rounded-lg px-2 py-1.5 font-medium text-ink hover:bg-surface-hover data-[selected=true]:text-brand">${escapeHtml(labels[group])} <span class="tabular-nums"></span></summary>
+        <div role="group" aria-label="${escapeHtml(labels[group])}" class="grid max-h-[min(26vh,10rem)] grid-cols-2 overflow-y-auto overscroll-contain px-1 pb-1 sm:grid-cols-1 [@media(max-height:400px)]:max-h-none">
+          ${options[group].map(([value, label]) => `
+            <label class="flex cursor-pointer items-start gap-1.5 rounded px-1 py-1 text-ink hover:bg-surface-hover">
+              <input type="checkbox" name="${group}" value="${escapeHtml(value)}" class="mt-0.5 shrink-0 accent-brand">
+              <span class="min-w-0 wrap-break-word">${escapeHtml(label)} <span class="text-muted tabular-nums">(0)</span></span>
+            </label>`).join('')}
+        </div>
+      </details>`).join('');
+    mFilterOptions = Array.from(mFilters.querySelectorAll('input'), (checkbox) => ({
+      checkbox,
+      count: checkbox.nextElementSibling.lastElementChild,
+    }));
+  };
 
   const cancelModalAnims = () => {
     for (const a of mAnims) a.cancel();
@@ -819,24 +893,35 @@ export function initSearch(strings, { signal } = {}) {
       return;
     }
 
-    if (!query) {
-      mTokens = [];
-      mItems = index.apps.map((app) => ({ kind: 'app', app, href: appPath(app.id) }));
+    const { tokens, apps: appHits, docs: docHits } = query
+      ? runQuery(index, query)
+      : { tokens: [], apps: index.apps.map((app) => ({ app })), docs: [] };
+    mTokens = tokens;
+    const hasFilters = FILTER_GROUPS.some((group) => selectedFilters[group].size);
+    const { apps, counts } = filterAppHits(appHits, selectedFilters);
+    ensureModalFilters();
+    mFilters.hidden = !appHits.length && !hasFilters;
+    mClearFilters.hidden = !hasFilters;
+    for (const summary of mFilters.querySelectorAll('[data-filter-group]')) {
+      const n = selectedFilters[summary.dataset.filterGroup].size;
+      summary.dataset.selected = String(n > 0);
+      summary.lastElementChild.textContent = n
+        ? `(${fill(strings.searchFilterSelected, { n: filterNumber.format(n) })})`
+        : '';
+    }
+    for (const { checkbox, count } of mFilterOptions) {
+      count.textContent = `(${filterNumber.format(counts[checkbox.name].get(checkbox.value) || 0)})`;
+    }
+
+    if (appHits.length) {
+      mItems = apps.map(({ app }) => ({ kind: 'app', app, href: appPath(app.id) }));
     } else {
-      const { tokens, apps: appHits, docs: docHits } = runQuery(index, query);
-      mTokens = tokens;
-      if (appHits.length) {
-        mItems = appHits.map(({ app }) => ({ kind: 'app', app, href: appPath(app.id) }));
-      } else if (docHits.length) {
-        mItems = docHits.map(({ doc, snippet }) => ({
-          kind: 'doc',
-          doc,
-          snippet,
-          href: docPath(doc.slug),
-        }));
-      } else {
-        mItems = [];
-      }
+      mItems = docHits.map(({ doc, snippet }) => ({
+        kind: 'doc',
+        doc,
+        snippet,
+        href: docPath(doc.slug),
+      }));
     }
 
     if (mItems.length) {
@@ -854,7 +939,9 @@ export function initSearch(strings, { signal } = {}) {
       mInput?.setAttribute('aria-activedescendant', 'sm-0');
       paintModalWindow(true);
     } else {
-      mCount.hidden = true;
+      cancelModalScroll();
+      mCount.textContent = hasFilters ? fill(strings.searchCount, { n: 0 }) : '';
+      mCount.hidden = !hasFilters;
       mActive = -1;
       mActiveSource = null;
       mInput?.removeAttribute('aria-activedescendant');
@@ -862,10 +949,10 @@ export function initSearch(strings, { signal } = {}) {
       mSpacer.style.height = '0px';
       mScroller.hidden = true;
       mEmpty.innerHTML = `
-        <span class="text-[13.5px] text-muted">${escapeHtml(fill(strings.searchEmpty, { q: query }))}</span>
-        <button type="button" data-search-modal-reset class="cursor-pointer rounded-full bg-surface px-3.5 py-1.5 text-[12.5px] font-medium text-ink transition-colors hover:bg-surface-hover">
+        <span class="text-[13.5px] text-muted">${escapeHtml(hasFilters ? strings.searchFilterEmpty : fill(strings.searchEmpty, { q: query }))}</span>
+        ${hasFilters ? '' : `<button type="button" data-search-modal-reset class="cursor-pointer rounded-full bg-surface px-3.5 py-1.5 text-[12.5px] font-medium text-ink transition-colors hover:bg-surface-hover">
           ${escapeHtml(sClear)}
-        </button>`;
+        </button>`}`;
       mEmpty.hidden = false;
     }
   };
@@ -952,7 +1039,7 @@ export function initSearch(strings, { signal } = {}) {
             placeholder="${escapeHtml(input.getAttribute('placeholder') || '')}"
             class="min-w-0 flex-1 bg-transparent text-[16px] leading-snug text-ink placeholder:text-muted/75 outline-none"
           />
-          <span data-search-modal-count hidden class="shrink-0 rounded-full bg-surface px-2.5 py-0.5 text-[12px] font-medium text-muted tabular-nums"></span>
+          <span data-search-modal-count hidden aria-live="polite" class="shrink-0 rounded-full bg-surface px-2.5 py-0.5 text-[12px] font-medium text-muted tabular-nums"></span>
           <button
             type="button"
             data-search-modal-clear
@@ -968,10 +1055,16 @@ export function initSearch(strings, { signal } = {}) {
             class="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted transition-colors duration-140 hover:bg-surface hover:text-ink sm:hidden"
           >${svgIcon(ICONS.x, 16, '', 2.1)}</button>
         </div>
-        <div id="search-modal-list" data-search-modal-scroller role="listbox" aria-label="${escapeHtml(strings.searchApps || 'Search results')}" class="relative mr-1 mb-2.5 min-h-0 flex-1 overflow-y-auto overscroll-contain sm:mb-0">
+        <div data-search-modal-filters hidden class="min-h-0 overflow-y-auto overscroll-contain border-b border-line/70 px-4 py-2 text-[12px] sm:px-5">
+          <div data-search-filter-groups class="grid items-start gap-1 sm:grid-cols-3 sm:gap-2"></div>
+          <button type="button" data-search-filter-clear hidden class="mt-1 cursor-pointer rounded px-2 py-1 font-medium text-brand hover:bg-surface">
+            ${escapeHtml(strings.searchFilterClear)}
+          </button>
+        </div>
+        <div id="search-modal-list" data-search-modal-scroller role="listbox" aria-label="${escapeHtml(strings.searchApps || 'Search results')}" class="relative mr-1 mb-2.5 min-h-[4.5rem] flex-1 overflow-y-auto overscroll-contain sm:mb-0">
           <div data-search-modal-spacer style="position:relative;width:100%;height:0px;"></div>
         </div>
-        <div data-search-modal-empty hidden class="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 px-6 py-12 text-center"></div>
+        <div data-search-modal-empty hidden class="flex min-h-[4.5rem] flex-1 flex-col items-center justify-center gap-3 px-6 text-center"></div>
         <footer aria-hidden="true" class="hidden shrink-0 items-center justify-between gap-3 border-t border-line/70 px-5 py-2.5 text-[12px] text-muted sm:flex">
           <div class="flex items-center gap-4">
             <span class="inline-flex items-center gap-1.5">
@@ -999,6 +1092,8 @@ export function initSearch(strings, { signal } = {}) {
     mCount = el.querySelector('[data-search-modal-count]');
     mClear = el.querySelector('[data-search-modal-clear]');
     mEscKbd = el.querySelector('[data-search-modal-esc]');
+    mFilters = el.querySelector('[data-search-modal-filters]');
+    mClearFilters = el.querySelector('[data-search-filter-clear]');
     mScroller = el.querySelector('[data-search-modal-scroller]');
     mSpacer = el.querySelector('[data-search-modal-spacer]');
     mEmpty = el.querySelector('[data-search-modal-empty]');
@@ -1007,6 +1102,19 @@ export function initSearch(strings, { signal } = {}) {
       if (e.target === mRoot || e.target === mBackdrop) closeModal(false);
     });
     el.querySelector('[data-search-modal-close]')?.addEventListener('click', () => closeModal(false));
+
+    mFilters.addEventListener('change', (e) => {
+      const { name, value, checked } = e.target;
+      if (checked) selectedFilters[name].add(value);
+      else selectedFilters[name].delete(value);
+      renderModal(mInput.value);
+    });
+
+    mClearFilters.addEventListener('click', () => {
+      clearSearchFilters(selectedFilters, mFilterOptions);
+      mInput.focus();
+      renderModal(mInput.value);
+    });
 
     mClear?.addEventListener('click', () => {
       if (!mInput) return;
@@ -1079,6 +1187,7 @@ export function initSearch(strings, { signal } = {}) {
         closeModal(false);
         return;
       }
+      if (mFilters.contains(e.target)) return;
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         if (!mItems.length) return;
         e.preventDefault();
@@ -1099,7 +1208,7 @@ export function initSearch(strings, { signal } = {}) {
         if (!mItems.length || e.target === mInput) return;
         e.preventDefault();
         setModalActive(e.key === 'Home' ? 0 : mItems.length - 1, { source: 'keyboard' });
-      } else if (e.key === 'Enter') {
+      } else if (e.key === 'Enter' && !(e.target instanceof HTMLButtonElement)) {
         if (mItems.length && mActive >= 0 && mItems[mActive]) {
           e.preventDefault();
           navigateFromModal(mItems[mActive].href);
