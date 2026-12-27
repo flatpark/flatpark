@@ -308,12 +308,12 @@ need it.
 
 ### Declaring changes to how the app runs
 
-Anything a package does beyond starting the vendor's build goes under
-`packaging:` in `flatpark.yml`, one entry per change, with a sentence in English
-and Chinese. The site shows the resulting
-[packaging level](../project/trust.md#packaging-changes).
+Declare packaging changes and reduced isolation under `packaging:` in
+`flatpark.yml`, one entry per change, with a sentence in English and Chinese.
+The site shows the resulting [packaging level](../project/trust.md#packaging-changes)
+and flags **Reduced isolation** separately.
 
-| Kind | When | Level | Allowed for |
+| Kind | When | Shown as | Allowed for |
 |---|---|---|---|
 | `support-files` | Libraries or tools added next to the app (prebuilt stacks, a second download) | Adapted | All; derived from the manifest, not declared |
 | `seeded-config` | Settings written before first launch, e.g. turning off an updater that can't work | Adapted | All |
@@ -325,9 +325,10 @@ and Chinese. The site shows the resulting
 
 `audit-descriptor.mjs` fails a package whose scripts show one of these without
 the matching entry. A wrapper that only sets environment variables or flags is
-Unmodified and declares nothing. Leaving out parts of the vendor package that
-can't work in Flatpak (a setuid `chrome-sandbox`, a `pkexec` updater, a
-file-manager extension) is not a change.
+Unmodified. Declare flags or variables that turn off the app's sandbox as
+`sandbox-off` even when the package is Unmodified. Leaving out parts of the
+vendor package that can't work in Flatpak (a setuid `chrome-sandbox`, a
+`pkexec` updater, a file-manager extension) is not a change.
 
 **Automating upstream's documented install steps is not a change either.** Some
 upstreams ship no ready-to-run Linux package, only a guide of manual steps:

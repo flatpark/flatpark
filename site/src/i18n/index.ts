@@ -112,7 +112,6 @@ export const packagingDot: Record<string, string> = {
   unmodified: 'bg-emerald-500',
   adapted: 'bg-slate-400',
   modified: 'bg-amber-500',
-  reduced: 'bg-red-500',
 };
 
 export function packagingText(

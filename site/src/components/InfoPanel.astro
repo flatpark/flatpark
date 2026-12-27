@@ -34,6 +34,7 @@ const cautions = permissions.filter((p) => p.level === 'caution').length;
 const sensitive = warnings + cautions;
 
 const packLevel = packaging?.level ?? 'unmodified';
+const reducedIsolation = packaging?.reducedIsolation ?? false;
 const packItems = (packaging?.items ?? []).map((i) => ({ ...i, ...packagingText(lang, i) }));
 
 // Group permissions into clean Apple-App-Store-style categories for the outer
@@ -144,28 +145,13 @@ const permStatusText =
     : cautions > 0
       ? 'font-semibold text-amber-700 dark:text-amber-400'
       : 'font-semibold text-emerald-600 dark:text-emerald-400';
-const packIconTone =
-  packLevel === 'reduced'
-    ? 'text-red-600 dark:text-red-400'
-    : packLevel === 'modified'
-      ? 'text-amber-700 dark:text-amber-400'
-      : packLevel === 'adapted'
-        ? 'text-brand'
-        : 'text-emerald-600 dark:text-emerald-400';
-const packStatusText =
-  packLevel === 'reduced'
-    ? 'font-semibold text-red-600 dark:text-red-400'
-    : packLevel === 'modified'
-      ? 'font-semibold text-amber-700 dark:text-amber-400'
-      : packLevel === 'adapted'
-        ? 'font-semibold text-brand'
-        : 'font-semibold text-emerald-600 dark:text-emerald-400';
-const packItemAccent =
-  packLevel === 'reduced'
-    ? 'font-medium text-red-600 dark:text-red-400'
-    : packLevel === 'modified'
-      ? 'font-medium text-amber-700 dark:text-amber-400'
-      : '';
+const packLevelTone =
+  packLevel === 'modified'
+    ? 'text-amber-700 dark:text-amber-400'
+    : packLevel === 'adapted'
+      ? 'text-brand'
+      : 'text-emerald-600 dark:text-emerald-400';
+const isolationTone = 'text-red-600 dark:text-red-400';
 
 function permissionIconOf(key = '') {
   if (/secrets|ssh_auth|gpg_agent/.test(key)) return 'key';
@@ -291,12 +277,13 @@ const showSafety = mode === 'all' || mode === 'safety';
           data-safety-open
           class="flex w-[82vw] max-w-[19rem] shrink-0 cursor-pointer flex-col items-center rounded-2xl border border-line bg-canvas px-6 py-6 text-center transition-[border-color,box-shadow] duration-150 hover:border-ink/25 hover:ring-1 hover:ring-inset hover:ring-ink/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:w-auto sm:max-w-none"
         >
-          <Icon name="box" size={28} strokeWidth={1.85} class={packIconTone} />
+          <Icon name="box" size={28} strokeWidth={1.85} class={packLevelTone} />
           <h3 class="mt-3.5 text-[15px] font-semibold leading-snug tracking-tight text-ink">
             {t('panel.packaging')}
           </h3>
-          <p class:list={['mt-1 text-xs', packStatusText]}>
-            {t(`pack.level.${packLevel}`)}
+          <p class="mt-1 flex flex-wrap justify-center gap-x-3 gap-y-1 text-xs font-semibold">
+            <span class={packLevelTone}>{t(`pack.level.${packLevel}`)}</span>{' '}
+            {reducedIsolation && <span class={isolationTone}>{t('pack.isolation.reduced')}</span>}
           </p>
 
           <ul
@@ -493,9 +480,15 @@ const showSafety = mode === 'all' || mode === 'safety';
             <div class="mt-6">
               <h4 class="text-sm font-bold tracking-tight text-ink">
                 {t('panel.packaging')}<span class="font-normal text-muted">: </span>
-                <span class:list={['font-semibold', packStatusText]}>{t(`pack.level.${packLevel}`)}</span>
+                <span class:list={['font-semibold', packLevelTone]}>{t(`pack.level.${packLevel}`)}</span>
               </h4>
               <p class="mt-1 text-xs leading-relaxed text-muted">{t(`pack.level.${packLevel}.title`)}</p>
+              {reducedIsolation && (
+                <div class="mt-2.5">
+                  <p class:list={['text-sm font-semibold', isolationTone]}>{t('pack.isolation.reduced')}</p>
+                  <p class="mt-1 text-xs leading-relaxed text-muted">{t('pack.isolation.reduced.title')}</p>
+                </div>
+              )}
 
               {packItems.length === 0 ? (
                 <p class="mt-2.5 text-sm text-muted">{t('panel.packaging.none')}</p>
@@ -506,13 +499,7 @@ const showSafety = mode === 'all' || mode === 'safety';
                       <div
                         class:list={[
                           'flex items-center gap-1.5 text-[13.5px] font-semibold leading-snug',
-                          packLevel === 'reduced'
-                            ? 'text-red-600 dark:text-red-400'
-                            : packLevel === 'modified'
-                              ? 'text-amber-700 dark:text-amber-400'
-                              : packLevel === 'adapted'
-                                ? 'text-brand'
-                                : 'text-ink',
+                          p.level === null ? isolationTone : packLevelTone,
                         ]}
                       >
                         <Icon name={PACK_KIND_META[p.kind]?.icon || 'sliders'} size={14} strokeWidth={2.2} class="shrink-0" />
