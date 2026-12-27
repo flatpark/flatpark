@@ -17,6 +17,16 @@ catalog:
     - Coding
     - Productivity
     - Electron
+  host_setup:
+    - en: "For Cowork, install the host QEMU, firmware and virtiofsd, and make KVM accessible to your user. See About for distribution-specific instructions."
+      zh-Hans: "使用 Cowork 前，请在宿主机上安装 QEMU、固件和 virtiofsd，并确保当前用户有权使用 KVM。各发行版的配置说明见“关于”。"
+  optional_overrides:
+    - id: cowork
+      args: ["--device=all", "--filesystem=host-os:ro", "--talk-name=org.freedesktop.Flatpak"]
+      detail:
+        en: "Enable Cowork after host setup. This exposes all devices, host system files and host command execution."
+  known_limitations:
+    - en: "Git credential helpers installed on the host are unavailable inside the sandbox."
 update:
   command: ./resolve-update.sh
 policy:

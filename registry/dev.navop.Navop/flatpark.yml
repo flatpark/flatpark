@@ -35,6 +35,23 @@ catalog:
     - SQLite
     - Oracle
     - ClickHouse
+  optional_overrides:
+    - id: host-ssh-keys
+      args: ["--filesystem=~/.ssh:ro"]
+      detail:
+        en: "Reuse your existing host SSH keys and known_hosts."
+    - id: home-files
+      args: ["--filesystem=home"]
+      detail:
+        en: "Browse local files in the SFTP pane, or open a SQLite/DuckDB file by typing its path."
+    - id: device-access
+      args: ["--device=all"]
+      detail:
+        en: "Serial-port connections."
+    - id: run-postgresql-access
+      args: ["--filesystem=/run/postgresql:ro"]
+      detail:
+        en: "A database that listens on a Unix socket rather than TCP."
 update:
   command: ./resolve-update.sh
 policy:
