@@ -1,0 +1,50 @@
+id: io.github.fastrizwaan.GoBird
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: gobird
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # The same grants as GoBird's own Flatpak manifest.
+  - --share=network
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --socket=pulseaudio
+  - --device=dri
+  # Downloads are saved here without a dialog; anywhere else goes through the
+  # file chooser. :create makes the folder if it is missing.
+  - --filesystem=xdg-download:create
+modules:
+  - name: gobird
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 gobird-wrapper /app/bin/gobird
+      - install -Dm644 io.github.fastrizwaan.GoBird.desktop /app/share/applications/io.github.fastrizwaan.GoBird.desktop
+      - install -Dm644 io.github.fastrizwaan.GoBird.metainfo.xml /app/share/metainfo/io.github.fastrizwaan.GoBird.metainfo.xml
+      - install -Dm644 io.github.fastrizwaan.GoBird.png /app/share/icons/hicolor/512x512/apps/io.github.fastrizwaan.GoBird.png
+    sources:
+      # The /app tree of GoBird's own Flatpak build. It carries the Ladybird
+      # engine as Ladybird's own Flatpak ships it, without the Qt interface.
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: gobird.tar.xz
+        only-arches:
+          - x86_64
+        url: https://github.com/fastrizwaan/GoBird/releases/download/v0.1.0/gobird-0.1.0-x86_64.tar.xz
+        sha256: b4a2afeb20edd5645c458afaf668ba5b8f4f4dd441c0f0c5625d700216c104b6
+        size: 69538224
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: gobird-wrapper
+      - type: file
+        path: io.github.fastrizwaan.GoBird.desktop
+      - type: file
+        path: io.github.fastrizwaan.GoBird.metainfo.xml
+      - type: file
+        path: io.github.fastrizwaan.GoBird.png
