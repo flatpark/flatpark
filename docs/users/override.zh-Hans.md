@@ -43,16 +43,18 @@ flatpak override --user --filesystem=/run/media com.foobar2000.Foobar2000     # 
 
 **SSH 密钥。**`--socket=ssh-auth` 让应用通过你的 SSH agent 使用密钥，但看不到密钥本身；应用支持 agent 时优先用它。`--filesystem=~/.ssh:ro` 让应用读取密钥文件。
 
-**串口、安全密钥、摄像头。**Flatpak 没法只授权某一个设备，要么 `--device=all`，要么没有，所以只给确实需要的应用：
+**设备。**Flatpak 1.16 或更新版本支持 `--device=usb`（原始 USB 设备）和 `--device=input`（输入设备）。支持 USB portal 的应用可以请求访问单个 USB 设备。串口、hidraw（安全密钥）或直接访问摄像头仍可能需要 `--device=all`，所以只给确实需要的应用：
 
 ```sh
 flatpak override --user --device=all io.github.binaricat.Netcatty
 ```
 
+有些应用页面提供可尝试的更窄权限命令及恢复方法。
+
 **让应用保持离线。**`--unshare=network` 切断网络；检查更新、登录、在线功能都会停止。`--share=network` 恢复。
 
 ```sh
-flatpak override --user --unshare=network com.snipaste.Snipaste
+flatpak override --user --unshare=network io.github.jswysnemc.MarkShot
 ```
 
 **大小和显示问题。**应用页面会写出修复用的设置，通常是一个环境变量。`--unset-env=变量名` 去掉。
@@ -60,7 +62,6 @@ flatpak override --user --unshare=network com.snipaste.Snipaste
 ```sh
 flatpak override --user --env=GDK_SCALE=2 com.falconpdf.app
 flatpak override --user --env=UI_SCALE=2 com.schwab.thinkorswim
-flatpak override --user --env=WEBKIT_DISABLE_COMPOSITING_MODE=1 dev.aninsomniacy.rayburst
 ```
 
 **能在你的系统上执行命令的应用。**少数软件包为了某一个功能需要这项权限，页面上会标"隔离降低"并写明原因。收回后只有那个功能会停（Enpass 是浏览器扩展）：

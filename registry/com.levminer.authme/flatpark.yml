@@ -3,19 +3,33 @@ name: Authme
 summary: Desktop two-factor authentication (TOTP) client
 website: https://authme.levminer.com
 source_url: https://github.com/Levminer/authme
+developer:
+  type: person
+  github: Levminer
 build:
   manifest: com.levminer.authme.yml
   branch: stable
   mode: extra-data
 catalog:
   category: Security
+  subcategories: [passwords]
   tags:
     - 2FA
     - TOTP
     - Authenticator
     - Security
+  optional_overrides:
+    - id: device-access
+      args: ["--device=all"]
+      detail:
+        en: "Use a camera to import QR codes. This exposes all devices."
 update:
   command: ./resolve-update.sh
 policy:
   proprietary: false
-  dangerous_permissions: []
+  dangerous_permissions:
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        Without a password set ("no authentication" mode), Authme keeps the key
+        that encrypts your two-factor secrets in the system keyring (GNOME
+        Keyring and other Secret Service keyrings).

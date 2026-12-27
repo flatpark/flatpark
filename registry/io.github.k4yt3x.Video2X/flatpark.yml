@@ -1,0 +1,38 @@
+id: io.github.k4yt3x.Video2X
+name: Video2X
+summary: Upscale videos and interpolate frames with Vulkan (command line)
+website: https://docs.video2x.org/
+source_url: https://github.com/k4yt3x/video2x
+developer:
+  type: person
+  github: k4yt3x
+build:
+  manifest: io.github.k4yt3x.Video2X.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64]
+catalog:
+  interface: cli
+  category: AudioVideo
+  subcategories: [media-conversion]
+  tags: [Video, Upscaling, Vulkan, CLI, Frame Interpolation, Anime4K, Real-ESRGAN, Video Enhancement]
+  optional_overrides:
+    - id: network-input
+      args: ["--share=network"]
+      detail:
+        en: "Use network URLs as input."
+        zh-Hans: "使用网络 URL 作为输入。"
+    - id: removable-drives
+      args: ["--filesystem=/run/media"]
+      detail:
+        en: "External drives."
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --filesystem=home
+      reason: >-
+        A command-line tool takes the videos to upscale and their output as
+        paths, with no file chooser, so your working directory has to be
+        visible. It can read and change any file in your home folder.

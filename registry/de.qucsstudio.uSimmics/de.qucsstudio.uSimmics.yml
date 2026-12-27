@@ -1,0 +1,67 @@
+id: de.qucsstudio.uSimmics
+runtime: org.freedesktop.Platform
+runtime-version: '26.08'
+sdk: org.freedesktop.Sdk
+# Wine is org.winehq.Wine as the user installed it from Flathub, not bundled
+# (flatpark.yml requires it; the launcher says how to install it when it is
+# missing). The launcher is cellar's static CLI: it builds the user's Wine
+# prefix from /app/share/cellar/cellar.toml and links the extracted
+# application into that prefix.
+command: cellar
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  - --share=ipc
+  # Wine draws through its X11 driver (XWayland on Wayland desktops).
+  - --socket=x11
+  - --device=dri
+  # Circuit schematics, models and simulation output. cellar.toml shows the
+  # accessible home folders as H: in Windows file dialogs.
+  - --filesystem=xdg-documents
+  # New-WoW64 Wine runs 32-bit Windows code with no 32-bit Linux libraries, but
+  # Flatpak's default seccomp filter still kills it without this.
+  - --allow=multiarch
+  # org.winehq.Wine where flatpak installs it, per user and system-wide: the
+  # Wine cellar runs. An app, so it can't be mounted as an extension.
+  - --filesystem=~/.local/share/flatpak/app/org.winehq.Wine:ro
+  - --filesystem=/var/lib/flatpak/app/org.winehq.Wine:ro
+modules:
+  - name: usimmics
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - ln -s /app/extra/cellar /app/bin/cellar
+      - install -Dm644 cellar.toml /app/share/cellar/cellar.toml
+      - install -Dm644 de.qucsstudio.uSimmics.desktop /app/share/applications/de.qucsstudio.uSimmics.desktop
+      - install -Dm644 de.qucsstudio.uSimmics.metainfo.xml /app/share/metainfo/de.qucsstudio.uSimmics.metainfo.xml
+      - install -Dm644 de.qucsstudio.uSimmics.png /app/share/icons/hicolor/256x256/apps/de.qucsstudio.uSimmics.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: usimmics.zip
+        only-arches:
+          - x86_64
+        url: https://dd6um.darc.de/QucsStudio/uSimmics-6v0.zip
+        sha256: fb9c0dbd61af6ee8fd01a0827c63ba69537a7464d7b4dffd7eff408894dc003b
+        size: 47565767
+      # END MANAGED EXTRA-DATA
+      # cellar's static CLI (github.com/jing2uo/cellar), the launcher shared by
+      # FlatPark's Wine packages. Pinned by hand, outside the managed block.
+      - type: extra-data
+        filename: cellar-cli-x86_64
+        only-arches:
+          - x86_64
+        url: https://github.com/jing2uo/cellar/releases/download/v1.3.0/cellar-cli-x86_64
+        sha256: a34edfcbf09aad50e9f5b6392c70984d1b3705554da6161fb9ce08fc4eb717f3
+        size: 13537440
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: cellar.toml
+      - type: file
+        path: de.qucsstudio.uSimmics.desktop
+      - type: file
+        path: de.qucsstudio.uSimmics.metainfo.xml
+      - type: file
+        path: de.qucsstudio.uSimmics.png

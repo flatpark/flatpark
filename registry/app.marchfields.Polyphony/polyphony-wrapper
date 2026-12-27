@@ -1,0 +1,20 @@
+#!/bin/sh
+set -eu
+
+# The payload's Python packages (the orchestrator service, pylast,
+# discord-rpc and their native modules) sit in its lib/ tree, which is not
+# under /app/lib here, so add its site-packages to PYTHONPATH. The directory
+# name carries the interpreter version the payload was built for.
+for site in /app/extra/polyphony/lib/python3*/site-packages; do
+  [ -d "$site" ] || continue
+  PYTHONPATH="$site${PYTHONPATH:+:$PYTHONPATH}"
+  export PYTHONPATH
+done
+
+# The payload's share/ holds its GSettings schemas and icons. Prepend it and
+# keep the sandbox's own entries (runtime and host share dirs).
+export XDG_DATA_DIRS="/app/extra/polyphony/share:${XDG_DATA_DIRS:-/app/share:/usr/share}"
+
+# Vendor launcher, unmodified, from the install-time extra-data tree. Its
+# data, locale and orchestrator paths are set in the manifest's finish-args.
+exec /app/extra/polyphony/bin/polyphony "$@"

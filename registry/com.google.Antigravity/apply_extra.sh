@@ -11,7 +11,7 @@ cd "$extra_root"
 
 [ -f Antigravity.tar.gz ] || { echo "missing extra-data: Antigravity.tar.gz" >&2; exit 1; }
 
-# org.freedesktop.Platform ships tar + gzip.
+# org.freedesktop.Sdk ships tar + gzip.
 # --no-same-owner: on a system-wide install Flatpak runs apply_extra as root with
 # every capability dropped, so restoring the archive's recorded uid/gid fails and
 # aborts the unpack.
@@ -22,6 +22,8 @@ d="$(echo Antigravity-*)"
 [ -d "$d" ] || { echo "Antigravity app dir not found in tarball" >&2; exit 1; }
 rm -rf antigravity
 mv "$d" antigravity
-[ -x antigravity/antigravity ] || { echo "antigravity binary not found" >&2; exit 1; }
+# The Electron executable is antigravity-app (2.42.0 renamed it from
+# antigravity); the wrapper execs it by this name.
+[ -x antigravity/antigravity-app ] || { echo "antigravity-app binary not found" >&2; exit 1; }
 
 rm -f Antigravity.tar.gz

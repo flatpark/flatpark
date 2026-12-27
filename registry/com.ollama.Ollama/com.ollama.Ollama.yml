@@ -1,0 +1,44 @@
+id: com.ollama.Ollama
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+command: ollama
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Download models and expose the local inference API to clients.
+  - --share=network
+  # CUDA uses the NVIDIA compute device nodes exposed by the GPU grant.
+  - --device=dri
+  # Upstream stores models, keys and CLI history in ~/.ollama.
+  - --persist=.ollama
+modules:
+  - name: ollama
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 ollama-wrapper /app/bin/ollama
+      - install -Dm644 com.ollama.Ollama.desktop /app/share/applications/com.ollama.Ollama.desktop
+      - install -Dm644 com.ollama.Ollama.metainfo.xml /app/share/metainfo/com.ollama.Ollama.metainfo.xml
+      - install -Dm644 com.ollama.Ollama.svg /app/share/icons/hicolor/scalable/apps/com.ollama.Ollama.svg
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: ollama.tar.zst
+        only-arches:
+          - x86_64
+        url: https://github.com/ollama/ollama/releases/download/v0.40.26/ollama-linux-amd64.tar.zst
+        sha256: af4d3fd9162092b20626fcf1c28903d45fffe4b32a58a10343121467122a802d
+        size: 1757318934
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: ollama-wrapper
+      - type: file
+        path: com.ollama.Ollama.desktop
+      - type: file
+        path: com.ollama.Ollama.metainfo.xml
+      - type: file
+        path: com.ollama.Ollama.svg

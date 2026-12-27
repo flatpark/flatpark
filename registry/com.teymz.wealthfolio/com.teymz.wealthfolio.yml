@@ -19,6 +19,10 @@ finish-args:
   # The app keeps its profile's encryption key and sync credentials in the
   # desktop's Secret Service keyring; without it the profile cannot be opened.
   - --talk-name=org.freedesktop.secrets
+  # WebKitGTK's DMABUF renderer paints a blank window under many drivers inside the
+  # Flatpak sandbox. Disabling it is the reliable default for an opaque WebKitGTK
+  # window; a `flatpak override --env=` can still switch it back on.
+  - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
   # No filesystem grant: the database lives in the app's private per-app
   # directory, and CSV imports, exports and backups are picked through the file
   # chooser portal.
@@ -37,16 +41,16 @@ modules:
         filename: app.deb
         only-arches:
           - x86_64
-        url: https://github.com/wealthfolio/wealthfolio/releases/download/v3.13.0/Wealthfolio_3.13.0_amd64.deb
-        sha256: 76466108b1ba46ee3bb8a9c3f316adb64ce4cf801b3a1d05b3c1d365a4a488db
-        size: 70863144
+        url: https://github.com/wealthfolio/wealthfolio/releases/download/v3.14.1/Wealthfolio_3.14.1_amd64.deb
+        sha256: 0e147c1f97032533fb19945d03b5e45760142cf3a7fd0ac9abd5c1ad5124ee06
+        size: 74329612
       - type: extra-data
         filename: app.deb
         only-arches:
           - aarch64
-        url: https://github.com/wealthfolio/wealthfolio/releases/download/v3.13.0/Wealthfolio_3.13.0_arm64.deb
-        sha256: 257f46ea17ef3d4615f46323d5cce9b60786cfab41daa10d60a0888ba461b411
-        size: 72762670
+        url: https://github.com/wealthfolio/wealthfolio/releases/download/v3.14.1/Wealthfolio_3.14.1_arm64.deb
+        sha256: 30630ac6f0bcf18018ecd87c6bc13d0bf4e5dd827f35ef892c967d2388d0d120
+        size: 76141474
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

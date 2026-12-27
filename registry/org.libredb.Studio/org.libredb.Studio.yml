@@ -20,6 +20,9 @@ finish-args:
   # so a database running on the host is reachable without any filesystem
   # permission.
   - --share=network
+  # WebKitGTK's DMABUF renderer paints a blank window under many drivers inside the
+  # Flatpak sandbox. Disabling it is the reliable default for a WebKitGTK app.
+  - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
   # No --filesystem=home. Connections, query history and the generated
   # credentials live in the app's own per-app data directory, and every network
   # database is reached over TCP - including one on the host at 127.0.0.1.
@@ -47,16 +50,16 @@ modules:
         filename: libredb-studio-desktop.deb
         only-arches:
           - x86_64
-        url: https://github.com/libredb/libredb-studio/releases/download/1.3.0/libredb-studio-desktop_1.3.0_amd64.deb
-        sha256: 96366b16e696296edd71b3051fbbbbecff0cc71847ffe2a131c58f0599a6037c
-        size: 148710888
+        url: https://github.com/libredb/libredb-studio/releases/download/2.7.0/libredb-studio-desktop_2.7.0_amd64.deb
+        sha256: f0767ea067ec1e11ba0f6f9d61b4de8524047481894b6e79d61ee62b6b15bf6d
+        size: 123574002
       - type: extra-data
         filename: libredb-studio-desktop.deb
         only-arches:
           - aarch64
-        url: https://github.com/libredb/libredb-studio/releases/download/1.3.0/libredb-studio-desktop_1.3.0_arm64.deb
-        sha256: 61c4a141526ea7a78f032dc8b43da60135eb3f175ca904c21aee61a65b3b5674
-        size: 146164236
+        url: https://github.com/libredb/libredb-studio/releases/download/2.7.0/libredb-studio-desktop_2.7.0_arm64.deb
+        sha256: 58ea50be1a2efd67266acfea6c74936ee98871f37f7bb0c58be312eca2f27804
+        size: 121550834
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

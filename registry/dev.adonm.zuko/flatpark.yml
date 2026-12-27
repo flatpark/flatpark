@@ -3,12 +3,17 @@ name: Zuko
 summary: Private remote shells over Iroh
 website: https://zuko.adonm.dev/
 source_url: https://github.com/adonm/zuko
+developer:
+  type: person
+  github: adonm
 build:
   manifest: dev.adonm.zuko.yml
   branch: stable
   mode: extra-data
 catalog:
-  category: Network
+  upstream_issues: https://github.com/adonm/zuko/issues
+  category: System
+  subcategories: [remote-access]
   upstream_approved: true
   tags:
     - Remote Access
@@ -16,8 +21,16 @@ catalog:
     - Shell
     - Iroh
     - Peer-to-peer
+  host_setup:
+    - en: "Use a Wayland session with an unlocked Secret Service keyring."
+      zh-Hans: "请使用 Wayland 会话，并解锁提供 Secret Service 的密钥环。"
 update:
   command: ./resolve-update.sh
 policy:
   proprietary: false
-  dangerous_permissions: []
+  dangerous_permissions:
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        Zuko keeps your client identity and saved hosts, which let it reconnect
+        to your machines, in the system keyring (GNOME Keyring and other Secret
+        Service keyrings).

@@ -1,0 +1,31 @@
+#!/bin/sh
+set -eu
+
+# Alfis stores its database and resolves relative key and config paths in its working directory.
+umask 077
+mkdir -p "$XDG_DATA_HOME/alfis"
+cd "$XDG_DATA_HOME/alfis"
+
+if [ ! -e alfis.toml ] && [ ! -L alfis.toml ]; then
+    # Seed only the user copy. Publish it atomically without replacing an existing config.
+    seed=$(mktemp .alfis.toml.XXXXXX)
+    trap 'rm -f "$seed"' EXIT
+    awk '
+        /^\[[^]]+\]/ { dns = ($0 == "[dns]") }
+        dns && /^[[:space:]]*listen[[:space:]]*=/ {
+            print "listen = \"127.0.0.3:15353\""
+            changed++
+            next
+        }
+        { print }
+        END { if (changed != 1) exit 1 }
+    ' /app/extra/alfis.toml > "$seed" || {
+        printf '%s\n' 'Could not seed the Alfis DNS listener from the upstream config' >&2
+        exit 1
+    }
+    ln "$seed" alfis.toml || [ -f alfis.toml ]
+    rm -f "$seed"
+    trap - EXIT
+fi
+
+exec /app/extra/alfis "$@"

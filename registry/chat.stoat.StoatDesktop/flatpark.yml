@@ -3,25 +3,35 @@ name: Stoat
 summary: Open source, user-first chat platform
 website: https://stoat.chat
 source_url: https://github.com/stoatchat/for-desktop
+developer:
+  type: organization
+  github: stoatchat
 build:
   manifest: chat.stoat.StoatDesktop.yml
   branch: stable
   mode: extra-data
   arches: [x86_64, aarch64]
 catalog:
-  category: Network
+  category: Communication
+  subcategories: [chat]
   upstream_approved: false
   tags:
     - Chat
     - Revolt
     - Voice
     - Electron
+  optional_overrides:
+    - id: direct-pipewire
+      args: ["--filesystem=xdg-run/pipewire-0"]
+      detail:
+        en: "Share application audio with its window. Direct PipeWire access also exposes cameras and other media streams."
 update:
   command: ./resolve-update.sh
 policy:
   proprietary: false
   dangerous_permissions:
-    # Video calls: Chromium opens webcams through /dev/video*, which no
-    # narrower --device exposes. Upstream sets the same grant in its own
-    # Flatpak build of this app id.
-    - --device=all
+    - permission: --device=all
+      reason: >-
+        Video calls: Chromium opens webcams through /dev/video*, which no
+        narrower grant exposes. It also opens USB and other devices. Upstream's
+        own Flatpak of this app grants the same.

@@ -1,0 +1,36 @@
+id: codes.muteki.Muteki
+name: Muteki
+summary: Control plane for teams of coding agents
+website: https://muteki.codes/
+source_url: https://github.com/FishCodeTech/muteki
+developer:
+  type: organization
+  github: FishCodeTech
+build:
+  manifest: codes.muteki.Muteki.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64, aarch64]
+catalog:
+  interface: web
+  category: AI
+  subcategories: [coding-agents, security-testing]
+  tags: [AI, Coding, Agents, Security, CTF]
+  web_ui:
+    url: http://127.0.0.1:3101
+    launch:
+      en: "Start the app to run the server in a terminal, then open the URL in your browser. Keep the terminal open while using the Web UI."
+      zh-Hans: "启动应用后，服务器会在终端中运行。请在浏览器中打开此地址，并在使用网页界面时保持终端开启。"
+  known_limitations:
+    - en: "Docker container workers are unavailable. Choose Local in the workspace’s Worker settings."
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --filesystem=home
+      reason: >-
+        Muteki is an AI agent: a task can touch whatever in your home folder
+        it needs, your projects, documents and the agents' own settings, so
+        it can read and change any file there, SSH keys and shell startup
+        files included.

@@ -3,6 +3,9 @@ name: Cline
 summary: AI coding agent
 website: https://cline.bot
 source_url: https://github.com/cline/cline
+developer:
+  type: organization
+  github: cline
 build:
   manifest: bot.cline.app.yml
   branch: stable
@@ -10,6 +13,7 @@ build:
   arches: [x86_64]
 catalog:
   category: AI
+  subcategories: [coding-agents]
   upstream_approved: false
   tags:
     - AI
@@ -20,4 +24,10 @@ update:
   command: ./resolve-update.sh
 policy:
   proprietary: false
-  dangerous_permissions: []
+  dangerous_permissions:
+    - permission: --filesystem=home
+      reason: >-
+        Cline is an AI agent: a task can touch whatever in your home folder
+        it needs, your projects, documents and the agents' own settings, so
+        it can read and change any file there, SSH keys and shell startup
+        files included.

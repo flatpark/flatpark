@@ -1,0 +1,13 @@
+#!/bin/sh
+# Appends the extra-data library, helper binary, and Python site-packages paths
+# to existing environment lists so Patina finds its bundled libmpv, yt-dlp,
+# Deno, and yt-dlp-ejs without overwriting inherited values.
+export LD_LIBRARY_PATH="/app/extra/patina/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export PATH="/app/extra/patina/bin:$PATH"
+for py_site in /app/extra/patina/lib/python*/site-packages; do
+    if [ -d "$py_site" ]; then
+        export PYTHONPATH="$py_site${PYTHONPATH:+:$PYTHONPATH}"
+        break
+    fi
+done
+exec /app/extra/patina/bin/patina "$@"

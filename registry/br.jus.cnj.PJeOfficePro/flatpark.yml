@@ -7,7 +7,8 @@ build:
   branch: stable
   mode: extra-data
 catalog:
-  category: Office
+  category: Security
+  subcategories: [encryption]
   upstream_approved: false
   tags:
     - Brazil
@@ -15,6 +16,9 @@ catalog:
     - DigitalSignature
     - ICP-Brasil
     - Legal
+  host_setup:
+    - en: "To use A3 tokens or smart cards, install the vendor driver on the host, start pcscd, and register the driver with p11-kit if needed."
+      zh-Hans: "使用 A3 令牌或智能卡时，请在宿主机上安装供应商驱动，启动 pcscd，并按需向 p11-kit 注册驱动。"
 update:
   command: ./resolve-update.sh
 policy:
@@ -25,5 +29,5 @@ policy:
 packaging:
   - kind: injected-code
     detail:
-      en: "A small PKCS#11 module, which PJeOffice Pro loads through its own PKCS11_DRIVER setting, passes A3 token calls to the host's p11-kit, so the token driver runs on the host."
-      zh-Hans: "一个小型 PKCS#11 模块，由 PJeOffice Pro 通过它自己的 PKCS11_DRIVER 设置加载，把 A3 令牌的调用转给宿主的 p11-kit，令牌驱动在宿主上运行。"
+      en: "A small PKCS#11 module, which PJeOffice Pro loads through its own PKCS11_DRIVER setting, passes A3 token calls to the host's p11-kit, so the token driver runs on the host. It hides p11-kit's trust slots, which hold no key."
+      zh-Hans: "一个小型 PKCS#11 模块，由 PJeOffice Pro 通过它自己的 PKCS11_DRIVER 设置加载，把 A3 令牌的调用转给宿主的 p11-kit，令牌驱动在宿主上运行。它会隐藏 p11-kit 的信任槽（其中没有私钥）。"

@@ -1,0 +1,76 @@
+#!/bin/sh
+set -eu
+# Muteki keeps its database, secrets and run workspaces in its state
+# directory; put it in the app's own data folder unless the user chose one.
+MUTEKI_STATE_DIR="${MUTEKI_STATE_DIR:-${XDG_DATA_HOME}/muteki}"
+export MUTEKI_STATE_DIR
+mkdir -p "$MUTEKI_STATE_DIR"
+
+# mise puts only its shims on PATH, and every shim is a symlink to the mise
+# binary itself. Muteki identifies a CLI by its canonical path, so with the
+# shims all agent CLIs look like the same file: their cached versions get
+# mixed up, and the planner cannot find the TypeBox library that ships next
+# to Pi installed with npm. Build a directory of links to the real binaries
+# that mise would run and put it before the shims. mise is asked which
+# binary each tool resolves to, so its own choice between two installs of
+# the same command (for example Pi from the registry and Pi from npm) is
+# kept. The directory is rebuilt on every start, so upgrades are followed.
+BIN_DIR="${XDG_DATA_HOME}/flatpark-mise-bins"
+if command -v mise >/dev/null 2>&1 && mkdir -p "$BIN_DIR" 2>/dev/null; then
+    rm -f "$BIN_DIR"/* 2>/dev/null || true
+    mise bin-paths 2>/dev/null | while IFS= read -r dir; do
+        [ -d "$dir" ] || continue
+        for file in "$dir"/*; do
+            if [ ! -f "$file" ] || [ ! -x "$file" ]; then continue; fi
+            name=${file##*/}
+            target=$file
+            # An npm tool installed by mise is a small shell script in
+            # node_modules/.bin. For Pi, link to the package's own cli.js
+            # instead, so that the canonical path sits inside the package
+            # where its dependencies (TypeBox) can be found.
+            case $name:$dir in
+                pi:*/node_modules/.bin)
+                    js=$(sed -n 's|^# aube-bin-shim .* target=\.\./|../|p' "$file" 2>/dev/null | head -n 1)
+                    if [ -n "$js" ] && [ -f "$dir/$js" ]; then
+                        target="$dir/$js"
+                    fi
+                    ;;
+            esac
+            real=$(mise which "$name" 2>/dev/null || true)
+            if [ -n "$real" ] && [ "$(readlink -f "$real")" != "$(readlink -f "$file")" ]; then
+                continue
+            fi
+            if [ -e "$BIN_DIR/$name" ] || [ -L "$BIN_DIR/$name" ]; then continue; fi
+            if [ "$name" = pi ] && [ -f /app/extra/typebox/package.json ]; then
+                # Muteki looks for TypeBox in the directories above the
+                # canonical path of the Pi binary. A link would resolve to the
+                # real file, which for the standalone Pi build has no
+                # node_modules, so Pi gets a small launcher script instead and
+                # TypeBox is placed next to it. Pi installed from npm keeps
+                # working the same way.
+                {
+                    printf '#!/bin/sh\n'
+                    printf 'exec "%s" "$@"\n' "$(readlink -f "$target")"
+                } > "$BIN_DIR/pi"
+                chmod 755 "$BIN_DIR/pi"
+                mkdir -p "$BIN_DIR/node_modules"
+                ln -sfn /app/extra/typebox "$BIN_DIR/node_modules/typebox"
+            else
+                ln -s "$target" "$BIN_DIR/$name"
+            fi
+        done
+    done
+    PATH="$BIN_DIR:$PATH"
+    export PATH
+fi
+
+# With no arguments, start the web UI as upstream's README does
+# (muteki-server web); arguments are passed through unchanged.
+if [ "$#" -eq 0 ]; then
+    set -- web
+fi
+if [ "$1" = web ]; then
+    printf '%s\n' 'Muteki: open http://127.0.0.1:3101 in your browser once the server is listening.' \
+        'Keep this terminal open while you use it; press Ctrl+C to stop the server.' '' >&2
+fi
+exec /app/bin/flatpark-sdk-extension-launcher /app/extra/muteki/bin/muteki-server "$@"

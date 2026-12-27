@@ -1,0 +1,31 @@
+id: com.ollama.Ollama
+name: Ollama (CUDA)
+summary: Run local language models with NVIDIA CUDA acceleration
+website: https://ollama.com
+source_url: https://github.com/ollama/ollama
+developer:
+  type: organization
+  github: ollama
+build:
+  manifest: com.ollama.Ollama.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64]
+catalog:
+  interface: cli
+  category: AI
+  subcategories: [local-models]
+  tags: [AI, LLM, CUDA, NVIDIA, CLI, GGUF]
+  optional_overrides:
+    - id: cuda-device-fallback
+      args: ["--device=all"]
+      detail:
+        en: "If CUDA is not detected, allow access to all devices, including cameras and USB devices."
+        zh-Hans: "如果无法检测到 CUDA，可授予对所有设备的访问权限，包括摄像头及 USB 设备。"
+  known_limitations:
+    - en: "Commands that install or launch host coding tools are unavailable. The package does not install a background system service."
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions: []

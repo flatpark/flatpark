@@ -14,10 +14,13 @@ finish-args:
   - --device=dri
   # Network access for AI models, Shiny live server, and package installations
   - --share=network
-  # Workspace file access across user directories for data science notebooks & projects
+  # Projects live anywhere under home.
   - --filesystem=home
-  # Host execution portal for spawning host toolchains (R, Quarto, Python) via flatpak-spawn
-  - --talk-name=org.freedesktop.Flatpak
+  # WebKitGTK's DMABUF renderer can render a blank/frozen window under certain
+  # GPU drivers inside a Flatpak container sandbox; disable DMABUF by default for safety.
+  - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
+  # FLATPARK_DROP: The wrapper sets PATH for the /app/extra layout instead.
+  # - --env=PATH=/app/bin:/app/toolchain/bin:/usr/bin
 modules:
   - name: imladris
     buildsystem: simple
@@ -32,12 +35,19 @@ modules:
     sources:
       # BEGIN MANAGED EXTRA-DATA
       - type: extra-data
-        filename: imladris.deb
+        filename: imladris-flatpak.tar.gz
         only-arches:
           - x86_64
-        url: https://github.com/Antux912012/imladris/releases/download/v0.17.0/imladris_0.17.0_amd64.deb
-        sha256: b0ea6bfb11ba173d2ae6f2b03b335fa7de091703c5c5fe9d57452bb2ddd90dbb
-        size: 1459312
+        url: https://github.com/Antux912012/imladris/releases/download/v0.49.9/io.github.Antux912012.Imladris-flatpak-x86_64.tar.gz
+        sha256: 9d6c746c41dee81be7b944f295c710eee068f7b64020ac1d48b4ba2961b211d0
+        size: 15591869
+      - type: extra-data
+        filename: imladris-flatpak.tar.gz
+        only-arches:
+          - aarch64
+        url: https://github.com/Antux912012/imladris/releases/download/v0.49.9/io.github.Antux912012.Imladris-flatpak-aarch64.tar.gz
+        sha256: eb61c382ac979351d9caa52e4cea933b6a1845bb10c6183d53e718d496df64e0
+        size: 15133788
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

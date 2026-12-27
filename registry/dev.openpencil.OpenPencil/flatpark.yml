@@ -12,12 +12,16 @@ name: OpenPencil
 summary: Open-source design editor that reads and writes native Figma .fig files
 website: https://openpencil.dev
 source_url: https://github.com/open-pencil/open-pencil
+developer:
+  type: organization
+  github: open-pencil
 build:
   manifest: dev.openpencil.OpenPencil.yml
   branch: stable
   mode: extra-data
 catalog:
   category: Graphics
+  subcategories: [vector-design]
   tags:
     - Design
     - Vector
@@ -26,8 +30,17 @@ catalog:
     - Prototyping
     - Tauri
     - AI
+  optional_overrides:
+    - id: device-access
+      args: ["--device=all"]
+      detail:
+        en: "Use discrete GPU device nodes for canvas rendering when the default access is insufficient. This exposes all devices."
 update:
   command: ./resolve-update.sh
 policy:
   proprietary: false
-  dangerous_permissions: []
+  dangerous_permissions:
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        OpenPencil keeps the API keys of the AI providers you configure in the
+        system keyring (GNOME Keyring and other Secret Service keyrings).

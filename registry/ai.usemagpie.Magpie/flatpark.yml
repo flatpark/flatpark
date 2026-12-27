@@ -3,6 +3,9 @@ name: magpie
 summary: Pick and route models for AI coding agents
 website: https://usemagpie.ai
 source_url: https://github.com/yetone/magpie
+developer:
+  type: person
+  github: yetone
 build:
   manifest: ai.usemagpie.Magpie.yml
   branch: stable
@@ -10,15 +13,26 @@ build:
   arches: [x86_64, aarch64]
 catalog:
   category: AI
+  subcategories: [ai-utilities]
   tags:
     - AI
     - Agents
     - Models
     - Development
     - Wails
+  known_limitations:
+    - en: "The app cannot run agent CLIs installed on the host or check if a host agent is running."
+      zh-Hans: "应用无法运行宿主机上安装的代理命令行工具，也无法检查宿主机上的代理是否在运行。"
+    - en: "Launch at login is unavailable."
+      zh-Hans: "无法在登录时自动启动。"
 update:
   command: ./resolve-update.sh
 policy:
   proprietary: false
   dangerous_permissions:
-    - --filesystem=home
+    - permission: --filesystem=home
+      reason: >-
+        Magpie reads and rewrites the settings of every AI agent it routes,
+        which live in ~/.<agent>, ~/.config/<agent> and ~/.local/share/<agent>.
+        Those files may hold provider API keys and OAuth tokens, and the grant
+        reaches the rest of your home folder too.

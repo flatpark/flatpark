@@ -1,14 +1,23 @@
 // llms.txt (llmstxt.org): a plain-markdown index for AI assistants answering
 // "how do I install <app> on Linux". Generated from the same catalog data as
 // the pages so it never drifts from what the remote actually serves.
-import { loadApps, loadCatalog } from '../lib/data.mjs';
+import { isExtension, loadApps, loadCatalog } from '../lib/data.mjs';
 import { buildNav, flattenNav, getDocsFor } from '../lib/docs';
 
 export async function GET() {
   const { repo } = loadCatalog();
-  const apps = loadApps();
+  const all = loadApps();
+  const apps = all.filter((a) => !isExtension(a));
+  const extensions = all.filter(isExtension);
   const docs = flattenNav(buildNav(await getDocsFor('en')));
   const site = (repo.homepage || 'https://flatpark.org').replace(/\/$/, '');
+  // A shared extension (build.shared) has no parent to name.
+  const extensionOf = (a) =>
+    a.parent
+      ? `extension for ${a.parent.name}`
+      : a.consumers?.length
+        ? `shared extension, used by ${a.consumers.map((c) => c.name).join(', ')}`
+        : 'shared extension';
 
   const lines = [
     `# ${repo.title}`,
@@ -30,9 +39,22 @@ export async function GET() {
         `- [${a.name}](${site}/apps/${a.id}/): ${a.summary}. Install: \`${a.installCmd}\``,
     ),
     '',
+    ...(extensions.length
+      ? [
+          '## Extensions',
+          '',
+          'Add-ons that run inside another app; the install command brings the app along. A shared extension has no app of its own: it comes with each app that uses it.',
+          '',
+          ...extensions.map(
+            (a) =>
+              `- [${a.name}](${site}/apps/${a.id}/): ${a.summary} (${extensionOf(a)}). Install: \`${a.installCmd}\``,
+          ),
+          '',
+        ]
+      : []),
     '## Docs',
     '',
-    `Every page is also served as Markdown at the same path with \`.md\`; [llms-full.txt](${site}/llms-full.txt) has all of them in one file.`,
+    `Every docs page is also served as Markdown at the same path with \`.md\` (or by sending \`Accept: text/markdown\`); [llms-full.txt](${site}/llms-full.txt) has all of them in one file.`,
     '',
     ...docs.map((d) => `- [${d.title}](${site}/docs/${d.base}.md)${d.description ? `: ${d.description}` : ''}`),
     `- [Browse by category](${site}/apps/)`,

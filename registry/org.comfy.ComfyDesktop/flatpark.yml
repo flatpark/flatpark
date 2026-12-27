@@ -3,6 +3,9 @@ name: Comfy Desktop
 summary: Install and manage isolated ComfyUI environments
 website: https://www.comfy.org/
 source_url: https://github.com/Comfy-Org/Comfy-Desktop
+developer:
+  type: organization
+  github: Comfy-Org
 build:
   manifest: org.comfy.ComfyDesktop.yml
   branch: stable
@@ -10,10 +13,17 @@ build:
   arches: [x86_64]
 catalog:
   category: AI
-  tags: [ComfyUI, Image generation, Python, CUDA]
+  subcategories: [image-generation]
+  stars_repo: Comfy-Org/ComfyUI
+  tags: [ComfyUI, Image generation, Python, CUDA, Generative AI]
+  optional_overrides:
+    - id: cuda-device-fallback
+      args: ["--device=all"]
+      detail:
+        en: "If CUDA is not detected, allow access to all devices, including cameras and USB devices."
+        zh-Hans: "如果无法检测到 CUDA，可授予对所有设备的访问权限，包括摄像头及 USB 设备。"
 update:
   command: ./resolve-update.sh
 policy:
   proprietary: false
-  dangerous_permissions:
-    - --device=all
+  dangerous_permissions: []

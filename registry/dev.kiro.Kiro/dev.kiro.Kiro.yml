@@ -1,5 +1,6 @@
 id: dev.kiro.Kiro
-runtime: org.freedesktop.Platform
+# The SDK provides Git and development tools inside the sandbox.
+runtime: org.freedesktop.Sdk
 runtime-version: "26.08"
 sdk: org.freedesktop.Sdk
 # Electron app: use the Electron base app, which ships zypak. zypak redirects
@@ -17,7 +18,7 @@ finish-args:
   # VS Code-derived editor. The prebuilt tree bundles Chromium, its ffmpeg and
   # swiftshader libraries, the Node-based extension host and every bundled
   # extension; the GTK3, NSS, ATK, CUPS, DRM/GBM, ALSA and X11 stacks come from
-  # org.freedesktop.Platform 26.08.
+  # org.freedesktop.Sdk 26.08.
   - --share=ipc
   # Model requests, sign-in, the extension marketplace and update checks.
   - --share=network
@@ -44,12 +45,20 @@ finish-args:
   # zypak's spawned child/zygote processes, which the wrapper's own `unset`
   # cannot reach, never start as plain Node.
   - --unset-env=ELECTRON_RUN_AS_NODE
+  # mise tools installed for this app take precedence over the SDK's tools.
+  - --env=PATH=/app/lib/flatpark-mise/bin:/var/data/mise/shims:/app/bin:/usr/bin
+add-extensions:
+  org.flatpark.Mise:
+    directory: lib/flatpark-mise
+    version: '1'
 modules:
   - name: kiro
     buildsystem: simple
     build-commands:
       - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - mkdir -p /app/lib/flatpark-mise
       - install -Dm755 kiro-wrapper /app/bin/kiro
+      - install -Dm755 sdk-extension-launcher.sh /app/bin/flatpark-sdk-extension-launcher
       - install -Dm644 dev.kiro.Kiro.desktop /app/share/applications/dev.kiro.Kiro.desktop
       - install -Dm644 dev.kiro.Kiro.url-handler.desktop /app/share/applications/dev.kiro.Kiro.url-handler.desktop
       - install -Dm644 dev.kiro.Kiro.metainfo.xml /app/share/metainfo/dev.kiro.Kiro.metainfo.xml
@@ -61,21 +70,23 @@ modules:
         filename: kiro.deb
         only-arches:
           - x86_64
-        url: https://prod.download.desktop.kiro.dev/releases/stable/linux-x64/signed/1.4.154/deb/kiro-ide-1.4.154-stable-linux-x64.deb
-        sha256: 72c8aaa43e9fe70866486f5914c4a9db0574071ac0be75cc1217e3d3fa2493f6
-        size: 204218244
+        url: https://prod.download.desktop.kiro.dev/releases/stable/linux-x64/signed/1.7.76/deb/kiro-ide-1.7.76-stable-linux-x64.deb
+        sha256: c7277a46ad253a30dc38127b813f95b74054f53fcdc6b9f92ccea17c7fe2597d
+        size: 215109496
       - type: extra-data
         filename: kiro.deb
         only-arches:
           - aarch64
-        url: https://prod.download.desktop.kiro.dev/releases/stable/linux-arm64/signed/1.4.154/deb/kiro-ide-1.4.154-stable-linux-arm64.deb
-        sha256: 75d39ed5b0988a41513d9462ecad60399a96552eff417c64e1c2f2649390e7a3
-        size: 195632552
+        url: https://prod.download.desktop.kiro.dev/releases/stable/linux-arm64/signed/1.7.76/deb/kiro-ide-1.7.76-stable-linux-arm64.deb
+        sha256: f8049960dd6e7012967013728d9a4c214ad6aa2af8866e70475745b550e8d19a
+        size: 206283644
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh
       - type: file
         path: kiro-wrapper
+      - type: file
+        path: ../_shared/sdk-extension-launcher.sh
       - type: file
         path: dev.kiro.Kiro.desktop
       - type: file

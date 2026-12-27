@@ -3,12 +3,17 @@ name: Gifkino
 summary: Edit animated GIFs along the time axis
 website: https://github.com/zbcoding/gifkino
 source_url: https://github.com/zbcoding/gifkino
+developer:
+  type: person
+  github: zbcoding
 build:
   manifest: io.github.zbcoding.Gifkino.yml
   branch: stable
   mode: extra-data
 catalog:
+  upstream_issues: https://github.com/zbcoding/gifkino/issues
   category: Graphics
+  subcategories: [image-editing, video-editing]
   upstream_approved: true
   tags:
     - GIF
@@ -16,8 +21,24 @@ catalog:
     - VideoEditor
     - Graphics
     - GTK
+  optional_overrides:
+    - id: pictures-access
+      args: ["--filesystem=xdg-pictures"]
+      detail:
+        en: "Read and write GIFs in Pictures without the portal."
+    - id: videos-access
+      args: ["--filesystem=xdg-videos"]
+      detail:
+        en: "Import clips straight from Videos."
 update:
   command: ./resolve-update.sh
+upstream:
+  manifest: io.github.zbcoding.Gifkino.yml
+  accept_missing_modules:
+    # The ffmpeg, ffprobe and gifsicle programs come inside the pinned /app tree
+    # from upstream's own build.
+    - ffmpeg
+    - gifsicle
 policy:
   proprietary: false
   dangerous_permissions: []

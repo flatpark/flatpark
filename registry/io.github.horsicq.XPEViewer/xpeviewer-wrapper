@@ -1,0 +1,20 @@
+#!/bin/sh
+set -eu
+
+# XPEViewer's AppDir is staged by apply_extra to /app/extra/xpeviewer. Its
+# AppRun is a symlink to the binary, so run the binary directly and reproduce
+# only what AppRun would do: nothing — upstream sets no variables, its paths
+# come from the qt.conf beside the binary and the $ORIGIN/../lib RUNPATH.
+# QT_QPA_PLATFORM is pinned to xcb in the manifest's finish-args.
+
+extra_root=/app/extra
+launcher_file="$extra_root/launcher"
+launcher="xpeviewer"
+if [ -r "$launcher_file" ]; then
+  read -r recorded < "$launcher_file" || recorded=""
+  [ -n "$recorded" ] && launcher="$recorded"
+fi
+
+# Launch by absolute path and leave the working directory alone: it is
+# inherited by the processes the app spawns.
+exec "$extra_root/xpeviewer/usr/bin/$launcher" "$@"

@@ -3,6 +3,9 @@ name: Audacity
 summary: Record, edit and mix audio with Audacity 4
 website: https://www.audacityteam.org/
 source_url: https://github.com/audacity/audacity
+developer:
+  type: organization
+  github: audacity
 build:
   manifest: org.audacityteam.Audacity.yml
   branch: stable
@@ -10,7 +13,34 @@ build:
   arches: [x86_64]
 catalog:
   category: AudioVideo
-  tags: [Audio, Recording, Editing, Music]
+  subcategories: [audio-production]
+  tags: [Audio, Recording, Editing, Music, Audio Editor]
+  optional_overrides:
+    - id: online-features
+      args: ["--share=network"]
+      detail:
+        en: "Enable audio.com and other online features."
+        zh-Hans: "启用 audio.com 和其他在线功能。"
+    - id: wayland-backend
+      args: ["--socket=wayland", "--env=AU_QT_QPA_PLATFORM=wayland"]
+      detail:
+        en: "Use Audacity’s native Wayland backend."
+        zh-Hans: "使用 Audacity 的原生 Wayland 后端。"
+    - id: downloads
+      args: ["--filesystem=xdg-download"]
+      detail:
+        en: "Work with projects in Downloads."
+        zh-Hans: "处理“下载”文件夹中的工程。"
+    - id: vst-access
+      args: ["--filesystem=~/.vst:ro", "--filesystem=~/.vst3:ro", "--filesystem=~/.lv2:ro"]
+      detail:
+        en: "Optional access to audio plug-ins installed in your home folder."
+    - id: direct-pipewire
+      args: ["--filesystem=xdg-run/pipewire-0"]
+      detail:
+        en: "Enable the ALSA PipeWire device. Direct PipeWire access also exposes cameras and other apps’ media streams."
+  known_limitations:
+    - en: "JACK through PipeWire is unavailable without a compatible JACK client library, which the package does not supply."
 update:
   command: ./resolve-update.sh
 policy:

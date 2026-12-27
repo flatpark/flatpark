@@ -1,0 +1,13 @@
+#!/bin/sh
+# Runs Valent's own build from the tree apply_extra unpacked, on the GNOME
+# runtime it was built against. The tree carries the libraries the runtime
+# lacks (evolution-data-server, libical, libphonenumber, libpeas, libei,
+# libportal) under its lib/; the vendor finds them in /app/lib, here they
+# live a level deeper, so they go on the loader path, and its data dir on
+# XDG_DATA_DIRS. GSETTINGS_SCHEMA_DIR is set in the manifest.
+# /app/lib/evolution-data-server and
+# /app/share/locale, paths compiled into the libraries, are symlinks into
+# the tree (see the manifest).
+export LD_LIBRARY_PATH="/app/extra/valent/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export XDG_DATA_DIRS="/app/extra/valent/share${XDG_DATA_DIRS:+:$XDG_DATA_DIRS}"
+exec /app/extra/valent/bin/valent "$@"

@@ -1,0 +1,29 @@
+#!/bin/sh
+set -eu
+
+# Blick announces new releases itself, and its Update button downloads
+# upstream's own .flatpak bundle and hands it to the software installer: a
+# second install of the same app id beside this one. Updates to this package
+# arrive through Flatpak instead, so on first run, before the app starts, seed
+# its settings with the notice turned off. Blick keeps its settings in GLib's
+# keyfile inside the sandbox; the seed runs only while that file does not
+# exist, so existing settings and the user's own choice later (Preferences ->
+# Updates) are untouched.
+keyfile="${XDG_CONFIG_HOME:-$HOME/.config}/glib-2.0/settings/keyfile"
+if [ ! -e "$keyfile" ]; then
+    mkdir -p "${keyfile%/*}"
+    seed="$(mktemp "${keyfile%/*}/.flatpark-blick.XXXXXX")"
+    printf '[io/github/Replexo/Blick]\nupdate-notifications=false\n' > "$seed"
+    # Publish a complete file without replacing one another launch made
+    # (hard link, then check-and-remove).
+    ln "$seed" "$keyfile" 2>/dev/null || [ -e "$keyfile" ]
+    rm -f "$seed"
+fi
+
+# Blick is upstream's AppImage, unpacked by apply_extra into the AppDir at
+# /app/extra/blick. Starting its AppRun is how the AppImage itself starts: the
+# sharun launcher runs upstream's hooks (one links the bundle's patched
+# hardcoded paths under the sandbox's private /tmp) and then bin/blick, which
+# loads the bundle's own libraries. Nothing is added to LD_LIBRARY_PATH here,
+# so the bundle's libraries stay inside it.
+exec /app/extra/blick/AppRun "$@"

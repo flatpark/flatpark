@@ -1,0 +1,35 @@
+id: io.github.captechomar.Couchtunes
+name: Couchtunes
+summary: An Apple Music-style player for your Navidrome server
+website: https://github.com/CaptechOmar/Couchtunes
+source_url: https://github.com/CaptechOmar/Couchtunes
+developer:
+  type: person
+  github: CaptechOmar
+build:
+  manifest: io.github.captechomar.Couchtunes.yml
+  branch: stable
+  mode: extra-data
+catalog:
+  category: AudioVideo
+  subcategories: [music]
+  upstream_approved: true
+  tags:
+    - Music
+    - Player
+    - Navidrome
+    - Subsonic
+    - Gamepad
+    - Electron
+    - Streaming
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions:
+    # The developer asked for this grant (flatpark#1286).
+    - permission: --device=all
+      reason: >-
+        Game controllers for couch mode: some are read through /dev/hidraw,
+        which narrower grants don't expose. It also exposes cameras and every
+        other device node; the developer's own Flatpak grants the same.

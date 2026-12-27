@@ -1,0 +1,44 @@
+id: io.github.ada_h00k.Corvus
+name: Corvus
+summary: One chat app for Signal, Matrix, IRC, XMPP and Telegram
+website: https://github.com/ada-h00k/Corvus
+source_url: https://github.com/ada-h00k/Corvus
+developer:
+  type: person
+  github: ada-h00k
+build:
+  manifest: io.github.ada_h00k.Corvus.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64]
+catalog:
+  category: Communication
+  subcategories: [chat]
+  upstream_approved: true
+  tags: [Signal, Matrix, IRC, Telegram, XMPP, Messenger, Chat, Qt]
+update:
+  command: ./resolve-update.sh
+upstream:
+  # Upstream builds its own Flatpak on the same KDE runtime and publishes that
+  # build's /app tree as corvus-linux-x86_64-flatpark.tar.gz, which is what we
+  # pin. Its finish-args are ours; the diff keeps them in step.
+  manifest: packaging/flatpak/io.github.ada_h00k.Corvus.yml
+  accept_missing_modules:
+    # Built by upstream and shipped inside the pinned archive.
+    - libsecret
+    - qtkeychain
+    - libqrencode
+    - protobuf
+    - hunspell
+    - hunspell-dictionaries
+    - corvus-cli
+    # The optional Matrix backend, from 2.0 (bin/corvus-matrix in the archive).
+    - corvus-matrix
+    # The optional IRC backend, from 2.1 (bin/corvus-irc in the archive).
+    - corvus-irc
+    # The optional XMPP backend, from 2.2 (bin/corvus-xmpp in the archive).
+    - corvus-xmpp
+    # The optional Telegram backend, from 2.3 (bin/corvus-gram in the archive). 
+    - corvus-gram
+policy:
+  proprietary: false

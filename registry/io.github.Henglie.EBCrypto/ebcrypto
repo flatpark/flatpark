@@ -1,0 +1,236 @@
+#!/usr/bin/gjs -m
+// EBCrypto launcher: shows upstream's unmodified static web app, unpacked by
+// apply_extra to /app/extra/ebcrypto, in a GTK 4 WebKitGTK window.
+//
+// Upstream ships the app as plain HTML, ES modules and WebAssembly that must be
+// served over a URL with an origin (it uses root-relative paths such as
+// /public/wasm/... and needs correct MIME types for modules and .wasm), which
+// file:// does not give. Instead of a local HTTP server, the files are served
+// read-only through a private URI scheme, ebcrypto://app/, registered as secure
+// (Web Crypto needs a secure context) and CORS-enabled (module workers). Nothing
+// listens on a port and the sandbox needs no network.
+import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
+import Gtk from 'gi://Gtk?version=4.0';
+import Soup from 'gi://Soup?version=3.0';
+import WebKit from 'gi://WebKit?version=6.0';
+import { programArgs, programInvocationName } from 'system';
+
+const APP_ID = 'io.github.Henglie.EBCrypto';
+const SCHEME = 'ebcrypto';
+// The host name is localhost so that the app treats this as a local install
+// (it shows a warning before downloads when it thinks it runs on a web host).
+const ORIGIN = SCHEME + '://localhost';
+const ROOT = Gio.File.new_for_path('/app/extra/ebcrypto');
+
+GLib.set_prgname(APP_ID);
+GLib.set_application_name('EBCrypto');
+
+Gio._promisify(Gtk.FileDialog.prototype, 'save', 'save_finish');
+Gio._promisify(Gtk.UriLauncher.prototype, 'launch', 'launch_finish');
+
+const TYPES = {
+    html: 'text/html; charset=utf-8', htm: 'text/html; charset=utf-8',
+    js: 'text/javascript; charset=utf-8', mjs: 'text/javascript; charset=utf-8',
+    css: 'text/css; charset=utf-8', json: 'application/json', map: 'application/json',
+    wasm: 'application/wasm', svg: 'image/svg+xml', png: 'image/png',
+    jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp',
+    ico: 'image/x-icon', woff: 'font/woff', woff2: 'font/woff2', ttf: 'font/ttf',
+    otf: 'font/otf', txt: 'text/plain; charset=utf-8', md: 'text/plain; charset=utf-8',
+    xml: 'application/xml', webmanifest: 'application/manifest+json',
+    onnx: 'application/octet-stream', bin: 'application/octet-stream',
+    gz: 'application/gzip', zip: 'application/zip',
+};
+
+function contentType(name) {
+    const dot = name.lastIndexOf('.');
+    const ext = dot >= 0 ? name.slice(dot + 1).toLowerCase() : '';
+    return TYPES[ext] || 'application/octet-stream';
+}
+
+function respond(request, status, reason, stream, length, type) {
+    const response = WebKit.URISchemeResponse.new(stream, length);
+    response.set_status(status, reason);
+    if (type) {
+        // set_content_type alone is not visible to fetch(); WebAssembly
+        // streaming compilation checks the Content-Type response header.
+        response.set_content_type(type);
+        const headers = new Soup.MessageHeaders(Soup.MessageHeadersType.RESPONSE);
+        headers.append('Content-Type', type);
+        response.set_http_headers(headers);
+    }
+    request.finish_with_response(response);
+}
+
+function notFound(request) {
+    const bytes = new GLib.Bytes(new TextEncoder().encode('Not found'));
+    respond(request, 404, 'Not Found', Gio.MemoryInputStream.new_from_bytes(bytes), bytes.get_size(),
+        'text/plain; charset=utf-8');
+}
+
+// Serve /app/extra/ebcrypto read-only. Paths are resolved below ROOT and any
+// that leave it (..) are refused.
+function serve(request) {
+    let path;
+    try {
+        path = decodeURIComponent(request.get_path() || '/');
+    } catch {
+        notFound(request);
+        return;
+    }
+    let file = ROOT.resolve_relative_path(path.replace(/^\/+/, ''));
+    if (!file.equal(ROOT) && ROOT.get_relative_path(file) === null) {
+        notFound(request);
+        return;
+    }
+    try {
+        let info = file.query_info('standard::type,standard::size', Gio.FileQueryInfoFlags.NONE, null);
+        if (info.get_file_type() === Gio.FileType.DIRECTORY) {
+            file = file.get_child('index.html');
+            info = file.query_info('standard::type,standard::size', Gio.FileQueryInfoFlags.NONE, null);
+        }
+        if (info.get_file_type() !== Gio.FileType.REGULAR) {
+            notFound(request);
+            return;
+        }
+        respond(request, 200, 'OK', file.read(null), info.get_size(), contentType(file.get_basename()));
+    } catch {
+        notFound(request);
+    }
+}
+
+function isInternal(uri) {
+    return uri.startsWith(ORIGIN + '/') || uri === ORIGIN || uri.startsWith('blob:') ||
+        uri.startsWith('data:') || uri.startsWith('about:');
+}
+
+// Links out of the app (its GitHub page, documentation) open in the desktop's
+// browser through the OpenURI portal instead of inside this window.
+function openExternally(window, uri) {
+    if (!/^(https?|mailto):/i.test(uri))
+        return;
+    new Gtk.UriLauncher({ uri }).launch(window, null).catch(e => logError(e));
+}
+
+function showError(window, message, detail) {
+    new Gtk.AlertDialog({ message, detail }).show(window);
+}
+
+// Results the app offers as downloads are saved where the user picks, through
+// the file chooser portal, rather than silently into a Downloads folder the
+// sandbox can't reach. The app creates each download from a blob: URL that it
+// revokes a second later, so WebKit is given a temporary file in the app's
+// cache at once and the finished file is moved to the chosen place.
+async function chooseFile(window, suggestedName) {
+    const dialog = new Gtk.FileDialog({ title: 'Save File', initial_name: suggestedName });
+    try {
+        return await dialog.save(window, null);
+    } catch (error) {
+        if (!error.matches(Gtk.DialogError, Gtk.DialogError.DISMISSED) &&
+            !error.matches(Gtk.DialogError, Gtk.DialogError.CANCELLED))
+            showError(window, 'Could not save the file', error.message);
+        return null;
+    }
+}
+
+function downloadStarted(_session, download) {
+    const window = download.get_web_view()?.get_root();
+    if (!(window instanceof Gtk.Window)) {
+        download.cancel();
+        return;
+    }
+    let temp = null, target = null, chosen = false, done = false, failed = false;
+
+    const complete = () => {
+        if (!chosen || !done)
+            return;
+        try {
+            if (!failed && target)
+                temp.move(target, Gio.FileCopyFlags.OVERWRITE, null, null);
+            else
+                temp?.delete(null);
+        } catch (error) {
+            if (!error.matches(Gio.IOErrorEnum, Gio.IOErrorEnum.NOT_FOUND))
+                showError(window, 'Could not save the file', error.message);
+        }
+    };
+
+    download.connect('decide-destination', (_download, suggestedName) => {
+        const dir = GLib.build_filenamev([GLib.get_user_cache_dir(), 'downloads']);
+        GLib.mkdir_with_parents(dir, 0o700);
+        temp = Gio.File.new_for_path(GLib.build_filenamev([dir, GLib.uuid_string_random()]));
+        download.set_allow_overwrite(true);
+        download.set_destination(temp.get_path());
+        chooseFile(window, suggestedName).then(file => {
+            target = file;
+            chosen = true;
+            complete();
+        });
+        return true;
+    });
+    download.connect('failed', (_download, error) => {
+        failed = true;
+        if (!error.matches(WebKit.DownloadError, WebKit.DownloadError.CANCELLED_BY_USER))
+            showError(window, 'Could not save the file', error.message);
+    });
+    // Emitted after a failure too.
+    download.connect('finished', () => {
+        done = true;
+        complete();
+    });
+}
+
+function makeWindow(app) {
+    const view = new WebKit.WebView();
+    const settings = view.get_settings();
+    // The app's copy buttons use the async clipboard API.
+    settings.set_javascript_can_access_clipboard(true);
+    settings.set_enable_developer_extras(GLib.getenv('EBCRYPTO_DEVTOOLS') === '1');
+
+    const window = new Gtk.ApplicationWindow({
+        application: app,
+        title: 'EBCrypto',
+        default_width: 1280,
+        default_height: 860,
+        child: view,
+    });
+    view.bind_property('title', window, 'title', 0);
+
+    view.connect('decide-policy', (_view, decision, type) => {
+        if (type === WebKit.PolicyDecisionType.RESPONSE)
+            return false;
+        const uri = decision.get_navigation_action().get_request().get_uri();
+        if (type === WebKit.PolicyDecisionType.NAVIGATION_ACTION && isInternal(uri))
+            return false;
+        decision.ignore();
+        if (!isInternal(uri)) {
+            // An external page opens in the desktop's browser.
+            openExternally(window, uri);
+        } else if (uri.startsWith(ORIGIN + '/')) {
+            // The app opens some of its own pages (an operation's #/op/ link)
+            // in a new tab; there are no tabs here, so show it in this window.
+            view.load_uri(uri);
+        }
+        return true;
+    });
+    view.load_uri(ORIGIN + '/index.html');
+    return window;
+}
+
+const app = new Gtk.Application({ application_id: APP_ID, flags: Gio.ApplicationFlags.DEFAULT_FLAGS });
+app.connect('startup', () => {
+    const context = WebKit.WebContext.get_default();
+    context.register_uri_scheme(SCHEME, serve);
+    const security = context.get_security_manager();
+    security.register_uri_scheme_as_secure(SCHEME);
+    security.register_uri_scheme_as_cors_enabled(SCHEME);
+    WebKit.NetworkSession.get_default().connect('download-started', downloadStarted);
+});
+app.connect('activate', () => {
+    const active = app.get_active_window();
+    if (active)
+        active.present();
+    else
+        makeWindow(app).present();
+});
+app.run([programInvocationName, ...programArgs]);

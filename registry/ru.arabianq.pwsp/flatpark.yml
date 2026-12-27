@@ -1,0 +1,63 @@
+# FlatPark catalog descriptor for PipeWire Soundpad.
+#
+# FlatPark (https://flatpark.org/) is a signed Flatpak remote that repackages
+# official vendor downloads as extra-data - it does not build from source. This
+# file is the catalog entry; ru.arabianq.pwsp.yml is the Flatpak manifest it
+# points at.
+#
+# The app id is upstream's own: the project publishes its own Flatpak as
+# ru.arabianq.pwsp, so this package is the same application rather than a rival
+# ref. FlatPark pins upstream's release zip instead of building from source.
+#
+# read-descriptor.mjs in flatpark/flatpark is a line scanner, not a YAML parser,
+# so keep the plain two-space block style below exactly as it is.
+id: ru.arabianq.pwsp
+name: PipeWire Soundpad
+summary: Play audio files through your microphone, with a GUI, a CLI and global hotkeys
+website: https://pwsp.arabianq.ru
+source_url: https://github.com/arabianq/pipewire-soundpad
+build:
+  manifest: ru.arabianq.pwsp.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64, aarch64]
+developer:
+  type: person
+  github: arabianq
+catalog:
+  category: AudioVideo
+  subcategories: [audio-production]
+  upstream_approved: true
+  tags:
+    - Soundboard
+    - Soundpad
+    - PipeWire
+    - Microphone
+    - Rust
+  host_setup:
+    - en: "For global hotkeys, add your user to the host input group, then log out and back in."
+      zh-Hans: "要使用全局快捷键，请将当前用户加入宿主机的 input 组，然后注销并重新登录。"
+update:
+  command: ./resolve-update.sh
+# The update sweep fetches this file from source_url's default branch and opens
+# an issue when its finish-args or modules differ. It does not edit this package.
+upstream:
+  manifest: packages/flatpak/ru.arabianq.pwsp.yaml
+policy:
+  proprietary: false
+  dangerous_permissions:
+    # pwsp-lib/src/utils/pipewire.rs: Context::connect(None), then create_object
+    # for the node and the links. See
+    # docs/packagers/permissions.md#the-pipewire-socket.
+    - permission: --filesystem=xdg-run/pipewire-0
+      reason: >-
+        PWSP's daemon creates the virtual microphone and links your sounds into
+        it over PipeWire's own socket, which the PulseAudio socket can't do.
+        That socket also reaches every camera and other apps' audio and video
+        streams without asking.
+    - permission: --device=all
+      reason: >-
+        The global hotkeys read your keyboards directly through evdev
+        (/dev/input), as upstream's Flatpak does; they also need you in the
+        input group. Broad access is retained for compatibility with Flatpak
+        before 1.16; this reaches every other device too.

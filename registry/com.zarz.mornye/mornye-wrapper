@@ -1,12 +1,13 @@
 #!/bin/sh
 set -eu
 
-# The Flutter bundle is relocatable and finds its engine, plugins, Rust core
-# and bundled FFmpeg through the launcher's own RPATH ($ORIGIN/lib), so no
-# LD_LIBRARY_PATH is needed. Flatpak redirects HOME and the XDG directories
-# into the sandbox, so the library database, caches and settings land in
-# ~/.var/app/com.zarz.mornye. The launcher name is whatever apply_extra found
-# in the official .deb.
+# The Flutter bundle is relocatable and finds its engine, plugins, Rust core and
+# bundled FFmpeg through the launcher's own RPATH ($ORIGIN/lib). Only
+# libmpv.so.2, which media_kit dlopen()s, comes from outside it: the prebuilt
+# mpv-stack that apply_extra unpacks to /app/extra/mpv-stack. Flatpak redirects
+# HOME and the XDG directories into the sandbox, so the library database, caches
+# and settings land in ~/.var/app/com.zarz.mornye. The launcher name is whatever
+# apply_extra found in the official .deb.
 
 # Mornye opens extension verification pages (Cloudflare challenges before a
 # download) with url_launcher, which first asks canLaunchUrl. On Linux that is
@@ -16,6 +17,8 @@ set -eu
 # gtk_show_uri_on_window and the OpenURI portal, so the host's default browser
 # opens the page and the handler's Exec is not used.
 export XDG_DATA_DIRS="/app/share/mornye/url-handler${XDG_DATA_DIRS:+:$XDG_DATA_DIRS}"
+
+export LD_LIBRARY_PATH="/app/extra/mpv-stack/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 
 extra_root=/app/extra
 launcher="$(cat "$extra_root/launcher")"

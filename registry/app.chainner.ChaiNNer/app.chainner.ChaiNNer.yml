@@ -1,0 +1,50 @@
+id: app.chainner.ChaiNNer
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+base: org.electronjs.Electron2.BaseApp
+base-version: "26.08"
+command: chainner
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Display the Electron editor on Wayland or X11.
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --share=ipc
+  # Accelerate rendering and allow access to Vulkan GPUs.
+  - --device=dri
+  # Reach the local Python backend and let chaiNNer install its dependencies.
+  - --share=network
+  # Image chains can enumerate folders and write output files by path.
+  - --filesystem=xdg-pictures
+  - --unset-env=ELECTRON_RUN_AS_NODE
+modules:
+  - name: chainner
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 chainner-wrapper /app/bin/chainner
+      - install -Dm644 app.chainner.ChaiNNer.desktop /app/share/applications/app.chainner.ChaiNNer.desktop
+      - install -Dm644 app.chainner.ChaiNNer.metainfo.xml /app/share/metainfo/app.chainner.ChaiNNer.metainfo.xml
+      - install -Dm644 app.chainner.ChaiNNer.png /app/share/icons/hicolor/256x256/apps/app.chainner.ChaiNNer.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: app.deb
+        only-arches: [x86_64]
+        url: https://github.com/chaiNNer-org/chaiNNer/releases/download/v0.26.1/chaiNNer_0.26.1-x64-linux-debian.deb
+        sha256: 1acfa45ca27a38be85c1c3599a5e947693a190264e279c861f5eeeff0486a315
+        size: 105493614
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: chainner-wrapper
+      - type: file
+        path: app.chainner.ChaiNNer.desktop
+      - type: file
+        path: app.chainner.ChaiNNer.metainfo.xml
+      - type: file
+        path: app.chainner.ChaiNNer.png

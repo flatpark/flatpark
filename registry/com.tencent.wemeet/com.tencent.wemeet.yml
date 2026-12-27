@@ -30,27 +30,11 @@ finish-args:
   - --talk-name=org.kde.StatusNotifierWatcher
   - --env=XDG_SESSION_TYPE=x11
   - --env=QT_QPA_PLATFORM=xcb
-  - --env=LD_PRELOAD=/app/lib/wemeet/libhook.so
+  - --env=LD_PRELOAD=/app/extra/wemeet-screenshare-hook/lib/wemeet/libhook.so
   - --unset-env=WAYLAND_DISPLAY
   # Hidpi scale
   - --env=QT_AUTO_SCREEN_SCALE_FACTOR=1
 modules:
-  # libportal + wemeet-wayland-screenshare libhook.so. OpenCV is dlopen'd, not
-  # linked, so this archive ships none of it — it comes in as extra-data below.
-  # Prebuilt once against org.freedesktop.Sdk//26.08 by
-  # https://github.com/flatpark/prebuilt (the manifest at the release tag
-  # records the exact sources and pins).
-  - name: wemeet-screenshare-hook
-    buildsystem: simple
-    only-arches: [x86_64]
-    build-commands:
-      - cp -a ./. /app/
-    sources:
-      - type: archive
-        only-arches: [x86_64]
-        url: https://github.com/flatpark/prebuilt/releases/download/wemeet-screenshare-hook-v2/wemeet-screenshare-hook-wemeet-screenshare-hook-v2-fd-26.08-x86_64.tar.xz
-        sha256: 3484c59fdcad59b09fa47a664afef57117984118271ffa4c209712a7e60b9231
-
   - name: wemeet
     buildsystem: simple
     build-commands:
@@ -59,10 +43,13 @@ modules:
       - install -Dm644 com.tencent.wemeet.metainfo.xml -t /app/share/metainfo
       - install -Dm644 com.tencent.wemeet.svg /app/share/icons/hicolor/scalable/apps/wemeet.svg
       - install -Dm644 wemeet.desktop /app/share/applications/wemeet.desktop
-      # WeMeet's own launch script calls desktop-file-edit at runtime to register
-      # the wemeet: URL handler; the Platform runtime has no desktop-file-utils,
-      # so ship the SDK copy.
-      - install -D /usr/bin/desktop-file-edit -t /app/bin/
+      # libhook.so links libportal.so.1, which ships next to it in the hook
+      # stack under /app/extra. The hook is preloaded into every process, so
+      # its library directory goes in the linker cache, as /app/lib did when the
+      # stack was built in: the runtime's /etc/ld.so.conf includes
+      # /app/etc/ld.so.conf, and Flatpak regenerates the cache on every launch,
+      # after extra-data has been unpacked.
+      - install -Dm644 ld.so.conf /app/etc/ld.so.conf
     sources:
       # OpenCV (core + imgproc), FlatPark's audited prebuilt stack. The hook
       # dlopen()s libopencv_core.so / libopencv_imgproc.so by their UNVERSIONED
@@ -85,6 +72,19 @@ modules:
         url: https://github.com/flatpark/prebuilt/releases/download/opencv-imgproc-v3/opencv-imgproc-opencv-imgproc-v3-fd-26.08-x86_64.tar.xz
         sha256: 3b5a7b1245bf6606af1c991af506402403c2011b47f42df1bb2d6f551513ce9b
         size: 4598760
+      # libportal + wemeet-wayland-screenshare libhook.so, FlatPark's prebuilt
+      # wemeet-screenshare-hook built against org.freedesktop.Sdk//26.08 (the
+      # manifest at the release tag records the exact sources and pins).
+      # apply_extra unpacks it to /app/extra/wemeet-screenshare-hook, which the
+      # LD_PRELOAD above and ld.so.conf name. Outside the managed block: the
+      # updater rewrites that block whole.
+      - type: extra-data
+        filename: wemeet-screenshare-hook.tar.xz
+        only-arches:
+          - x86_64
+        url: https://github.com/flatpark/prebuilt/releases/download/wemeet-screenshare-hook-v2/wemeet-screenshare-hook-wemeet-screenshare-hook-v2-fd-26.08-x86_64.tar.xz
+        sha256: 3484c59fdcad59b09fa47a664afef57117984118271ffa4c209712a7e60b9231
+        size: 113328
       # BEGIN MANAGED EXTRA-DATA
       - type: extra-data
         filename: wemeet.deb
@@ -104,3 +104,5 @@ modules:
         path: com.tencent.wemeet.svg
       - type: file
         path: wemeet.desktop
+      - type: file
+        path: ld.so.conf

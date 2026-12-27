@@ -19,24 +19,42 @@ finish-args:
   # X socket even when the GUI itself is on Wayland.
   - --socket=x11
   - --socket=pulseaudio
-  # GPU only. Devices a particular Windows program needs (USB keys, gamepads)
-  # and Bottles import are overrides, documented in the metainfo.
-  - --device=dri
+  # The GPU, and the devices some Windows programs talk to (USB keys,
+  # gamepads), as upstream's manifest.
+  - --device=all
   # The host folders Wine links into each new prefix's user profile, so
-  # Windows programs use them as their own. Not xdg-desktop: Wine would link
-  # Desktop too, and installer shortcuts would land on the host desktop.
+  # Windows programs use them as their own. Desktop as upstream's manifest:
+  # Wine links it too, so installer shortcuts land on the host desktop.
   - --filesystem=xdg-documents
   - --filesystem=xdg-download
+  # FLATPARK_ADD: Not in upstream's manifest; linked into each prefix's user
+  # profile like Documents and Downloads.
   - --filesystem=xdg-pictures
+  # FLATPARK_ADD: Not in upstream's manifest; linked into each prefix's user
+  # profile like Documents and Downloads.
   - --filesystem=xdg-music
+  # FLATPARK_ADD: Not in upstream's manifest; linked into each prefix's user
+  # profile like Documents and Downloads.
   - --filesystem=xdg-videos
+  - --filesystem=xdg-desktop:create
   # Host menu launchers for prefix apps (`cellar desktop`, the GUI's launcher
   # button) go to ~/.local/share/applications.
   - --filesystem=xdg-data/applications:create
-  # org.winehq.Wine where flatpak installs it, per user and system-wide: the
-  # "system" runner. An app, so it can't be mounted as an extension.
-  - --filesystem=~/.local/share/flatpak/app/org.winehq.Wine:ro
-  - --filesystem=/var/lib/flatpak/app/org.winehq.Wine:ro
+  # The data of FlatPark Wine apps, ~/.var/app/<id>/data/cellar: their
+  # prefixes, which Cellar manages through each app's own cellar, and the run
+  # locks and agent socket the two sandboxes share (they don't share /tmp).
+  - --filesystem=~/.var/app
+  # Read-only, to import bottles from the Bottles Flatpak (the narrower path's
+  # mode wins over ~/.var/app above) and prefixes of a cellar installed on the
+  # host. As upstream's manifest.
+  - --filesystem=~/.var/app/com.usebottles.bottles/data/bottles:ro
+  - --filesystem=~/.local/share/cellar/prefixes:ro
+  # Installed apps, per user and system-wide, read-only: to find FlatPark Wine
+  # apps (share/cellar/cellar.toml in their deploy) and run each one's own
+  # cellar. This covers org.winehq.Wine too, the "system" runner (an app, so it
+  # can't be mounted as an extension).
+  - --filesystem=~/.local/share/flatpak/app:ro
+  - --filesystem=/var/lib/flatpak/app:ro
   # New-WoW64 Wine runs 32-bit Windows code with no 32-bit Linux libraries,
   # but Flatpak's default seccomp filter still kills it: without this every
   # 32-bit program fails in NtCreateUserProcess.
@@ -84,10 +102,9 @@ modules:
       # WebKitGTK 6) binary carrying both the GUI and the CLI. apply_extra
       # stages it at /app/extra/cellar.
       - ln -s /app/extra/cellar /app/bin/cellar
-      # 7-Zip unpacks installers and Microsoft's core fonts, winetricks verbs
-      # need cabextract; apply_extra stages both from the Debian packages.
-      - ln -s /app/extra/tools/bin/7z /app/bin/7z
-      - ln -s /app/extra/tools/bin/cabextract /app/bin/cabextract
+      # 7-Zip and cabextract (installers, Microsoft's core fonts, winetricks
+      # verbs) come inside the binary since cellar 1.0.0, unpacked into its
+      # data dir on first use.
       - install -Dm644 org.flatpark.Cellar.desktop /app/share/applications/org.flatpark.Cellar.desktop
       - install -Dm644 org.flatpark.Cellar.metainfo.xml /app/share/metainfo/org.flatpark.Cellar.metainfo.xml
       - install -Dm644 org.flatpark.Cellar.svg /app/share/icons/hicolor/scalable/apps/org.flatpark.Cellar.svg
@@ -99,33 +116,10 @@ modules:
         filename: cellar-x86_64
         only-arches:
           - x86_64
-        url: https://github.com/jing2uo/cellar/releases/download/v0.5.2/cellar-x86_64
-        sha256: 4a0075d5e1e15b497a018e788181b5f2a71a02dea13c92d8b42ea91033d8145d
-        size: 14040760
+        url: https://github.com/jing2uo/cellar/releases/download/v1.4.0/cellar-x86_64
+        sha256: 76591a0976584e23a947b92affd6f7f9424d0987e9421bb104be8099e6cea4e2
+        size: 18546136
       # END MANAGED EXTRA-DATA
-      # BEGIN MANAGED DEBIAN trixie main
-      - type: extra-data
-        filename: 7zip.deb
-        only-arches:
-          - x86_64
-        url: https://deb.debian.org/debian/pool/main/7/7zip/7zip_25.01+dfsg-1~deb13u2_amd64.deb
-        sha256: b2cb210bee3be6a10230b38b8645d71846d19364b157f44fd08e1a54cae1652f
-        size: 1573700
-      - type: extra-data
-        filename: cabextract.deb
-        only-arches:
-          - x86_64
-        url: https://deb.debian.org/debian/pool/main/c/cabextract/cabextract_1.11-2_amd64.deb
-        sha256: f66dfa011a39a82c1c601b308ef031ef65b29c856cd13a3d3eb194b947c5326d
-        size: 36064
-      - type: extra-data
-        filename: libmspack0t64.deb
-        only-arches:
-          - x86_64
-        url: https://deb.debian.org/debian/pool/main/libm/libmspack/libmspack0t64_0.11-1.1+b1_amd64.deb
-        sha256: b6039006e2758fa91a0e02ea1cbeded53ae0a5955298e1b0dddbe5a91784b510
-        size: 53004
-      # END MANAGED DEBIAN
       - type: file
         path: apply_extra.sh
       - type: file

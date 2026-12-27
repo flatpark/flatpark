@@ -3,6 +3,9 @@ name: PhotoCraft
 summary: Open-source image editor for layered Photoshop documents
 website: https://getartcraft.com/apps/photocraft
 source_url: https://github.com/storytold/photocraft
+developer:
+  type: organization
+  github: storytold
 build:
   manifest: ai.storyteller.photocraft.yml
   branch: stable
@@ -10,14 +13,28 @@ build:
   arches: [x86_64, aarch64]
 catalog:
   category: Graphics
+  subcategories: [image-editing]
   tags:
     - Photo
     - ImageEditor
     - PSD
     - Painting
     - Rust
+  optional_overrides:
+    - id: home-files
+      args: ["--filesystem=home"]
+      detail:
+        en: "Open files by path anywhere in your home folder (command line, Open Recent)."
+    - id: removable-drives
+      args: ["--filesystem=/media", "--filesystem=/run/media"]
+      detail:
+        en: "Open files by path on USB sticks, SD cards and external drives, including from the command line."
 update:
   command: ./resolve-update.sh
+# The update sweep fetches this file from source_url's default branch and opens
+# an issue when its finish-args or modules differ. It does not edit this package.
+upstream:
+  manifest: packaging/linux/flatpak/ai.storyteller.photocraft.yml
 policy:
   proprietary: false
   dangerous_permissions: []

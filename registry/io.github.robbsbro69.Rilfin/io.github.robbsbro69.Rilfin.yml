@@ -1,0 +1,54 @@
+id: io.github.robbsbro69.Rilfin
+runtime: org.kde.Platform
+runtime-version: "6.11"
+sdk: org.kde.Sdk
+command: rilfin
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Jellyfin over HTTP(S), including a server on localhost, and its artwork.
+  - --share=network
+  # Wayland first; the KDE runtime also has the X11 platform plugin.
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --share=ipc
+  # Audio through the host sound server.
+  - --socket=pulseaudio
+  # Qt Quick's OpenGL surface and libmpv hardware decoding.
+  - --device=dri
+  # A session-wide platform choice must not pin the app to one backend.
+  - --env=QT_QPA_PLATFORM=wayland;xcb
+  # mpvqt renders through the libmpv OpenGL render API.
+  - --env=QSG_RHI_BACKEND=opengl
+  # Inter is inside the app payload.
+  - --env=RILFIN_FONT_DIR=/app/extra/rilfin/share/fonts/inter
+modules:
+  - name: rilfin
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 rilfin-wrapper /app/bin/rilfin
+      - install -Dm644 io.github.robbsbro69.Rilfin.desktop /app/share/applications/io.github.robbsbro69.Rilfin.desktop
+      - install -Dm644 io.github.robbsbro69.Rilfin.metainfo.xml /app/share/metainfo/io.github.robbsbro69.Rilfin.metainfo.xml
+      - install -Dm644 io.github.robbsbro69.Rilfin.svg /app/share/icons/hicolor/scalable/apps/io.github.robbsbro69.Rilfin.svg
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: Rilfin-flatpak-tree.tar.xz
+        only-arches:
+          - x86_64
+        url: https://github.com/robbsbro69/rilfin/releases/download/v0.3.2/Rilfin-0.3.2-x86_64-flatpak-tree.tar.xz
+        sha256: 8d5df63440a7c8eddf2ad9fc94429d45181637ad3864c93dafc5f5e41ad94f63
+        size: 3434684
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: rilfin-wrapper
+      - type: file
+        path: io.github.robbsbro69.Rilfin.desktop
+      - type: file
+        path: io.github.robbsbro69.Rilfin.metainfo.xml
+      - type: file
+        path: io.github.robbsbro69.Rilfin.svg

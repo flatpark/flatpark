@@ -23,16 +23,28 @@ finish-args:
   # sandbox escape FlatPark rejects by default; it is declared under
   # policy.dangerous_permissions in flatpark.yml.
   - --talk-name=org.freedesktop.Flatpak
+  # FLATPARK_DROP: Write access to all of home can change shell startup files,
+  # a way out of the sandbox.
+  # - --filesystem=home
   # Read inside the sandbox, never written: the host brew's signed API cache
   # (formula.jws.json, cask.jws.json), which saves downloading the catalog
   # again (tavern/backend_cache.py), and the installed taps
-  # (tavern/taps.py). Tavern's own Flatpak grants all of home read-write and
-  # all of /home/linuxbrew; it reads nothing else there, and writes go
-  # through brew on the host or the file chooser portal.
+  # (tavern/taps.py). /home/linuxbrew read-only, as upstream's manifest.
+  # Upstream also grants all of home read-write; Tavern reads nothing else
+  # there, and writes go through brew on the host or the file chooser portal.
+  # FLATPARK_ADD: In place of upstream's home grant.
   - --filesystem=~/.cache/Homebrew:ro
-  - --filesystem=/home/linuxbrew/.linuxbrew/Homebrew:ro
+  - --filesystem=/home/linuxbrew:ro
   # GNOME Shell search: "Search Homebrew packages" from the overview.
   - --own-name=org.tunaos.tavern.SearchProvider
+  # Keeps brew from updating itself on every command, as upstream's manifest
+  # (the app also sets it for each brew run, src/brew_env.py).
+  - --env=HOMEBREW_NO_AUTO_UPDATE=1
+  # Tavern's data, translations and settings schema sit in the AppImage tree
+  # apply_extra unpacked, not under /app/share.
+  - --env=TAVERN_DATADIR=/app/extra/tavern/usr/share/tavern
+  - --env=TAVERN_LOCALEDIR=/app/extra/tavern/usr/share/locale
+  - --env=GSETTINGS_SCHEMA_DIR=/app/extra/tavern/usr/share/glib-2.0/schemas
 modules:
   - name: tavern
     buildsystem: simple
@@ -55,17 +67,17 @@ modules:
         filename: appimage-tools.tar.xz
         only-arches:
           - x86_64
-        url: https://github.com/flatpark/prebuilt/releases/download/appimage-tools-v2/appimage-tools-appimage-tools-v2-fd-26.08-x86_64.tar.xz
-        sha256: 01ff0b363031060c3d9877bc61b026a1a7422308fd9e5cfda53cc24971b12304
-        size: 57220
+        url: https://github.com/flatpark/prebuilt/releases/download/appimage-tools-v3/appimage-tools-appimage-tools-v3-fd-26.08-x86_64.tar.xz
+        sha256: 2ad7847e871c2f7f24506ecf202ea971ab684aaa457e2f6a594f6bfac96f1297
+        size: 57508
       # BEGIN MANAGED EXTRA-DATA
       - type: extra-data
         filename: tavern.AppImage
         only-arches:
           - x86_64
-        url: https://github.com/tuna-os/Tavern/releases/download/v0.1.65/Tavern-Linux.AppImage
-        sha256: 99441c915f758643c50870ddf4433728d898ffb64308f98ce211a63cab71799c
-        size: 33024504
+        url: https://github.com/tuna-os/Tavern/releases/download/v0.1.70/Tavern-Linux.AppImage
+        sha256: bc60116e929ebfebfab7e2e76929ffd41f45b831160c1e45821acbdde5a3edd2
+        size: 23316984
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

@@ -1,0 +1,44 @@
+id: io.github.alexandrehtrb.Pororoca
+name: Pororoca
+summary: Test HTTP APIs, with HTTP/2 and WebSockets
+website: https://pororoca.io
+source_url: https://github.com/alexandrehtrb/Pororoca
+developer:
+  type: person
+  github: alexandrehtrb
+build:
+  manifest: io.github.alexandrehtrb.Pororoca.yml
+  branch: stable
+  mode: extra-data
+catalog:
+  category: Development
+  subcategories: [api-clients]
+  tags:
+    - HTTP
+    - API Testing
+    - REST
+    - WebSocket
+    - Postman Alternative
+  optional_overrides:
+    - id: home-file-input
+      args: ["--filesystem=home:ro"]
+      detail:
+        en: "Read request bodies and client certificates by path from your home folder."
+        zh-Hans: "按路径读取主目录中的请求正文和客户端证书。"
+    - id: wayland-backend
+      args: ["--socket=wayland"]
+      detail:
+        en: "Allow the experimental Wayland backend. Launch Pororoca with the --wayland option to use it."
+        zh-Hans: "允许使用实验性 Wayland 后端。请以 --wayland 选项启动 Pororoca。"
+  known_limitations:
+    - en: "HTTP/3 requests are unavailable because msquic is not in the runtime."
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions: []
+packaging:
+  - kind: seeded-config
+    detail:
+      en: "On first launch, turns off Pororoca's periodic update check; Flatpak delivers updates instead. An existing settings file is left as it is."
+      zh-Hans: "首次启动时关闭 Pororoca 的定期更新检查，改由 Flatpak 负责更新。已有的设置文件保持原样。"

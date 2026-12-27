@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Update resolver for WPS Office (International Edition, wps.com).
+# Update resolver for WPS Office (Intl, wps.com).
 #
 # wps.com's Linux page takes its download links from
 #   https://global.wps.com/activity/seo-api/v1/seo-engine-api/channel_config

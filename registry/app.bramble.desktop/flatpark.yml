@@ -1,0 +1,53 @@
+id: app.bramble.desktop
+name: Bramble
+summary: Local-first password manager with direct device-to-device sync
+website: https://bramble.sh
+source_url: https://github.com/bramble-sh/bramble
+developer:
+  type: organization
+  github: bramble-sh
+build:
+  manifest: app.bramble.desktop.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64, aarch64]
+catalog:
+  category: Security
+  subcategories: [passwords]
+  tags:
+    - Password Manager
+    - Passwords
+    - 2FA
+    - TOTP
+    - SSH Agent
+    - KeePass
+    - Bitwarden
+    - 1Password
+    - Encryption
+    - Sync
+    - Local-first
+  optional_overrides:
+    - id: system-talk-name-net-reactivated-fprint
+      args: ["--system-talk-name=net.reactivated.Fprint"]
+      detail:
+        en: "Unlock with a fingerprint."
+    - id: device-access
+      args: ["--device=all"]
+      detail:
+        en: "Unlock with a USB security key. This exposes all devices."
+  known_limitations:
+    - en: "The SSH agent’s automatic setup cannot update the host SSH configuration. Use the SSH_AUTH_SOCK command shown in Bramble."
+    - en: "Connect a browser cannot register the browser extension from the sandbox. Pair the extension as another device using a pairing code."
+update:
+  command: ./resolve-update.sh
+  # One repository releases every client; the other tags (-android, -chromium,
+  # -firefox, -cli) are not this package, and the CLI ones carry Linux builds.
+  stale_ignore: '-(android|chromium|firefox|cli|ios)$'
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        Keeps this device's sync keys, its auto-lock settings and your backup
+        provider's credentials in the system keyring. The grant also lets it
+        read other items in an unlocked keyring.

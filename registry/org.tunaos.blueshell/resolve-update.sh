@@ -14,8 +14,14 @@ repo="tuna-os/blueshell"
 need() { command -v "$1" >/dev/null 2>&1 || { echo "missing command: $1" >&2; exit 1; }; }
 need curl; need jq
 
+# The repository also publishes other Tuna packaging (Ghostty releases, marked
+# Latest) and a rolling "tip" prerelease, so releases/latest is not Blueshell's:
+# take the newest stable release tagged vX.Y.Z.
 rel="$(curl -fsSL ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} \
-        "https://api.github.com/repos/$repo/releases/latest")"
+        "https://api.github.com/repos/$repo/releases?per_page=50" \
+  | jq -e '[.[] | select((.draft or .prerelease) | not)
+                | select(.tag_name | test("^v[0-9]+(\\.[0-9]+)*$"))]
+           | if length == 0 then error("no stable vX.Y.Z Blueshell release") else max_by(.published_at) end')"
 
 version="$(jq -r '.tag_name | sub("^v";"")' <<<"$rel")"
 date="$(jq -r '.published_at' <<<"$rel" | cut -c1-10)"

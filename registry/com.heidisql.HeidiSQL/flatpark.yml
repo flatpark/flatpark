@@ -12,12 +12,16 @@ name: HeidiSQL
 summary: SQL client for MariaDB, MySQL, PostgreSQL, SQL Server and SQLite
 website: https://www.heidisql.com
 source_url: https://github.com/HeidiSQL/HeidiSQL
+developer:
+  type: organization
+  github: HeidiSQL
 build:
   manifest: com.heidisql.HeidiSQL.yml
   branch: stable
   mode: extra-data
 catalog:
   category: Development
+  subcategories: [databases]
   # Ansgar Becker, HeidiSQL's author and maintainer, approved the listing in
   # flatpark#257 - "It would be ok for me if you release HeidiSQL on Flatpark."
   # Row in docs/reference/upstream-approvals.md cites the same comment.
@@ -30,6 +34,12 @@ catalog:
     - PostgreSQL
     - SQL Server
     - SQLite
+    - MSSQL
+  optional_overrides:
+    - id: host-ssh-keys
+      args: ["--filesystem=~/.ssh:ro"]
+      detail:
+        en: "Reuse your existing host SSH keys for the SSH-tunnel feature."
 update:
   command: ./resolve-update.sh
 policy:

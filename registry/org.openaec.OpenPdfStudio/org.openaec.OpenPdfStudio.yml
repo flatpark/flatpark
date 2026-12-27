@@ -25,6 +25,9 @@ finish-args:
   # Second launch hands its file to the running window. The name is the Tauri
   # identifier in lower case, not the Flatpak app id.
   - --own-name=org.openaec.openpdfstudio.SingleInstance
+  # WebKitGTK's DMABUF renderer paints a blank window under many drivers inside
+  # the sandbox. Override with WEBKIT_DISABLE_DMABUF_RENDERER=0 to use it.
+  - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
 modules:
   - name: open-pdf-studio
     buildsystem: simple
@@ -40,9 +43,9 @@ modules:
         filename: open-pdf-studio.deb
         only-arches:
           - x86_64
-        url: https://github.com/OpenAEC-Foundation/open-pdf-studio/releases/download/v2026.46.0/Open.PDF.Studio_2026.46.0_amd64.deb
-        sha256: 4f1242a45197f39bcf62421d4ccbdd55b0e28d01158eaca52e05e24f86695170
-        size: 56082464
+        url: https://github.com/OpenAEC-Foundation/open-pdf-studio/releases/download/v2026.52.7/Open.PDF.Studio_2026.52.7_amd64.deb
+        sha256: dcd6048a49bc31cc05ded5e616a97d6bc0ad51d850db4be2111ed9932757c8a3
+        size: 57926892
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

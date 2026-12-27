@@ -1,0 +1,54 @@
+id: io.github.ggml_org.LlamaCpp.VULKAN
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+command: llama-server
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Download models and serve the loopback HTTP API and browser interface.
+  - --share=network
+  # Vulkan compute accesses the GPU through its render device.
+  - --device=dri
+  # Upstream honors XDG_CACHE_HOME; Flatpak makes this private and persistent.
+  # Keep the server local; flags and explicit environment settings still win.
+  - --env=LLAMA_ARG_HOST=127.0.0.1
+  - --env=LLAMA_ARG_PORT=8081
+modules:
+  - name: llama
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 llama-wrapper /app/bin/llama-server
+      - ln -s llama-server /app/bin/llama
+      - ln -s llama-server /app/bin/llama-cli
+      - ln -s llama-server /app/bin/llama-bench
+      - ln -s llama-server /app/bin/llama-quantize
+      - install -Dm644 io.github.ggml_org.LlamaCpp.VULKAN.desktop /app/share/applications/io.github.ggml_org.LlamaCpp.VULKAN.desktop
+      - install -Dm644 io.github.ggml_org.LlamaCpp.VULKAN.metainfo.xml /app/share/metainfo/io.github.ggml_org.LlamaCpp.VULKAN.metainfo.xml
+      - install -Dm644 io.github.ggml_org.LlamaCpp.VULKAN.svg /app/share/icons/hicolor/scalable/apps/io.github.ggml_org.LlamaCpp.VULKAN.svg
+      - install -Dm644 branding.txt /app/share/doc/io.github.ggml_org.LlamaCpp.VULKAN/branding.txt
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: llama.tar.gz
+        only-arches:
+          - x86_64
+        url: https://github.com/ggml-org/llama.cpp/releases/download/b13368/llama-b13368-bin-ubuntu-vulkan-x64.tar.gz
+        sha256: cf3808175fe69d93f2b5283a9585638603cb61a7b4e6bb7e03fc2f8994ebddd5
+        size: 29003767
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: llama-wrapper
+      - type: file
+        path: io.github.ggml_org.LlamaCpp.VULKAN.desktop
+      - type: file
+        path: io.github.ggml_org.LlamaCpp.VULKAN.metainfo.xml
+      # Official branding: ggml-org/llama-brand, logo/svg/icon/icon-dark-bg.svg.
+      - type: file
+        path: io.github.ggml_org.LlamaCpp.VULKAN.svg
+      - type: file
+        path: branding.txt

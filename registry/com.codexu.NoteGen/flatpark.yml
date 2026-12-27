@@ -12,12 +12,16 @@ name: NoteGen
 summary: Local-first Markdown notes that turn captured records into structured writing with AI
 website: https://notegen.top
 source_url: https://github.com/codexu/note-gen
+developer:
+  type: person
+  github: codexu
 build:
   manifest: com.codexu.NoteGen.yml
   branch: stable
   mode: extra-data
 catalog:
   category: Office
+  subcategories: [notes]
   tags:
     - Notes
     - Markdown
@@ -26,6 +30,13 @@ catalog:
     - Knowledge Base
     - Tauri
     - Local-first
+  optional_overrides:
+    - id: documents-notegen-access
+      args: ["--filesystem=~/Documents/NoteGen:create"]
+      detail:
+        en: "Keep the Markdown workspace in Documents/NoteGen so other tools can use it."
+  known_limitations:
+    - en: "MCP servers and Skills that launch external commands can only use tools available inside the sandbox."
 update:
   command: ./resolve-update.sh
 policy:

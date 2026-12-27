@@ -8,15 +8,42 @@ build:
   mode: extra-data
   arches: [x86_64, aarch64]
 catalog:
-  category: Network
+  category: Communication
+  subcategories: [chat]
   tags:
     - Chat
     - Messaging
     - InstantMessaging
     - Matrix
     - Electron
+    - WhatsApp
+    - Telegram
+    - Signal
+    - Discord
+    - Slack
+    - Instagram
+  optional_overrides:
+    - id: device-access
+      args: ["--device=all"]
+      detail:
+        en: "Use the webcam to take photos in Beeper. This exposes all devices."
 update:
   command: ./resolve-update.sh
 policy:
   proprietary: true
-  dangerous_permissions: []
+  dangerous_permissions:
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        Beeper is an Electron app: it encrypts your login session and chat
+        encryption keys with Electron's safeStorage, whose key is kept in the
+        system keyring (GNOME Keyring and other Secret Service keyrings).
+    - permission: --talk-name=org.kde.kwalletd5
+      reason: >-
+        Beeper is an Electron app: it encrypts your login session and chat
+        encryption keys with Electron's safeStorage, whose key is kept in the
+        system keyring (KWallet on KDE Plasma 5).
+    - permission: --talk-name=org.kde.kwalletd6
+      reason: >-
+        Beeper is an Electron app: it encrypts your login session and chat
+        encryption keys with Electron's safeStorage, whose key is kept in the
+        system keyring (KWallet on KDE Plasma 6).

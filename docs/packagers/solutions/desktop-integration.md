@@ -38,6 +38,20 @@ under a generic icon and the launcher looking idle.
   ([Flow](../../../registry/io.github.aedev.flow.desktop/apply_extra.sh)).
 - **Apps with a compiled GApplication id** use that id (a Flutter template's
   `com.example.<app>`); keep `StartupWMClass` equal to it.
+- **winit apps (Rust: wgpu, egui, Bevy)** that never call `with_name` get the
+  binary name as X11 `WM_CLASS` and **no** Wayland `app_id` at all; nothing in
+  the environment sets it. Set `StartupWMClass` to the binary name for X11.
+  GNOME and KDE still match the window through the sandbox's `.flatpak-info`;
+  wlroots and Hyprland show it ungrouped until upstream sets a name
+  ([Fable Flight](../../../registry/io.github.Rolandjg.FableFlight/io.github.Rolandjg.FableFlight.desktop)).
+
+### Busy cursor when starting minimized
+
+[OneDriveGUI](../../../registry/io.github.bpozdena.OneDriveGUI/io.github.bpozdena.OneDriveGUI.yml)
+can start in the tray without ever mapping a window. Its desktop entry uses
+`StartupNotify=false`; its Qt Wayland plugin also requests an unused activation
+token, so the manifest sets `QT_WAYLAND_DISABLED_INTERFACES=xdg_activation_v1`
+without forcing X11. Test a minimized start from the menu and a terminal.
 
 ### Media controls (MPRIS) missing
 
@@ -73,7 +87,9 @@ toolkit:
 |---|---|
 | Tauri `tray-icon` | libayatana-appindicator, which the GNOME runtime lacks: the `ayatana-stack` [prebuilt](../prebuilt.md), plus `--filesystem=xdg-run/tray-icon:create` for the icon files ([AeroFTP](../../../registry/com.aeroftp.AeroFTP/com.aeroftp.AeroFTP.yml)). Without the library, `tray-icon` panics at start. |
 | Flutter `tray_manager` / desktop tray plugin | `--own-name=org.fluttertray.*` ([Vynody](../../../registry/io.github.axel10.vynody/io.github.axel10.vynody.yml)) |
+| Rust `ksni` (without `disable_dbus_name`) | Owns `org.kde.StatusNotifierItem-2-<n>`, `<n>` counting from 1; a refused name means no tray. Grant that exact name ([Rayburst](../../../registry/dev.aninsomniacy.rayburst/dev.aninsomniacy.rayburst.yml)) |
 | Avalonia (.NET) | Owns `org.kde.StatusNotifierItem-2-0`: `--own-name=org.kde.*` ([XerahS](../../../registry/com.xerahs.XerahS/com.xerahs.XerahS.yml)) |
+| Electron before 45 (Chromium before 155) | Owns `org.kde.StatusNotifierItem-<pid>-<n>`: `--own-name=org.kde.*` ([Grok Bot](../../../registry/ai.x.GrokBot/ai.x.GrokBot.yml), Electron 43) |
 | Qt 6 (Enpass 6.12), Electron 45 and later, Chromium 155 and later | Register under their unique connection name; the watcher grant alone is enough |
 | Wails v3 | Unique connection name; the watcher grant alone |
 
@@ -127,6 +143,10 @@ Nothing logs an error.
 - `%U` hands the app a `file:///run/user/…/doc/…` URI and `%F` a plain path.
   Many apps that parse `argv` themselves only understand paths; test which one
   the app accepts.
+- An app that opens files and also handles its own scheme needs `%U`, since `%F`
+  drops the link. If it only understands paths, decode `file://` arguments in
+  the wrapper
+  ([Stirling PDF](../../../registry/com.stirlingpdf.StirlingPDF/stirling-pdf-wrapper)).
 - Forwarded files arrive through the document portal, so no `--filesystem`
   grant is needed for them.
 
@@ -139,3 +159,19 @@ directories they write to, `--nofilesystem=xdg-data/applications` and
 launch at login is a feature the sandbox can't offer that way. A Wine prefix's
 installer can also drop shortcuts on the host's desktop unless the prefix's
 desktop folder is redirected inside the sandbox.
+
+### Links in the app's own scheme don't open it
+
+An app that registers its URL scheme at run time writes its own desktop entry
+with the `MimeType=` line; the desktop file it ships may not have one at all.
+In the sandbox that entry lands in `~/.var/app/<id>/data/applications`, which
+the host never reads, so `myapp://` links open nothing and nothing logs an
+error. Declare the scheme in the package's desktop file,
+`MimeType=x-scheme-handler/<scheme>;` with `%u` or `%U` in `Exec=`. Find it in
+upstream's docs, links on its site, or the binary
+(`strings -el <binary> | grep -i x-scheme-handler`, a `…UriSchemeRegistrar`
+class; `-el` because .NET stores strings as UTF-16). Test with
+`xdg-mime query default x-scheme-handler/<scheme>` and `xdg-open`, once with
+the app closed and once with it running; the second launch should hand the
+link over and exit ([Root](../../../registry/com.rootapp.Root/com.rootapp.Root.desktop),
+flatpark#1354).

@@ -11,8 +11,16 @@ finish-args:
   - --socket=fallback-x11
   - --share=ipc
   - --device=dri
+  # The app's own id on the session bus (GApplication single instance). As
+  # upstream's manifest.
+  - --own-name=org.tunaos.decks
   - --filesystem=xdg-documents
+  # FLATPARK_ADD: Granted since the package was added (#1033), for images
+  # placed on slides.
   - --filesystem=xdg-pictures
+  # Presenting into a call: Decks talks to Mandelbrot's bus name (upstream
+  # #2208).
+  - --talk-name=org.tunaos.mandelbrot
 modules:
   - name: decks
     buildsystem: simple
@@ -24,15 +32,19 @@ modules:
       - glib-compile-schemas /app/share/glib-2.0/schemas/
       - install -Dm644 org.tunaos.decks.metainfo.xml /app/share/metainfo/org.tunaos.decks.metainfo.xml
       - install -Dm644 org.tunaos.decks.svg /app/share/icons/hicolor/scalable/apps/org.tunaos.decks.svg
+      # SearchProvider2 + D-Bus activation, as upstream ships them; without
+      # these in /app/share the shell never sees the provider (#1981).
+      - install -Dm644 org.tunaos.decks.search-provider.ini /app/share/gnome-shell/search-providers/org.tunaos.decks.search-provider.ini
+      - install -Dm644 org.tunaos.decks.service /app/share/dbus-1/services/org.tunaos.decks.service
     sources:
       # BEGIN MANAGED EXTRA-DATA
       - type: extra-data
         filename: decks.tar.gz
         only-arches:
           - x86_64
-        url: https://github.com/tuna-os/gtk-office-suite/releases/download/v2.1.0/decks-x86_64.tar.gz
-        sha256: 59adf528476c50a4631d3a0f60323610e4baefca7720dfdb0dc5397aa10b7c72
-        size: 4237829
+        url: https://github.com/tuna-os/gtk-office-suite/releases/download/v2.1.145/decks-x86_64.tar.gz
+        sha256: 40176d30e4b4c111c3f35301bdd92e84fddb9e60452343d1d5dac1329519ff20
+        size: 3957527
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh
@@ -46,3 +58,7 @@ modules:
         path: org.tunaos.decks.metainfo.xml
       - type: file
         path: org.tunaos.decks.svg
+      - type: file
+        path: org.tunaos.decks.search-provider.ini
+      - type: file
+        path: org.tunaos.decks.service

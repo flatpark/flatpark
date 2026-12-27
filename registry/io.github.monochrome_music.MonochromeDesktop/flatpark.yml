@@ -1,0 +1,30 @@
+id: io.github.monochrome_music.MonochromeDesktop
+name: Monochrome Desktop
+summary: Desktop client for the Monochrome music service
+website: https://monochrome.st/
+source_url: https://github.com/monochrome-music/desktop-app
+developer:
+  type: organization
+  github: monochrome-music
+build:
+  manifest: io.github.monochrome_music.MonochromeDesktop.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64, aarch64]
+catalog:
+  category: AudioVideo
+  subcategories: [music]
+  tags: [Music, Streaming]
+  optional_overrides:
+    - id: downloads-access
+      detail:
+        en: Save files to your Downloads folder.
+        zh-Hans: 允许将文件保存到下载文件夹。
+      args: ["--filesystem=xdg-download"]
+  known_limitations:
+    - en: The Local Files tab and folder selection for downloads are unavailable in the packaged WebKit view.
+      zh-Hans: 此软件包使用的 WebKit 无法打开“本地文件”标签页中的音乐文件夹，也无法选择下载文件夹。
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: true

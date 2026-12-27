@@ -1,0 +1,9 @@
+#!/bin/sh
+# Stud is upstream's AppImage, unpacked by apply_extra into the AppDir at
+# /app/extra/stud. Starting its AppRun is how the AppImage itself starts: the
+# sharun launcher runs upstream's hooks (CA certificates, the bundle's
+# hardcoded paths linked under the sandbox's private /tmp, Vulkan checks,
+# Stud's own settings) and then bin/stud, which loads the bundle's own
+# libraries. Nothing is added to LD_LIBRARY_PATH here, so the bundle's
+# libraries stay inside it.
+exec /app/extra/stud/AppRun "$@"

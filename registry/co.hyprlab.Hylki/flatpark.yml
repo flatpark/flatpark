@@ -3,24 +3,112 @@ name: Hylki
 summary: A fast, GNOME-native email client, built with Rust and libadwaita
 website: https://hylki.hyprlab.co
 source_url: https://github.com/hyprlab/hylki
+developer:
+  type: person
+  github: hyprlab
 build:
   manifest: co.hyprlab.Hylki.yml
   branch: stable
   mode: extra-data
   arches: [x86_64, aarch64]
 catalog:
-  category: Network
+  category: Communication
+  subcategories: [email]
+  upstream_approved: true
   tags:
     - Email
     - GTK
     - libadwaita
     - Rust
     - Open source
+  optional_overrides:
+    - id: gnupg-access
+      args: ["--filesystem=~/.gnupg"]
+      detail:
+        en: "Importing OpenPGP keys into your GnuPG keyring."
+    - id: talk-name-org-gnome-nautilus
+      args: ["--talk-name=org.gnome.Nautilus", "--filesystem=xdg-data/nautilus-python/extensions:create"]
+      detail:
+        en: "Install Hylki’s GNOME Files extension."
 update:
   command: ./resolve-update.sh
+# The update sweep fetches this file from source_url's default branch and opens
+# an issue when its finish-args or modules differ. It does not edit this package.
+upstream:
+  manifest: co.hyprlab.Hylki.yml
+  accept_missing_modules:
+    # libpoppler-glib comes from FlatPark's prebuilt poppler-glib stack.
+    - popplerdata
+    - poppler
+    # Upstream builds Hunspell dictionaries for spell check; this package does
+    # not ship them.
+    - hunspell-dictionaries
 policy:
   proprietary: false
-  dangerous_permissions: []
+  dangerous_permissions:
+    # "Send by email" from a file manager (#90).
+    - permission: --filesystem=home:ro
+      reason: >-
+        Read-only: "Send by email" from a file manager passes the file's path,
+        and Hylki attaches it from there. It can read everything in your home
+        folder, SSH keys and browser profiles included. Upstream's own Flatpak
+        grants the same.
+    - permission: --filesystem=/run/media:ro
+      reason: >-
+        Read-only, so "Send by email" from a file manager can attach files on
+        removable drives mounted under /run/media. Upstream's own Flatpak grants
+        the same.
+    - permission: --filesystem=/media:ro
+      reason: >-
+        Read-only, so "Send by email" from a file manager can attach files on
+        removable drives mounted under /media. Upstream's own Flatpak grants the
+        same.
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        Hylki keeps your mail account passwords and OAuth tokens in the system
+        keyring (GNOME Keyring and other Secret Service keyrings).
+    # OpenPGP (#133); read-write as upstream's manifest, since read-only broke
+    # decryption and key imports (hyprlab/hylki#792).
+    - permission: --filesystem=~/.gnupg
+      reason: >-
+        For OpenPGP: Hylki reads your GnuPG keyring to sign, encrypt and verify
+        mail, imports keys into it, and runs its own gpg-agent there when none
+        is running on the host. It can read your private keys, and could change
+        gpg-agent's settings, such as the program that asks for your passphrase,
+        so that the host runs a program of its choosing. Upstream's own Flatpak
+        grants the same.
+    - permission: --filesystem=~/.var/app/co.hyprlab.Vireo:ro
+      reason: >-
+        Read-only: carries over the accounts and settings of Vireo, as Hylki was
+        called before. Upstream's own Flatpak grants the same.
+    - permission: --filesystem=~/.var/app/com.getveem.Veem:ro
+      reason: >-
+        Read-only: carries over the accounts and settings of Veem, as Hylki was
+        called before. Upstream's own Flatpak grants the same.
+    - permission: --filesystem=~/.var/app/org.mozilla.thunderbird:ro
+      reason: >-
+        Read-only, for Contacts > Import: reads the address books of the
+        Thunderbird Flatpak. The grant reaches the rest of that Thunderbird
+        profile too, mail and saved passwords included. As upstream's Flatpak.
+    - permission: --filesystem=~/.var/app/org.mozilla.Thunderbird:ro
+      reason: >-
+        Read-only, for Contacts > Import: reads the address books of the
+        Thunderbird Flatpak (its newer app id). The grant reaches the rest of
+        that profile too, mail and saved passwords included. As upstream's
+        Flatpak.
+    - permission: --talk-name=org.gnome.OnlineAccounts
+      reason: >-
+        Signs in to Google accounts through GNOME Online Accounts, which can
+        supply host account access tokens.
+    - permission: --filesystem=xdg-data/sequoia/keystore:create
+      reason: >-
+        Uses the host Sequoia OpenPGP key store to sign and decrypt mail. This
+        can access and modify your private keys.
+    - permission: --filesystem=xdg-data/applications:create
+      reason: >-
+        Copies its launcher into the host applications directory to apply the
+        chosen icon. It can also change the commands other launchers run outside
+        the sandbox when opened.
 # No `packaging:` entries: the package starts Hyprlab's binary unmodified. The
 # prebuilt poppler-glib library beside it is support-files, which the site
 # derives from the manifest.

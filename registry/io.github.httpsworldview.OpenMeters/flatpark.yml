@@ -1,0 +1,33 @@
+id: io.github.httpsworldview.OpenMeters
+name: OpenMeters
+summary: Fast and professional audio metering for Linux
+website: https://github.com/httpsworldview/openmeters
+source_url: https://github.com/httpsworldview/openmeters
+developer:
+  type: person
+  github: httpsworldview
+build:
+  manifest: io.github.httpsworldview.OpenMeters.yml
+  branch: stable
+  mode: extra-data
+catalog:
+  category: AudioVideo
+  subcategories: [audio-production]
+  tags:
+    - Audio
+    - Metering
+    - PipeWire
+    - Rust
+    - Spectrogram
+    - Waveform
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --filesystem=xdg-run/pipewire-0
+      reason: >-
+        Metering is the app: OpenMeters connects to PipeWire's own socket to
+        read the audio of every application and device. That socket also reaches
+        every camera and other apps' video streams, screen shares included,
+        without asking.

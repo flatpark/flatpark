@@ -153,6 +153,45 @@ app_record_path() {
     printf '%s/%s/flatpark.yml\n' "$REGISTRY_DIR" "$app_id"
 }
 
+# The R2 state token (pull-r2.sh, sync-r2.sh): a random value sync-r2.sh
+# writes to $repo/.r2-state and to R2 as its very last step, after setting R2's
+# copy to "dirty" before its first upload. A local repo whose token matches
+# R2's is exactly what the last complete sync left there, so pull-r2.sh can
+# trust it without listing the bucket.
+R2_STATE_FILE=.r2-state
+
+# r2_manifest <repo>: one "path<TAB>signature" line per file, sorted, for
+# telling which files changed since a pull (sync-r2.sh uploads only those)
+# and, in cleanup, which are gone (deleted from R2 with RECLAIM=1).
+# Content-addressed files (objects/ except *.commitmeta, deltas/) never change
+# under the same name, so their size is enough; everything else (refs,
+# summaries, commitmeta, config, discovery files) is hashed. stats/ is not part
+# of the repo (site-stats.yml owns it) and the token is not content.
+r2_manifest() {
+    local repo="$1"
+    (
+        cd "$repo" || exit 1
+        find . -type f ! -path ./stats/\* ! -name "$R2_STATE_FILE" \
+            \( \( -path ./objects/\* ! -name \*.commitmeta \) -o -path ./deltas/\* \) \
+            -printf '%P\tsize:%s\n'
+        find . -type f ! -path ./stats/\* ! -name "$R2_STATE_FILE" \
+            ! \( \( -path ./objects/\* ! -name \*.commitmeta \) -o -path ./deltas/\* \) \
+            -printf '%P\0' | xargs -0 -r md5sum | awk '{ p = substr($0, 35); print p "\tmd5:" $1 }'
+    ) | LC_ALL=C sort
+}
+
+# Read the descriptors of many apps in one node process, for a loop that calls
+# load_app on each: starting node per app was most of such a loop's time.
+# load_app still reads one that is not cached (or that failed) on its own.
+declare -gA _FP_DESC_CACHE=()
+preload_apps() {
+    [ "$#" -gt 0 ] || return 0
+    need node
+    local records=() id
+    for id in "$@"; do records+=("$(app_record_path "$id")"); done
+    eval "$(node "$ROOT/scripts/read-descriptor.mjs" --cache "${records[@]}")"
+}
+
 load_app() {
     local app_id="${1:?load_app: app id required}"
     local record app_dir
@@ -190,11 +229,15 @@ load_app() {
         fi
     done
 
-    need node
     local desc
-    desc="$(node "$ROOT/scripts/read-descriptor.mjs" "$record")" \
-        || die "failed to read descriptor: $record"
-    local _FP_ID _FP_NAME _FP_SUMMARY _FP_BRANCH _FP_MANIFEST _FP_MODE _FP_EXTENDS _FP_ARCHES \
+    if [ -n "${_FP_DESC_CACHE[$record]+set}" ]; then
+        desc="${_FP_DESC_CACHE[$record]}"
+    else
+        need node
+        desc="$(node "$ROOT/scripts/read-descriptor.mjs" "$record")" \
+            || die "failed to read descriptor: $record"
+    fi
+    local _FP_ID _FP_NAME _FP_SUMMARY _FP_BRANCH _FP_MANIFEST _FP_MODE _FP_EXTENDS _FP_SHARED _FP_ARCHES \
           _FP_CATEGORY _FP_TAGS _FP_WEBSITE _FP_SOURCE_URL _FP_UPDATE_COMMAND _FP_UPDATE_AUTO
     # shellcheck disable=SC1090
     eval "$desc"
@@ -204,6 +247,11 @@ load_app() {
     APP_SUMMARY="$_FP_SUMMARY"
     APP_ARCHES="$_FP_ARCHES"   # space-separated, x86_64 when the descriptor is silent
     APP_EXTENDS="$_FP_EXTENDS" # the parent app of an extension, empty for an app
+    # A shared extension (build.shared) has no parent: any app that declares its
+    # extension point mounts it. It builds against a stand-in that is never
+    # published, kept next to it as <id>.BuildParent.yml.
+    APP_SHARED="$_FP_SHARED"   # true, or empty
+    APP_BUILD_PARENT="${APP_SHARED:+$app_dir/$APP_ID.BuildParent.yml}"
     [ "$APP_ID" = "$app_id" ] || die "registry id mismatch: wanted $app_id got $APP_ID"
 
     # Defaults compose the descriptor values; any explicit env override (captured
@@ -226,10 +274,11 @@ load_app() {
         [ -n "${!var-}" ] || die "app registry entry $record did not set $var"
         declare -g "$var=${!var}"
     done
-    for var in APP_CATEGORY APP_TAGS APP_ICON APP_SOURCE_URL APP_WEBSITE APP_UPDATE_COMMAND APP_UPDATE_AUTO APP_EXTENDS; do
+    for var in APP_CATEGORY APP_TAGS APP_ICON APP_SOURCE_URL APP_WEBSITE APP_UPDATE_COMMAND APP_UPDATE_AUTO APP_EXTENDS \
+        APP_SHARED APP_BUILD_PARENT; do
         declare -g "$var=${!var}"
     done
-    unset _FP_ID _FP_NAME _FP_SUMMARY _FP_BRANCH _FP_MANIFEST _FP_MODE _FP_EXTENDS _FP_ARCHES \
+    unset _FP_ID _FP_NAME _FP_SUMMARY _FP_BRANCH _FP_MANIFEST _FP_MODE _FP_EXTENDS _FP_SHARED _FP_ARCHES \
           _FP_CATEGORY _FP_TAGS _FP_WEBSITE _FP_SOURCE_URL _FP_UPDATE_COMMAND _FP_UPDATE_AUTO
 }
 
@@ -248,7 +297,10 @@ runtime_moved() {   # <id> <base-rev> <head-rev>
 }
 
 # The registry ids that name this app in build.extends (only under build:,
-# the way read-descriptor.mjs reads it).
+# the way read-descriptor.mjs reads it). A shared extension (build.shared) names
+# no parent and is never listed: the apps that mount it don't build it, and its
+# stand-in lives in its own registry directory, so a change there rebuilds it
+# like any other file of its own.
 extensions_of() {
     local record
     # || true: an empty registry leaves the glob unexpanded, and with pipefail
@@ -265,4 +317,65 @@ extensions_of() {
 app_has_arch() {
     case " $APP_ARCHES " in *" $1 "*) return 0 ;; esac
     return 1
+}
+
+# ---------------------------------------------------------------------------
+# Signing keys. Everything is signed with EVERY key in $GNUPGHOME that can
+# sign right now (a signing-capable key or subkey whose secret is present),
+# not with one key picked by e-mail. Normally that is the one FlatPark key;
+# during a key rotation CI imports the outgoing and the incoming subkey and
+# every commit and summary carries both signatures, so clients that trust
+# either key keep verifying. Dropping the outgoing secret from CI ends the
+# overlap without a code change. See docs/reference/signing-key-rotation.md.
+# Callers export GNUPGHOME="$GNUPGHOME_DIR" first.
+
+# One line per signing key: "<primary fingerprint> <signing key ID>". The
+# fingerprint is what callers pass to --gpg-sign; the key ID is the one gpg
+# actually signs with for it (the newest usable signing subkey, or the primary
+# when it has none) and so the ID `ostree show` reports for its signatures,
+# which the backfill in publish-repo.sh deduplicates on. One signature per key
+# is the point, so a key with several signing subkeys is still one line.
+signing_keys() {
+    # Candidates: primaries with at least one record that can sign — its own
+    # capabilities (lowercase field 12) include s, its secret is present
+    # (field 15 "#" marks a stub, like the master CI never gets) and it is not
+    # expired, revoked or disabled. Each sec/ssb record is followed by its fpr.
+    local fpr kid
+    gpg --list-secret-keys --with-colons 2>/dev/null | awk -F: '
+        $1 == "sec" || $1 == "ssb" {
+            rec = $1
+            ok = ($12 ~ /s/ && $15 != "#" && $2 !~ /[erd]/); next }
+        $1 == "fpr" {
+            if (rec == "sec") primary = $10
+            if (ok && primary != "" && !(primary in seen)) { print primary; seen[primary] = 1 }
+            ok = 0 }' |
+    while read -r fpr; do
+        # Which key signs is gpg's choice, so ask it: sign a probe and read
+        # the issuer from the signature packet.
+        kid="$(printf 'probe' | gpg --batch --pinentry-mode loopback --passphrase "${KEY_PASSPHRASE:-}" \
+                  --local-user "$fpr" --detach-sign 2>/dev/null \
+               | gpg --list-packets 2>/dev/null | grep -oE 'keyid [0-9A-F]+' | head -1 | awk '{print $2}')"
+        [ -n "$kid" ] || { warn "key $fpr looks usable but cannot sign; skipped"; continue; }
+        printf '%s %s\n' "$fpr" "$kid"
+    done
+}
+
+# Fills the array named $1 with --gpg-sign=<fpr>... --gpg-homedir=<dir>, the
+# arguments every flatpak/ostree signing call takes. Dies without a key.
+signing_args() {
+    local -n _sa_out="$1"; local fpr _
+    _sa_out=()
+    while read -r fpr _; do _sa_out+=(--gpg-sign="$fpr"); done < <(signing_keys)
+    [ "${#_sa_out[@]}" -gt 0 ] || die "no signing key in $GNUPGHOME_DIR (run gen-signing-key.sh)"
+    _sa_out+=(--gpg-homedir="$GNUPGHOME_DIR")
+}
+
+# Writes the public keys of the signing keys to $1 (binary keyring): what the
+# summary advertises in xa.gpg-keys and the discovery files carry as GPGKey.
+export_signing_pubkeys() {
+    local fprs; fprs="$(signing_keys | awk '{print $1}')"
+    [ -n "$fprs" ] || die "no signing key in $GNUPGHOME_DIR (run gen-signing-key.sh)"
+    # shellcheck disable=SC2086  # one fingerprint per word
+    gpg --export $fprs > "$1"
+    [ -s "$1" ] || die "could not export the signing public keys"
 }

@@ -30,12 +30,31 @@ This is not compositor-specific; the same build behaves the same everywhere.
 
 - **Secret Service** (`org.freedesktop.secrets`, served by GNOME Keyring or
   KWallet) is how sandboxed apps store secrets: `--talk-name=org.freedesktop.secrets`.
+  It isn't scoped to the app: GNOME Keyring gives any client every item in an
+  unlocked collection, so the app page marks the grant (and
+  `org.kde.kwalletd5`/`6`) with a warning. Keep it when the app saves logins:
+  without it, Electron and libsecret fall back to plain text on disk, which is
+  worse. An app that stores secrets through the Secret portal
+  (`org.freedesktop.portal.Secret`, libsecret's file backend) needs no grant and
+  gets a store of its own; when it saves and reloads a login without the grant
+  (`flatpak run --no-talk-name=org.freedesktop.secrets <app-id>`), drop it.
 - **Electron and Chromium on an unrecognised desktop** (Hyprland, Sway, …):
   `safeStorage` picks its backend from `XDG_CURRENT_DESKTOP`, falls back to
   plain text, and reports "Encryption is not available", so saving a password
   fails even with the grant. A native install behaves the same. Pass
   `--password-store=gnome-libsecret` from the wrapper on desktops other than
   KDE, unless the user already passed one (Min's wrapper does this).
+- **Electron and Chromium on KDE**: Chromium picks KWallet on its own
+  (`Selected backend for OSCrypt: KWALLET6`) and talks to `org.kde.kwalletd6`
+  (`kwalletd5` on a Plasma 5 session). With only `org.freedesktop.secrets`
+  granted, the bus proxy hides kwalletd, OSCrypt logs
+  `OSCrypt did not initialize a backend`, and `safeStorage` reports
+  unavailable. An app that refuses to save a login in plain text then keeps it
+  in memory and logs the user out on every quit
+  ([Grok Bot](../../../registry/ai.x.GrokBot/ai.x.GrokBot.yml)). Grant both
+  `org.kde.kwalletd5` and `org.kde.kwalletd6`. To check, run with
+  `--enable-logging=stderr --v=0 --vmodule=*key_storage*=3` on a KDE session and
+  look for `OSCrypt using KWallet as backend`.
 - **The kernel keyring** (`keyctl`, `add_key`; the Rust `keyring` crate's
   `linux-native` backend) is blocked by Flatpak's seccomp filter. An app using
   only that backend can't store secrets in a Flatpak; the fix is upstream
@@ -71,21 +90,18 @@ don't see the window. Grant it when the binary carries `org.a11y.atspi` or
 
 Flatpak mounts the system bus socket only when the package grants at least one
 `--system-talk-name`. Without it, `/var/run/dbus/system_bus_socket` doesn't
-exist, and some D-Bus clients fail in a way the app can't catch. The Dart
-`dbus` package raises the connect error inside a signal subscription, outside
-the caller's `try`, so `await NetworkManagerClient().connect()` never
-completes and whatever waited on it stalls.
-[PiliPlus](../../../registry/io.github.bggRGjQaUbCoE.PiliPlus/io.github.bggRGjQaUbCoE.PiliPlus.yml)
-asks NetworkManager whether the link is metered before loading each video,
-and videos stayed on the cover image.
+exist, and some D-Bus clients fail in a way the app can't catch. The Dart `dbus`
+package raises the connect error inside a signal subscription, outside the
+caller's `try`, so `await NetworkManagerClient().connect()` never completes and
+whatever waited on it stalls
+([PiliPlus](../../../registry/io.github.bggRGjQaUbCoE.PiliPlus/io.github.bggRGjQaUbCoE.PiliPlus.yml)).
 
 Any `--system-talk-name` mounts the socket, so there are two fixes:
 
 - **Grant the service** the app asks
-  (`--system-talk-name=org.freedesktop.NetworkManager`), when its answer
-  drives a feature. PiliPlus does this to pick the mobile-data quality on a
-  metered link. Say in the comment what the app gets: NetworkManager exposes
-  every connection's name, Wi-Fi SSIDs and VPN profiles.
+  (`--system-talk-name=org.freedesktop.NetworkManager`), when its answer drives
+  a feature. Say in the comment what the app gets: NetworkManager exposes every
+  connection's name, Wi-Fi SSIDs and VPN profiles.
 - **Grant a name nobody owns** (`--system-talk-name=org.flatpark.Placeholder`),
   when the app only reads a hint and has a fallback. The proxy mounts the
   socket, the call fails with an ordinary D-Bus error, and the fallback runs
@@ -96,15 +112,11 @@ with `DBusClient._openSocket` in the trace.
 
 ### Commands on the host
 
-An app that needs a host program (`git`, `lsof`, a CLI it manages) can't run it
-from the sandbox. A small script on `PATH` that runs the real command with
-`flatpak-spawn --host` works, at the cost of `--talk-name=org.freedesktop.Flatpak`,
-which lets the app run anything on the host: declare it as `host-command` and
-argue for it in the PR ([permissions](../permissions.md#declaring-high-risk-permissions)).
-Keep detection inside the sandbox: an app that checks whether a tool is
-installed should see the sandbox's answer, and only the actual run goes to the
-host.
+An app that needs a program the runtime lacks can't find it in the sandbox, and
+`pgrep` and `/proc` show only the sandbox's own processes. For `git`, `ssh` and
+the build tools, take the Sdk runtime ([development
+tools](../formats/README.md#development-tools)). For what only the host has, see
+[running commands on the host](../permissions.md#running-commands-on-the-host).
 
-Things that don't work from a Flatpak however it is granted: seeing host
-processes (`pgrep`, `/proc`), and launching at login through the app's own
-autostart file.
+Launching at login through the app's own autostart file doesn't work from a
+Flatpak, whatever is granted.

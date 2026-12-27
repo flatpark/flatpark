@@ -1,5 +1,6 @@
 id: net.aiuo.pi-desktop
-runtime: org.freedesktop.Platform
+# The SDK provides Git and development tools for agent commands in the sandbox.
+runtime: org.freedesktop.Sdk
 runtime-version: "26.08"
 sdk: org.freedesktop.Sdk
 # Electron app: layer in the Electron base app, which ships zypak. zypak
@@ -18,7 +19,7 @@ finish-args:
   # own ffmpeg/ANGLE/SwiftShader, app.asar, the bundled agent runtime and the
   # Rust host-core binary; the GTK3, NSS, NSPR, CUPS, ATK, gbm, X11 and
   # libasound stacks the launcher links come from the runtime
-  # (org.freedesktop.Platform 26.08 — the launcher's full DT_NEEDED set is the
+  # (org.freedesktop.Sdk 26.08 — the launcher's full DT_NEEDED set is the
   # standard one every Electron package here was verified against; the
   # host-core binary links only the C runtime).
   - --share=ipc
@@ -35,30 +36,38 @@ finish-args:
   - --socket=pulseaudio
   # Desktop notifications for finished agent runs and approval prompts.
   - --talk-name=org.freedesktop.Notifications
-  # The tray needs a PID-specific D-Bus own-name. A fake PID made orderly
-  # shutdown fail in testing, so the PID shim and tray-specific D-Bus grants
-  # are removed; the tray is unavailable in this sandbox configuration.
+  # Let SDK Git read the user's identity and settings without modifying them.
+  - --filesystem=~/.gitconfig:ro
+  - --filesystem=xdg-config/git:ro
+  # No tray grants: the tray is unavailable in this sandbox configuration.
   # Strip a leaked ELECTRON_RUN_AS_NODE from the sandbox environment so Electron
   # and zypak's spawned Chromium processes start as the GUI app, not plain Node.
   - --unset-env=ELECTRON_RUN_AS_NODE
-  # App state uses PI_DESKTOP_DATA_DIR under XDG_DATA_HOME. Global ~/.pi and
-  # ~/.agents access is opt-in; grant only these paths (created if needed):
-  #   --filesystem=~/.pi:create --filesystem=~/.agents:create
-  # Broader home access is deliberately not granted by default:
-  #   --filesystem=home -> open arbitrary projects and share host agent configs
+  # AI agent app (docs/packagers/permissions.md#ai-agent-apps): the agents work
+  # on projects wherever they live and share the real ~/.pi, ~/.agents,
+  # ~/.claude and ~/.codex with agent tools on the host. The app's own state
+  # stays under XDG_DATA_HOME through PI_DESKTOP_DATA_DIR (see the wrapper).
+  - --filesystem=home
+  # Deliberately not granted by default:
   #   --talk-name=org.freedesktop.secrets -> the system keyring. The app uses
   #                           Electron's safeStorage only for remote-host
   #                           pairing tokens and refuses to save them without
   #                           it; provider credentials are encrypted by the
   #                           host core with a key in its own data dir.
-  # Projects picked through the file-chooser portal are reachable without any
-  # of these.
+  # mise tools installed for this app take precedence over the SDK's tools.
+  - --env=PATH=/app/lib/flatpark-mise/bin:/var/data/mise/shims:/app/bin:/usr/bin
+add-extensions:
+  org.flatpark.Mise:
+    directory: lib/flatpark-mise
+    version: '1'
 modules:
   - name: pi-desktop
     buildsystem: simple
     build-commands:
       - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - mkdir -p /app/lib/flatpark-mise
       - install -Dm755 pi-desktop-wrapper /app/bin/pi-desktop
+      - install -Dm755 sdk-extension-launcher.sh /app/bin/flatpark-sdk-extension-launcher
       - install -Dm644 net.aiuo.pi-desktop.desktop /app/share/applications/net.aiuo.pi-desktop.desktop
       - install -Dm644 net.aiuo.pi-desktop.metainfo.xml /app/share/metainfo/net.aiuo.pi-desktop.metainfo.xml
       - install -Dm644 net.aiuo.pi-desktop.png /app/share/icons/hicolor/512x512/apps/net.aiuo.pi-desktop.png
@@ -68,21 +77,23 @@ modules:
         filename: pi-desktop.deb
         only-arches:
           - x86_64
-        url: https://github.com/vastsa/PI-Desktop/releases/download/v0.22.0/pi-desktop_0.22.0_amd64.deb
-        sha256: 7721d0fd7b6b18cfe16974b5f915b00df53acdf80e82ce535133dcba4afb9550
-        size: 124050340
+        url: https://github.com/vastsa/PI-Desktop/releases/download/v0.25.2/pi-desktop_0.25.2_amd64.deb
+        sha256: 08681c713b033700285fbf2c1c6998a1f560a291023fffd17040f849e6e5dca8
+        size: 124159724
       - type: extra-data
         filename: pi-desktop.deb
         only-arches:
           - aarch64
-        url: https://github.com/vastsa/PI-Desktop/releases/download/v0.22.0/pi-desktop_0.22.0_arm64.deb
-        sha256: 2ea34ef9b40d50861705ee769ad67fe21fef2d8de85886d8a12d70d61c701760
-        size: 116572280
+        url: https://github.com/vastsa/PI-Desktop/releases/download/v0.25.2/pi-desktop_0.25.2_arm64.deb
+        sha256: 75192e6108d595dd44495ae0b1c8a6a7db955d5657dcee4531fd633605a66d52
+        size: 116572116
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh
       - type: file
         path: pi-desktop-wrapper
+      - type: file
+        path: ../_shared/sdk-extension-launcher.sh
       - type: file
         path: net.aiuo.pi-desktop.desktop
       - type: file

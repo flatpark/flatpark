@@ -41,11 +41,14 @@ function resolveTag(tag) {
 }
 
 /**
- * Best locale for an `Accept-Language` header, defaulting to English. Tags are
- * tried in q-order; the first one we ship wins. `*` means "anything", which is
- * the default locale by definition, so it ends the search.
+ * The locale an `Accept-Language` list actually asks for, or null when it names
+ * nothing we ship. Tags are tried in q-order; the first one we ship wins. `*`
+ * means "anything", which is the default locale by definition, so it ends the
+ * search. The client-side language hint uses this directly (with
+ * `navigator.languages` joined in order), because "no match" there means "say
+ * nothing", not "suggest English".
  */
-export function preferredLocale(acceptLanguage) {
+export function matchLocale(acceptLanguage) {
   const tags = String(acceptLanguage || '')
     .split(',')
     .map((part) => {
@@ -59,11 +62,16 @@ export function preferredLocale(acceptLanguage) {
     .sort((a, b) => b.q - a.q);
 
   for (const { tag } of tags) {
-    if (tag === '*') break;
+    if (tag === '*') return defaultLang;
     const hit = resolveTag(tag);
     if (hit) return hit;
   }
-  return defaultLang;
+  return null;
+}
+
+/** Best locale for an `Accept-Language` header, defaulting to English. */
+export function preferredLocale(acceptLanguage) {
+  return matchLocale(acceptLanguage) ?? defaultLang;
 }
 
 /** The `lang` cookie's value, if it names a locale we actually ship. */

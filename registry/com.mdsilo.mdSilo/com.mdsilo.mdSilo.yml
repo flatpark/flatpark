@@ -20,6 +20,9 @@ finish-args:
   # Tauri's tray icon registers with the watcher using its unique bus name.
   - --talk-name=org.kde.StatusNotifierWatcher
   - --filesystem=xdg-run/tray-icon:create
+  # Use WebKit's compositing renderer for the opaque Tauri window. An override
+  # remains available for drivers that require the DMABUF path.
+  - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
 modules:
   # Tauri's tray loads AppIndicator dynamically; GNOME does not provide it.
   - name: ayatana-stack
@@ -28,8 +31,8 @@ modules:
       - cp -a ./. /app/
     sources:
       - type: archive
-        url: https://github.com/flatpark/prebuilt/releases/download/ayatana-v2/ayatana-stack-ayatana-v2-gnome-51-x86_64.tar.xz
-        sha256: 1051a537f22d335eb79557b8c5a610a12c326712dac74032de8e76e78b876fdc
+        url: https://github.com/flatpark/prebuilt/releases/download/ayatana-v3/ayatana-stack-ayatana-v3-gnome-51-x86_64.tar.xz
+        sha256: 21b02738793af6cd8d3355a1c5008697096b3000c9d2a4d7dfdbc43375a70056
   # On version bumps, verify the upstream Tauri updater is still disabled.
   - name: mdsilo
     buildsystem: simple
@@ -45,9 +48,9 @@ modules:
         filename: mdsilo.deb
         only-arches:
           - x86_64
-        url: https://github.com/mdSilo/mdSilo-app/releases/download/mdsilo-v0.8.0/mdsilo_0.8.0_amd64.deb
-        sha256: a8e7b51e3ce8d4a446a5e13144ea61f88420660c717467efc148da9648a87c54
-        size: 18107196
+        url: https://github.com/mdSilo/mdSilo-app/releases/download/mdsilo-v0.8.4/mdsilo_0.8.4_amd64.deb
+        sha256: bbb1bf07c2832d42a736b92245f1b21bf141ab4f4528e8915a1ce8dc0bdc0fe8
+        size: 39998066
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

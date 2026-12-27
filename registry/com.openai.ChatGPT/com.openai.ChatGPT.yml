@@ -1,5 +1,9 @@
 id: com.openai.ChatGPT
-runtime: org.freedesktop.Platform
+# Sdk, not Platform: the bundled Codex agent shells out to git constantly, and
+# the Sdk ships git (with ssh, python3, make and compilers) inside the sandbox.
+# This replaced a flatpak-spawn shim to the host's git, which needed
+# --talk-name=org.freedesktop.Flatpak and ran hooks and aliases on the host.
+runtime: org.freedesktop.Sdk
 runtime-version: "26.08"
 sdk: org.freedesktop.Sdk
 # Electron app: use the Electron base app, which ships zypak. zypak redirects
@@ -32,45 +36,42 @@ finish-args:
   - --talk-name=org.kde.StatusNotifierWatcher
   # Encrypt the stored account session with the login keyring when present.
   - --talk-name=org.freedesktop.secrets
-  # Codex keeps its config, credentials and session history in ~/.codex, and
-  # unpacks the runtimes it downloads into ~/.cache/codex-runtimes. Flatpak
-  # redirects only the XDG directories, so both would land on the throwaway
-  # tmpfs $HOME and be lost on every restart. Bind the two real host paths —
-  # they are the same directories the Codex CLI uses, so the app and a host
-  # codex share one login and one runtime cache. `:create` is required: without
-  # it a first run on a machine that has never used Codex finds no directory to
-  # bind and loses everything it writes.
-  - --filesystem=~/.codex:create
-  - --filesystem=~/.cache/codex-runtimes:create
-  # The Freedesktop runtime ships no git, and the bundled Codex agent shells out
-  # to it constantly. /app/bin/git is a shim that runs the host's git through
-  # flatpak-spawn (see git-host), so the agent works with the user's own
-  # ~/.gitconfig, credential helper and SSH keys on the directories they granted.
-  # This is a genuine widening: git executes hooks, aliases, pagers and
-  # core.sshCommand, so what goes through the shim runs on the host, outside the
-  # sandbox. Declared in flatpark.yml policy.dangerous_permissions and spelled
-  # out in the metainfo so a user can turn it off with
-  # `flatpak override --user --no-talk-name=org.freedesktop.Flatpak`.
-  - --talk-name=org.freedesktop.Flatpak
+  # AI agent app (docs/packagers/permissions.md#ai-agent-apps): Codex works on
+  # projects wherever they live. It also keeps its config, credentials and
+  # session history in ~/.codex and the runtimes it downloads in
+  # ~/.cache/codex-runtimes; Flatpak redirects only the XDG directories, so
+  # without the real home both would be lost on every restart. They are the
+  # same directories the Codex CLI uses, so the app and a host codex share one
+  # login and one runtime cache.
+  - --filesystem=home
+  # git identity and settings for the Sdk's git. Read-only: `git config
+  # --global` writes by rename, which a bind-mounted single file can't take
+  # (EBUSY), and the sandbox shouldn't rewrite host config anyway.
+  - --filesystem=~/.gitconfig:ro
+  - --filesystem=xdg-config/git:ro
+  # git over SSH (push, fetch, submodules) with the host's agent.
+  - --socket=ssh-auth
   # Strip a leaked ELECTRON_RUN_AS_NODE from the sandbox env so the binary — and
   # zypak's spawned child/zygote processes, which the wrapper's own `unset`
   # can't reach — always start as the GUI app rather than as plain Node.
   - --unset-env=ELECTRON_RUN_AS_NODE
   # Deliberately not granted by default:
-  #   --filesystem=home / =host       -> the agent sees no user files until a
-  #                                      user grants a directory explicitly
   #   --talk-name=org.freedesktop.Flatpak -> host command execution
   #   --device=all                    -> --device=dri covers the GPU alone
-  # Chat, sign-in and the bundled Codex tooling work with the app's own data
-  # under Flatpak's redirected HOME; the metainfo documents the per-directory
-  # overrides for working on projects.
+  # mise tools installed for this app take precedence over the SDK's tools.
+  - --env=PATH=/app/lib/flatpark-mise/bin:/var/data/mise/shims:/app/bin:/usr/bin
+add-extensions:
+  org.flatpark.Mise:
+    directory: lib/flatpark-mise
+    version: '1'
 modules:
   - name: chatgpt
     buildsystem: simple
     build-commands:
       - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - mkdir -p /app/lib/flatpark-mise
       - install -Dm755 chatgpt-wrapper /app/bin/chatgpt
-      - install -Dm755 git-host /app/bin/git
+      - install -Dm755 sdk-extension-launcher.sh /app/bin/flatpark-sdk-extension-launcher
       - install -Dm644 com.openai.ChatGPT.desktop /app/share/applications/com.openai.ChatGPT.desktop
       - install -Dm644 com.openai.ChatGPT.metainfo.xml /app/share/metainfo/com.openai.ChatGPT.metainfo.xml
       - install -Dm644 com.openai.ChatGPT.png /app/share/icons/hicolor/512x512/apps/com.openai.ChatGPT.png
@@ -80,23 +81,23 @@ modules:
         filename: chatgpt.deb
         only-arches:
           - x86_64
-        url: https://persistent.oaistatic.com/codex-app-prod/linux/deb/pool/main/c/chatgpt/chatgpt_26.1106.51428_amd64.deb
-        sha256: 8356a7821930b135b741347faccbc43e1692b4424c3eab710a9af56c0bebb135
-        size: 563945442
+        url: https://persistent.oaistatic.com/codex-app-prod/linux/deb/pool/main/c/chatgpt/chatgpt_26.1218.51550_amd64.deb
+        sha256: cb236399f84e7c71f5507bf3c5f1bebed5e1d23e69c941ffd336899a00444201
+        size: 540885846
       - type: extra-data
         filename: chatgpt.deb
         only-arches:
           - aarch64
-        url: https://persistent.oaistatic.com/codex-app-prod/linux/deb/pool/main/c/chatgpt/chatgpt_26.1106.51428_arm64.deb
-        sha256: ce49ac9a1efc1b5326504b0169570b8d0973f4b18461fbcc0597bbfe5310a9bb
-        size: 540486434
+        url: https://persistent.oaistatic.com/codex-app-prod/linux/deb/pool/main/c/chatgpt/chatgpt_26.1218.51550_arm64.deb
+        sha256: b5eeb77a556ae83bc573e1a1c756df1e4a126e8d1e34ab9777688a5e2eebec26
+        size: 526155894
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh
       - type: file
         path: chatgpt-wrapper
       - type: file
-        path: git-host
+        path: ../_shared/sdk-extension-launcher.sh
       - type: file
         path: com.openai.ChatGPT.desktop
       - type: file

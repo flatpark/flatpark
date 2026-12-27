@@ -1,0 +1,32 @@
+id: io.github.ahaan_shah.Opentern
+name: Opentern
+summary: Market charts, backtests and paper trading
+website: https://github.com/ahaan-shah/opentern
+source_url: https://github.com/ahaan-shah/opentern
+developer:
+  type: person
+  github: ahaan-shah
+build:
+  manifest: io.github.ahaan_shah.Opentern.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64, aarch64]
+catalog:
+  category: Finance
+  subcategories: [trading]
+  tags: [Charts, Trading, Finance, Backtesting]
+  optional_overrides:
+    - id: desktop-notifications
+      args: ["--talk-name=org.freedesktop.Notifications"]
+      detail:
+        en: "Allow desktop notifications. Restart the app, then enable Notification in the alert editor."
+        zh-Hans: "允许桌面通知。重启应用后，在提醒编辑器中启用通知。"
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        Opentern keeps the credentials of the market data providers you set up
+        in the system keyring (GNOME Keyring and other Secret Service keyrings).

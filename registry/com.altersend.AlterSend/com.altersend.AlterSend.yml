@@ -26,22 +26,30 @@ finish-args:
   - --share=network
   - --socket=wayland
   - --socket=fallback-x11
-  # GPU-accelerated rendering.
-  - --device=dri
+  # GPU-accelerated rendering, and the webcam that scans a peer's QR code.
+  # As upstream's manifest.
+  - --device=all
   # Where received files land. The app writes them to the XDG downloads
   # directory unless the user picks another folder, and that write is not a
   # dialog — without this grant an incoming transfer has nowhere to go.
   # Choosing a different destination, and picking files to send, both go through
   # the file-chooser portal and need no grant of their own.
+  # FLATPARK_ADD: Received files are written here without a dialog; upstream's
+  # manifest leaves it out.
   - --filesystem=xdg-download
-  # Not granted by default — the app works without them; opt in per the metainfo:
-  #   --device=all       -> scan a peer's QR code with a webcam (the paste-the-
-  #                         code path needs nothing)
+  # Device identity and paired devices. The Electron main process keeps them in
+  # a hardcoded ~/.config/AlterSend (runtime.ts: os.homedir() + .config, not
+  # XDG_CONFIG_HOME), so without this grant they are lost on every restart. As
+  # upstream's manifest (altersend#55).
+  - --filesystem=~/.config/AlterSend:create
+  # Not granted by default — the app works without it; opt in per the metainfo:
   #   --filesystem=home  -> let received files go anywhere under $HOME without
   #                         confirming a folder through the portal each time
   # Strip a leaked ELECTRON_RUN_AS_NODE from the sandbox env so the binary — and
   # zypak's spawned zygote children, which the wrapper's own `unset` cannot
   # reach — always start as the GUI app rather than as plain Node.
+  # FLATPARK_ADD: Upstream builds from source; this package runs the
+  # AppImage's Electron build through zypak.
   - --unset-env=ELECTRON_RUN_AS_NODE
 modules:
   - name: altersend
@@ -64,17 +72,17 @@ modules:
         filename: appimage-tools.tar.xz
         only-arches:
           - x86_64
-        url: https://github.com/flatpark/prebuilt/releases/download/appimage-tools-v2/appimage-tools-appimage-tools-v2-fd-26.08-x86_64.tar.xz
-        sha256: 01ff0b363031060c3d9877bc61b026a1a7422308fd9e5cfda53cc24971b12304
-        size: 57220
+        url: https://github.com/flatpark/prebuilt/releases/download/appimage-tools-v3/appimage-tools-appimage-tools-v3-fd-26.08-x86_64.tar.xz
+        sha256: 2ad7847e871c2f7f24506ecf202ea971ab684aaa457e2f6a594f6bfac96f1297
+        size: 57508
       # BEGIN MANAGED EXTRA-DATA
       - type: extra-data
         filename: altersend.AppImage
         only-arches:
           - x86_64
-        url: https://github.com/denislupookov/altersend/releases/download/v2.0.0/AlterSend-x86_64.AppImage
-        sha256: 74cb05a1cac649767c09537aa457467914c0a47a6fc214915b78c0e91a7a3dda
-        size: 197013508
+        url: https://github.com/denislupookov/altersend/releases/download/v2.1.0/AlterSend-x86_64.AppImage
+        sha256: 697863b20b41c270519a59bb09947b5ce6ae0a0b9d583681206cc9a755956d8a
+        size: 198522133
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

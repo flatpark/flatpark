@@ -26,6 +26,15 @@ tar --no-same-owner -xJf opencv-imgproc.tar.xz -C .
 }
 rm -f opencv-imgproc.tar.xz
 
+# FlatPark's prebuilt wemeet-screenshare-hook (see the manifest). Its archive
+# has one top-level directory named after the stack, so it unpacks straight to
+# wemeet-screenshare-hook/.
+[ -f wemeet-screenshare-hook.tar.xz ] || { echo "missing extra-data: wemeet-screenshare-hook.tar.xz" >&2; exit 1; }
+rm -rf wemeet-screenshare-hook
+bsdtar --no-same-owner -xf wemeet-screenshare-hook.tar.xz
+[ -e wemeet-screenshare-hook/lib/wemeet/libhook.so ] || { echo "wemeet-screenshare-hook.tar.xz did not yield wemeet-screenshare-hook/lib/wemeet/libhook.so" >&2; exit 1; }
+rm -f wemeet-screenshare-hook.tar.xz
+
 # The Platform runtime has no ar/dpkg, but bsdtar (libarchive) reads the .deb ar
 # container directly; pipe its data member into a second bsdtar to unpack the tree
 # (inner data.tar compression is auto-detected).

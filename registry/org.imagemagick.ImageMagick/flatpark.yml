@@ -1,0 +1,36 @@
+id: org.imagemagick.ImageMagick
+name: ImageMagick
+summary: Create, convert and edit images from the command line
+website: https://imagemagick.org
+source_url: https://github.com/ImageMagick/ImageMagick
+developer:
+  type: organization
+  github: ImageMagick
+build:
+  manifest: org.imagemagick.ImageMagick.yml
+  branch: stable
+  mode: extra-data
+catalog:
+  interface: cli
+  category: Graphics
+  subcategories: [image-editing]
+  tags:
+    - Image Processing
+    - Command Line
+    - Image Converter
+  optional_overrides:
+    - id: removable-drives
+      args: ["--filesystem=/run/media"]
+      detail:
+        en: "Read or write images on removable drives."
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions:
+    # See docs/packagers/solutions/command-line-tools.md.
+    - permission: --filesystem=home
+      reason: >-
+        magick and the other ImageMagick tools read and write the image files
+        you name on the command line, relative to the folder you run them in, so
+        they reach your whole home folder.

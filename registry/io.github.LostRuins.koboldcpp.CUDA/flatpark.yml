@@ -1,0 +1,37 @@
+id: io.github.LostRuins.koboldcpp.CUDA
+name: KoboldCpp (CUDA)
+summary: Run local AI models with NVIDIA CUDA
+website: https://github.com/LostRuins/koboldcpp
+source_url: https://github.com/LostRuins/koboldcpp
+developer:
+  type: person
+  github: LostRuins
+build:
+  manifest: io.github.LostRuins.koboldcpp.CUDA.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64]
+catalog:
+  category: AI
+  subcategories: [local-models]
+  tags: [AI, LLM, Chat, CUDA, GGUF]
+  web_ui:
+    url: http://127.0.0.1:5001
+    launch:
+      en: "Choose and load a model in the graphical launcher, then open the URL in your browser."
+      zh-Hans: "请在图形启动器中选择并加载模型，然后在浏览器中打开此地址。"
+  optional_overrides:
+    - id: cuda-device-fallback
+      args: ["--device=all"]
+      detail:
+        en: "If CUDA is not detected, allow access to all devices, including cameras and USB devices."
+        zh-Hans: "如果无法检测到 CUDA，可授予对所有设备的访问权限，包括摄像头及 USB 设备。"
+    - id: audio-access
+      args: ["--socket=pulseaudio"]
+      detail:
+        en: "Enable microphone and audio features."
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions: []

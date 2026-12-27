@@ -3,20 +3,34 @@ name: FluxDown
 summary: Multi-protocol download manager, a free IDM alternative
 website: https://fluxdown.com
 source_url: https://github.com/zerx-lab/FluxDown
+developer:
+  type: person
+  github: zerx-lab
 build:
   manifest: com.fluxdown.app.yml
   branch: stable
   mode: extra-data
 catalog:
   category: Network
+  subcategories: [downloads]
   tags:
     - Download
     - FileTransfer
     - BitTorrent
     - IDM
     - GPUI
+    - Magnet Links
+  known_limitations:
+    - en: "The browser extension cannot connect through Native Messaging."
+      zh-Hans: "浏览器扩展无法通过原生消息传递（Native Messaging）连接到应用。"
+    - en: "Launch at login is unavailable."
+      zh-Hans: "无法在登录时自动启动。"
 update:
   command: ./resolve-update.sh
+  # zerx-lab/FluxDown is a monorepo: server-v*, cli-v*, mobile-v* and
+  # extension-v* releases are other products (server and cli carry Linux
+  # tarballs); only the desktop app's bare v<x.y.z> tags are this package.
+  stale_ignore: '^(server|cli|mobile|extension)-v'
 policy:
   proprietary: false
   dangerous_permissions: []

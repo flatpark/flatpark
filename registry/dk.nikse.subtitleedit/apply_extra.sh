@@ -12,7 +12,7 @@ cd "$extra_root"
 
 # Each archive has a single top-level directory named after the stack, so a
 # plain extract puts <name>/lib/... exactly where the wrapper expects it.
-for stack in ffmpeg-full leptonica tesseract uchardet sevenzip; do
+for stack in ffmpeg-full leptonica tesseract uchardet sevenzip mpv-stack; do
     [ -f "$stack.tar.xz" ] || { echo "missing extra-data: $stack.tar.xz" >&2; exit 1; }
     rm -rf "$stack"
     tar --no-same-owner -xJf "$stack.tar.xz" -C .
@@ -23,6 +23,11 @@ done
 [ -x ffmpeg-full/bin/ffmpeg ] || { echo "ffmpeg missing after unpack" >&2; exit 1; }
 [ -x tesseract/bin/tesseract ] || { echo "tesseract missing after unpack" >&2; exit 1; }
 [ -x sevenzip/bin/7zr ] || { echo "7zr missing after unpack" >&2; exit 1; }
+[ -e mpv-stack/lib/libmpv.so.2 ] || { echo "libmpv.so.2 missing after unpack" >&2; exit 1; }
+# Subtitle Edit dlopens libmpv and never spawns the mpv CLI. libmpv binds the
+# libass ffmpeg-full ships (0.17.4, the one ffmpeg was built against), so the
+# stack's own older copy goes too: one libass in the sandbox.
+rm -rf mpv-stack/bin mpv-stack/lib/libass.so*
 
 # tesseract resolves both its output-format presets and its language data from
 # TESSDATA_PREFIX, and the stack already ships share/tessdata/configs. Put the

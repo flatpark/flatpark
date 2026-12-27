@@ -3,16 +3,32 @@ name: OpenWhispr
 summary: Voice dictation with local and cloud speech recognition
 website: https://openwhispr.com
 source_url: https://github.com/OpenWhispr/openwhispr
+developer:
+  type: organization
+  github: OpenWhispr
 build:
   manifest: com.gizmolabs.openwhispr.yml
   branch: stable
   mode: extra-data
   arches: [x86_64]
 catalog:
-  category: Productivity
-  tags: [Dictation, Speech, Transcription, Whisper]
+  category: AI
+  subcategories: [speech]
+  tags: [Dictation, Speech, Transcription, Whisper, Speech to Text, Voice Typing, Parakeet]
+  optional_overrides:
+    - id: direct-pipewire
+      args: ["--filesystem=xdg-run/pipewire-0"]
+      detail:
+        en: "Capture system audio. Direct PipeWire access also exposes cameras and other media streams."
+  known_limitations:
+    - en: "Browser sign-in is unavailable in this package."
 update:
   command: ./resolve-update.sh
 policy:
   proprietary: false
-  dangerous_permissions: []
+  dangerous_permissions:
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        OpenWhispr is an Electron app: it keeps the credentials for the cloud
+        speech providers you set up in the system keyring (GNOME Keyring and
+        other Secret Service keyrings).

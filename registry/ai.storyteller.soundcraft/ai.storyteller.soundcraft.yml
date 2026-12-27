@@ -33,10 +33,12 @@ finish-args:
   - --filesystem=~/.clap:ro
   - --env=VST3_PATH=/app/extensions/Plugins/vst3
   - --env=CLAP_PATH=/app/extensions/Plugins/clap
+  # Update checks and the optional --control automation server, as upstream.
+  - --share=network
+  # Reads fonts kept "in Craft apps only" from the shared Craft font store
+  # (storytold/fontcraft#66). Read-only, only this folder, as upstream.
+  - --filesystem=xdg-data/craft-fonts:ro
   # Deliberately not granted:
-  #   --share=network          -> the optional --control automation server
-  #                               listens on 127.0.0.1 inside the sandbox; the
-  #                               metainfo documents the override that exposes it
   #   --device=all             -> raw ALSA hardware; audio goes through the
   #                               sound server (as upstream)
   #   --filesystem=home / host -> everything else goes through the portals
@@ -70,16 +72,16 @@ modules:
         filename: soundcraft.tar.gz
         only-arches:
           - x86_64
-        url: https://github.com/storytold/soundcraft/releases/download/v0.20.0/soundcraft-0.20.0-linux-x86_64.tar.gz
-        sha256: ce8474473e3e7feb2276af04ff20732ed6391055f188913779834f514ee1a648
-        size: 21122502
+        url: https://github.com/storytold/soundcraft/releases/download/v0.21.0/soundcraft-0.21.0-linux-x86_64.tar.gz
+        sha256: 865c004305f8704fc5568b94a28db6f6ce5c2809a0a3ce34a02f62c07fdacf98
+        size: 29552527
       - type: extra-data
         filename: soundcraft.tar.gz
         only-arches:
           - aarch64
-        url: https://github.com/storytold/soundcraft/releases/download/v0.20.0/soundcraft-0.20.0-linux-aarch64.tar.gz
-        sha256: d5da77a61e82d393963e51559378ef3d0bed1502a38e7c6e272c92fc63a52de8
-        size: 19458320
+        url: https://github.com/storytold/soundcraft/releases/download/v0.21.0/soundcraft-0.21.0-linux-aarch64.tar.gz
+        sha256: 82959ccc812deb78e841d362047f18cd67318a54b3984c7aeb66508e52b6a9e5
+        size: 27435412
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

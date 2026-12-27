@@ -1,0 +1,150 @@
+---
+import Base from '../../../layouts/Base.astro';
+import Topbar from '../../../components/Topbar.astro';
+import AppCard from '../../../components/AppCard.astro';
+import Icon from '../../../components/Icon.astro';
+import InstallDoneModal from '../../../components/InstallDoneModal.astro';
+import { loadApps, loadCatalog } from '../../../lib/data.mjs';
+import { loadDevelopers } from '../../../lib/developers.mjs';
+import { installAllCmd } from '../../../lib/collections.mjs';
+import { pathsForLocales } from '../../../i18n/paths.mjs';
+import { getLangFromUrl, localizePath, useTranslations } from '../../../i18n';
+
+export function getStaticPaths() {
+  return pathsForLocales((lang) =>
+    loadDevelopers(loadApps(lang)).map((developer) => ({
+      params: { slug: developer.slug },
+      props: { developer },
+    })),
+  );
+}
+
+const { developer } = Astro.props;
+const lang = getLangFromUrl(Astro.url);
+const t = useTranslations(lang);
+const { repo } = loadCatalog();
+const installCmd = installAllCmd(developer, repo.remoteName);
+const count = developer.apps.length;
+// One app reads in the singular.
+const one = count === 1;
+// Initials come from Latin letters when there are any; a name in another
+// script falls back to its first character.
+const initials =
+  (developer.name.match(/[A-Za-z0-9]/g) ?? []).slice(0, 2).join('').toUpperCase() ||
+  developer.name.slice(0, 2).toUpperCase();
+const typeLabel = t(`developer.type.${developer.type}`);
+// A company's page is headed "Company" rather than "Developer"; the type badge
+// would then only repeat it, so a company shows none.
+const isCompany = developer.type === 'company';
+const kicker = isCompany ? typeLabel : t('developer.kicker');
+const linkLabel = developer.linkKind === 'website' ? t('developer.link.website') : t('developer.link.github');
+---
+
+<Base
+  title={t('developer.title', { name: developer.name, repo: repo.title })}
+  description={t(one ? 'developer.meta.one' : 'developer.meta', { name: developer.name, count, repo: repo.title })}
+>
+  <Topbar repo={repo} />
+  <main>
+    <div class="mx-auto max-w-6xl px-5 pt-6 text-sm text-muted">
+      <a href={localizePath('/apps/', lang)} data-back-link class="inline-flex items-center gap-1.5 transition hover:text-ink">
+        <Icon name="arrow-left" size={14} strokeWidth={2} />
+        <span data-back-label>{t('developer.back')}</span>
+      </a>
+    </div>
+
+    <!-- developer card -->
+    <section class="mx-auto max-w-6xl px-5 pt-4">
+      <div class="rounded-2xl border border-line bg-surface p-6 md:p-8">
+        <span class="text-[11px] font-extrabold tracking-widest text-brand uppercase">{kicker}</span>
+        <div class="mt-3 flex flex-col gap-5 sm:flex-row sm:items-center">
+          {developer.avatar ? (
+            <img
+              src={developer.avatar}
+              alt={developer.name}
+              width="80"
+              height="80"
+              loading="lazy"
+              decoding="async"
+              class="h-20 w-20 shrink-0 rounded-full object-cover shadow-md"
+            />
+          ) : (
+            <span
+              class="grid h-20 w-20 shrink-0 place-items-center rounded-full bg-brand/12 text-xl font-black text-brand"
+              aria-hidden="true"
+            >
+              {initials}
+            </span>
+          )}
+          <div class="min-w-0 flex-1">
+            <h1 class="text-3xl font-extrabold tracking-tight md:text-4xl">{developer.name}</h1>
+            <div class="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-sm">
+              {!isCompany && (
+                <span class="inline-flex items-center rounded-full bg-brand/10 px-2.5 py-0.5 text-xs font-semibold text-brand">
+                  {typeLabel}
+                </span>
+              )}
+              {developer.github && <span class="font-mono text-xs text-muted">@{developer.github}</span>}
+              <span class="font-semibold text-muted">{t(one ? 'developer.count.one' : 'developer.count', { count })}</span>
+            </div>
+          </div>
+          {developer.href && (
+            <a
+              href={developer.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex h-9 shrink-0 items-center gap-1.5 self-start rounded-lg border border-line bg-canvas px-3 text-xs font-semibold text-ink/80 transition hover:border-brand/40 hover:bg-brand/5 hover:text-brand sm:self-auto"
+            >
+              <span>{linkLabel}</span>
+              <Icon name="arrow-up-right" size={13} strokeWidth={2} />
+            </a>
+          )}
+        </div>
+
+        <div class="mt-6">
+          <!-- Copies the long one-liner instead of printing it, matching the app detail Install pill. -->
+          <div class="relative inline-flex" data-install>
+            <div
+              data-install-pill
+              class="inline-flex h-11 overflow-hidden rounded-xl bg-brand text-white shadow-xs will-change-transform select-none"
+            >
+              <button
+                type="button"
+                class="inline-flex h-11 cursor-pointer items-center justify-center gap-2 px-6 text-[15px] font-semibold text-white outline-none focus-visible:bg-white/12"
+                data-install-copy={installCmd}
+              >
+                <span class="grid h-4 w-4 shrink-0 place-items-center" aria-hidden="true">
+                  <Icon name="copy" size={16} strokeWidth={2} class="install-icon-copy" />
+                  <Icon name="check" size={16} strokeWidth={2.5} class="install-icon-check" />
+                </span>
+                <span class="inline-grid overflow-hidden text-center leading-tight">
+                  <span class="install-label-default" data-install-label>{t('collection.install_all', { count })}</span>
+                  <span class="install-label-copied" data-install-copied aria-hidden="true">{t('action.copied_install')}</span>
+                </span>
+              </button>
+            </div>
+            <InstallDoneModal command={installCmd} name={developer.name} repo={repo} />
+          </div>
+          <p class="mt-3 text-xs text-muted">
+            {t('collection.setup_hint', { repo: repo.title })}{' '}
+            <a href={localizePath('/docs/users/setup/', lang)} class="inline-flex items-center gap-1 text-brand hover:underline">
+              <span>{t('collection.setup_link')}</span>
+              <Icon name="arrow-right" size={13} strokeWidth={2} />
+            </a>
+          </p>
+        </div>
+
+        <p class="mt-6 border-t border-line pt-4 text-xs text-muted">
+          {t('collection.disclaimer.mixed', { repo: repo.title })}
+        </p>
+      </div>
+    </section>
+
+    <!-- apps -->
+    <section class="mx-auto max-w-6xl px-5 pt-8 pb-12">
+      <div class="grid grid-cols-[repeat(auto-fill,minmax(320px,1fr))] gap-4">
+        {developer.apps.map((app) => <AppCard app={app} />)}
+      </div>
+    </section>
+  </main>
+</Base>

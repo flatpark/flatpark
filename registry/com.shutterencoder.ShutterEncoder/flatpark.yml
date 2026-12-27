@@ -3,12 +3,16 @@ name: Shutter Encoder
 summary: Video, audio and image converter built on FFmpeg
 website: https://www.shutterencoder.com
 source_url: https://github.com/paulpacifico/shutter-encoder
+developer:
+  type: person
+  github: paulpacifico
 build:
   manifest: com.shutterencoder.ShutterEncoder.yml
   branch: stable
   mode: extra-data
 catalog:
   category: AudioVideo
+  subcategories: [media-conversion]
   upstream_approved: true
   tags:
     - Video
@@ -16,6 +20,14 @@ catalog:
     - Transcoder
     - FFmpeg
     - ProRes
+  known_limitations:
+    - en: "ExifTool photo details such as capture date and orientation are unavailable because the runtime has no Perl interpreter."
+      zh-Hans: "运行时不含 Perl 解释器，因此无法通过 ExifTool 读取拍摄日期、方向等照片信息。"
+  optional_overrides:
+    - id: home-files
+      args: ["--filesystem=home"]
+      detail:
+        en: "Open and save media files anywhere in your home folder."
 update:
   command: ./resolve-update.sh
 policy:

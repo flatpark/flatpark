@@ -3,6 +3,9 @@ name: FigCraft
 summary: Open-source interface design app in the Figma mould
 website: https://getartcraft.com/apps/figcraft
 source_url: https://github.com/storytold/figcraft
+developer:
+  type: organization
+  github: storytold
 build:
   manifest: ai.storyteller.figcraft.yml
   branch: stable
@@ -10,13 +13,23 @@ build:
   arches: [x86_64, aarch64]
 catalog:
   category: Graphics
+  subcategories: [vector-design]
   tags:
     - UI Design
     - Prototyping
     - Vector
     - Rust
+  optional_overrides:
+    - id: home-files
+      args: ["--filesystem=home"]
+      detail:
+        en: "Open files by path anywhere in your home folder (command line, Open Recent)."
 update:
   command: ./resolve-update.sh
+# The update sweep fetches this file from source_url's default branch and opens
+# an issue when its finish-args or modules differ. It does not edit this package.
+upstream:
+  manifest: packaging/linux/flatpak/ai.storyteller.figcraft.yml
 policy:
   proprietary: false
   dangerous_permissions: []

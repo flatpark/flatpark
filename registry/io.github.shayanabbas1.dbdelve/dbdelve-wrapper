@@ -1,0 +1,15 @@
+#!/bin/sh
+set -eu
+
+# The app runs its SSH tunnels through the runtime's ssh. Without a trust
+# file it can write, upstream refuses a newly accepted host key and the
+# connection fails, so the launcher points DBDELVE_SSH_KNOWN_HOSTS at the
+# app's own known_hosts in its data directory: the first file in the list is
+# where new host keys are saved, and it is writable because it is the app's
+# own data (upstream's docs/ssh-tunnels.md, "Known-hosts files"). A value the
+# user set with flatpak override --env=DBDELVE_SSH_KNOWN_HOSTS=... is kept
+# behind it as a further, read-only trust input rather than replaced, because
+# the sandbox cannot write to their host's ~/.ssh anyway.
+export DBDELVE_SSH_KNOWN_HOSTS="\"$XDG_DATA_HOME/dbdelve/known_hosts\"${DBDELVE_SSH_KNOWN_HOSTS:+ $DBDELVE_SSH_KNOWN_HOSTS}"
+
+exec /app/extra/dbdelve/dbdelve "$@"

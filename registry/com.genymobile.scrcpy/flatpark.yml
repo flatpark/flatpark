@@ -3,6 +3,9 @@ name: scrcpy
 summary: Display and control your Android device
 website: https://github.com/Genymobile/scrcpy
 source_url: https://github.com/Genymobile/scrcpy
+developer:
+  type: organization
+  github: Genymobile
 build:
   manifest: com.genymobile.scrcpy.yml
   branch: stable
@@ -10,12 +13,26 @@ build:
   arches: [x86_64]
 catalog:
   category: Utility
-  tags: [Android, Mirroring, USB, Recording]
+  subcategories: [phone]
+  tags: [Android, Mirroring, USB, Recording, Screen Mirroring, ADB]
+  optional_overrides:
+    - id: transfer-from-downloads
+      args: ["--filesystem=xdg-download:ro"]
+      detail:
+        en: "Read files in Downloads for drag-and-drop transfer."
+        zh-Hans: "读取“下载”文件夹中的文件，以便拖放传输。"
+    - id: save-recordings-in-videos
+      args: ["--filesystem=xdg-videos"]
+      detail:
+        en: "Save recordings to Videos by passing an absolute path there to the recording option."
+        zh-Hans: "使用录制选项并指定“视频”文件夹中的绝对路径，以保存录制内容。"
 update:
   command: ./resolve-update.sh
 policy:
   proprietary: false
   dangerous_permissions:
-    # ADB and libusb need direct access to Android USB devices for mirroring
-    # and OTG input. Flatpak's broad device grant also exposes other devices.
-    - --device=all
+    - permission: --device=all
+      reason: >-
+        ADB and libusb talk to your Android phone over USB, for mirroring and
+        OTG keyboard and mouse input. Broad access is retained for compatibility
+        with Flatpak before 1.16; it also opens webcams and other devices.

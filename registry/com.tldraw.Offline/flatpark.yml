@@ -3,18 +3,31 @@ name: tldraw office
 summary: Local whiteboard and diagramming canvas with portable .tldraw files
 website: https://offline.tldraw.com
 source_url: https://github.com/tldraw/tldraw-office
+developer:
+  type: organization
+  github: tldraw
 build:
   manifest: com.tldraw.Offline.yml
   branch: stable
   mode: extra-data
 catalog:
   category: Graphics
+  subcategories: [vector-design]
   tags:
     - Whiteboard
     - Diagram
     - Drawing
     - Canvas
     - Electron
+  optional_overrides:
+    - id: home-files
+      args: ["--filesystem=home"]
+      detail:
+        en: "Keep .tldraw files outside Documents or share their paths with a local coding agent."
+    - id: audio-access
+      args: ["--socket=pulseaudio"]
+      detail:
+        en: "Audio playback for media embedded on a canvas."
 update:
   command: ./resolve-update.sh
 policy:

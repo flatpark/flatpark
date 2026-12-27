@@ -1,0 +1,43 @@
+id: io.github.zackb.tether
+name: Tether
+summary: Bridge your iPhone to the Linux desktop
+website: https://github.com/zackb/tether
+source_url: https://github.com/zackb/tether
+developer:
+  type: person
+  github: zackb
+build:
+  manifest: io.github.zackb.tether.yml
+  branch: stable
+  mode: extra-data
+  # The arm64 .deb is published too; it waits on Debian pins for aarch64.
+  arches: [x86_64]
+catalog:
+  category: Utility
+  subcategories: [phone]
+  tags: [iPhone, iOS, Messages, Notifications, Bluetooth, Phone Calls, File Transfer, AirPods]
+  host_setup:
+    - en: "For Bluetooth, run Tether’s setup helper with --bt-setup and follow the host instructions it prints. See About for the command."
+      zh-Hans: "要使用蓝牙，请用 --bt-setup 参数运行 Tether 的配置工具，并按输出完成宿主机设置。具体命令见“关于”。"
+  known_limitations:
+    - en: "Clipboard sync is unavailable because the required Wayland protocol is not exposed to the sandbox."
+update:
+  command: ./resolve-update.sh
+# The update sweep fetches this file from source_url's default branch and opens
+# an issue when its finish-args or modules differ. It does not edit this package.
+upstream:
+  manifest: packaging/flatpak/io.github.zackb.tether.yml
+  accept_missing_modules:
+    # gtk-layer-shell and btmgmt come from pinned Debian packages as extra-data.
+    - gtk-layer-shell
+    - bluez-btmgmt
+    # Header-only, needed only to compile the release this package installs.
+    - nlohmann-json
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --own-name=org.kde.*
+      reason: >-
+        Registers the tray icon under a dynamic StatusNotifierItem bus name. The
+        wildcard also permits talking to other KDE services, including KWallet
+        and KWin.

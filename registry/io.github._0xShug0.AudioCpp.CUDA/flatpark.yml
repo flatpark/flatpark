@@ -1,0 +1,36 @@
+id: io.github._0xShug0.AudioCpp.CUDA
+name: audio.cpp (CUDA)
+summary: Run local audio AI models with the NVIDIA CUDA 12.8 backend
+website: https://github.com/0xShug0/audio.cpp
+source_url: https://github.com/0xShug0/audio.cpp
+developer:
+  type: person
+  github: 0xShug0
+build:
+  manifest: io.github._0xShug0.AudioCpp.CUDA.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64]
+catalog:
+  interface: web
+  category: AI
+  subcategories: [speech]
+  tags: [Audio, AI, TTS, ASR, CUDA, NVIDIA, Text to Speech, Speech to Text, Voice Conversion, Music Generation]
+  web_ui:
+    url: http://127.0.0.1:8083
+    launch:
+      en: "Start the app to run the server in a terminal, then open the URL in your browser. Keep the terminal open while using the Web UI."
+      zh-Hans: "启动应用后，服务器会在终端中运行。请在浏览器中打开此地址，并在使用网页界面时保持终端开启。"
+  optional_overrides:
+    - id: cuda-device-fallback
+      args: ["--device=all"]
+      detail:
+        en: "If CUDA is not detected, allow access to all devices, including cameras and USB devices."
+        zh-Hans: "如果无法检测到 CUDA，可授予对所有设备的访问权限，包括摄像头及 USB 设备。"
+  known_limitations:
+    - en: "The CUDA archive provides only the server. Python model conversion is unavailable."
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions: []

@@ -3,19 +3,31 @@ name: v2rayN
 summary: GUI client for the Xray and sing-box proxy cores
 website: https://github.com/2dust/v2rayN
 source_url: https://github.com/2dust/v2rayN
+developer:
+  type: person
+  github: 2dust
 build:
   manifest: io.github._2dust.v2rayN.yml
   branch: stable
   mode: extra-data
 catalog:
   category: Network
+  subcategories: [proxy-vpn]
   tags:
     - Proxy
     - Xray
     - sing-box
     - Avalonia
+  known_limitations:
+    - en: "TUN mode and the system proxy toggle are unavailable. The app works as a local proxy."
+      zh-Hans: "无法使用 TUN 模式或系统代理开关。应用可用作本地代理。"
 update:
   command: ./resolve-update.sh
 policy:
   proprietary: false
-  dangerous_permissions: []
+  dangerous_permissions:
+    - permission: --own-name=org.kde.*
+      reason: >-
+        Registers the tray icon under a dynamic StatusNotifierItem bus name. The
+        wildcard also permits talking to other KDE services, including KWallet
+        and KWin.

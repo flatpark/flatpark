@@ -1,0 +1,58 @@
+id: dev.davidv.translator
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+command: offline-translator
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Upstream AppRun uses APPDIR to find its bundled GStreamer plugins.
+  - --env=APPDIR=/app/extra/app
+  # Display the bundled Qt Quick interface on Wayland or X11.
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --share=ipc
+  - --device=dri
+  # Download language packs, dictionaries and voices on request.
+  - --share=network
+  # Play text-to-speech through the desktop audio server.
+  - --socket=pulseaudio
+  # The bundled Qt chooser reads images and documents from these folders.
+  - --filesystem=xdg-pictures:ro
+  - --filesystem=xdg-documents:ro
+modules:
+  - name: offline-translator
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 offline-translator-wrapper /app/bin/offline-translator
+      - install -Dm644 dev.davidv.translator.desktop /app/share/applications/dev.davidv.translator.desktop
+      - install -Dm644 dev.davidv.translator.metainfo.xml /app/share/metainfo/dev.davidv.translator.metainfo.xml
+      - install -Dm644 dev.davidv.translator.png /app/share/icons/hicolor/512x512/apps/dev.davidv.translator.png
+    sources:
+      # Fixed FlatPark tools for extracting the AppImage offline at install time.
+      - type: extra-data
+        filename: appimage-tools.tar.xz
+        only-arches: [x86_64]
+        url: https://github.com/flatpark/prebuilt/releases/download/appimage-tools-v3/appimage-tools-appimage-tools-v3-fd-26.08-x86_64.tar.xz
+        sha256: 2ad7847e871c2f7f24506ecf202ea971ab684aaa457e2f6a594f6bfac96f1297
+        size: 57508
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: offline-translator.AppImage
+        only-arches: [x86_64]
+        url: https://github.com/DavidVentura/offline-translator-qt/releases/download/v0.1.5/Offline_translator-0.1.5-x86_64.AppImage
+        sha256: f4c02a1d64b89e0a6dcaf8c18f525eed97f6c5523e94b386645d202f1b261b86
+        size: 64829944
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: offline-translator-wrapper
+      - type: file
+        path: dev.davidv.translator.desktop
+      - type: file
+        path: dev.davidv.translator.metainfo.xml
+      - type: file
+        path: dev.davidv.translator.png

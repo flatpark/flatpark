@@ -44,38 +44,36 @@ modules:
     sources:
       # GPUI asks for "Noto Sans CJK" for CJK text, and neither the freedesktop
       # runtime nor a typical non-CJK host ships it, so CJK data and DBFlux's
-      # Simplified Chinese and Korean UI would render as tofu. The face is
-      # extra-data rather than a build module so its 19.5 MB stay out of
-      # FlatPark's repository for a file jsDelivr already serves; apply_extra
-      # stages it into /app/extra/fonts and fonts.conf adds that directory.
-      # Same tag-pinned URL and sha256 as dev.navop.Navop.
+      # Simplified Chinese and Korean UI would render as tofu. The face comes
+      # from the noto-fonts stack in flatpark/prebuilt
+      # (docs/packagers/prebuilt.md), as extra-data so its 11 MB stay out of
+      # FlatPark's repository; apply_extra unpacks it to /app/extra/noto-fonts
+      # and fonts.conf adds its share/fonts. It used to be pinned from jsDelivr,
+      # which went 404 (#1316).
       #
       # Deliberately OUTSIDE the managed block below: update-pins.mjs rebuilds
       # that block from the resolver's sources and would drop anything else in
       # it.
       - type: extra-data
-        filename: NotoSansCJK-Regular.ttc
-        only-arches:
-          - x86_64
-          - aarch64
-        url: https://cdn.jsdelivr.net/gh/notofonts/noto-cjk@Sans2.004/Sans/OTC/NotoSansCJK-Regular.ttc
-        sha256: b76b0433203017ca80401b2ee0dd69350349871c4b19d504c34dbdd80541690a
-        size: 19484784
+        filename: noto-fonts.tar.xz
+        url: https://github.com/flatpark/prebuilt/releases/download/noto-fonts-v1/noto-fonts-noto-fonts-v1-noarch.tar.xz
+        sha256: b736ac362d9fad5c53f7d29aa3a868c53c610319a2aff5ece295449e53700259
+        size: 11197404
       # BEGIN MANAGED EXTRA-DATA
       - type: extra-data
         filename: app.deb
         only-arches:
           - x86_64
-        url: https://github.com/0xErwin1/dbflux/releases/download/v0.9.0/dbflux-linux-amd64.deb
-        sha256: 931a3c50f5ceac0da6d358ff552a6b835ae314d11b9990a06ee21f9a095d7eb3
-        size: 78452950
+        url: https://github.com/0xErwin1/dbflux/releases/download/v0.13.1/dbflux-linux-amd64.deb
+        sha256: 3d9d4378bbb3feec25244333d0935e9e85107a84a289d8406fa9a69d69aa4e26
+        size: 100197408
       - type: extra-data
         filename: app.deb
         only-arches:
           - aarch64
-        url: https://github.com/0xErwin1/dbflux/releases/download/v0.9.0/dbflux-linux-arm64.deb
-        sha256: 46513808018dd2cf4ee3e23fcec03f2339ff353d02f5793e7bf74dc3d8dd4683
-        size: 74730282
+        url: https://github.com/0xErwin1/dbflux/releases/download/v0.13.1/dbflux-linux-arm64.deb
+        sha256: 96c418c44a0fad8ea085bc3227f13c92e4a7bd084d48cd69c2e65503476badd6
+        size: 95624754
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

@@ -1,0 +1,89 @@
+id: ai.l0ng.openidea
+runtime: org.gnome.Sdk
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: openidea
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # GTK/WebKit display and GPU rendering.
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # Git remotes, SDK/language-server downloads, databases and HTTP clients.
+  - --share=network
+  # Project trees require directory access, including sibling source files.
+  - --filesystem=xdg-documents
+  # Native debuggers need ptrace to launch and inspect sandboxed targets.
+  - --allow=devel
+  # Tauri focuses the existing instance on a second launch.
+  - --own-name=ai.l0ng.openidea.SingleInstance
+  # mise (org.flatpark.Mise) first: tools the user installs with it for this
+  # app, globally or per project, come before the runtime's. Users switch it
+  # off with FLATPARK_MISE=off (docs/packagers/toolchains.md).
+  - --env=PATH=/app/lib/flatpark-mise/bin:/var/data/mise/shims:/app/bin:/usr/bin
+add-extensions:
+  org.flatpark.Mise:
+    directory: lib/flatpark-mise
+    version: '1'
+  # fish (org.flatpark.Fish) for the integrated terminal, whose default is the
+  # runtime's sh: users type fish, or set /app/bin/fish as the terminal's
+  # shell (docs/packagers/extensions.md#shells). Optional: most users keep sh
+  # or never open the terminal, so it isn't downloaded with OpenIDEA; the
+  # page gives the install command, and /app/bin/fish prints it until then.
+  org.flatpark.Fish:
+    directory: lib/flatpark-fish
+    version: '1'
+    no-autodownload: true
+modules:
+  - name: openidea
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - mkdir -p /app/lib/flatpark-mise
+      - mkdir -p /app/lib/flatpark-fish
+      - install -Dm755 fish-launcher.sh /app/bin/fish
+      - install -Dm755 openidea-wrapper /app/bin/openidea
+      - install -Dm755 sdk-extension-launcher.sh /app/bin/flatpark-sdk-extension-launcher
+      # uv installs Python language servers in private virtualenvs. It is a
+      # suggested tool (mise.toml), which mise copies into the app's config
+      # the first time it runs; `mise install` then installs it.
+      - install -Dm644 mise.toml /app/share/flatpark/mise/config.toml
+      - install -Dm644 ai.l0ng.openidea.desktop /app/share/applications/ai.l0ng.openidea.desktop
+      - install -Dm644 ai.l0ng.openidea.metainfo.xml /app/share/metainfo/ai.l0ng.openidea.metainfo.xml
+      - install -Dm644 ai.l0ng.openidea.png /app/share/icons/hicolor/256x256/apps/ai.l0ng.openidea.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: openidea.deb
+        only-arches:
+          - x86_64
+        url: https://github.com/l0ng-ai/openidea/releases/download/v0.1.63/OpenIDEA_0.1.63_amd64.deb
+        sha256: 873c9236d6f0f5695ccb57795be092bd26a37bebaef7bb0243363eb0f8b3b63b
+        size: 127029716
+      - type: extra-data
+        filename: openidea.deb
+        only-arches:
+          - aarch64
+        url: https://github.com/l0ng-ai/openidea/releases/download/v0.1.63/OpenIDEA_0.1.63_arm64.deb
+        sha256: 52c191ff3e78d17594e0a8ad7701f846adff6e6d9a5543365ecb643c95f8c23c
+        size: 122932806
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: openidea-wrapper
+      - type: file
+        path: fish-launcher.sh
+      - type: file
+        path: mise.toml
+      - type: file
+        path: ../_shared/sdk-extension-launcher.sh
+      - type: file
+        path: ai.l0ng.openidea.desktop
+      - type: file
+        path: ai.l0ng.openidea.metainfo.xml
+      - type: file
+        path: ai.l0ng.openidea.png

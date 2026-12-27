@@ -3,16 +3,27 @@ name: Chiri
 summary: Organize and sync tasks with CalDAV servers
 website: https://github.com/chiriapp/chiri
 source_url: https://github.com/chiriapp/chiri
+developer:
+  type: organization
+  github: chiriapp
 build:
   manifest: garden.chiri.Chiri.yml
   branch: stable
   mode: extra-data
   arches: [x86_64, aarch64]
 catalog:
-  category: Productivity
+  category: Office
+  subcategories: [tasks]
   tags: [Tasks, CalDAV, Todo, Nextcloud]
+  known_limitations:
+    - en: "The in-app Launch at login switch is unavailable. Use your desktop’s startup-applications settings instead."
 update:
   command: ./resolve-update.sh
 policy:
   proprietary: false
-  dangerous_permissions: []
+  dangerous_permissions:
+    - permission: --own-name=org.kde.*
+      reason: >-
+        Registers the tray icon under a dynamic StatusNotifierItem bus name. The
+        wildcard also permits talking to other KDE services, including KWallet
+        and KWin.

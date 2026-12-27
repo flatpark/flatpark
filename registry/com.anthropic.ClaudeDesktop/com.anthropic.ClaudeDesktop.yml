@@ -1,5 +1,8 @@
 id: com.anthropic.ClaudeDesktop
-runtime: org.freedesktop.Platform
+# Sdk, not Platform: Code shows diffs and works on repositories through git,
+# which the Platform lacks; the Sdk ships it (with ssh, python3, make and
+# compilers) inside the sandbox (flatpark#1523).
+runtime: org.freedesktop.Sdk
 runtime-version: "26.08"
 sdk: org.freedesktop.Sdk
 # Electron app: use the Electron base app, which ships zypak. zypak redirects
@@ -33,20 +36,60 @@ finish-args:
   - --talk-name=org.kde.StatusNotifierWatcher
   # Encrypt stored login credentials with the session keyring when present.
   - --talk-name=org.freedesktop.secrets
+  # Downloads, where the app saves without a dialog (several files at once go
+  # straight there). Without it those downloads silently do nothing, and a save
+  # through the dialog returns /run/flatpak/doc/<id>/<file>, which the app then
+  # offers as the next dialog's folder: the host file chooser can't find it and
+  # the download runs twice.
+  - --filesystem=xdg-download
+  # git identity and settings for the Sdk's git. Read-only: `git config
+  # --global` writes by rename, which a bind-mounted single file can't take
+  # (EBUSY), and the sandbox shouldn't rewrite host config anyway.
+  - --filesystem=~/.gitconfig:ro
+  - --filesystem=xdg-config/git:ro
+  # git over SSH (push, fetch, submodules) with the host's agent.
+  - --socket=ssh-auth
   # Strip a leaked ELECTRON_RUN_AS_NODE from the sandbox env so the binary — and
   # zypak's spawned child/zygote processes, which the wrapper's own `unset`
   # can't reach — always start as the GUI app rather than as plain Node.
   - --unset-env=ELECTRON_RUN_AS_NODE
-  # Deliberately not granted by default:
-  #   --filesystem=home            -> broad project/workspace access for Code
-  #   --device=all or host devices -> Cowork's KVM/vsock stack
-  # The core desktop app starts with its data under Flatpak's redirected HOME.
+  # AI agent app (docs/packagers/permissions.md#ai-agent-apps): Code works on
+  # projects wherever they live, and Claude Code keeps its sessions and settings
+  # in ~/.claude and ~/.claude.json, which persist only in the real home
+  # (flatpark#2326).
+  - --filesystem=home
+  # Deliberately not granted by default: --device=all, --filesystem=host-os:ro
+  # and --talk-name=org.freedesktop.Flatpak -> Cowork, an opt-in through
+  # `flatpak override` (COWORK.md); the wrapper only loads cowork-shim.so when
+  # all three are present.
+  # mise tools installed for this app take precedence over the SDK's tools.
+  - --env=PATH=/app/lib/flatpark-mise/bin:/var/data/mise/shims:/app/bin:/usr/bin
+add-extensions:
+  org.flatpark.Mise:
+    directory: lib/flatpark-mise
+    version: '1'
 modules:
+  # Cowork opt-in (COWORK.md): an LD_PRELOAD library and the script that runs
+  # the app's own cowork-linux-helper on the host. Unused without the overrides.
+  - name: cowork
+    buildsystem: simple
+    build-commands:
+      - cc -shared -fPIC -O2 -Wall cowork-shim.c -o cowork-shim.so -ldl
+      - install -Dm755 cowork-shim.so /app/lib/cowork-shim.so
+      - install -Dm755 cowork-host-helper /app/bin/cowork-host-helper
+    sources:
+      - type: file
+        path: cowork-shim.c
+      - type: file
+        path: cowork-host-helper
+
   - name: claude-desktop
     buildsystem: simple
     build-commands:
       - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - mkdir -p /app/lib/flatpark-mise
       - install -Dm755 claude-desktop-wrapper /app/bin/claude-desktop
+      - install -Dm755 sdk-extension-launcher.sh /app/bin/flatpark-sdk-extension-launcher
       - install -Dm644 com.anthropic.ClaudeDesktop.desktop /app/share/applications/com.anthropic.ClaudeDesktop.desktop
       - install -Dm644 com.anthropic.ClaudeDesktop.metainfo.xml /app/share/metainfo/com.anthropic.ClaudeDesktop.metainfo.xml
       - install -Dm644 com.anthropic.ClaudeDesktop.png /app/share/icons/hicolor/256x256/apps/com.anthropic.ClaudeDesktop.png
@@ -56,21 +99,23 @@ modules:
         filename: claude-desktop-amd64.deb
         only-arches:
           - x86_64
-        url: https://downloads.claude.ai/claude-desktop/apt/stable/pool/main/c/claude-desktop/claude-desktop_5.1231.2_amd64.deb
-        sha256: eb4d16c9aff0a696366d88728f74fa55136be7cfde3c1fe35af4062b45955b6f
-        size: 182267540
+        url: https://downloads.claude.ai/claude-desktop/apt/stable/pool/main/c/claude-desktop/claude-desktop_20.3155.1_amd64.deb
+        sha256: b4182c37a38a98a48b48e0d578f4a5af97ec6994f9dc590a3487ee0ec4276a82
+        size: 191152460
       - type: extra-data
         filename: claude-desktop-arm64.deb
         only-arches:
           - aarch64
-        url: https://downloads.claude.ai/claude-desktop/apt/stable/pool/main/c/claude-desktop/claude-desktop_5.1231.2_arm64.deb
-        sha256: d7a0144e6946975e6c5f33a48db08cbe08bccda04bdb19cf2254aa690bce25c1
-        size: 174966760
+        url: https://downloads.claude.ai/claude-desktop/apt/stable/pool/main/c/claude-desktop/claude-desktop_20.3155.1_arm64.deb
+        sha256: 720978eb8ae541f20a95afa235dabae9e5bda75112775bf9db9ff207949ca948
+        size: 182859596
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh
       - type: file
         path: claude-desktop-wrapper
+      - type: file
+        path: ../_shared/sdk-extension-launcher.sh
       - type: file
         path: com.anthropic.ClaudeDesktop.desktop
       - type: file

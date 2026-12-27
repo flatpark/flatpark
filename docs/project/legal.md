@@ -8,8 +8,8 @@ order: 9
 ## Privacy
 
 FlatPark's website is a static site. It sets **no cookies**, runs **no
-analytics**, and has **no accounts** — there is nothing to sign in to and nothing
-we track about you.
+analytics**, and has **no accounts**. There is nothing to sign in to, and we
+do not track you.
 
 When you install or update an app, two servers are involved:
 
@@ -30,13 +30,15 @@ as they happen. Flatpak itself tells the server which app it is fetching (the
 FlatPark records only that, plus the country Cloudflare's edge reports, as an
 anonymous tally. No IP
 address, user agent or anything else that could identify you or your machine
-is stored. The daily totals are public at
+is stored. Pulls from cloud data centers, nearly all of them build machines
+preinstalling apps into OS images, are left out of the public numbers, so they
+count people. The daily totals are public at
 [dl.flatpark.org/stats/](https://dl.flatpark.org/stats/totals.json).
 
 ## Terms
 
 FlatPark's own code is provided **as is, without warranty of any kind**. FlatPark
-only repackages official downloads — it does **not** license the packaged
+only repackages official downloads. It does **not** license the packaged
 applications. Each application remains the property of its vendor, is governed by
 that vendor's own license, and is fetched from the vendor's official source at
 install time.

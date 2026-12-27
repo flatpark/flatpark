@@ -3,16 +3,33 @@ name: AnythingLLM
 summary: Chat with documents using local or cloud AI models
 website: https://anythingllm.com
 source_url: https://github.com/Mintplex-Labs/anything-llm
+developer:
+  type: organization
+  github: Mintplex-Labs
 build:
   manifest: com.useanything.AnythingLLMDesktop.yml
   branch: stable
   mode: extra-data
   arches: [x86_64]
 catalog:
-  category: Productivity
-  tags: [AI, LLM, Documents, Chat, Electron]
+  category: AI
+  subcategories: [ai-chat]
+  tags: [AI, LLM, Documents, Chat, Electron, RAG, Ollama, Embeddings]
+  optional_overrides:
+    - id: documents-access
+      args: ["--filesystem=xdg-documents"]
+      detail:
+        en: "Let the agent access files in Documents directly."
+  known_limitations:
+    - en: "Meeting Assistant transcription and meeting-audio imports are unavailable."
+    - en: "The app cannot run host commands, install host software or control other desktop apps."
 update:
   command: ./resolve-update.sh
 policy:
   proprietary: true
-  dangerous_permissions: []
+  dangerous_permissions:
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        AnythingLLM is an Electron app: it encrypts the credentials it stores,
+        such as AI provider keys, with Electron's safeStorage, whose key is kept
+        in the system keyring (GNOME Keyring and other Secret Service keyrings).

@@ -1,0 +1,53 @@
+id: io.github.Antux912012.RecGo
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: recgo
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  - --share=network
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --socket=pulseaudio
+  - --device=all
+  - --filesystem=xdg-videos
+  - --filesystem=xdg-run/pipewire-0:ro
+modules:
+  - name: recgo
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 recgo-wrapper /app/bin/recgo
+      - install -Dm644 io.github.Antux912012.RecGo.desktop /app/share/applications/io.github.Antux912012.RecGo.desktop
+      - install -Dm644 io.github.Antux912012.RecGo.metainfo.xml /app/share/metainfo/io.github.Antux912012.RecGo.metainfo.xml
+      - install -Dm644 io.github.Antux912012.RecGo.gschema.xml /app/share/glib-2.0/schemas/io.github.Antux912012.RecGo.gschema.xml
+      - glib-compile-schemas /app/share/glib-2.0/schemas
+      - install -Dm644 io.github.Antux912012.RecGo.png /app/share/icons/hicolor/512x512/apps/io.github.Antux912012.RecGo.png
+      - install -Dm644 io.github.Antux912012.RecGo.svg /app/share/icons/hicolor/scalable/apps/io.github.Antux912012.RecGo.svg
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: recgo.deb
+        only-arches:
+          - x86_64
+        url: https://github.com/Antux912012/RecGo/releases/download/v0.4.0/recgo_0.4.0-1_amd64.deb
+        sha256: 08a8bd90f4971c6095c655ea32d7da4435b894f8d404df89eb88a368c74f3b15
+        size: 993920
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: recgo-wrapper
+      - type: file
+        path: io.github.Antux912012.RecGo.desktop
+      - type: file
+        path: io.github.Antux912012.RecGo.metainfo.xml
+      - type: file
+        path: io.github.Antux912012.RecGo.gschema.xml
+      - type: file
+        path: io.github.Antux912012.RecGo.png
+      - type: file
+        path: io.github.Antux912012.RecGo.svg

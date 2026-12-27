@@ -1,7 +1,8 @@
 # Untrusted gate: runs on every PR, including forks. NO secrets are referenced
 # here, so a malicious PR can never reach the signing key or R2/Pages creds.
-# It validates, tests, builds the changed apps and uploads installable bundles;
-# the real signed build+publish happens on push to main.
+# It validates, tests, builds the changed apps and uploads the built repo, which
+# pr-test-repo.yml turns into a test repository when the PR is labeled
+# needs-testers; the real signed build+publish happens on push to main.
 name: pr-checks
 
 on:
@@ -17,48 +18,144 @@ jobs:
     # 68 分钟。26.04 不走那个源。它目前是 public preview,只当作绕开手段,
     # 那边的源恢复之后换回 ubuntu-latest。
     runs-on: ubuntu-26.04
+    # node, ostree and rclone come with the image. The base target has no
+    # flatpak-builder, so the build tests self-skip here as they always did.
+    container: ghcr.io/flatpark/ci:base
+    # A container job's run steps default to sh; these scripts are bash.
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0   # the dead-link check diffs against the PR base
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 24
-          cache: npm
-          cache-dependency-path: site/package-lock.json
-      - name: Validate every registry descriptor
+      # The checks below cover what the PR touches, in four scopes:
+      #   none  every change adds or edits a file none of them reads (workflows
+      #         and the rest of .github/, the root's *.md, LICENSE, editor
+      #         config): nothing to check. A delete or rename doesn't count,
+      #         since docs/ may link the old path and the docs link check
+      #         would then fail;
+      #   docs  besides those, only docs/ changes: the approvals check and the
+      #         tests that build the site (its docs link check) run, the
+      #         descriptor sweep doesn't, since no descriptor changed;
+      #   app   every change sits in an app's own registry/<id>/ (a submission,
+      #         a pin bump, a metainfo fix): only those apps are validated and
+      #         audited, and the shell suite, which tests the scripts, not the
+      #         catalog, is skipped;
+      #   full  anything else (scripts, tests, config, site, registry/_shared)
+      #         can reach every app: the catalog-wide sweep and the suite.
+      - name: Scope the checks to what this PR touches
+        id: scope
         run: |
-          set -e
-          shopt -s nullglob
-          for d in registry/*/flatpark.yml; do
-            echo "validate $d"
-            node scripts/read-descriptor.mjs "$d" >/dev/null
-          done
-      # Every descriptor is audited, but only the apps this PR touches can fail
-      # it: an app already broken on main (e.g. merged from a branch that
+          set -euo pipefail
+          base="$(git rev-parse HEAD^1)"
+          kind() {
+            case "$1" in
+              .github/*|.vscode/*|.claude/*) echo unread ;;
+              docs/*) echo docs ;;
+              registry/_*) echo other ;;
+              registry/*/*) echo app ;;
+              */*) echo other ;;
+              LICENSE|.gitignore|*.md) echo unread ;;
+              *) echo other ;;
+            esac
+          }
+          unread=1 docs=1 app=1
+          while IFS=$'\t' read -r st f g; do
+            # A rename lists both paths; both count.
+            for p in "$f" ${g:+"$g"}; do
+              k="$(kind "$p")"
+              # Only an added or edited file is unread: docs/ may link one
+              # that is deleted or renamed, and its link check would fail.
+              [ "$k" = unread ] && [ "$st" != A ] && [ "$st" != M ] && k=docs
+              [ "$k" = unread ] && continue
+              unread=0
+              [ "$k" = docs ] && { app=0; continue; }
+              docs=0
+              [ "$k" = app ] || app=0
+            done
+          done < <(git diff --name-status "$base" HEAD)
+          if [ "$unread" = 1 ]; then
+            scope=none; ids=""
+            echo "PR touches nothing these checks read; skipping them"
+          elif [ "$docs" = 1 ]; then
+            scope=docs; ids=""
+            echo "docs-only PR; checking the approvals doc and the site build"
+          elif [ "$app" = 1 ]; then
+            scope=app
+            ids="$(./scripts/registry/changed-apps.sh --any-change "$base" HEAD | tr '\n' ' ')"
+            echo "app-only PR; checking: ${ids:-<none>}"
+          else
+            scope=full
+            ids="$(ls registry/*/flatpark.yml | cut -d/ -f2 | tr '\n' ' ')"
+            echo "PR touches more than app dirs; checking the whole catalog"
+          fi
+          echo "scope=$scope" >> "$GITHUB_OUTPUT"
+          echo "ids=$ids" >> "$GITHUB_OUTPUT"
+      - name: Check whether the app audit needs site dependencies
+        id: audit-deps
+        if: steps.scope.outputs.scope == 'app'
+        env:
+          IDS: ${{ steps.scope.outputs.ids }}
+        run: |
+          files=()
+          for id in $IDS; do files+=("registry/$id/flatpark.yml"); done
+          required="$(node scripts/audit-descriptor.mjs --needs-site-deps "${files[@]}")"
+          echo "required=$required" >> "$GITHUB_OUTPUT"
+      # What setup-node's `cache: npm` did; node itself is in the image.
+      - name: Restore npm cache
+        if: steps.scope.outputs.scope == 'docs' || steps.scope.outputs.scope == 'full' || steps.audit-deps.outputs.required == 'true'
+        uses: actions/cache@v6
+        with:
+          path: ~/.npm
+          key: npm-${{ hashFiles('site/package-lock.json') }}
+          restore-keys: |
+            npm-
+      - name: Install site deps
+        if: steps.scope.outputs.scope == 'docs' || steps.scope.outputs.scope == 'full' || steps.audit-deps.outputs.required == 'true'
+        working-directory: site
+        run: npm ci || npm install --no-audit --no-fund
+      - name: Validate registry descriptors
+        if: steps.scope.outputs.scope == 'app' || steps.scope.outputs.scope == 'full'
+        env:
+          IDS: ${{ steps.scope.outputs.ids }}
+        # One node per descriptor, as many at once as there are CPUs; every
+        # invalid one is reported, then the step fails.
+        run: |
+          printf '%s\n' $IDS | xargs -r -P "$(nproc)" -I{} \
+            sh -c 'node scripts/read-descriptor.mjs "registry/$1/flatpark.yml" >/dev/null || { echo "::error file=registry/$1/flatpark.yml::invalid descriptor"; exit 1; }' _ {}
+      # On a catalog-wide sweep only the apps this PR touches can fail the
+      # audit: an app already broken on main (e.g. merged from a branch that
       # predates a new guardrail) is a warning here, not a block on every
       # unrelated PR. A PR that changes the auditor itself is strict catalog-wide.
       # Each FAIL line of a blocking failure is also an error annotation on the
       # app's flatpark.yml, so the reason shows on the PR instead of only deep
       # in a log of every app.
-      - name: Audit every registry descriptor (review-bar guardrails)
+      - name: Audit registry descriptors (review-bar guardrails)
+        if: steps.scope.outputs.scope == 'app' || steps.scope.outputs.scope == 'full'
+        env:
+          IDS: ${{ steps.scope.outputs.ids }}
         run: |
           set -e
-          shopt -s nullglob
           base="$(git rev-parse HEAD^1)"
           strict_all=0
-          git diff --quiet "$base" HEAD -- scripts/audit-descriptor.mjs scripts/read-descriptor.mjs || strict_all=1
-          changed=" $(./scripts/changed-apps.sh --any-change "$base" HEAD | tr '\n' ' ') "
+          # The audit's own modules count as the auditor.
+          git diff --quiet "$base" HEAD -- scripts/audit-descriptor.mjs scripts/read-descriptor.mjs 'scripts/lib/*.mjs' \
+            || strict_all=1
+          changed=" $(./scripts/registry/changed-apps.sh --any-change "$base" HEAD | tr '\n' ' ') "
+          # Audit every app at once, as many as there are CPUs, each into its
+          # own log and exit code (1 on hard fail; warnings print but pass);
+          # then judge them in registry order.
+          out="$(mktemp -d)"
+          printf '%s\n' $IDS | xargs -r -P "$(nproc)" -I{} sh -c \
+            'node scripts/audit-descriptor.mjs "registry/$1/flatpark.yml" > "$2/$1.log" 2>&1; echo $? > "$2/$1.rc"' _ {} "$out"
           rc=0
-          log="$(mktemp)"
-          for d in registry/*/flatpark.yml; do
-            id="${d#registry/}"; id="${id%/flatpark.yml}"
+          for id in $IDS; do
+            d="registry/$id/flatpark.yml"
+            log="$out/$id.log"
             echo "audit $d"
-            # exit 1 on hard fail; warnings print but pass
-            if node scripts/audit-descriptor.mjs "$d" 2>"$log"; then
-              cat "$log" >&2; continue
-            fi
             cat "$log" >&2
+            [ "$(cat "$out/$id.rc")" != 0 ] || continue
             if [ "$strict_all" = 1 ] || [[ "$changed" == *" $id "* ]]; then
               rc=1
               sed -n 's/^FAIL: //p' "$log" | while IFS= read -r m; do
@@ -71,19 +168,28 @@ jobs:
           done
           exit $rc
       - name: Check shield flags against the approvals doc
-        run: ./scripts/check-approvals.sh
-      - name: Install site deps
-        working-directory: site
-        run: npm ci || npm install --no-audit --no-fund
+        if: steps.scope.outputs.scope != 'none'
+        run: ./scripts/registry/check-approvals.sh
+      # FLATPARK_CATALOG_AUDITED: the audit step above already swept the
+      # catalog, so test_audit_descriptor.sh skips its own copy of that sweep.
       - name: Shell test suite (build steps self-skip without flatpak-builder)
+        if: steps.scope.outputs.scope == 'full'
+        env:
+          FLATPARK_CATALOG_AUDITED: '1'
         run: bash tests/run-tests.sh
+      # The tests that build the site from the repo's docs/, which fails on a
+      # broken relative link there (site/src/lib/docs-markdown.mjs).
+      - name: Site build tests (docs link check)
+        if: steps.scope.outputs.scope == 'docs'
+        run: bash tests/run-tests.sh catalog/test_gen_site publish/test_publish_e2e
       # Scoped to the apps this PR touches (any file, not just build inputs):
       # a full-catalog sweep per PR is O(catalog) upstream fetches and lets an
       # unrelated flaky upstream block the PR. Within those apps, only links the
       # PR itself added can fail it; one that was already dead on main is a
       # warning here and belongs to the daily link-check workflow's alert.
       - name: Dead-link check (links this PR adds)
-        run: ./scripts/check-links-pr.sh "$(git rev-parse HEAD^1)" HEAD
+        if: steps.scope.outputs.scope == 'app' || steps.scope.outputs.scope == 'full'
+        run: ./scripts/ci/check-links-pr.sh "$(git rev-parse HEAD^1)" HEAD
 
   # Tripwire: a PR that touches CI-executed automation is gated. Two surfaces
   # qualify, and the difference matters:
@@ -92,8 +198,9 @@ jobs:
   #       token (update-check.yml) and governs every app. A new-app submission
   #       never needs to touch it.
   #   (b) A single app's resolver / update.command. Also CI-executed, but its
-  #       blast radius is that one app's pin, it only runs post-merge on main,
-  #       and *every* new-app PR must add one. Gating (b) unconditionally fires
+  #       blast radius is that one app's pin: before merge it runs only in
+  #       resolver-check below (read-only token), the repo-write run comes
+  #       post-merge on main, and *every* new-app PR must add one. Gating (b) unconditionally fires
   #       on 100% of the normal submission flow, which trains the maintainer to
   #       click through the very alarm that (a) depends on.
   #
@@ -164,17 +271,74 @@ jobs:
               exit 1 ;;
           esac
 
-  # Build the changed apps to catch manifest breakage BEFORE merge, and upload an
-  # installable single-file bundle per app so the change can be test-installed
-  # (extra-data is not embedded — it's fetched on install — so bundles stay tiny).
+  # Run the resolver of each app whose resolve-update.sh or flatpark.yml this PR
+  # touches (a new app touches both), and check its pick against upstream with
+  # check-stale.mjs: a resolver that already lands on an old release, or one
+  # that fails, is cheaper to fix here than as a sweep alert after merge. Only
+  # those apps run; a pin refresh (manifest + metainfo only) runs none.
+  # Untrusted code, same footing as build-changed: no secrets, read-only token,
+  # fork runs gated by the approval setting.
+  resolver-check:
+    # 24.04 镜像默认的 apt 源 azure.archive.ubuntu.com 挂了, 见上面 lint-and-test。
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Run the resolvers this PR touches and check their picks
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # HEAD^1 is the base this run merged onto, as in the audit step above.
+          base="$(git rev-parse HEAD^1)"
+          ids="$(git diff --name-only "$base" HEAD -- 'registry/*/resolve-update.sh' 'registry/*/flatpark.yml' \
+                   | cut -d/ -f2 | sort -u)"
+          resolved="$RUNNER_TEMP/resolved.tsv"; : > "$resolved"
+          rc=0; n=0
+          for id in $ids; do
+            [ -f "registry/$id/flatpark.yml" ] || continue   # app removed
+            cmd="$(node scripts/read-descriptor.mjs "registry/$id/flatpark.yml" | sed -n "s/^_FP_UPDATE_COMMAND='\(.*\)'$/\1/p")"
+            [ -n "$cmd" ] || { echo "$id: no update command"; continue; }
+            n=$((n+1))
+            echo "::group::resolve $id"
+            if out="$(cd "registry/$id" && timeout 180 "$cmd")"; then
+              printf '%s\n' "$out"
+              printf '%s\t%s\n' "$id" "$(printf '%s' "$out" | tr '\t\n' '  ')" >> "$resolved"
+            else
+              echo "::error file=registry/$id/resolve-update.sh,title=Resolver failed: $id::the resolver exited non-zero; run it in registry/$id/ with GITHUB_TOKEN set"
+              rc=1
+            fi
+            echo "::endgroup::"
+          done
+          [ "$n" -gt 0 ] || { echo "No resolver touched by this PR."; exit 0; }
+          node scripts/update/check-stale.mjs "$resolved" > "$RUNNER_TEMP/stale.tsv"
+          while IFS=$'\t' read -r id picked newer; do
+            echo "::error file=registry/$id/resolve-update.sh,title=Resolver picked an old release: $id::picked $picked, but upstream has $newer with a Linux build. Match the new naming, or set update.stale_ignore with a reason (docs/packagers/basics.md#resolve-updatesh)"
+            rc=1
+          done < "$RUNNER_TEMP/stale.tsv"
+          [ "$rc" = 0 ] && echo "$n resolver(s) picked upstream's newest release."
+          exit $rc
+
+  # Build the changed apps to catch manifest breakage BEFORE merge, and upload
+  # the OSTree repo they were exported to (flatpak-repo-<arch>-pr<N>, 7 days).
+  # A PR labeled needs-testers gets a test repository made from it by
+  # pr-test-repo.yml: an extra-data app can only be installed by a repo pull,
+  # which is what fetches its extra-data (a .flatpak bundle cannot carry it).
   # Runs for fork PRs too: fork `pull_request` runs get NO secrets and a read-only
   # token, and the build is signed with a throwaway in-job key, so the real
   # signing key and R2/Pages creds are never exposed. Untrusted build-commands are
   # gated by GitHub's "require approval for fork PR workflows" setting — approve a
-  # fork run only after reviewing its manifest.
+  # fork run (in the UI, or /approve-ci from commands.yml) only after the checks
+  # in docs/reviewers/triage.md.
   #
   # One leg per arch, each on a native runner: x86_64 builds every changed app,
-  # aarch64 only the ones whose build.arches opt in (its bundles are what an arm
+  # aarch64 only the ones whose build.arches opt in (its repo is what an arm
   # user test-installs before the app goes live).
   build-changed:
     strategy:
@@ -192,16 +356,21 @@ jobs:
             runner: ubuntu-24.04-arm
     name: build-changed (${{ matrix.arch }})
     runs-on: ${{ matrix.runner }}
+    # The flatpak toolchain comes with the image, the distro flatpak-builder
+    # rather than the Flathub app (.github/ci-image/Dockerfile). Privileged for
+    # bwrap and rofiles-fuse; untrusted build-commands get no more than they
+    # had on the bare runner, which has passwordless sudo.
+    container:
+      image: ghcr.io/flatpark/ci:build
+      options: --privileged
+    # A container job's run steps default to sh; these scripts are bash.
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      # Decide first, install after: a PR with no build-relevant app changes
-      # skips the whole toolchain setup. Node is the exception: scan-registry.sh
-      # reads the descriptors with it to pick this arch's share.
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 24
       - name: Determine changed apps
         id: changed
         env:
@@ -212,9 +381,9 @@ jobs:
           # the PR, so once main moves (a pin refresh, another app) diffing against it
           # drags in every app main touched since.
           base="$(git rev-parse HEAD^1)"
-          ids="$(./scripts/changed-apps.sh "$base" HEAD | tr '\n' ' ')"
+          ids="$(./scripts/registry/changed-apps.sh "$base" HEAD | tr '\n' ' ')"
           if [ -n "$ids" ]; then
-            ids="$(./scripts/scan-registry.sh --ids --arch "$ARCH" $ids | tr '\n' ' ')"
+            ids="$(./scripts/registry/scan-registry.sh --ids --arch "$ARCH" $ids | tr '\n' ' ')"
           fi
           echo "ids=$ids" >> "$GITHUB_OUTPUT"
           echo "changed apps for $ARCH: ${ids:-<none>}"
@@ -238,10 +407,13 @@ jobs:
             # An app newly opted into an arch has pins this arch never unpacked.
             arch_diff="$(git diff -U0 "$base" HEAD -- "registry/$id/flatpark.yml" \
                           | grep -E '^[+-][[:space:]]*arches:' || true)"
-            # An extension unpacks on its parent's runtime, which this PR may move.
+            # An extension unpacks on its parent's runtime, which this PR may move;
+            # a shared extension on its stand-in's (registry/<id>/<id>.BuildParent.yml).
             parent_moved=""
             if ( . scripts/lib/common.sh; load_config "$PWD"; load_app "$id"
-                 [ -n "$APP_EXTENDS" ] && runtime_moved "$APP_EXTENDS" "$base" HEAD ); then
+                 { [ -n "$APP_EXTENDS" ] && runtime_moved "$APP_EXTENDS" "$base" HEAD; } ||
+                 { [ -n "$APP_SHARED" ] && [ -n "$(git diff -U0 "$base" HEAD -- "$APP_BUILD_PARENT" \
+                       | grep -E '^[+-](runtime|runtime-version):' || true)" ]; } ); then
               parent_moved=1
             fi
             if [ -n "$pin_diff" ] || [ -n "$app_diff" ] || [ -n "$arch_diff" ] || [ -n "$parent_moved" ]; then
@@ -250,29 +422,17 @@ jobs:
           done
           echo "payload_ids=${payload_ids# }" >> "$GITHUB_OUTPUT"
           echo "apps needing an apply_extra run: ${payload_ids:-<none>}"
-      - name: Install the Flatpak build toolchain
+      - name: Add the Flathub remote
         if: steps.changed.outputs.ids != ''
-        run: |
-          # ubuntu-24.04-arm ships flatpak 1.14, which rejects finish-args added
-          # since (--device=input, used by OpenTubeX). The x86 runner is 26.04.
-          if [ "$(uname -m)" = aarch64 ]; then
-            sudo add-apt-repository -y ppa:flatpak/stable
-          fi
-          sudo apt-get update
-          # The distro package, not the Flathub app a developer machine uses:
-          # the sandboxed builder reaches the host's flatpak over the session
-          # bus, and this runner has none it can use. build-app.sh picks
-          # whichever is present.
-          sudo apt-get install -y flatpak flatpak-builder ostree
-          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+        run: flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
       - name: Build changed apps (throwaway signing key, no publish)
         if: steps.changed.outputs.ids != ''
         run: |
           export OUT_DIR="$PWD/out" GNUPGHOME_DIR="$PWD/.gnupg-ci"
-          ./scripts/gen-signing-key.sh >/dev/null
+          ./scripts/build/gen-signing-key.sh >/dev/null
           for id in ${{ steps.changed.outputs.ids }}; do
             echo "::group::build $id"
-            ./scripts/build-app.sh "$id"
+            ./scripts/build/build-app.sh "$id"
             echo "::endgroup::"
           done
       # Building proves the manifest is sound; it says nothing about whether the
@@ -285,24 +445,21 @@ jobs:
       - name: Check apply_extra against the pinned payload
         if: steps.changed.outputs.payload_ids != ''
         run: ./scripts/check-apply-extra.sh ${{ steps.changed.outputs.payload_ids }}
-      - name: Bundle changed apps into installable .flatpak files
+      # The repo build-app.sh exported (archive-z2, signed with the throwaway
+      # key above), packed the way publish.yml hands builds over. For a PR
+      # labeled needs-testers, pr-test-repo.yml re-pulls the PR's own refs out
+      # of it into a test repository signed with the testing key; nothing in
+      # this tar is trusted there (scripts/test-repo/publish.sh).
+      - name: Pack the built repo
         if: steps.changed.outputs.ids != ''
-        run: |
-          . scripts/lib/common.sh
-          load_config "$PWD"            # sets REPO_DIR=$PWD/out/repo, REGISTRY_DIR
-          mkdir -p out/bundles
-          for id in ${{ steps.changed.outputs.ids }}; do
-            load_app "$id"             # resolves APP_BRANCH the same way build-app.sh did
-            flatpak build-bundle ${APP_EXTENDS:+--runtime} \
-              --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo \
-              "$REPO_DIR" "out/bundles/$id.flatpak" "$id" "$APP_BRANCH"
-          done
-          ls -lah out/bundles
-      - name: Upload installable bundles
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: tar -C out -cf "flatpak-repo-$ARCH.tar" repo
+      - name: Upload the built repo
         if: steps.changed.outputs.ids != ''
         uses: actions/upload-artifact@v7
         with:
-          name: flatpak-bundles-${{ matrix.arch }}-pr${{ github.event.pull_request.number }}
-          path: out/bundles/*.flatpak
-          retention-days: 14
+          name: flatpak-repo-${{ matrix.arch }}-pr${{ github.event.pull_request.number }}
+          path: flatpak-repo-${{ matrix.arch }}.tar
+          retention-days: 7
           if-no-files-found: error

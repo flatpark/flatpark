@@ -3,20 +3,36 @@ name: PiliPlus
 summary: Third-party Bilibili client developed in Flutter
 website: https://github.com/bggRGjQaUbCoE/PiliPlus
 source_url: https://github.com/bggRGjQaUbCoE/PiliPlus
+developer:
+  type: person
+  github: bggRGjQaUbCoE
 build:
   manifest: io.github.bggRGjQaUbCoE.PiliPlus.yml
   branch: stable
   mode: extra-data
 catalog:
   category: AudioVideo
+  subcategories: [video]
   tags:
     - Video
     - Audio
     - Media
     - Bilibili
     - Flutter
+    - Danmaku
+    - 哔哩哔哩
+  optional_overrides:
+    - id: download-access
+      args: ["--filesystem=xdg-download"]
+      detail:
+        en: "Save downloaded videos to your Downloads directory."
 update:
   command: ./resolve-update.sh
 policy:
   proprietary: false
-  dangerous_permissions: []
+  dangerous_permissions:
+    - permission: --own-name=org.kde.*
+      reason: >-
+        Registers the tray icon under a dynamic StatusNotifierItem bus name. The
+        wildcard also permits talking to other KDE services, including KWallet
+        and KWin.

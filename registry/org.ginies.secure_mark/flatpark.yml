@@ -3,6 +3,9 @@ name: SecureMark
 summary: Watermark images and PDFs and hide data with steganography
 website: https://github.com/aginies/SecureMark
 source_url: https://github.com/aginies/SecureMark
+developer:
+  type: person
+  github: aginies
 build:
   manifest: org.ginies.secure_mark.yml
   branch: stable
@@ -10,9 +13,19 @@ build:
   arches: [x86_64]
 catalog:
   category: Graphics
+  subcategories: [image-tools, encryption]
   tags: [Watermark, Steganography, Images, PDF, Privacy, Flutter]
+  optional_overrides:
+    - id: network-access
+      args: ["--share=network"]
+      detail:
+        en: "Enable local network sharing."
 update:
   command: ./resolve-update.sh
 policy:
   proprietary: false
-  dangerous_permissions: []
+  dangerous_permissions:
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        SecureMark keeps its signing keys in the system keyring (GNOME Keyring
+        and other Secret Service keyrings).

@@ -3,12 +3,16 @@ name: Subtitle Edit
 summary: Free, open source subtitle editor with waveform and video preview
 website: https://www.nikse.dk/subtitleedit
 source_url: https://github.com/SubtitleEdit/subtitleedit
+developer:
+  type: organization
+  github: SubtitleEdit
 build:
   manifest: dk.nikse.subtitleedit.yml
   branch: stable
   mode: extra-data
 catalog:
   category: AudioVideo
+  subcategories: [video-editing]
   # Authorized by Subtitle Edit's author in SubtitleEdit/subtitleedit#13889 -
   # "FlatPark is fine too, thx :)". Row in docs/reference/upstream-approvals.md.
   upstream_approved: true
@@ -16,8 +20,45 @@ catalog:
     - Video
     - Subtitles
     - Editor
+    - SRT
+    - VTT
 update:
   command: ./resolve-update.sh
+# The update sweep fetches this file from source_url's default branch and opens
+# an issue when its finish-args or modules differ. It does not edit this package.
+upstream:
+  manifest: installer/flatpak/dk.nikse.subtitleedit.yaml
+  accept_missing_modules:
+    # Upstream builds these from source. Here libmpv and its libraries come from
+    # the prebuilt mpv stack, and ffmpeg (with x264 and libass), leptonica,
+    # tesseract, uchardet and 7zr from prebuilt stacks as extra-data;
+    # eng.traineddata is pinned from tessdata.
+    - harfbuzz
+    - libass
+    - uchardet
+    - libplacebo
+    - rubberband
+    - mujs
+    - x264
+    - ffmpeg
+    - libXpresent
+    - hwdata
+    - libdisplay-info
+    - libmpv
+    - leptonica
+    - tesseract
+    - tessdata-eng
+    - sevenzip
+    # Not shipped here yet: Noto Sans CJK (CJK interface text), OpenBLAS
+    # (the CrispASR speech-to-text engine) and libvoikko with its Finnish
+    # dictionary (Finnish spell check). Pending prebuilt stacks.
+    - noto-cjk-fonts
+    - openblas
+    - libvoikko
+    - voikko-fi-dict
+  accept_extra_modules:
+    # FlatPark's prebuilt libmpv stack, as extra-data.
+    - mpv-stack
 policy:
   proprietary: false
   # Matches upstream's own flathub manifest verbatim: subtitle/video files are
@@ -25,4 +66,9 @@ policy:
   # mediated single-file access strands auto-renamed saves as hidden .xdp-*
   # temp files and adds FUSE overhead to video playback (upstream issue #13308).
   dangerous_permissions:
-    - --filesystem=home
+    - permission: --filesystem=home
+      reason: >-
+        Opens and saves subtitles and the videos they belong to wherever they
+        are kept, by path; through the file chooser, saves with an added
+        extension end up as hidden temporary files. Upstream's own Flatpak
+        grants the same.

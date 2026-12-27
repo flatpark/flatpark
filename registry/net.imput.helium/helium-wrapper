@@ -13,16 +13,6 @@ set -eu
 
 config_dir="${XDG_CONFIG_HOME:-$HOME/.config}"
 
-# Upstream's wrapper asks packagers to set this, so bug reports show where the
-# build came from.
-export CHROME_VERSION_EXTRA=flatpark
-
-# chrome://restart re-execs the browser. CHROME_WRAPPER has to name this
-# script or the re-exec would bypass it (zypak README, "Usage with a wrapper
-# script").
-export CHROME_WRAPPER=/app/bin/helium
-export ZYPAK_SPAWN_LATEST_ON_REEXEC=1
-
 # Chromium writes the tray icon and media cover art to files in $TMPDIR and
 # hands the desktop their paths; the sandbox's /tmp is private, so the host
 # can't read them. Point TMPDIR at the per-app runtime dir, which is the same

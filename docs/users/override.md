@@ -60,18 +60,23 @@ flatpak override --user --filesystem=/run/media com.foobar2000.Foobar2000     # 
 the keys; prefer it when the app supports an agent. `--filesystem=~/.ssh:ro`
 lets it read the key files.
 
-**Serial ports, security keys, cameras.** Flatpak can't grant a single device;
-it is `--device=all` or nothing, so grant it only to apps that need it:
+**Devices.** On Flatpak 1.16 or later, `--device=usb` grants raw USB device
+access and `--device=input` grants input device access. Apps supporting the
+USB portal can ask for individual USB devices. Serial ports, hidraw (security
+keys) or direct camera access may still require `--device=all`; grant it only
+to apps that need it:
 
 ```sh
 flatpak override --user --device=all io.github.binaricat.Netcatty
 ```
 
+Some app pages give narrower override commands to try and how to undo them.
+
 **Keeping an app offline.** `--unshare=network` cuts it off; update checks,
 sign-in and online features stop. `--share=network` undoes it.
 
 ```sh
-flatpak override --user --unshare=network com.snipaste.Snipaste
+flatpak override --user --unshare=network io.github.jswysnemc.MarkShot
 ```
 
 **Size and drawing problems.** The app's page names the setting that fixes it,
@@ -80,7 +85,6 @@ usually an environment variable. `--unset-env=NAME` removes one.
 ```sh
 flatpak override --user --env=GDK_SCALE=2 com.falconpdf.app
 flatpak override --user --env=UI_SCALE=2 com.schwab.thinkorswim
-flatpak override --user --env=WEBKIT_DISABLE_COMPOSITING_MODE=1 dev.aninsomniacy.rayburst
 ```
 
 **Apps that can run commands on your system.** A few packages need this for one

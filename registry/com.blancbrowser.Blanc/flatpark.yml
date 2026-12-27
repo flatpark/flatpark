@@ -3,19 +3,46 @@ name: Blanc
 summary: Minimal, privacy-focused browser with built-in ad and tracker blocking
 website: https://blancbrowser.com
 source_url: https://github.com/bnfy/blanc
+developer:
+  type: person
+  github: bnfy
 build:
   manifest: com.blancbrowser.Blanc.yml
   branch: stable
   mode: extra-data
 catalog:
   category: Network
+  subcategories: [browsers]
   tags:
     - WebBrowser
     - Privacy
     - AdBlock
     - Electron
+  known_limitations:
+    - en: "DRM-protected video and music playback is unavailable."
+      zh-Hans: "无法播放受 DRM 保护的视频和音乐。"
+  optional_overrides:
+    - id: config-google-chrome-access
+      args: ["--filesystem=~/.config/google-chrome:ro"]
+      detail:
+        en: "Import a native Google Chrome profile."
 update:
   command: ./resolve-update.sh
 policy:
   proprietary: false
-  dangerous_permissions: []
+  dangerous_permissions:
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        Blanc keeps the key that encrypts your saved passwords and cookies in
+        the system keyring (GNOME Keyring and other Secret Service keyrings).
+        Without it, Blanc falls back to a fixed key anyone can read.
+    - permission: --talk-name=org.kde.kwalletd5
+      reason: >-
+        Blanc keeps the key that encrypts your saved passwords and cookies in
+        the system keyring (KWallet on KDE Plasma 5). Without it, Blanc falls
+        back to a fixed key anyone can read.
+    - permission: --talk-name=org.kde.kwalletd6
+      reason: >-
+        Blanc keeps the key that encrypts your saved passwords and cookies in
+        the system keyring (KWallet on KDE Plasma 6). Without it, Blanc falls
+        back to a fixed key anyone can read.

@@ -15,17 +15,6 @@ set -eu
 
 config_dir="${XDG_CONFIG_HOME:-$HOME/.config}"
 
-# chrome://restart and the post-update "Relaunch" button re-exec the browser.
-# CHROME_WRAPPER has to name this script or the re-exec would bypass it and
-# come back up without any of the environment set here (zypak README,
-# "Usage with a wrapper script").
-export CHROME_WRAPPER=/app/bin/chrome
-export ZYPAK_SPAWN_LATEST_ON_REEXEC=1
-
-# What upstream's google-chrome launcher sets.
-export CHROME_VERSION_EXTRA=stable
-export GNOME_DISABLE_CRASH_DIALOG=SET_BY_GOOGLE_CHROME
-
 # Chrome ships a Widevine CDM next to the binary and may download a newer one
 # into the profile. zypak has to be told that path explicitly, or the
 # downloaded CDM never loads.

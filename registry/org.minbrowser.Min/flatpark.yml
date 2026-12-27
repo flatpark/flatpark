@@ -3,6 +3,9 @@ name: Min
 summary: Fast, minimal browser that protects your privacy
 website: https://minbrowser.org/
 source_url: https://github.com/minbrowser/min
+developer:
+  type: organization
+  github: minbrowser
 build:
   manifest: org.minbrowser.Min.yml
   branch: stable
@@ -10,14 +13,32 @@ build:
   arches: [x86_64, aarch64]
 catalog:
   category: Network
+  subcategories: [browsers]
   upstream_approved: false
   tags:
     - Browser
     - Privacy
     - Adblock
     - Electron
+  known_limitations:
+    - en: "The 1Password integration is unavailable because the op CLI is missing. Bitwarden works."
 update:
   command: ./resolve-update.sh
 policy:
   proprietary: false
-  dangerous_permissions: []
+  dangerous_permissions:
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        Min's built-in password manager encrypts your saved passwords with
+        Electron's safeStorage, whose key is in the system keyring (GNOME
+        Keyring and other Secret Service keyrings).
+    - permission: --talk-name=org.kde.kwalletd5
+      reason: >-
+        Min's built-in password manager encrypts your saved passwords with
+        Electron's safeStorage, whose key is in the system keyring (KWallet on
+        KDE Plasma 5).
+    - permission: --talk-name=org.kde.kwalletd6
+      reason: >-
+        Min's built-in password manager encrypts your saved passwords with
+        Electron's safeStorage, whose key is in the system keyring (KWallet on
+        KDE Plasma 6).

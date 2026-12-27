@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+unset ELECTRON_RUN_AS_NODE
+# Shared by all instances of this app: a second start finds the running program there and hands over its files.
+export TMPDIR="${XDG_RUNTIME_DIR}/app/${FLATPAK_ID}"
+# Like the script "marmota" of the release: marmota-display lets a slide show open on the second display.
+# zypak keeps Chromium's sandbox working inside Flatpak; it has to start the program itself, not a script.
+app=/app/extra/marmota-office
+exec "$app/marmota-display" zypak-wrapper "$app/marmota-office" --ozone-platform-hint=auto "$@"

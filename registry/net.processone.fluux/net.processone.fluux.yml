@@ -1,0 +1,83 @@
+id: net.processone.fluux
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: fluux-messenger
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Tauri v2 / WebKitGTK XMPP client. dri for hardware-accelerated rendering.
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # Network is the core function: the app speaks XMPP to the user's server
+  # directly over TCP/TLS and WebSocket, and fetches uploads and link previews.
+  - --share=network
+  # Notification sounds, played by the web view.
+  - --socket=pulseaudio
+  # Desktop notifications for new messages.
+  - --talk-name=org.freedesktop.Notifications
+  # System tray (Tauri tray-icon): the watcher, plus the directory it writes the
+  # icon files to.
+  - --talk-name=org.kde.StatusNotifierWatcher
+  - --filesystem=xdg-run/tray-icon:create
+  # The account password is saved to the system keyring over Secret Service.
+  - --talk-name=org.freedesktop.secrets
+  # FLATPARK_ADD: Saving an attachment: the app writes the file itself to the
+  # path its save dialog returned, and its fs plugin allows writes only under
+  # $HOME, so a portal path is refused. Downloads is where the dialog starts.
+  # Upstream's Flathub manifest (fluux-messenger#2296) dropped it without a
+  # code change and lists saving as still untested.
+  - --filesystem=xdg-download
+  # FLATPARK_ADD: Read-only access to the data of the Flatpak previously
+  # published as com.processone.fluux, which the app copies on first launch
+  # (src-tauri/src/identity_migration.rs). Upstream's manifest is now for
+  # net.process_one.fluux and reads this package's id instead (below).
+  - --filesystem=~/.var/app/com.processone.fluux:ro
+  # FLATPARK_DROP: This package is net.processone.fluux itself; upstream's
+  # Flathub id (fluux-messenger#2295) copies from it.
+  # - --filesystem=~/.var/app/net.processone.fluux:ro
+modules:
+  # The tray-icon crate dlopen-s libayatana-appindicator and the GNOME runtime
+  # does not ship it. Prebuilt ayatana tray stack (libdbusmenu, ayatana-ido,
+  # libayatana-indicator, libayatana-appindicator) from
+  # https://github.com/flatpark/prebuilt, built against org.gnome.Sdk//51; the
+  # tag's manifest records the exact sources, pins and patches.
+  - name: ayatana-stack
+    buildsystem: simple
+    build-commands:
+      - cp -a ./. /app/
+    sources:
+      - type: archive
+        url: https://github.com/flatpark/prebuilt/releases/download/ayatana-v3/ayatana-stack-ayatana-v3-gnome-51-x86_64.tar.xz
+        sha256: 21b02738793af6cd8d3355a1c5008697096b3000c9d2a4d7dfdbc43375a70056
+  - name: fluux-messenger
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 fluux-wrapper /app/bin/fluux-messenger
+      - install -Dm644 net.processone.fluux.desktop /app/share/applications/net.processone.fluux.desktop
+      - install -Dm644 net.processone.fluux.metainfo.xml /app/share/metainfo/net.processone.fluux.metainfo.xml
+      - install -Dm644 net.processone.fluux.png /app/share/icons/hicolor/256x256/apps/net.processone.fluux.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: fluux.tar.gz
+        only-arches:
+          - x86_64
+        url: https://github.com/processone/fluux-messenger/releases/download/v0.19.3/Fluux-Messenger_0.19.3_Linux_x64.tar.gz
+        sha256: 3c4b5a05c70e5092376c142cd02f90c5f1e1f107628616e00b629938315b7a6e
+        size: 14942157
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: fluux-wrapper
+      - type: file
+        path: net.processone.fluux.desktop
+      - type: file
+        path: net.processone.fluux.metainfo.xml
+      - type: file
+        path: net.processone.fluux.png

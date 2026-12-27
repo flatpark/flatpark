@@ -22,7 +22,7 @@ finish-args:
   - --share=ipc
   - --share=network
   - --socket=wayland
-  - --socket=x11
+  - --socket=fallback-x11
   - --device=dri
   - --socket=pulseaudio
   - --socket=cups
@@ -44,6 +44,15 @@ finish-args:
   - --own-name=org.mpris.MediaPlayer2.chromium.*
   - --filesystem=xdg-download
   - --persist=.pki
+  # chrome://restart and the post-update "Relaunch" button re-exec the browser.
+  # CHROME_WRAPPER has to name the wrapper or the re-exec would bypass it and
+  # come back up without any of the environment set here (zypak README,
+  # "Usage with a wrapper script").
+  - --env=CHROME_WRAPPER=/app/bin/chrome
+  - --env=ZYPAK_SPAWN_LATEST_ON_REEXEC=1
+  # What upstream's google-chrome launcher sets.
+  - --env=CHROME_VERSION_EXTRA=stable
+  - --env=GNOME_DISABLE_CRASH_DIALOG=SET_BY_GOOGLE_CHROME
   # No GSettings backend is shipped, so proxy settings configured on the host
   # desktop are not read. A proxy is configured with --proxy-server in
   # ~/.var/app/com.google.Chrome/config/chrome-flags.conf, which the launcher
@@ -66,16 +75,16 @@ modules:
         filename: chrome.deb
         only-arches:
           - x86_64
-        url: https://dl.google.com/linux/chrome/deb/pool/main/g/google-chrome-stable/google-chrome-stable_157.0.8103.78-1_amd64.deb
-        sha256: 4d740636b5c96f687798602c5aad6a5a270f44dd02e48db0638ae77aa4867b1b
-        size: 147497676
+        url: https://dl.google.com/linux/chrome/deb/pool/main/g/google-chrome-stable/google-chrome-stable_159.0.8154.112-1_amd64.deb
+        sha256: 41145cd1d7b45a1e6138cb5dd57af3ceadd500693c011638c9befc8be8cede84
+        size: 151773312
       - type: extra-data
         filename: chrome.deb
         only-arches:
           - aarch64
-        url: https://dl.google.com/linux/chrome/deb/pool/main/g/google-chrome-stable/google-chrome-stable_157.0.8103.78-1_arm64.deb
-        sha256: 6be08fb629687039ac7ce966f27c2c5a2dfd1dc1707b549b352de335b3e86dd2
-        size: 139317932
+        url: https://dl.google.com/linux/chrome/deb/pool/main/g/google-chrome-stable/google-chrome-stable_159.0.8154.112-1_arm64.deb
+        sha256: 532edb79c34742f2c1a474581ac519c0bcb9fa0a9428e69aa581334e52646d5b
+        size: 141972020
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

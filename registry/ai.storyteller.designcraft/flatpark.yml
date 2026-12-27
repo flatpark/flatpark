@@ -3,6 +3,9 @@ name: DesignCraft
 summary: Open-source page layout app in the InDesign mould
 website: https://getartcraft.com/apps/designcraft
 source_url: https://github.com/storytold/designcraft
+developer:
+  type: organization
+  github: storytold
 build:
   manifest: ai.storyteller.designcraft.yml
   branch: stable
@@ -10,13 +13,23 @@ build:
   arches: [x86_64, aarch64]
 catalog:
   category: Graphics
+  subcategories: [vector-design]
   tags:
     - Publishing
     - Layout
     - DTP
     - Rust
+  optional_overrides:
+    - id: home-files
+      args: ["--filesystem=home"]
+      detail:
+        en: "Open files by path anywhere in your home folder (command line, Open Recent)."
 update:
   command: ./resolve-update.sh
+# The update sweep fetches this file from source_url's default branch and opens
+# an issue when its finish-args or modules differ. It does not edit this package.
+upstream:
+  manifest: packaging/linux/flatpak/ai.storyteller.designcraft.yml
 policy:
   proprietary: false
   dangerous_permissions: []

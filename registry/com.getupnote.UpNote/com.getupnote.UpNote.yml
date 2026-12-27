@@ -28,14 +28,10 @@ finish-args:
   # which Chromium sends straight to the session bus rather than through the
   # notification portal.
   - --talk-name=org.freedesktop.Notifications
-  # Tray icon. Chromium claims org.freedesktop.StatusNotifierItem-<getpid()>-1
-  # and gives up on the first refusal, so without a matching own-name the tray
-  # silently never appears. Every sandboxed app is PID 2, so upnote-wrapper pins
-  # the reported PID to 939393 (see the fake-getpid module) and this single name
-  # is all it ever needs, instead of racing every other Flatpak tray app for the
-  # PID-2 name.
+  # Tray icon. Electron 43 (Chromium 150) owns
+  # org.kde.StatusNotifierItem-<pid>-<n> and gives up on the first refusal.
   - --talk-name=org.kde.StatusNotifierWatcher
-  - --own-name=org.freedesktop.StatusNotifierItem-939393-1
+  - --own-name=org.kde.*
   # Strip a leaked ELECTRON_RUN_AS_NODE from the sandbox env so the binary - and
   # zypak's spawned child/zygote processes, which the wrapper's own `unset`
   # can't reach - always start as the GUI app rather than as plain Node.
@@ -50,15 +46,6 @@ finish-args:
   #                                 keyring; the account session lives in the
   #                                 Chromium profile
 modules:
-  - name: upnote-fakepid
-    buildsystem: simple
-    build-commands:
-      - cc -shared -fPIC -O2 fake-getpid.c -o libfakepid.so -ldl
-      - install -Dm755 libfakepid.so /app/lib/upnote/libfakepid.so
-    sources:
-      - type: file
-        path: fake-getpid.c
-
   - name: upnote
     buildsystem: simple
     build-commands:

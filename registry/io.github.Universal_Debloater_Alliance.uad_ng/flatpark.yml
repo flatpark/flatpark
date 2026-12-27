@@ -3,6 +3,9 @@ name: Universal Android Debloater Next Generation
 summary: Manage unwanted apps on non-rooted Android devices
 website: https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation
 source_url: https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation
+developer:
+  type: organization
+  github: Universal-Debloater-Alliance
 build:
   manifest: io.github.Universal_Debloater_Alliance.uad_ng.yml
   branch: stable
@@ -10,11 +13,23 @@ build:
   arches: [x86_64]
 catalog:
   category: Utility
+  subcategories: [phone]
   tags: [Android, ADB, Privacy, USB]
+  host_setup:
+    - en: "For USB connections, configure host device access, enable USB debugging and authorize the computer on your Android device."
+      zh-Hans: "使用 USB 连接时，请配置宿主机设备访问权限，并在 Android 设备上启用 USB 调试、授权此电脑。"
+  optional_overrides:
+    - id: documents-access
+      args: ["--filesystem=xdg-documents"]
+      detail:
+        en: "Import and export selection files directly in Documents."
 update:
   command: ./resolve-update.sh
 policy:
   proprietary: false
   dangerous_permissions:
-    # Direct USB access lets ADB manage packages on connected Android devices.
-    - --device=all
+    - permission: --device=all
+      reason: >-
+        The bundled ADB talks to Android phones connected over USB to list and
+        remove their apps. Broad access is retained for compatibility with
+        Flatpak before 1.16; it also reaches every other device.

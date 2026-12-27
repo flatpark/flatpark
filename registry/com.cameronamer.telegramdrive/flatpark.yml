@@ -3,18 +3,29 @@ name: Telegram Drive
 summary: Use your Telegram account as cloud storage for your files
 website: https://telegram-drive.com/
 source_url: https://github.com/caamer20/Telegram-Drive
+developer:
+  type: person
+  github: caamer20
 build:
   manifest: com.cameronamer.telegramdrive.yml
   branch: stable
   mode: extra-data
 catalog:
   category: Network
+  subcategories: [cloud-storage]
   tags:
     - Telegram
     - Cloud Storage
     - File Sync
     - WebDAV
     - Tauri
+  optional_overrides:
+    - id: documents-access
+      args: ["--filesystem=xdg-documents"]
+      detail:
+        en: "Keep transfers in Documents."
+  known_limitations:
+    - en: "HEIC previews and video thumbnails are unavailable because the app cannot run the host’s FFmpeg."
 update:
   command: ./resolve-update.sh
 policy:
@@ -22,4 +33,9 @@ policy:
   # Docs/LINUX_PACKAGING.md says so itself. Until one is published, the
   # project is treated as all rights reserved.
   proprietary: true
-  dangerous_permissions: []
+  dangerous_permissions:
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        Telegram Drive keeps your Telegram session, your vault key and your
+        supporter license key in the system keyring (GNOME Keyring and other
+        Secret Service keyrings).

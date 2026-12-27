@@ -36,10 +36,12 @@ finish-args:
   # Tray icon (StatusNotifierItem via libayatana-appindicator3, which the
   # ayatana-stack module supplies).
   - --talk-name=org.kde.StatusNotifierWatcher
-  # Deliberately NOT granted by default (the chat/memory/tool core works
-  # without them; users opt in per the metainfo notes via `flatpak override`):
-  #   --filesystem=home -> let the agent's file and terminal skills act on real
-  #                        files instead of the sandboxed private home
+  - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
+  # AI agent app (docs/packagers/permissions.md#ai-agent-apps): the agent's file
+  # and terminal skills act on real files instead of the sandboxed private home.
+  - --filesystem=home
+  # Deliberately NOT granted by default (users opt in per the metainfo notes via
+  # `flatpak override`):
   #   --device=all      -> webcam for the camera-based skills
 modules:
   # The launcher dlopens libayatana-appindicator3.so.1 for its tray and skips
@@ -74,16 +76,16 @@ modules:
         filename: alma.deb
         only-arches:
           - x86_64
-        url: https://github.com/yetone/alma-releases/releases/download/v0.4.571/alma-0.4.571-linux-amd64.deb
-        sha256: c4a50ac6132e23c7ece02b1dab21220a2353cd3e154cdd1230c96bbae9ddef07
-        size: 246647064
+        url: https://github.com/yetone/alma-releases/releases/download/v0.4.3135/alma-0.4.3135-linux-amd64.deb
+        sha256: bfd5f0f046ec9aa6fb30643598e8a2d65c4be13caa6eb22975c63bd1bde2bc61
+        size: 302230930
       - type: extra-data
         filename: alma.deb
         only-arches:
           - aarch64
-        url: https://github.com/yetone/alma-releases/releases/download/v0.4.571/alma-0.4.571-linux-arm64.deb
-        sha256: e5ee66b66eba6c64feda386bc9f87a512f67f60752f91dbcfcf8710c9ebb4726
-        size: 239326536
+        url: https://github.com/yetone/alma-releases/releases/download/v0.4.3135/alma-0.4.3135-linux-arm64.deb
+        sha256: 90f594badf9f1f331b51be2450ac744f5c1b4e2a7704ab9fd7726b4e84598847
+        size: 289828040
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

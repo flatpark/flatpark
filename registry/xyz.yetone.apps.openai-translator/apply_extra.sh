@@ -18,3 +18,11 @@ mv stage/usr nextai
 # argv[0] gives GTK a stable class matching the exported desktop entry.
 ln -s "$launcher" nextai/bin/xyz.yetone.apps.openai-translator
 rm -rf stage nextai.deb
+
+# FlatPark's prebuilt libxdo (see the manifest). Its archive has one top-level
+# directory named after the stack, so it unpacks straight to libxdo/.
+[ -f libxdo.tar.xz ] || { echo "missing extra-data: libxdo.tar.xz" >&2; exit 1; }
+rm -rf libxdo
+bsdtar --no-same-owner -xf libxdo.tar.xz
+[ -e libxdo/lib/libxdo.so.3 ] || { echo "libxdo.tar.xz did not yield libxdo/lib/libxdo.so.3" >&2; exit 1; }
+rm -f libxdo.tar.xz

@@ -1,5 +1,4 @@
 # Developers
 
-For people who make an app that is on FlatPark, or could be: how your app gets
-here and what you decide about it, and how to send each release out the moment
-you publish it.
+How to get your app listed on FlatPark, what you can decide about its listing
+and how to deliver updates as soon as you publish a release.

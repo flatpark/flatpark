@@ -1,5 +1,5 @@
 id: ai.thclaws.thClaws
-runtime: org.gnome.Platform
+runtime: org.gnome.Sdk
 runtime-version: "51"
 sdk: org.gnome.Sdk
 command: thclaws
@@ -9,7 +9,7 @@ build-options:
 finish-args:
   # Single-binary Rust agent workspace with a WebKitGTK window. The GTK3,
   # WebKitGTK 4.1, libsoup-3, cairo, gdk-pixbuf, glib and wayland stacks it
-  # links come from org.gnome.Platform 50 — verified against the binary's
+  # links come from org.gnome.Sdk 51 — verified against the binary's
   # NEEDED set, 0 missing.
   - --share=ipc
   - --socket=wayland
@@ -23,18 +23,21 @@ finish-args:
   # Service when one is present, falling back to a file in its own config
   # directory when it is not.
   - --talk-name=org.freedesktop.secrets
-  # No standing filesystem grant. thClaws works inside a project directory, and
-  # by default the only directory it can see is its own sandboxed home, so a
-  # user who wants it to work on real code opts in explicitly — the metainfo
-  # carries the exact `flatpak override` commands. Nothing here reaches host
-  # commands either: the package grants no org.freedesktop.Flatpak access, so
-  # the agent's shell tools run against the sandbox, not the host.
+  # WebKitGTK's DMABUF renderer paints a blank window under many drivers inside
+  # the Flatpak sandbox; the compositing path is the reliable default here.
+  - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
+  # AI agent app (docs/packagers/permissions.md#ai-agent-apps): thClaws works
+  # inside project directories wherever they live. Nothing here reaches host
+  # commands: the package grants no org.freedesktop.Flatpak access, so the
+  # agent's shell tools run against the sandbox, not the host.
+  - --filesystem=home
 modules:
   - name: thclaws
     buildsystem: simple
     build-commands:
       - install -Dm755 apply_extra.sh /app/bin/apply_extra
       - install -Dm755 thclaws-wrapper /app/bin/thclaws
+      - install -Dm755 sdk-extension-launcher.sh /app/bin/flatpark-sdk-extension-launcher
       - install -Dm644 ai.thclaws.thClaws.desktop /app/share/applications/ai.thclaws.thClaws.desktop
       - install -Dm644 ai.thclaws.thClaws.metainfo.xml /app/share/metainfo/ai.thclaws.thClaws.metainfo.xml
       - install -Dm644 ai.thclaws.thClaws.png /app/share/icons/hicolor/512x512/apps/ai.thclaws.thClaws.png
@@ -44,21 +47,23 @@ modules:
         filename: thclaws.tar.gz
         only-arches:
           - x86_64
-        url: https://github.com/thClaws/thClaws/releases/download/v0.153.0/thclaws-v0.153.0-x86_64-unknown-linux-gnu.tar.gz
-        sha256: c474a9508fe8ce6ab63b6dfbaab4e1eeea3269087f92247b55f9a51bd98fa626
-        size: 34989050
+        url: https://github.com/thClaws/thClaws/releases/download/v0.161.0/thclaws-v0.161.0-x86_64-unknown-linux-gnu.tar.gz
+        sha256: 5d2a8fc04d65a880c3469c727e8593231600657239f52cbcf4b44c63137c728c
+        size: 37055861
       - type: extra-data
         filename: thclaws.tar.gz
         only-arches:
           - aarch64
-        url: https://github.com/thClaws/thClaws/releases/download/v0.153.0/thclaws-v0.153.0-aarch64-unknown-linux-gnu.tar.gz
-        sha256: 9731c96f4edf6aff320f2dfbaa83230b28cc8e0e0eb1b0cc18bf2e287417edff
-        size: 34355408
+        url: https://github.com/thClaws/thClaws/releases/download/v0.161.0/thclaws-v0.161.0-aarch64-unknown-linux-gnu.tar.gz
+        sha256: 9444940fc7a2fc6cfe630c7e0ca230fc13cb8c4f534a07fc006b3f3bfa9f119f
+        size: 35381696
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh
       - type: file
         path: thclaws-wrapper
+      - type: file
+        path: ../_shared/sdk-extension-launcher.sh
       - type: file
         path: ai.thclaws.thClaws.desktop
       - type: file

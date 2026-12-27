@@ -1,0 +1,53 @@
+id: io.github.Antux912012.RecGo
+name: RecGo
+summary: Screen and webcam recorder for GNOME
+website: https://github.com/Antux912012/RecGo
+source_url: https://github.com/Antux912012/RecGo
+build:
+  manifest: io.github.Antux912012.RecGo.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64]
+developer:
+  type: person
+  github: Antux912012
+catalog:
+  upstream_issues: https://github.com/Antux912012/RecGo/issues
+  category: AudioVideo
+  subcategories: [video-editing]
+  upstream_approved: true
+  tags:
+    - Screen Recorder
+    - Webcam
+    - GNOME
+    - GTK4
+    - Rust
+    - GStreamer
+    - Screen Recording
+update:
+  command: ./resolve-update.sh
+  # vX.Y.Z-gnomeNN releases are Flatpak-only rebuilds of an existing version for
+  # a new GNOME runtime, with no .deb to pin.
+  stale_ignore: '-gnome[0-9]+$'
+# The update sweep fetches this file from source_url's default branch and opens
+# an issue when its finish-args or modules differ. It does not edit this package.
+upstream:
+  manifest: io.github.Antux912012.RecGo.yml
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --device=all
+      reason: >-
+        Records your webcam: RecGo lists cameras and opens /dev/video* directly,
+        which no narrower grant exposes. It also exposes every other device
+        node, USB devices included.
+    - permission: --filesystem=xdg-videos
+      reason: >-
+        Recordings are saved to your Videos folder, where RecGo can also read,
+        change and delete your other videos.
+    - permission: --filesystem=xdg-run/pipewire-0
+      reason: >-
+        Webcam preview and recording through PipeWire, which RecGo opens on
+        PipeWire's own socket rather than through the camera portal. That socket
+        also reaches every camera and other apps' audio and video streams
+        without asking.

@@ -1,0 +1,45 @@
+id: io.github.shayanabbas1.dbdelve
+name: DBDelve
+summary: Fast, native, multi-engine database client
+website: https://dbdelve.github.io/
+source_url: https://github.com/ShayanAbbas1/dbdelve
+developer:
+  type: person
+  github: ShayanAbbas1
+build:
+  manifest: io.github.shayanabbas1.dbdelve.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64, aarch64]
+catalog:
+  category: Development
+  subcategories: [databases]
+  upstream_approved: false
+  tags:
+    - Database
+    - SQL
+    - Developer
+    - GPUI
+    - PostgreSQL
+    - MySQL
+    - SQLite
+    - MongoDB
+    - Redis
+    - SQL Server
+  optional_overrides:
+    - id: host-ssh-keys
+      args: ["--filesystem=~/.ssh:ro", "--socket=ssh-auth"]
+      detail:
+        en: "Reuse host SSH keys and the SSH agent for tunnels."
+  known_limitations:
+    - en: "ODBC connections and AWS Systems Manager tunnels are unavailable."
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        DBDelve keeps saved connection passwords in the desktop's Secret Service
+        keyring (GNOME Keyring, KWallet); its own data directory only holds
+        references to them.

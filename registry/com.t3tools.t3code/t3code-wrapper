@@ -1,0 +1,7 @@
+#!/bin/sh
+set -eu
+unset ELECTRON_RUN_AS_NODE
+# Use a private, persistent data directory and let Flatpak manage app updates.
+export T3CODE_HOME="$XDG_DATA_HOME/t3code"
+# Electron's Chromium processes use the base app's zypak sandbox.
+exec /app/bin/flatpark-sdk-extension-launcher zypak-wrapper /app/extra/t3code/t3code --ozone-platform-hint=auto "$@"

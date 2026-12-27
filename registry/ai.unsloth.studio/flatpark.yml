@@ -1,0 +1,34 @@
+id: ai.unsloth.studio
+name: Unsloth Studio
+summary: Run and train local language and diffusion models
+website: https://unsloth.ai/
+source_url: https://github.com/unslothai/unsloth
+developer:
+  type: organization
+  github: unslothai
+build:
+  manifest: ai.unsloth.studio.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64]
+catalog:
+  category: AI
+  subcategories: [local-models, image-generation]
+  tags: [AI, LLM, Training, Diffusion, Fine-tuning]
+  web_ui:
+    url: http://127.0.0.1:8888
+    launch:
+      en: "Start Unsloth Desktop and let it finish first-run setup. Set an account password in the desktop app, then open the URL in your browser and sign in."
+      zh-Hans: "启动 Unsloth Desktop 并等待首次配置完成。在桌面应用中设置账号密码，然后在浏览器中打开此地址并登录。"
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --device=all
+      reason: >-
+        GPU inference and training on AMD cards use ROCm's /dev/kfd. Broad access
+        is retained for compatibility with Flatpak before 1.18, where the DRI
+        grant does not expose KFD. It also opens webcams, USB and other devices;
+        CPU-only users can drop it with flatpak override --user --nodevice=all
+        ai.unsloth.studio.

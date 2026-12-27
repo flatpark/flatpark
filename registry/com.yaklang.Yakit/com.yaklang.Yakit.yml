@@ -1,0 +1,109 @@
+id: com.yaklang.Yakit
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+# Electron app (Electron 44, read from upstream's release-manifest.json): layer
+# in the Electron base app, which ships zypak. zypak redirects Chromium's SUID
+# sandbox onto the Flatpak sandbox so the app keeps its internal sandbox (the
+# wrapper runs it through zypak-wrapper). The payload is upstream's own
+# AppImage, fetched as extra-data and unpacked offline by apply_extra.
+base: org.electronjs.Electron2.BaseApp
+base-version: "26.08"
+command: yakit
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Yakit is the Electron front end of the yak engine. The AppDir carries
+  # Chromium with its own ffmpeg/SwiftShader/libvulkan, plus libappindicator,
+  # libnotify, libXss and libXtst in usr/lib; GTK3, NSS, ATK, X11, ALSA and
+  # dbus come from the runtime.
+  - --share=ipc
+  # The core features are network features: the MITM proxy listens on a local
+  # port for the browser you point at it, Web Fuzzer and the scanners send
+  # requests to the targets you enter, and the front end talks to the yak
+  # engine over gRPC on localhost. Plugin and engine downloads come from
+  # yaklang's own servers.
+  - --share=network
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # Yakit keeps its projects, databases, the yak engine it unpacks from its
+  # bundled bins/yak.zip, certificates and logs in os.homedir()/yakit-projects,
+  # and its own config.json in os.homedir()/.yakit/yakit/. Neither is an XDG
+  # directory, so without these both would land in the sandbox's tmpfs home
+  # and be lost on exit. --persist keeps them under ~/.var/app/com.yaklang.Yakit/
+  # instead of granting the real home; sharing a native install's folder is an
+  # override documented in the metainfo.
+  - --persist=yakit-projects
+  - --persist=.yakit
+  # Strip a leaked ELECTRON_RUN_AS_NODE from the sandbox env so the binary - and
+  # zypak's spawned zygote children, which the wrapper's own unset cannot
+  # reach - always start as the GUI app rather than as plain Node.
+  - --unset-env=ELECTRON_RUN_AS_NODE
+  # Deliberately not granted:
+  #   --filesystem=home      -> files are opened and saved through the file
+  #                             chooser portal; projects live in the persisted
+  #                             folder above.
+  #   org.kde.StatusNotifierWatcher -> Yakit creates no tray icon on Linux (its
+  #                             YTray helper is macOS/Windows only).
+  #   --own-name for single instance -> Yakit does not take Electron's
+  #                             single-instance lock, so there is no name to own.
+modules:
+  - name: yakit
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 yakit-wrapper /app/bin/yakit
+      - install -Dm644 com.yaklang.Yakit.desktop /app/share/applications/com.yaklang.Yakit.desktop
+      - install -Dm644 com.yaklang.Yakit.metainfo.xml /app/share/metainfo/com.yaklang.Yakit.metainfo.xml
+      - install -Dm644 com.yaklang.Yakit.png /app/share/icons/hicolor/512x512/apps/com.yaklang.Yakit.png
+    sources:
+      # The offline AppImage extractor (appimage-offset + unsquashfs) from
+      # https://github.com/flatpark/prebuilt, one per arch. A second extra-data
+      # source because apply_extra runs in a sandbox that binds only the runtime
+      # /usr and /app/extra. Kept OUTSIDE the managed block, which the updater
+      # rebuilds from the resolver output.
+      - type: extra-data
+        filename: appimage-tools.tar.xz
+        only-arches:
+          - x86_64
+        url: https://github.com/flatpark/prebuilt/releases/download/appimage-tools-v3/appimage-tools-appimage-tools-v3-fd-26.08-x86_64.tar.xz
+        sha256: 2ad7847e871c2f7f24506ecf202ea971ab684aaa457e2f6a594f6bfac96f1297
+        size: 57508
+      - type: extra-data
+        filename: appimage-tools.tar.xz
+        only-arches:
+          - aarch64
+        url: https://github.com/flatpark/prebuilt/releases/download/appimage-tools-v3/appimage-tools-appimage-tools-v3-fd-26.08-aarch64.tar.xz
+        sha256: 96fbb5d8b79c53954bad1e2760efd34ab9267b9e6783b7c60930214e44cf7e18
+        size: 51796
+      # Upstream's Linux builds are AppImages only (no .deb or tarball). The
+      # "normal" builds (Electron 44) are used; the "legacy" ones carry
+      # Electron 22 for old hosts and are not needed on the 26.08 runtime.
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: yakit.AppImage
+        only-arches:
+          - x86_64
+        url: https://github.com/yaklang/yakit/releases/download/v1.4.9-1212/Yakit-1.4.9-1212-linux-amd64.AppImage
+        sha256: 7bdf3ffb996732f25aabea4a6a7c015dba869874b86ef99af1e881d9f9f17dd8
+        size: 224871663
+      - type: extra-data
+        filename: yakit.AppImage
+        only-arches:
+          - aarch64
+        url: https://github.com/yaklang/yakit/releases/download/v1.4.9-1212/Yakit-1.4.9-1212-linux-arm64.AppImage
+        sha256: a36e712c6109e1b263cc5b1a496bdaec3cfb47813d28bfaabb4c8b60394498e6
+        size: 220880430
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: yakit-wrapper
+      - type: file
+        path: com.yaklang.Yakit.desktop
+      - type: file
+        path: com.yaklang.Yakit.metainfo.xml
+      - type: file
+        path: com.yaklang.Yakit.png

@@ -1,0 +1,47 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+import { ICONS } from '../lib/icons.mjs';
+
+interface Props extends Omit<HTMLAttributes<'svg'>, 'name'> {
+  name: keyof typeof ICONS;
+  size?: number | string;
+  solid?: boolean;
+  strokeWidth?: number;
+  class?: string;
+  title?: string;
+}
+
+const {
+  name,
+  size = 24,
+  solid = false,
+  strokeWidth = 1.85,
+  class: className = '',
+  title,
+  ...rest
+} = Astro.props;
+
+const body = ICONS[name] ?? '';
+---
+
+{body && (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 24 24"
+    width={size}
+    height={size}
+    fill={solid ? 'currentColor' : 'none'}
+    stroke="currentColor"
+    stroke-width={solid ? 1.5 : strokeWidth}
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    class:list={['shrink-0', className]}
+    aria-hidden={title ? undefined : 'true'}
+    aria-label={title}
+    role={title ? 'img' : undefined}
+    {...rest}
+  >
+    {title && <title>{title}</title>}
+    <Fragment set:html={body} />
+  </svg>
+)}

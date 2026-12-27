@@ -3,8 +3,10 @@ set -eu
 
 # GeoLibre is a Tauri (WebKitGTK) app staged by apply_extra to /app/extra/usr.
 # It links only libraries in org.gnome.Platform (webkit2gtk-4.1, gtk-3, soup-3,
-# javascriptcoregtk-4.1). WebKitGTK's DMABUF renderer paints a blank window under
-# many drivers inside the Flatpak sandbox, so disable it. Flatpak redirects
-# $HOME, so the app's config and data stay inside the sandbox.
-export WEBKIT_DISABLE_DMABUF_RENDERER=1
+# javascriptcoregtk-4.1). Flatpak redirects $HOME, so the app's config and data
+# stay inside the sandbox.
+# No WEBKIT_DISABLE_DMABUF_RENDERER here: GeoLibre sets it itself when unset
+# (apps/geolibre-desktop/src-tauri/src/linux_webkit.rs, v3.12.0), keeping DMABuf
+# on Mesa (the legacy path drops map pan/zoom FPS) and using FORCE_SHM or the
+# legacy path on NVIDIA, which it detects through /sys/class/drm.
 exec /app/extra/usr/bin/geolibre-desktop "$@"

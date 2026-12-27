@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+# One launcher exposes the unmodified server and the upstream command line tools.
+command="${0##*/}"
+case "$command" in
+    llama|llama-server|llama-cli|llama-bench|llama-quantize) ;;
+    *) echo "unknown llama command: $command" >&2; exit 1 ;;
+esac
+exec "/app/extra/llama/$command" "$@"

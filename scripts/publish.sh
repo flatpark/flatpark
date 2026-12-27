@@ -14,18 +14,18 @@ done
 apps=()
 while IFS= read -r app_id; do
     apps+=("$app_id")
-done < <("$ROOT/scripts/scan-registry.sh" --ids "${requested_apps[@]}")
+done < <("$ROOT/scripts/registry/scan-registry.sh" --ids "${requested_apps[@]}")
 [ "${#apps[@]}" -gt 0 ] || die "registry scan returned no apps"
 
-"$ROOT/scripts/gen-signing-key.sh" >/dev/null
+"$ROOT/scripts/build/gen-signing-key.sh" >/dev/null
 for app_id in "${apps[@]}"; do
-    "$ROOT/scripts/build-app.sh" "$app_id"
+    "$ROOT/scripts/build/build-app.sh" "$app_id"
 done
-"$ROOT/scripts/publish-repo.sh"
+"$ROOT/scripts/publish/publish-repo.sh"
 for app_id in "${apps[@]}"; do
-    "$ROOT/scripts/gen-discovery.sh" "$app_id"
+    "$ROOT/scripts/catalog/gen-discovery.sh" "$app_id"
 done
-"$ROOT/scripts/gen-site.sh" "${apps[@]}"
+"$ROOT/scripts/catalog/gen-site.sh" "${apps[@]}"
 log "publish complete -> $OUT_DIR"
 
 if [ "$verify" = "1" ]; then

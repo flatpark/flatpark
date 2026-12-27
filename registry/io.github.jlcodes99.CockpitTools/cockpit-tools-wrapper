@@ -21,12 +21,8 @@ set -eu
 #   GNOME 51, accelerated off   transparent
 #   GNOME 51, accelerated on    renders
 #
-# Forcing XWayland does not help, so this is not a Wayland or driver problem.
-# WebKitGTK reads the value here rather than only the variable's presence, so 0
-# leaves the accelerated path on; ${VAR:-0} keeps
-#   flatpak override --user --env=WEBKIT_DISABLE_DMABUF_RENDERER=1 <app-id>
-# available for hardware where the unaccelerated path is the one that works.
-export WEBKIT_DISABLE_DMABUF_RENDERER="${WEBKIT_DISABLE_DMABUF_RENDERER:-0}"
+# So the package sets no WEBKIT_ variable; the metainfo gives the override for
+# hardware where the unaccelerated path is the one that works.
 
 # Where the app looks for the tools it manages: nearly every lookup is built from
 # $HOME (~/.codex, ~/.grok, ~/.config/Cursor, ...), so a per-tool

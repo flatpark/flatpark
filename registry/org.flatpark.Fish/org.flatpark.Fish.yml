@@ -1,0 +1,55 @@
+# org.flatpark.Fish: fish (https://fishshell.com/) as a Flatpak extension
+# shared by every app that declares it, so that an app's terminal has a
+# modern interactive shell instead of the runtime's sh. It adds no
+# permission: fish runs inside each app's sandbox, and its settings and
+# history live in that app's ~/.var/app/<app-id>/config/fish.
+#
+#   add-extensions:
+#     org.flatpark.Fish:
+#       directory: lib/flatpark-fish
+#       version: '1'
+#
+# The shell is /app/lib/flatpark-fish/bin/fish. The branch is the ABI major
+# (mount path, bin/fish); an incompatible change starts branch 2. The
+# payload is upstream's standalone static release, extra-data unpacked by
+# apply_extra.sh into extra/, so it runs on any runtime.
+#
+# Built against the stand-in org.flatpark.Fish.BuildParent.yml, never
+# published (docs/packagers/extensions.md#shared-extensions).
+id: org.flatpark.Fish
+branch: '1'
+runtime: org.flatpark.Fish.BuildParent
+runtime-version: master
+sdk: org.freedesktop.Sdk//26.08
+build-extension: true
+separate-locales: false
+modules:
+  - name: fish
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh ${FLATPAK_DEST}/bin/apply_extra
+      - install -Dm644 org.flatpark.Fish.metainfo.xml -t ${FLATPAK_DEST}/share/metainfo
+      # Flatpak fills extra/ at install time.
+      - ln -s ../extra/bin/fish ${FLATPAK_DEST}/bin/fish
+    sources:
+      # From the release assets' digests (resolve-update.sh).
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: fish.tar.xz
+        only-arches:
+          - x86_64
+        url: https://github.com/fish-shell/fish-shell/releases/download/4.10.0/fish-4.10.0-linux-x86_64.tar.xz
+        sha256: 94536e26ee0edfc849ca6fa51dd43250365d3f26f17340a1d54af1749c8ffae6
+        size: 3256680
+      - type: extra-data
+        filename: fish.tar.xz
+        only-arches:
+          - aarch64
+        url: https://github.com/fish-shell/fish-shell/releases/download/4.10.0/fish-4.10.0-linux-aarch64.tar.xz
+        sha256: 9565abfb3c873a542728ff9a2f9748971c9067d67362f4280fa86ae62502c5d6
+        size: 2962040
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: org.flatpark.Fish.metainfo.xml

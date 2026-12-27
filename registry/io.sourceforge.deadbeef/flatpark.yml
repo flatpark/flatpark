@@ -3,17 +3,39 @@ name: DeaDBeeF
 summary: Modular audio player with broad format support
 website: https://deadbeef.sourceforge.io/
 source_url: https://github.com/DeaDBeeF-Player/deadbeef
+developer:
+  type: organization
+  github: DeaDBeeF-Player
 build:
   manifest: io.sourceforge.deadbeef.yml
   branch: stable
   mode: extra-data
 catalog:
   category: AudioVideo
+  subcategories: [music]
   tags:
     - Audio
     - Player
     - Music
     - GTK
+    - FLAC
+  optional_overrides:
+    - id: home-files
+      args: ["--filesystem=home"]
+      detail:
+        en: "Full local library access."
+    - id: gvfs-access
+      args: ["--filesystem=xdg-run/gvfs"]
+      detail:
+        en: "GVfs-mounted locations."
+    - id: local-lib64-deadbeef-access
+      args: ["--filesystem=~/.local/lib64/deadbeef:create", "--filesystem=~/.local/lib/deadbeef:create"]
+      detail:
+        en: "Enable user plugin directories."
+    - id: direct-pipewire
+      args: ["--filesystem=xdg-run/pipewire-0"]
+      detail:
+        en: "Enable the PipeWire audio output plugin. Direct PipeWire access also exposes other media streams."
 update:
   command: ./resolve-update.sh
 policy:

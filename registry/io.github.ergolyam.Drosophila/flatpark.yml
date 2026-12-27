@@ -1,0 +1,49 @@
+id: io.github.ergolyam.Drosophila
+name: Drosophila
+summary: Graphical interface for Yggdrasil-ng
+website: https://github.com/ergolyam/Drosophila
+source_url: https://github.com/ergolyam/Drosophila
+developer:
+  type: person
+  github: ergolyam
+build:
+  manifest: io.github.ergolyam.Drosophila.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64, aarch64]
+catalog:
+  category: Network
+  subcategories: [proxy-vpn]
+  upstream_approved: true
+  tags:
+    - Yggdrasil
+    - VPN
+    - Proxy
+    - GTK
+    - Rust
+    - Open source
+  host_setup:
+    - en: "For TUN mode, the host needs pkexec and a running PolicyKit authentication agent."
+      zh-Hans: "使用 TUN 模式需要宿主机提供 pkexec，并运行 PolicyKit 身份验证代理。"
+update:
+  command: ./resolve-update.sh
+# The update sweep fetches this file from source_url's default branch and opens
+# an issue when its finish-args or modules differ. It does not edit this package.
+upstream:
+  manifest: flatpak/io.github.ergolyam.Drosophila.yml
+policy:
+  proprietary: false
+  # TUN mode starts Drosophila's own worker on the host through
+  # flatpak-spawn --host + pkexec, as in upstream's own Flatpak manifest; the
+  # developer named this grant when asking for the listing (flatpark#1351).
+  dangerous_permissions:
+    - permission: --talk-name=org.freedesktop.Flatpak
+      reason: >-
+        TUN mode, the default, starts Drosophila's own network worker on the
+        host with pkexec to create the Yggdrasil interface, as upstream's own
+        Flatpak does. The permission lets the app run any command on the host.
+packaging:
+  - kind: host-command
+    detail:
+      en: "In TUN mode, Drosophila starts its own binary on the host through flatpak-spawn and PolicyKit (pkexec), limited to CAP_NET_ADMIN, to create the network interface. The flatpak-spawn permission allows arbitrary host commands."
+      zh-Hans: "TUN 模式下，Drosophila 通过 flatpak-spawn 和 PolicyKit（pkexec）在宿主机上启动它自己的程序（仅保留 CAP_NET_ADMIN）来创建网卡。flatpak-spawn 权限允许执行任意宿主机命令。"

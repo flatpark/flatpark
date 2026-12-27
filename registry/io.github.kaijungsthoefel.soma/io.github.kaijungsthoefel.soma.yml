@@ -1,0 +1,66 @@
+id: io.github.kaijungsthoefel.soma
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+# Electron app: use the Electron base app, which ships zypak. zypak redirects
+# Chromium's SUID sandbox onto the Flatpak sandbox so the app keeps an internal
+# sandbox (the wrapper runs it via zypak-wrapper) instead of --no-sandbox. The
+# base is a prebuilt ref merged into the app at build time; the app stays
+# self-contained.
+base: org.electronjs.Electron2.BaseApp
+base-version: "26.08"
+command: soma
+separate-locales: false
+build-options:
+  no-debuginfo: true
+# The official tarball bundles Chromium, its ffmpeg and a Python runtime with
+# CadQuery. GTK 3, NSS, CUPS and X11 come from the runtime.
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # The coding agent talks to the model the user chose.
+  - --share=network
+  # Voice input uses the microphone. The socket covers playback as well.
+  - --socket=pulseaudio
+  # Strip a leaked ELECTRON_RUN_AS_NODE so the binary starts as the GUI.
+  - --unset-env=ELECTRON_RUN_AS_NODE
+  # A model opened again from the recent list, by its path.
+  - --filesystem=xdg-documents
+  - --filesystem=xdg-download
+modules:
+  - name: soma
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 soma-wrapper /app/bin/soma
+      - install -Dm644 io.github.kaijungsthoefel.soma.desktop /app/share/applications/io.github.kaijungsthoefel.soma.desktop
+      - install -Dm644 io.github.kaijungsthoefel.soma.metainfo.xml /app/share/metainfo/io.github.kaijungsthoefel.soma.metainfo.xml
+      - install -Dm644 io.github.kaijungsthoefel.soma.mime.xml /app/share/mime/packages/io.github.kaijungsthoefel.soma.xml
+      - install -Dm644 io.github.kaijungsthoefel.soma.svg /app/share/icons/hicolor/scalable/apps/io.github.kaijungsthoefel.soma.svg
+      - install -Dm644 icon-256.png /app/share/icons/hicolor/256x256/apps/io.github.kaijungsthoefel.soma.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: soma.tar.gz
+        only-arches:
+          - x86_64
+        url: https://github.com/Kai-Jungsthoefel/SOMA/releases/download/v1.1.0/SOMA-1.1.0-linux-x64.tar.gz
+        sha256: b0cc3486547a9b24b621ff5c0548424a78ed26484ffc5c74232dcbd9cc0554b8
+        size: 799336946
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: soma-wrapper
+      - type: file
+        path: io.github.kaijungsthoefel.soma.desktop
+      - type: file
+        path: io.github.kaijungsthoefel.soma.metainfo.xml
+      - type: file
+        path: io.github.kaijungsthoefel.soma.mime.xml
+      - type: file
+        path: io.github.kaijungsthoefel.soma.svg
+      - type: file
+        path: icon-256.png

@@ -3,20 +3,65 @@ name: IngeCAD
 summary: Free 2D CAD for DWG and DXF drawings
 website: https://ingecad.org
 source_url: https://github.com/ingelibre/ingecad
+developer:
+  type: organization
+  github: ingelibre
 build:
   manifest: org.ingecad.IngeCAD.yml
   branch: stable
   mode: extra-data
 catalog:
   category: Graphics
+  subcategories: [cad-bim]
   upstream_approved: false
   tags:
     - CAD
     - DWG
     - DXF
     - Engineering
+  optional_overrides:
+    - id: home-files
+      args: ["--filesystem=home"]
+      detail:
+        en: "Drawings anywhere under your home folder."
+    - id: config-ingecad-access
+      args: ["--filesystem=~/.config/IngeCAD:ro"]
+      detail:
+        en: "Plot style tables you already keep in your config folder."
+    - id: host-etc-access
+      args: ["--filesystem=host-etc:ro"]
+      detail:
+        en: "A shared classroom setup in /etc/ingecad."
+    - id: socket-cups
+      args: ["--socket=cups"]
+      detail:
+        en: "Printing through the system CUPS service."
 update:
   command: ./resolve-update.sh
+# The update sweep fetches this file from source_url's default branch and opens
+# an issue when its finish-args or modules differ. It does not edit this package.
+upstream:
+  manifest: packaging/flatpak/org.ingecad.IngeCAD.yml
+  accept_missing_modules:
+    # Upstream builds them from source; the pinned release archive bundles
+    # libkrb5 in _internal/ and dwg2dxf/dxf2dwg in _internal/vendor/libredwg.
+    - krb5
+    - libredwg
 policy:
   proprietary: false
-  dangerous_permissions: []
+  dangerous_permissions:
+    - permission: --filesystem=/media
+      reason: >-
+        Drawings and the xrefs, images and plot styles they reference on USB
+        sticks and external disks (mounted under /media on Ubuntu and Debian)
+        keep their real paths. Read-write, as upstream's own Flatpak grants.
+    - permission: --filesystem=/run/media
+      reason: >-
+        Drawings and the xrefs, images and plot styles they reference on USB
+        sticks and external disks (mounted under /run/media on Fedora and Arch)
+        keep their real paths. Read-write, as upstream's own Flatpak grants.
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        IngeCAD's AI assistant, off until you turn it on, keeps its API keys in
+        the system keyring (GNOME Keyring and other Secret Service keyrings);
+        upstream's own Flatpak grants the same.

@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+
+# Append the bundled Radicle CLI binaries (rad, radicle-node, git-remote-rad)
+# to PATH and add the unpacked RadicleGIT package to PYTHONPATH. Both modify
+# existing search-path variables, which manifest finish-args cannot express.
+export PATH="/app/extra/radicle/bin:${PATH:-/usr/bin:/bin}"
+export PYTHONPATH="/app/extra/radiclegit${PYTHONPATH:+:$PYTHONPATH}"
+
+exec python3 -m radiclegit_app.main "$@"

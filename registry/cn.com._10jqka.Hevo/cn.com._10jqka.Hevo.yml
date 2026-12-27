@@ -1,0 +1,84 @@
+id: cn.com._10jqka.Hevo
+runtime: org.freedesktop.Platform
+runtime-version: '26.08'
+sdk: org.freedesktop.Sdk
+# Wine is org.winehq.Wine as the user installed it from Flathub, not bundled
+# (flatpark.yml requires it; the launcher says how to install it when it is
+# missing). The launcher is cellar's static CLI: it builds the user's Wine
+# prefix from /app/share/cellar/cellar.toml, runs the vendor's installer there
+# on first launch (and again when the package brings a newer one), then starts
+# the terminal. --dialog in the .desktop file shows that first-launch setup in
+# a progress window.
+command: cellar
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  - --share=ipc
+  - --share=network
+  # Wine draws through its X11 driver (XWayland on Wayland desktops).
+  - --socket=x11
+  - --device=dri
+  # Alert sounds: Wine's winepulse driver.
+  - --socket=pulseaudio
+  # Where exported data and screenshots are saved.
+  - --filesystem=xdg-download
+  # New-WoW64 Wine runs the installer's 32-bit code with no 32-bit Linux
+  # libraries, but Flatpak's default seccomp filter still kills it without this.
+  - --allow=multiarch
+  # org.winehq.Wine where flatpak installs it, per user and system-wide: the
+  # Wine cellar runs. An app, so it can't be mounted as an extension.
+  - --filesystem=~/.local/share/flatpak/app/org.winehq.Wine:ro
+  - --filesystem=/var/lib/flatpak/app/org.winehq.Wine:ro
+modules:
+  - name: hevo
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - ln -s /app/extra/cellar /app/bin/cellar
+      # Relative, so Cellar can follow it from outside the package too.
+      - mkdir -p /app/share/cellar
+      - ln -s ../../extra/patches /app/share/cellar/patches
+      - install -Dm644 cellar.toml /app/share/cellar/cellar.toml
+      - install -Dm644 cn.com._10jqka.Hevo.desktop /app/share/applications/cn.com._10jqka.Hevo.desktop
+      - install -Dm644 cn.com._10jqka.Hevo.metainfo.xml /app/share/metainfo/cn.com._10jqka.Hevo.metainfo.xml
+      - install -Dm644 cn.com._10jqka.Hevo.png /app/share/icons/hicolor/256x256/apps/cn.com._10jqka.Hevo.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: hevo-setup.exe
+        only-arches:
+          - x86_64
+        url: https://sp.thsi.cn/staticS3/mobileweb-upload-static-server.file/app_6/downloadcenter/THS_hevo_gc_15.2.1.21.exe
+        sha256: 2661794267a98e70055835dc5a22e667c7cec09b88435bc8c892ac18d36471e3
+        size: 435856616
+      # END MANAGED EXTRA-DATA
+      # cellar's static CLI (github.com/jing2uo/cellar), the launcher shared by
+      # FlatPark's Wine packages. Pinned by hand, outside the managed block.
+      - type: extra-data
+        filename: cellar-cli-x86_64
+        only-arches:
+          - x86_64
+        url: https://github.com/jing2uo/cellar/releases/download/v1.3.0/cellar-cli-x86_64
+        sha256: a34edfcbf09aad50e9f5b6392c70984d1b3705554da6161fb9ce08fc4eb717f3
+        size: 13537440
+      # Two Wine DLLs with a fix upstream Wine lacks (cellar.toml says which),
+      # built from Wine's source for the exact version org.winehq.Wine ships.
+      # Pinned by hand: when that Wine moves on, take the release for it.
+      - type: extra-data
+        filename: wine-patch-11.0.tar.xz
+        only-arches:
+          - x86_64
+        url: https://github.com/jing2uo/wine-patch/releases/download/11.0-1/wine-patch-11.0-1.tar.xz
+        sha256: f0f4bc9569bb54c582c947687feb49870944c3556dbe6c5cf170fe10383464f0
+        size: 1205704
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: cellar.toml
+      - type: file
+        path: cn.com._10jqka.Hevo.desktop
+      - type: file
+        path: cn.com._10jqka.Hevo.metainfo.xml
+      - type: file
+        path: cn.com._10jqka.Hevo.png

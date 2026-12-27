@@ -1,0 +1,38 @@
+id: org.rustgis.RustGIS
+name: RustGIS
+summary: Fast, free and open-source GIS in pure Rust
+website: https://rustgis.app/
+source_url: https://github.com/opengeos/RustGIS
+developer:
+  type: organization
+  github: opengeos
+build:
+  manifest: org.rustgis.RustGIS.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64, aarch64]
+catalog:
+  category: Science
+  subcategories: [gis]
+  tags:
+    - Geography
+    - GIS
+    - Maps
+    - GeoJSON
+    - Shapefile
+  known_limitations:
+    - en: "Handing tasks to coding agents installed on the host is unavailable."
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --filesystem=home
+      reason: >-
+        GIS data spans several files (a shapefile is .shp with .dbf, .shx and
+        .prj beside it) and a saved project names its layers by path; a
+        file-chooser grant covers only the one file you pick.
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        RustGIS remembers the API keys of the AI Assistant's cloud providers in
+        the system keyring (GNOME Keyring and other Secret Service keyrings).

@@ -1,0 +1,40 @@
+id: com.google.AndroidPlatformTools
+name: Android SDK Platform Tools
+summary: Debug Android devices with adb and fastboot
+website: https://developer.android.com/tools/releases/platform-tools
+source_url: https://developer.android.com/tools/releases/platform-tools
+build:
+  manifest: com.google.AndroidPlatformTools.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64]
+catalog:
+  interface: cli
+  category: Utility
+  subcategories: [phone]
+  tags: [Android, ADB, Fastboot, USB, Terminal]
+  host_setup:
+    - en: "For USB connections, configure host access to the device, enable USB debugging and authorize the computer on the Android device."
+      zh-Hans: "使用 USB 连接时，请配置宿主机的设备访问权限，并在 Android 设备上启用 USB 调试、授权此电脑。"
+  optional_overrides:
+    - id: documents
+      args: ["--filesystem=xdg-documents"]
+      detail:
+        en: "Work with files in Documents."
+        zh-Hans: "访问“文档”文件夹中的文件。"
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: true
+  dangerous_permissions:
+    # docs/packagers/solutions/command-line-tools.md
+    - permission: --filesystem=home
+      reason: >-
+        adb and fastboot take APKs, images and transfer targets as paths on the
+        command line, with no file chooser, and keep their keys in ~/.android,
+        shared with a host adb. Read-write access to your whole home folder.
+    - permission: --device=all
+      reason: >-
+        adb and fastboot talk to your Android device over USB. Broad access is
+        retained for compatibility with Flatpak before 1.16; it also opens
+        webcams and other devices.

@@ -1,0 +1,59 @@
+# Gözcü - a GTK 4 / libadwaita system monitor and process manager, the official
+# Linux release tarball repackaged unmodified as extra-data.
+#
+# The binary is built against org.gnome.Platform//51 and links only GTK 4,
+# libadwaita, GLib and glibc, so nothing else is shipped.
+id: io.github.erenseymen.gozcu
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: gozcu
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # The sandbox hides other processes. The window stays inside; Gözcü starts
+  # its own binary on the host, `flatpak-spawn --host
+  # <app-path>/libexec/gozcu-host`, to collect data and to signal or limit
+  # processes. As in upstream's own Flatpak manifest.
+  - --talk-name=org.freedesktop.Flatpak
+modules:
+  - name: gozcu
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      # Gözcü finds both of these on the host through <app-path>, read from
+      # /.flatpak-info, and gozcu-host runs bin/gozcu with the runtime's ld.so,
+      # so it has to be the ELF binary, not a wrapper. Relative links into
+      # extra/ resolve in the sandbox and on the host alike.
+      - ln -s ../extra/gozcu/bin/gozcu /app/bin/gozcu
+      - install -d /app/libexec
+      - ln -s ../extra/gozcu/libexec/gozcu-host /app/libexec/gozcu-host
+      - install -Dm644 io.github.erenseymen.gozcu.desktop /app/share/applications/io.github.erenseymen.gozcu.desktop
+      - install -Dm644 io.github.erenseymen.gozcu.metainfo.xml /app/share/metainfo/io.github.erenseymen.gozcu.metainfo.xml
+      - install -Dm644 io.github.erenseymen.gozcu.svg /app/share/icons/hicolor/scalable/apps/io.github.erenseymen.gozcu.svg
+      - install -Dm644 io.github.erenseymen.gozcu-symbolic.svg /app/share/icons/hicolor/symbolic/apps/io.github.erenseymen.gozcu-symbolic.svg
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: gozcu.tar.gz
+        only-arches:
+          - x86_64
+        url: https://github.com/erenseymen/gozcu/releases/download/v0.1.0/gozcu-0.1.0-linux-x86_64.tar.gz
+        sha256: 67f01b63c6c88c917dd098e4a792da6142c093e9b21461681491145406411532
+        size: 1117299
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: io.github.erenseymen.gozcu.desktop
+      - type: file
+        path: io.github.erenseymen.gozcu.metainfo.xml
+      - type: file
+        path: io.github.erenseymen.gozcu.svg
+      - type: file
+        path: io.github.erenseymen.gozcu-symbolic.svg

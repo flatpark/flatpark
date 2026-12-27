@@ -11,7 +11,7 @@ finish-args:
   # takes both display sockets.
   - --share=ipc
   - --socket=wayland
-  - --socket=fallback-x11
+  - --socket=x11
   - --device=dri
   # The Rust audio core opens ALSA and PulseAudio directly.
   - --socket=pulseaudio
@@ -30,6 +30,8 @@ finish-args:
   - --filesystem=xdg-music
   # MPRIS: media keys, the shell's now-playing widget and playerctl. The player
   # owns one name per instance under its own app-id prefix.
+  # FLATPARK_ADD: Not in upstream's manifest; the player owns one MPRIS name
+  # per instance.
   - --own-name=org.mpris.MediaPlayer2.io.github.axel10.vynody.*
   # Tray icon: the bundled Flutter tray plugin speaks StatusNotifierItem over
   # D-Bus itself (no libayatana-appindicator to supply) and owns a name of its
@@ -38,12 +40,25 @@ finish-args:
   - --own-name=org.fluttertray.*
   # Saved credentials for remote libraries and AI providers go to the host
   # Secret Service through flutter_secure_storage/libsecret.
+  # FLATPARK_ADD: Not in upstream's manifest. Kept for saved credentials until
+  # a maintainer decides on it.
   - --talk-name=org.freedesktop.secrets
   # LAN lyric and music sharing announces and discovers peers over mDNS through
   # the host's Avahi daemon.
+  # FLATPARK_ADD: Not in upstream's manifest. Kept for LAN sharing until a
+  # maintainer decides on it.
   - --system-talk-name=org.freedesktop.Avahi
-  # Deliberately withheld: no home or host filesystem access, no notifications,
-  # no device access beyond the GPU.
+  # The rest of upstream's list: notifications, the freedesktop tray watcher
+  # and StatusNotifierItem names, and org.mpris.MediaPlayer2.Player. The app
+  # sends no notifications and the tray uses the names above, so these change
+  # nothing; they are granted so the manifests match.
+  - --talk-name=org.mpris.MediaPlayer2.Player
+  - --talk-name=org.freedesktop.Notifications
+  - --talk-name=org.freedesktop.StatusNotifierWatcher
+  - --own-name=org.kde.StatusNotifierItem.*
+  - --own-name=org.freedesktop.StatusNotifierItem.*
+  # Deliberately withheld: no home or host filesystem access, no device access
+  # beyond the GPU.
 modules:
   - name: vynody
     buildsystem: simple
@@ -59,9 +74,9 @@ modules:
         filename: vynody-linux.tar.gz
         only-arches:
           - x86_64
-        url: https://github.com/axel10/vynody/releases/download/3.2.0/vynody-linux-3.2.0.tar.gz
-        sha256: 9ac2a008aac008b08f9620f4e90f72800fe7bdb7b97253fbd83d9192c13654d3
-        size: 26818932
+        url: https://github.com/axel10/vynody/releases/download/3.12.0/vynody-linux-3.12.0-1.tar.gz
+        sha256: 7d61ee10f52d69c850829e94d3327262070ba05fca417db4dfcfe5fe22281c96
+        size: 30380099
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

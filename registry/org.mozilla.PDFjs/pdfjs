@@ -1,0 +1,152 @@
+#!/usr/bin/gjs -m
+
+import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
+import Gtk from 'gi://Gtk?version=4.0';
+import WebKit from 'gi://WebKit?version=6.0';
+import { programArgs, programInvocationName } from 'system';
+
+const APP_ID = 'org.mozilla.PDFjs';
+const VIEWER = 'file:///app/extra/pdfjs/web/viewer.html';
+
+GLib.set_prgname(APP_ID);
+
+Gio._promisify(Gtk.FileDialog.prototype, 'open', 'open_finish');
+Gio._promisify(Gtk.FileDialog.prototype, 'save', 'save_finish');
+
+function showError(window, message, detail) {
+    new Gtk.AlertDialog({ message, detail }).show(window);
+}
+
+function showDialogError(window, message, error) {
+    if (!error.matches(Gtk.DialogError, Gtk.DialogError.DISMISSED) &&
+        !error.matches(Gtk.DialogError, Gtk.DialogError.CANCELLED)) {
+        showError(window, message, error.message);
+    }
+}
+
+async function chooseFile(window, request) {
+    const filter = new Gtk.FileFilter({ name: 'PDF documents' });
+    filter.add_mime_type('application/pdf');
+    const filters = new Gio.ListStore({ item_type: Gtk.FileFilter });
+    filters.append(filter);
+    const dialog = new Gtk.FileDialog({ title: 'Open PDF', filters });
+
+    try {
+        const file = await dialog.open(window, null);
+        const path = file.get_path();
+        if (path) {
+            request.select_files([path]);
+            return;
+        }
+        showError(window, 'Could not open the PDF', 'Choose a local PDF file.');
+    } catch (error) {
+        showDialogError(window, 'Could not open the PDF', error);
+    }
+    request.cancel();
+}
+
+async function chooseDestination(window, download, suggestedName) {
+    const dialog = new Gtk.FileDialog({ title: 'Save File', initial_name: suggestedName });
+
+    try {
+        const file = await dialog.save(window, null);
+        const path = file.get_path();
+        if (path) {
+            download.set_allow_overwrite(true);
+            download.set_destination(path);
+            return;
+        }
+        showError(window, 'Could not save the file', 'Choose a local destination.');
+    } catch (error) {
+        showDialogError(window, 'Could not save the file', error);
+    }
+    download.cancel();
+}
+
+function downloadStarted(_session, download) {
+    const window = download.get_web_view()?.get_root();
+    if (!(window instanceof Gtk.Window)) {
+        download.cancel();
+        return;
+    }
+    download.connect('decide-destination', (_download, suggestedName) => {
+        void chooseDestination(window, download, suggestedName);
+        return true;
+    });
+    download.connect('failed', (_download, error) => {
+        if (!error.matches(WebKit.DownloadError, WebKit.DownloadError.CANCELLED_BY_USER))
+            showError(window, 'Could not save the file', error.message);
+    });
+}
+
+function isViewer(uri) {
+    return uri === VIEWER || uri.startsWith(VIEWER + '?') || uri.startsWith(VIEWER + '#');
+}
+
+function makeWindow(app, view) {
+    const window = new Gtk.ApplicationWindow({
+        application: app,
+        title: 'PDF.js',
+        default_width: 1100,
+        default_height: 800,
+        child: view,
+    });
+
+    // The local viewer loads its modules, locales and worker from the ZIP.
+    view.get_settings().set_allow_file_access_from_file_urls(true);
+    view.connect('decide-policy', (_view, decision, type) => {
+        if (type === WebKit.PolicyDecisionType.RESPONSE)
+            return false;
+
+        // Keep external pages out of this view, which can read local files.
+        const uri = decision.get_navigation_action().get_request().get_uri();
+        // Let WebKit handle the viewer’s blob downloads and suggested filenames.
+        if (isViewer(uri) || uri === 'about:blank' || uri.startsWith('blob:file:///'))
+            return false;
+        decision.ignore();
+        return true;
+    });
+    view.connect('run-file-chooser', (_view, request) => {
+        void chooseFile(window, request);
+        return true;
+    });
+    view.connect('create', (_view, action) => {
+        // PDF.js opens embedded PDFs in a related viewer using a blob URL.
+        const uri = action.get_request().get_uri();
+        if (!uri.startsWith(VIEWER + '?file=blob%3A'))
+            return null;
+        const child = new WebKit.WebView({ related_view: view });
+        const childWindow = makeWindow(app, child);
+        child.connect('ready-to-show', () => childWindow.present());
+        return child;
+    });
+    return window;
+}
+
+function openViewer(app, file) {
+    const view = new WebKit.WebView();
+    const window = makeWindow(app, view);
+    window.present();
+
+    const local = file?.is_native();
+    view.load_uri(VIEWER + '?file=' + (local ? encodeURIComponent(file.get_uri()) : ''));
+    if (file && !local)
+        showError(window, 'Could not open the PDF', 'Choose a local PDF file.');
+}
+
+const app = new Gtk.Application({ application_id: APP_ID, flags: Gio.ApplicationFlags.HANDLES_OPEN });
+app.connect('startup', () =>
+    WebKit.NetworkSession.get_default().connect('download-started', downloadStarted));
+app.connect('activate', () => {
+    const active = app.get_active_window();
+    if (active)
+        active.present();
+    else
+        openViewer(app, null);
+});
+app.connect('open', (_app, files) => {
+    for (const file of files)
+        openViewer(app, file);
+});
+app.run([programInvocationName, ...programArgs]);

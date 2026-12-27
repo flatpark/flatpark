@@ -1,0 +1,47 @@
+id: org.imagemagick.ImageMagick
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+command: magick
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # ImageMagick operates directly on image files, without a file chooser
+  # portal: the whole home folder, so the working directory and relative
+  # paths work.
+  - --filesystem=home
+  # Locate the portable build's configuration and resources within its tree.
+  - --env=MAGICK_HOME=/app/extra/imagemagick
+modules:
+  - name: imagemagick
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 imagemagick-wrapper /app/bin/magick
+      - install -Dm755 imagemagick-terminal /app/bin/imagemagick-terminal
+      - install -Dm644 org.imagemagick.ImageMagick.desktop /app/share/applications/org.imagemagick.ImageMagick.desktop
+      - install -Dm644 org.imagemagick.ImageMagick.metainfo.xml /app/share/metainfo/org.imagemagick.ImageMagick.metainfo.xml
+      - install -Dm644 org.imagemagick.ImageMagick.png /app/share/icons/hicolor/128x128/apps/org.imagemagick.ImageMagick.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: imagemagick.tar.xz
+        only-arches:
+          - x86_64
+        url: https://github.com/ImageMagick/ImageMagick/releases/download/7.1.2-39/ImageMagick-7.1.2-39-portable-Q16-HDRI-linux-x64.tar.xz
+        sha256: 4fd22d684da51434fa0933cc1efdacd6304395723eb51c2521a867476e50d97e
+        size: 13094188
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: imagemagick-wrapper
+      - type: file
+        path: imagemagick-terminal
+      - type: file
+        path: org.imagemagick.ImageMagick.desktop
+      - type: file
+        path: org.imagemagick.ImageMagick.metainfo.xml
+      - type: file
+        path: org.imagemagick.ImageMagick.png

@@ -3,12 +3,16 @@ name: ZFileSync
 summary: Mirror files and folders between two locations in real time
 website: https://zsync.eu/zfilesync/
 source_url: https://github.com/TheHolyOneZ/ZFileSync
+developer:
+  type: person
+  github: TheHolyOneZ
 build:
   manifest: dev.zfilesync.app.yml
   branch: stable
   mode: extra-data
 catalog:
   category: Utility
+  subcategories: [files]
   upstream_approved: true
   tags:
     - Sync
@@ -19,8 +23,8 @@ update:
 policy:
   proprietary: false
   dangerous_permissions:
-    # A sync pair is two folders the app watches by path for as long as it
-    # runs, across restarts. A document-portal path can't back that: changes
-    # made on the host aren't reported through it. Home plus the removable-media
-    # and network mounts are where pairs live (see the manifest).
-    - --filesystem=home
+    - permission: --filesystem=home
+      reason: >-
+        A sync pair is two folders ZFileSync watches and copies between by their
+        real paths, across restarts, which the file chooser can't provide. It
+        can read, change and delete any file in your home folder.

@@ -1,0 +1,42 @@
+id: com.etiennelescot.openscreen
+name: OpenScreen
+summary: Screen recorder and editor for product demos
+website: https://getopenscreen.com
+source_url: https://github.com/getopenscreen/openscreen
+developer:
+  type: organization
+  github: getopenscreen
+build:
+  manifest: com.etiennelescot.openscreen.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64]
+catalog:
+  category: AudioVideo
+  subcategories: [video-editing]
+  tags:
+    - Screen Recorder
+    - Video Editing
+    - Product Demo
+    - Electron
+    - Screen Recording
+  optional_overrides:
+    - id: device-access
+      args: ["--device=all"]
+      detail:
+        en: "Enable mouse-click telemetry and effects on Wayland. This exposes all devices."
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        OpenScreen is an Electron app: it encrypts the AI provider keys you
+        enter with Electron's safeStorage, whose key is kept in the system
+        keyring (GNOME Keyring and other Secret Service keyrings).
+    - permission: --own-name=org.kde.*
+      reason: >-
+        Registers the tray icon under a dynamic StatusNotifierItem bus name. The
+        wildcard also permits talking to other KDE services, including KWallet
+        and KWin.

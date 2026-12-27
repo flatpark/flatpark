@@ -1,0 +1,36 @@
+id: press.freedom.dangerzone
+name: Dangerzone
+summary: Convert untrusted documents to safer PDFs
+website: https://dangerzone.rocks/
+source_url: https://github.com/freedomofpress/dangerzone
+developer:
+  type: organization
+  github: freedomofpress
+build:
+  manifest: press.freedom.dangerzone.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64]
+catalog:
+  category: Office
+  subcategories: [pdf, encryption]
+  tags: [PDF, OCR, Security]
+  host_setup:
+    - en: "Install Podman on the host and configure subordinate UID and GID ranges and a seccomp-capable OCI runtime."
+      zh-Hans: "请在宿主机上安装 Podman，配置从属 UID 和 GID 范围，并配置支持 seccomp 的 OCI 运行时。"
+  known_limitations:
+    - en: "The package does not run on Tails."
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --talk-name=org.freedesktop.Flatpak
+      reason: >-
+        Runs the signed document converter through native rootless Podman.
+        This permission lets the app run arbitrary commands as the host user.
+packaging:
+  - kind: host-command
+    detail:
+      en: Dangerzone uses host Podman to run the signed converter in a rootless container.
+      zh-Hans: Dangerzone 使用宿主机上的 Podman 在无根容器中运行已签名的转换器。

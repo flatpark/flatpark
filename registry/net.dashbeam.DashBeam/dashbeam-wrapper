@@ -14,11 +14,4 @@ set -eu
 # under $XDG_DATA_HOME / $XDG_CONFIG_HOME, which Flatpak points into
 # ~/.var/app/net.dashbeam.DashBeam.
 
-# WebKitGTK's DMABUF renderer paints a blank window under many drivers inside the
-# Flatpak sandbox. The main window is opaque, so disabling it is the reliable
-# default; ${VAR:-1} keeps
-#   flatpak override --user --env=WEBKIT_DISABLE_DMABUF_RENDERER=0 net.dashbeam.DashBeam
-# available for hardware where the accelerated path is the one that works.
-export WEBKIT_DISABLE_DMABUF_RENDERER="${WEBKIT_DISABLE_DMABUF_RENDERER:-1}"
-
 exec /app/extra/dashbeam/bin/DashBeam "$@"

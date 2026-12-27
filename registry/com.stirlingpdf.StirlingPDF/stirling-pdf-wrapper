@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/bin/bash
 set -eu
 
 # Stirling PDF is a Tauri (WebKitGTK) window over a Java backend, both staged by
@@ -24,12 +24,8 @@ set -eu
 #   GNOME 51, accelerated off   dies on the first tool switch
 #   GNOME 51, accelerated on    renders, switches tools, opens documents
 #
-# Same inversion as the transparent-window case in #364. WebKitGTK reads the
-# value here rather than only the variable's presence, so 0 leaves the
-# accelerated path on; ${VAR:-0} keeps
-#   flatpak override --user --env=WEBKIT_DISABLE_DMABUF_RENDERER=1 com.stirlingpdf.StirlingPDF
-# available for hardware where the unaccelerated path is the one that works.
-export WEBKIT_DISABLE_DMABUF_RENDERER="${WEBKIT_DISABLE_DMABUF_RENDERER:-0}"
+# So the package sets no WEBKIT_ variable; the metainfo gives the override for
+# hardware where the unaccelerated path is the one that works.
 
 # Ghostscript, qpdf and tesseract, staged under /app/extra/cli by apply_extra. The
 # engine probes for these by name when it starts and enables the tools that need
@@ -38,8 +34,19 @@ export WEBKIT_DISABLE_DMABUF_RENDERER="${WEBKIT_DISABLE_DMABUF_RENDERER:-0}"
 PATH="/app/extra/cli/bin:$PATH"
 export PATH
 
-# The engine lists the OCR languages it offers from this directory, and tesseract
-# reads its models and output presets from it.
-export TESSDATA_PREFIX="${TESSDATA_PREFIX:-/app/extra/cli/tesseract/share/tessdata}"
+# The desktop entry takes %U, because %F drops the stirlingpdf:// link a browser
+# login returns through. %U also turns every opened PDF into a file:// URI, and the
+# launcher only accepts arguments that exist as paths, so those are decoded here.
+args=()
+for arg in "$@"; do
+  case "$arg" in
+    file:///*)
+      path="${arg#file://}"
+      path="${path//\\/\\\\}"
+      printf -v arg '%b' "${path//%/\\x}"
+      ;;
+  esac
+  args+=("$arg")
+done
 
-exec /app/extra/bin/stirling-pdf "$@"
+exec /app/extra/bin/stirling-pdf "${args[@]}"

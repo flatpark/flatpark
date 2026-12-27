@@ -3,6 +3,9 @@ name: Wave Terminal
 summary: Terminal with inline graphics, file previews and remote connections
 website: https://waveterm.dev
 source_url: https://github.com/wavetermdev/waveterm
+developer:
+  type: organization
+  github: wavetermdev
 build:
   manifest: dev.commandline.waveterm.yml
   branch: stable
@@ -10,17 +13,38 @@ build:
   arches: [x86_64, aarch64]
 catalog:
   category: System
+  subcategories: [remote-access, terminals]
   upstream_approved: false
   tags:
     - Terminal
     - SSH
     - Remote
     - Developer
+  optional_overrides:
+    - id: host-ssh-keys
+      args: ["--filesystem=~/.ssh:ro"]
+      detail:
+        en: "Reuse your existing host SSH keys and config."
+    - id: home-files
+      args: ["--filesystem=home"]
+      detail:
+        en: "Browse and preview files across your home directory."
+    - id: device-access
+      args: ["--device=all"]
+      detail:
+        en: "Serial devices."
+  known_limitations:
+    - en: "The local terminal uses sandbox shells. The Go toolchain needed to build Tsunami widgets is not included."
 update:
   command: ./resolve-update.sh
 policy:
   proprietary: false
-  dangerous_permissions: []
+  dangerous_permissions:
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        Wave keeps connection secrets and SSH key passphrases with Electron's
+        safeStorage, whose key is kept in the system keyring (GNOME Keyring and
+        other Secret Service keyrings).
 
 # What this package does around the vendor's build; shown on the site as the
 # packaging level. See docs/packagers/playbook.md (golden rule 1).

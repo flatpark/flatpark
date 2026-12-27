@@ -3,6 +3,9 @@ name: PI-Desktop
 summary: Local-first desktop workspace for AI agents
 website: https://pi-docs.aiuo.net
 source_url: https://github.com/vastsa/PI-Desktop
+developer:
+  type: person
+  github: vastsa
 build:
   manifest: net.aiuo.pi-desktop.yml
   branch: stable
@@ -10,14 +13,28 @@ build:
   arches: [x86_64, aarch64]
 catalog:
   category: AI
+  subcategories: [coding-agents]
   tags:
     - AI
     - Agents
     - Coding
     - Workspace
     - Electron
+  optional_overrides:
+    - id: desktop-keyring
+      args: ["--talk-name=org.freedesktop.secrets"]
+      detail:
+        en: "Store remote-host pairing tokens in your desktop keyring to enable remote connections."
+  known_limitations:
+    - en: "The tray icon is unavailable. Host tools and Git credential helpers are unavailable inside the sandbox."
 update:
   command: ./resolve-update.sh
 policy:
   proprietary: false
-  dangerous_permissions: []
+  dangerous_permissions:
+    - permission: --filesystem=home
+      reason: >-
+        PI-Desktop is an AI agent: a task can touch whatever in your home folder
+        it needs, your projects, documents and the agents' own settings, so
+        it can read and change any file there, SSH keys and shell startup
+        files included.

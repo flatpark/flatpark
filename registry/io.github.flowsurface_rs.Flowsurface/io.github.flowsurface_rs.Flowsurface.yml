@@ -1,0 +1,53 @@
+id: io.github.flowsurface_rs.Flowsurface
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+command: flowsurface
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Iced/wgpu renders the market charts using the GPU.
+  - --device=dri
+  # Live exchange feeds, historical data and the indicator catalog use network access.
+  - --share=network
+  # Native Wayland with X11 available as a fallback for desktops and toolkits that need it.
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --share=ipc
+modules:
+  - name: flowsurface
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 flowsurface-wrapper /app/bin/flowsurface
+      - install -Dm644 io.github.flowsurface_rs.Flowsurface.desktop /app/share/applications/io.github.flowsurface_rs.Flowsurface.desktop
+      - install -Dm644 io.github.flowsurface_rs.Flowsurface.metainfo.xml /app/share/metainfo/io.github.flowsurface_rs.Flowsurface.metainfo.xml
+      - install -Dm644 io.github.flowsurface_rs.Flowsurface.svg /app/share/icons/hicolor/scalable/apps/io.github.flowsurface_rs.Flowsurface.svg
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: flowsurface-linux.tar.gz
+        only-arches:
+          - x86_64
+        url: https://github.com/flowsurface-rs/flowsurface/releases/download/v0.9.1/flowsurface-x86_64-linux.tar.gz
+        sha256: eddc266ebda298bbdadc94bf83652ae36b792bfcbb0c94d970a62a64ab48193b
+        size: 13520196
+      - type: extra-data
+        filename: flowsurface-linux.tar.gz
+        only-arches:
+          - aarch64
+        url: https://github.com/flowsurface-rs/flowsurface/releases/download/v0.9.1/flowsurface-aarch64-linux.tar.gz
+        sha256: 5984540a1631fcb09ff6586347689c0d0035a8c296378d1cc7b00fee7bf45478
+        size: 12749278
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: flowsurface-wrapper
+      - type: file
+        path: io.github.flowsurface_rs.Flowsurface.desktop
+      - type: file
+        path: io.github.flowsurface_rs.Flowsurface.metainfo.xml
+      - type: file
+        path: io.github.flowsurface_rs.Flowsurface.svg

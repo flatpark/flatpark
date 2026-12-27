@@ -9,11 +9,17 @@
 // workflows want both, and stdout is shared with the data regeneration.
 import { readFileSync, readdirSync, existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { fetchPublic } from '../../scripts/lib/public-http.mjs';
 
 const dataDir = process.env.FLATPARK_DATA_DIR || 'public';
 const appsDir = join(dataDir, 'apps');
 const asJson = process.argv.includes('--json');
-const CONCURRENCY = Number(process.env.LINK_CHECK_CONCURRENCY || 8);
+// Requests in flight at once, and at most PER_HOST of them to one host. The
+// catalog's links are mostly github.com and raw.githubusercontent.com, so a
+// single limit of 8 left the sweep queued behind those two; 8 per host is what
+// either of them got before, the rest of the hosts now run beside them.
+const CONCURRENCY = Number(process.env.LINK_CHECK_CONCURRENCY || 32);
+const PER_HOST = Number(process.env.LINK_CHECK_PER_HOST || 8);
 const TIMEOUT = Number(process.env.LINK_CHECK_TIMEOUT_MS || 10000);
 
 // Errors that prove the host is live and reachable in a real browser, but that
@@ -60,8 +66,61 @@ const SOFT_OK_HOSTS = new Set([
   // TRF3 (br.jus.cnj.PJeOfficePro): the court's site serves an expired
   // certificate; the pages are still the app's only homepage and docs (#878).
   'pjeoffice.trf3.jus.br',
+  // Griffel's Forgejo (monster.rollenspiel.Griffel): times out from GitHub's
+  // runners but answers 200 elsewhere (checked 2026-12-27).
+  'git.rollenspiel.monster',
   ...(process.env.LINK_CHECK_SOFT_OK_HOSTS || '').split(',').filter(Boolean),
 ]);
+
+// GitLab instances that answer automated clients with an HTTP error on issue
+// tracker pages a browser opens fine: gitlab.gnome.org gives a non-browser
+// client a 404 and one with a browser User-Agent a 406 (#1376), and it sends
+// any client to its sign-in page, which answers 200, for a project that is gone
+// or private. For such a page (`<project>/-/issues`), after one of those
+// answers, the GitLab API decides: `api/v4/projects/<project>/issues` answers automated
+// clients, with 200 when the project's issues are open to everyone and 404
+// when the project is gone or keeps its issues private, so a tracker that
+// really is closed still counts as broken. Never for screenshots, which our
+// pages hotlink. Any other link that lands on the sign-in page points at a
+// project that is gone or private, and is broken. A 429 from the API (rate
+// limit) says nothing about the link, so it is only a warning.
+// LINK_CHECK_GITLAB_HOSTS adds hosts (used by the tests).
+const GITLAB_ISSUE_HOSTS = new Set([
+  'gitlab.gnome.org',
+  ...(process.env.LINK_CHECK_GITLAB_HOSTS || '').split(',').filter(Boolean),
+]);
+
+// The API URL that tells whether the issue tracker at @entry's URL is open,
+// or null when the URL is not one to ask about.
+function gitlabIssuesApi(entry, res) {
+  if (entry.type === 'screenshot') return null;
+  let url;
+  let landed;
+  try {
+    url = new URL(entry.url);
+    landed = new URL(res.url || entry.url);
+  } catch {
+    return null;
+  }
+  const signIn = landed.hostname === url.hostname && landed.pathname === '/users/sign_in';
+  if (res.status !== 404 && res.status !== 406 && !signIn) return null;
+  if (!GITLAB_ISSUE_HOSTS.has(url.hostname)) return null;
+  const m = url.pathname.match(/^\/(.+?)\/-\/issues\/?$/);
+  if (!m) return null;
+  return `${url.origin}/api/v4/projects/${encodeURIComponent(m[1])}/issues?per_page=1`;
+}
+
+// Whether @res for @entry landed on a GitLab host's sign-in page.
+function gitlabSignIn(entry, res) {
+  try {
+    const url = new URL(entry.url);
+    const landed = new URL(res.url || entry.url);
+    return GITLAB_ISSUE_HOSTS.has(url.hostname) && landed.hostname === url.hostname &&
+      landed.pathname === '/users/sign_in';
+  } catch {
+    return false;
+  }
+}
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -73,19 +132,35 @@ function hostOf(url) {
   }
 }
 
+const OWN_TRACKER = /^https:\/\/github\.com\/flatpark\/flatpark(?:\/|$)/i;
+
 function collect() {
   const urls = [];
   if (!existsSync(appsDir)) return urls;
   for (const f of readdirSync(appsDir).filter((n) => n.endsWith('.json'))) {
     const app = JSON.parse(readFileSync(join(appsDir, f), 'utf8'));
     const add = (type, url) => {
-      if (typeof url === 'string' && /^https?:\/\//.test(url)) urls.push({ app: app.id, type, url });
+      if (typeof url !== 'string' || !/^https?:\/\//.test(url)) return;
+      // FlatPark's own tracker (every metainfo bugtracker is its prefilled
+      // bug form) is ours: probing it once per app says nothing and spends
+      // the GitHub rate limit.
+      if (OWN_TRACKER.test(url)) return;
+      urls.push({ app: app.id, type, url });
     };
-    for (const s of app.screenshots || []) add('screenshot', s.remoteUrl || s.url);
+    for (const s of app.screenshots || []) {
+      // A screenshot committed in the registry is linked on main, where it only
+      // appears once its PR merges; enrich already looked for the file itself.
+      if (s.registryFile) {
+        urls.push({ app: app.id, type: 'screenshot', url: s.registryFile, local: true, missing: !!s.missing });
+        continue;
+      }
+      add('screenshot', s.remoteUrl || s.url);
+    }
     add('website', app.website);
     for (const [k, v] of Object.entries(app.urls || {})) add(`url:${k}`, v);
     if (app.license?.url) add('license', app.license.url);
     add('source', app.sourceUrl);
+    add('upstream_issues', app.upstreamIssues);
   }
   const pinsFile = process.env.LINK_CHECK_EXTRA_DATA;
   if (pinsFile && existsSync(pinsFile)) {
@@ -103,14 +178,8 @@ function collect() {
   });
 }
 
-async function request(method, url, headers) {
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), TIMEOUT);
-  try {
-    return await fetch(url, { method, headers, redirect: 'follow', signal: ctrl.signal });
-  } finally {
-    clearTimeout(timer);
-  }
+function request(method, url) {
+  return fetchPublic(url, { method, signal: AbortSignal.timeout(TIMEOUT) });
 }
 
 // An extra-data pin is downloaded by flatpak itself, so nothing a browser
@@ -134,12 +203,12 @@ async function probe(entry) {
     // every HEAD while serving the same URL fine over GET — CodeBuddy's site
     // does exactly this). So on a missing HEAD or any non-2xx HEAD, confirm with
     // a GET before believing it. A genuinely dead URL still fails the GET.
-    // fetch asks for gzip/br by default, and a CDN that compresses (jsDelivr)
-    // then reports the compressed length; a pin is compared uncompressed.
-    const headers = entry.type === 'extra-data' ? { 'accept-encoding': 'identity' } : undefined;
-    let res = await request('HEAD', entry.url, headers).catch(() => null);
+    let res = await request('HEAD', entry.url).catch((error) => {
+      if (error.code === 'ERR_NON_PUBLIC_URL') throw error;
+      return null;
+    });
     if (!res || !res.ok) {
-      res = await request('GET', entry.url, headers);
+      res = await request('GET', entry.url);
     }
     // A 403 that survives the GET fallback means the host answered but refuses
     // automated clients — Cloudflare-style bot/region gating that a real browser
@@ -154,21 +223,38 @@ async function probe(entry) {
       try { await res.body?.cancel(); } catch {}
       return out;
     }
-    if (res.status === 403 && entry.type !== 'screenshot') {
+    // A 429 says the same thing: the host is up and is rate-limiting us.
+    if ((res.status === 403 || res.status === 429) && entry.type !== 'screenshot') {
       try { await res.body?.cancel(); } catch {}
-      return { ...entry, status: 403, ok: true, warn: true };
+      return { ...entry, status: res.status, ok: true, warn: true };
+    }
+    const issuesApi = gitlabIssuesApi(entry, res);
+    if (issuesApi) {
+      try { await res.body?.cancel(); } catch {}
+      const api = await request('GET', issuesApi);
+      try { await api.body?.cancel(); } catch {}
+      if (api.status === 429) return { ...entry, status: `${res.status}, issues API 429`, ok: true, warn: true };
+      return { ...entry, status: `${res.status}, issues API ${api.status}`, ok: api.ok };
+    }
+    if (gitlabSignIn(entry, res)) {
+      try { await res.body?.cancel(); } catch {}
+      return { ...entry, status: `${res.status}, sign-in page`, ok: false };
     }
     const out = { ...entry, status: res.status, ok: res.ok };
     try { await res.body?.cancel(); } catch {}
     return out;
   } catch (e) {
-    const error = e.name === 'AbortError' ? 'timeout' : (e.cause?.code || e.message);
+    const error = ['AbortError', 'TimeoutError'].includes(e.name) ? 'timeout' : (e.cause?.code || e.code || e.message);
     if (SOFT_OK_CODES.has(error)) return { ...entry, status: error, ok: true, warn: true };
     return { ...entry, status: 0, ok: false, error };
   }
 }
 
 async function check(entry) {
+  if (entry.local) {
+    const { missing, ...rest } = entry;
+    return { ...rest, status: missing ? 'not in the registry' : 'in the registry', ok: !missing };
+  }
   let res = await probe(entry);
   for (let i = 1; i <= RETRIES && !res.ok && NET_ERRORS.has(res.error); i++) {
     await sleep(500 * 2 ** (i - 1));
@@ -181,22 +267,53 @@ async function check(entry) {
   return res;
 }
 
-async function pool(items, n, fn) {
-  const out = [];
-  let i = 0;
+// Run fn over items, n at a time and at most perHost at a time against one
+// host; results come back in the items' order.
+async function pool(items, n, perHost, fn) {
+  const out = new Array(items.length);
+  const pending = items.map((_, i) => i);
+  const active = new Map();
+  let wake = [];
+  const notify = () => { const w = wake; wake = []; for (const r of w) r(); };
+  const take = () => {
+    const at = pending.findIndex((i) => (active.get(hostOf(items[i].url)) || 0) < perHost);
+    return at < 0 ? -1 : pending.splice(at, 1)[0];
+  };
   await Promise.all(
     Array.from({ length: Math.min(n, items.length) || 1 }, async () => {
-      while (i < items.length) {
-        const idx = i++;
-        out[idx] = await fn(items[idx]);
+      while (pending.length) {
+        const idx = take();
+        if (idx < 0) { await new Promise((r) => wake.push(r)); continue; }
+        const host = hostOf(items[idx].url);
+        active.set(host, (active.get(host) || 0) + 1);
+        try {
+          out[idx] = await fn(items[idx]);
+        } finally {
+          active.set(host, active.get(host) - 1);
+          notify();
+        }
       }
     }),
   );
   return out;
 }
 
+// Many apps link the same URL (a license text, a shared homepage, one upstream
+// for a family of apps): it is probed once and its answer given to each. The
+// key keeps apart what is judged differently: a screenshot is held to a 403,
+// a pin to its size.
+const probeKey = (e) =>
+  `${e.type === 'screenshot' || e.type === 'extra-data' ? e.type : 'page'}|${e.size || ''}|${e.url}`;
+
 const entries = collect();
-const results = await pool(entries, CONCURRENCY, check);
+const unique = new Map();
+for (const e of entries) if (!e.local && !unique.has(probeKey(e))) unique.set(probeKey(e), e);
+const probed = new Map();
+const firsts = [...unique.values()];
+(await pool(firsts, CONCURRENCY, PER_HOST, check)).forEach((r, i) => probed.set(probeKey(firsts[i]), r));
+const results = await Promise.all(
+  entries.map(async (e) => (e.local ? check(e) : { ...probed.get(probeKey(e)), app: e.app, type: e.type })),
+);
 const broken = results.filter((r) => !r.ok);
 const warned = results.filter((r) => r.warn);
 
@@ -207,7 +324,7 @@ if (asJson) {
 } else {
   console.log(`[check-links] checked ${results.length} link(s)`);
   if (warned.length > 0) {
-    console.log(`[check-links] ${warned.length} reachable but skipped (bot/region-gated or client TLS policy; OK in browsers):`);
+    console.log(`[check-links] ${warned.length} reachable but skipped (bot/region-gated, rate-limited or client TLS policy; OK in browsers):`);
     for (const w of warned) console.log(`  ~ ${w.app}  [${w.type}]  ${w.status}  ${w.url}`);
   }
   if (broken.length === 0) {

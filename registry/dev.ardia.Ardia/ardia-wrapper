@@ -1,0 +1,67 @@
+#!/bin/sh
+set -eu
+
+# Ardia's official Linux tarball is staged by apply_extra to /app/extra/ardia
+# and run through zypak-wrapper from org.electronjs.Electron2.BaseApp, so
+# Chromium's sandbox maps onto the Flatpak sandbox instead of --no-sandbox.
+#
+# Ardia's own ardia-launch invokes `exec cobalt "$@"` inside Flatpak when using
+# org.chromium.Chromium.BaseApp; this launcher replaces that hand-off with
+# zypak-wrapper while keeping the same TMPDIR, Widevine, ozone platform, and
+# library path setup.
+
+app_dir="/app/extra/ardia/lib/ardia"
+config_dir="${XDG_CONFIG_HOME:-$HOME/.config}"
+data_dir="${XDG_DATA_HOME:-$HOME/.local/share}"
+
+# Chromium writes tray icons and media cover art to $TMPDIR; point it at the
+# per-app runtime dir so paths are readable outside the sandbox too.
+export TMPDIR="${XDG_RUNTIME_DIR}/app/${FLATPAK_ID}"
+
+# Expose Widevine CDM to zypak when downloaded into the browser profile.
+if [ -z "${ZYPAK_EXPOSE_WIDEVINE_PATH:-}" ]; then
+    if [ -f "$config_dir/ardia/Local State" ] && [ ! -L "$config_dir/ardia/Local State" ]; then
+        export ZYPAK_EXPOSE_WIDEVINE_PATH="$config_dir/ardia/WidevineCdm"
+    else
+        export ZYPAK_EXPOSE_WIDEVINE_PATH="$data_dir/ardia-gpui/Chromium/WidevineCdm"
+    fi
+fi
+
+export LD_LIBRARY_PATH="$app_dir${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+
+# Match ardia-launch's display backend selection when the user didn't pass one.
+platform_args=""
+has_platform=0
+for arg in "$@"; do
+    [ "$arg" = "--" ] && break
+    case "$arg" in
+        --ozone-platform=*) has_platform=1 ;;
+    esac
+done
+if [ "$has_platform" = 0 ] && [ -f "$app_dir/libardia_app.so" ]; then
+    case "${ARDIA_OZONE_PLATFORM:-}" in
+        x11|wayland) platform="$ARDIA_OZONE_PLATFORM" ;;
+        *)
+            if { [ -n "${WAYLAND_DISPLAY:-}" ] || [ -n "${WAYLAND_SOCKET:-}" ]; } \
+                && [ "${XDG_SESSION_TYPE:-wayland}" != "x11" ] \
+                && [ -f "$app_dir/libwayland-client.so.0" ]; then
+                platform="wayland"
+            else
+                platform="x11"
+            fi
+            ;;
+    esac
+    platform_args="--ozone-platform=$platform"
+    if [ "$platform" = "wayland" ] && [ -f "$app_dir/libwayland-client.so.0" ]; then
+        platform_args="$platform_args --ardia-shared-wayland-display"
+    fi
+fi
+
+# Extra command-line flags from ~/.var/app/dev.ardia.Ardia/config/ardia-flags.conf.
+flags=""
+if [ -r "$config_dir/ardia-flags.conf" ]; then
+    flags="$(sed -e 's/#.*//' "$config_dir/ardia-flags.conf" | tr '\n' ' ')"
+fi
+
+# shellcheck disable=SC2086
+exec zypak-wrapper "$app_dir/ardia" $platform_args $flags "$@"

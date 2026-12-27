@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+# Keep Electron launches from IDE terminals in GUI mode.
+unset ELECTRON_RUN_AS_NODE
+# Let the host tray read Chromium's temporary icon files.
+export TMPDIR="$XDG_RUNTIME_DIR/app/$FLATPAK_ID"
+launcher="$(cat /app/extra/launcher)"
+# The Electron base provides zypak; keep Chromium's internal sandbox enabled.
+exec zypak-wrapper "/app/extra/app/$launcher" --ozone-platform-hint=auto "$@"

@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+
+# MEGAsync is staged by apply_extra at /app/extra/megasync. Its own launcher,
+# bin/megasync, puts the bundled Qt on LD_LIBRARY_PATH and points
+# QT_PLUGIN_PATH and the QML import path at the bundle, then execs MEGA's binary.
+#
+# Settings, the sync database and logs go through the XDG dirs Flatpak
+# redirects under ~/.var/app/nz.mega.MEGAsync.
+exec /app/extra/megasync/bin/megasync "$@"

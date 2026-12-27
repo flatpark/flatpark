@@ -2,86 +2,84 @@
 // parsed from the developer repo's Flatpak manifest, AppStream metainfo, and
 // flatpark.yml. Best-effort: a missing or malformed source is skipped, never
 // fatal, so the build always proceeds.
-import { readFileSync, writeFileSync, readdirSync, existsSync, mkdirSync, rmSync } from 'node:fs';
+import { readFileSync, writeFileSync, readdirSync, existsSync, mkdirSync, rmSync, realpathSync } from 'node:fs';
 import { execSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { join } from 'node:path';
+import { basename, dirname, extname, join, relative, isAbsolute, sep } from 'node:path';
 import YAML from 'yaml';
 import { XMLParser } from 'fast-xml-parser';
 import sharp from 'sharp';
 import { requiresOf, installWith } from '../src/lib/requires.mjs';
-import { starsRepoOf, fetchStars } from '../src/lib/stars.mjs';
+import { starsRepoOf } from '../src/lib/stars.mjs';
+import { languages, normalizeAppstreamLang } from '../src/i18n/config.mjs';
+import { sectionFor, sectionsFor } from '../../scripts/lib/catalog-sections.mjs';
+import { catalogDetails, upstreamIssuesProblem } from '../../scripts/lib/catalog-details.mjs';
+import { issueLookup } from './known-bugs.mjs';
+import { baseFs, describePermission, overridePermissions } from '../../scripts/lib/permission-levels.mjs';
+import { fetchPublic, publicUrl } from '../../scripts/lib/public-http.mjs';
 
-// Curated top-level sections. Raw AppStream/descriptor categories map into this
-// fixed set so the catalog filter stays small no matter how many raw categories
-// appear; anything unmapped falls back to Utilities.
-// Values are stable slugs, not display text: the section is baked into the JSON
-// at build time but rendered in the reader's language, so it has to survive as
-// an identifier the site can look up (`section.<slug>`) rather than a string
-// that is already English. The client-side category filter matches on this slug
-// too, which keeps filtering locale-independent.
-const SECTION_MAP = {
-  // AppStream has no category for this one, so `AI` is a FlatPark-only value an
-  // app sets in its descriptor's catalog.category. It stays out of the metainfo,
-  // where the app keeps a real AppStream category (Development, Office, …) so
-  // desktop menus still place it sensibly.
-  AI: 'ai',
-  Development: 'development', IDE: 'development', Building: 'development',
-  Finance: 'finance',
-  // The fdo Network main category, under the name every desktop menu gives it:
-  // browsers, downloaders, file transfer, chat and remote access all live here.
-  Network: 'internet', Communication: 'internet', Chat: 'internet',
-  InstantMessaging: 'internet', Email: 'internet', News: 'internet',
-  RemoteAccess: 'internet', FileTransfer: 'internet', P2P: 'internet',
-  Science: 'science', Education: 'science', Geoscience: 'science',
-  Office: 'office', Spreadsheet: 'office',
-  Graphics: 'graphics', Photography: 'graphics',
-  AudioVideo: 'audio-video', Audio: 'audio-video', Video: 'audio-video', Player: 'audio-video',
-  Game: 'games',
-  System: 'system', Settings: 'system', Security: 'system',
-  Utility: 'utilities', Utilities: 'utilities',
-};
-const sectionFor = (cat) => SECTION_MAP[cat] || 'utilities';
 
-// Last time we touched this app's package, for the "Recently updated" sort.
-// Git commit time of the registry dir is universal (no upstream fetch); fall
-// back to the latest release date, then empty. Best-effort like everything here.
-function gitUpdated(srcDir) {
-  if (!srcDir || !existsSync(srcDir)) return '';
+// How a terminal launcher is used is a property of how the app runs, not what
+// it is for, so it is a flag beside the section rather than a section of its
+// own: FFmpeg stays in Audio & Video and still says it has no window.
+// catalog.interface in flatpark.yml says it outright: `gui` (the default),
+// `cli` for a command-line tool, `web` for a local server used through its
+// browser page (llama.cpp). The .desktop's Terminal=true is the same for the
+// last two, so the descriptor audit makes every terminal launcher pick one.
+
+// Last time we touched this app's package, for the "Recently updated" sort,
+// and when it first appeared in the registry, for "Recently added". Git commit
+// time of the registry dir is universal (no upstream fetch); `updated` falls
+// back from the latest release date to this. Upstream release dates say
+// nothing about the listing date, which is why `added` is a separate axis: the
+// oldest commit that added a file under the app's dir. Best-effort like
+// everything here.
+//
+// One `git log` over the parent dir (registry/) answers both for every app:
+// asking per app walked the whole history twice an app. --no-renames gives
+// the same answer as `git log -- <app dir>`, whose rename detection only sees
+// paths inside that dir: a file moved in from elsewhere counts as added.
+const gitDatesByParent = new Map();
+function scanGitDates(dir) {
+  const byApp = new Map(); // app dir name -> { updated, added }
+  let log;
   try {
-    return execSync('git log -1 --format=%cI -- .', { cwd: srcDir, stdio: ['ignore', 'pipe', 'ignore'] })
-      .toString().trim();
-  } catch {
-    return '';
-  }
-}
-
-// When this app first appeared in the registry, for the "Recently added" sort.
-// The oldest commit that added a file under the app's dir is the moment it was
-// listed; upstream release dates say nothing about that, which is exactly why
-// this is a separate axis from `updated`. Best-effort like everything here.
-function gitAdded(srcDir) {
-  if (!srcDir || !existsSync(srcDir)) return '';
-  try {
-    const lines = execSync('git log --diff-filter=A --format=%cI -- .', {
-      cwd: srcDir,
+    log = execSync('git log --no-renames --relative --format=@%cI --name-status -- .', {
+      cwd: dir,
       stdio: ['ignore', 'pipe', 'ignore'],
-    })
-      .toString()
-      .trim()
-      .split('\n')
-      .filter(Boolean);
-    // git logs newest first, so the listing date is the last line.
-    return lines[lines.length - 1] || '';
+      maxBuffer: 1 << 28,
+    }).toString();
   } catch {
-    return '';
+    return byApp;
   }
+  let date = '';
+  for (const line of log.split('\n')) {
+    if (line.startsWith('@')) {
+      date = line.slice(1);
+      continue;
+    }
+    const tab = line.indexOf('\t');
+    if (tab < 0) continue;
+    const top = line.slice(tab + 1).split('/')[0];
+    let e = byApp.get(top);
+    // git logs newest first: the first commit seen is the last update, the
+    // last add seen is the listing.
+    if (!e) byApp.set(top, (e = { updated: date, added: '' }));
+    if (line[0] === 'A') e.added = date;
+  }
+  return byApp;
+}
+function gitDates(srcDir) {
+  if (!srcDir || !existsSync(srcDir)) return { updated: '', added: '' };
+  const parent = dirname(srcDir);
+  if (!gitDatesByParent.has(parent)) gitDatesByParent.set(parent, scanGitDates(parent));
+  return gitDatesByParent.get(parent).get(basename(srcDir)) || { updated: '', added: '' };
 }
 
 // A shallow checkout reports every app as added by the single grafted commit,
-// so gitAdded() above hands back one identical timestamp for the whole catalog
+// so gitDates() above hands back one identical timestamp for the whole catalog
 // and "Recently added" silently degenerates into registry scan order (i.e.
-// alphabetical). That shipped once from delist-prune's default-depth checkout.
+// alphabetical). That shipped once from delist-prune's (now cleanup.yml) default-depth checkout.
 // Any workflow that builds the site needs fetch-depth: 0; refuse to build
 // rather than publish a wrong order. FLATPARK_ALLOW_SHALLOW=1 opts out for a
 // local shallow clone that does not care about listing dates.
@@ -108,6 +106,7 @@ if (process.env.FLATPARK_ALLOW_SHALLOW !== '1') {
 
 const dataDir = process.env.FLATPARK_DATA_DIR || 'public';
 const appsDir = join(dataDir, 'apps');
+const iconsDir = join(dataDir, 'icons');
 const shotsDir = join(dataDir, 'screenshots');
 
 // Homepage "Editor's pick" — a site-level curated, ordered id list, decoupled
@@ -126,7 +125,7 @@ const editorPicks = (() => {
   }
 })();
 
-// Install counts from the daily rollup (scripts/rollup-install-stats.mjs), an
+// Install counts from the daily rollup (scripts/catalog/rollup-install-stats.mjs), an
 // http(s) URL or a local path. Best-effort like everything here: no stats just
 // means no install row and no "Popular" order, never a failed build.
 const installStats = await (async () => {
@@ -143,58 +142,148 @@ const installStats = await (async () => {
   }
 })();
 
-// Upstream GitHub stars (src/lib/stars.mjs), the other Popular order. Looked
-// up once for the whole catalog before the per-app pass, since one aliased
-// GraphQL query covers every repository. Needs a token (GH_TOKEN or
-// GITHUB_TOKEN; the publish workflow passes github.token) because GraphQL
-// takes no anonymous calls. Best-effort like the install counts: no token or a
-// failed lookup means no star row and no Stars order, never a failed build.
-// FLATPARK_STARS_FILE, a local {"owner/name": count} JSON, stands in for the
-// API (tests, offline builds) and wins over a token.
+// Upstream GitHub stars (src/lib/stars.mjs), the other Popular order. Counted
+// daily by the site-stats workflow (site/tools/fetch-stars.mjs) next to the
+// install counts, so a publish never waits on the GitHub API: a new listing
+// gets its stars the day after. FLATPARK_STARS_URL is that
+// JSON, an http(s) URL or a local path
+// (FLATPARK_STARS_FILE, the old name, still works). Best-effort like the
+// install counts: no file means no star row and no Stars order, never a
+// failed build.
 const starsByApp = await (async () => {
-  const starsFile = process.env.FLATPARK_STARS_FILE || '';
-  const token = process.env.GH_TOKEN || process.env.GITHUB_TOKEN || '';
-  if ((!starsFile && !token) || !existsSync(appsDir)) return null;
-  const wanted = {};
+  const src = process.env.FLATPARK_STARS_URL || process.env.FLATPARK_STARS_FILE || '';
+  if (!src || !existsSync(appsDir)) return null;
+  let counts;
+  try {
+    const raw = /^https?:/.test(src)
+      ? await (async () => {
+          const res = await fetch(src, { signal: AbortSignal.timeout(20000) });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return res.json();
+        })()
+      : JSON.parse(readFileSync(src, 'utf8'));
+    // {"owner/name": {repo, count}} from fetch-stars.mjs; a bare count (a
+    // hand-written file for tests or offline builds) is taken as is.
+    counts = new Map(
+      Object.entries(raw).map(([repo, v]) => [
+        repo.toLowerCase(),
+        typeof v === 'object' && v ? { repo: v.repo || repo, count: Number(v.count) } : { repo, count: Number(v) },
+      ]),
+    );
+  } catch (e) {
+    console.warn(`[enrich] upstream stars unavailable (${src}): ${e.message}`);
+    return null;
+  }
+  const out = {};
   for (const f of readdirSync(appsDir).filter((x) => x.endsWith('.json'))) {
     try {
       const base = JSON.parse(readFileSync(join(appsDir, f), 'utf8'));
       const fyPath = join(base._srcDir || '', 'flatpark.yml');
       const fy = base._srcDir && existsSync(fyPath) ? YAML.parse(readFileSync(fyPath, 'utf8')) : null;
       const repo = starsRepoOf(fy, base.sourceUrl);
-      if (repo) wanted[base.id] = repo;
+      if (!repo) continue;
+      const hit = counts.get(repo.toLowerCase());
+      if (hit) out[base.id] = hit;
+      else console.warn(`[enrich] ${base.id}: no star count for ${repo} (counted daily; new or renamed repo?)`);
     } catch {
       // the per-app pass reports a broken file; here it just has no stars
     }
   }
-  try {
-    const counts = starsFile
-      ? Object.fromEntries(
-          Object.entries(JSON.parse(readFileSync(starsFile, 'utf8'))).map(([repo, count]) => [
-            repo.toLowerCase(),
-            { repo, count: Number(count) },
-          ]),
-        )
-      : await fetchStars(Object.values(wanted), token);
-    const out = {};
-    for (const [id, repo] of Object.entries(wanted)) {
-      const hit = counts[repo.toLowerCase()];
-      if (hit) out[id] = hit;
-      else console.warn(`[enrich] ${id}: no GitHub repository ${repo} for stars`);
+  return out;
+})();
+
+// Shared extensions (build.shared) and the apps that mount them. A shared
+// extension has no parent: any app that declares its extension point under
+// add-extensions gets it. Its page lists those apps, and theirs link back.
+const isSharedDescriptor = (fy) => fy?.build?.shared === true || fy?.build?.shared === 'true';
+const sharedLinks = (() => {
+  const users = new Map(); // shared extension id -> [{ id, name }]
+  const uses = new Map(); // app id -> [{ id, name }]
+  if (!existsSync(appsDir)) return { users, uses };
+  const shared = new Map();
+  const points = [];
+  for (const f of readdirSync(appsDir).filter((x) => x.endsWith('.json'))) {
+    try {
+      const base = JSON.parse(readFileSync(join(appsDir, f), 'utf8'));
+      if (isSharedDescriptor(readDescriptor(base._srcDir))) shared.set(base.id, base.name);
+      if (base._manifest && existsSync(base._manifest)) {
+        const declared = parseManifest(base._manifest)?.['add-extensions'];
+        if (declared && typeof declared === 'object') points.push([base.id, base.name, Object.keys(declared)]);
+      }
+    } catch {
+      // the per-app pass reports a broken file
     }
-    return out;
-  } catch (e) {
-    console.warn(`[enrich] upstream stars unavailable: ${e.message}`);
-    return null;
   }
+  for (const [id, name, names] of points) {
+    for (const ext of names) {
+      if (!shared.has(ext) || ext === id) continue;
+      users.set(ext, [...(users.get(ext) ?? []), { id, name }]);
+      uses.set(id, [...(uses.get(id) ?? []), { id: ext, name: shared.get(ext) }]);
+    }
+  }
+  const byName = (a, b) => a.name.localeCompare(b.name);
+  for (const list of users.values()) list.sort(byName);
+  return { users, uses };
 })();
 
 // Ids seen during enrichment, to flag stale picks (removed/renamed apps).
 const enrichedIds = new Set();
 
 // Every cache filename produced this run, so orphans from removed/changed
-// screenshots can be pruned once all apps enrich cleanly (keeps R2 lean).
+// screenshots or icons can be pruned once all apps enrich cleanly (keeps R2 lean).
 const keptShots = new Set();
+const keptIconThumbs = new Set();
+
+// App icons in the registry can be 512px PNGs or multi-hundred-KB SVGs, while
+// cards, search rows, collection strips and feeds render them at 32–64 px.
+// Emit a 128 px webp (2x Retina for <= 64 px placements) beside each original
+// and keep the original untouched for OG cards, JSON-LD, catalog.json and
+// larger (>= 80 px) placements. Content-hashed like screenshots so an updated
+// icon replaces its thumb cleanly and stale ones are pruned below.
+const ICON_THUMB_SIZE = 128;
+const ICON_THUMB_RE = new RegExp(`-${ICON_THUMB_SIZE}-[0-9a-f]{10}\\.webp$`);
+
+async function cacheIconThumb(id, iconUrl) {
+  if (!iconUrl) return null;
+  const srcPath = join(dataDir, iconUrl.replace(/^\/+/, ''));
+  if (!existsSync(srcPath)) return null;
+  let bytes;
+  try {
+    bytes = readFileSync(srcPath);
+  } catch (e) {
+    console.warn(`[enrich] ${id}: icon read failed (${e.message}); using original`);
+    return null;
+  }
+  const h = createHash('sha1').update(bytes).digest('hex').slice(0, 10);
+  const stem = basename(iconUrl, extname(iconUrl));
+  const name = `${stem}-${ICON_THUMB_SIZE}-${h}.webp`;
+  const dest = join(iconsDir, name);
+  const localUrl = `/icons/${name}`;
+  keptIconThumbs.add(name);
+  if (existsSync(dest)) return localUrl;
+  try {
+    mkdirSync(iconsDir, { recursive: true });
+    const meta = await sharp(bytes).metadata();
+    const native = Math.max(meta.width ?? ICON_THUMB_SIZE, meta.height ?? ICON_THUMB_SIZE);
+    const svg = meta.format === 'svg';
+    // Rasterise small-viewBox SVGs straight at ICON_THUMB_SIZE (72 DPI = 1:1)
+    // so 24–64 px viewBoxes stay sharp; cap density so malformed tiny viewBoxes
+    // cannot blow memory.
+    const inputOpts =
+      svg && native > 0 && native < ICON_THUMB_SIZE
+        ? { density: Math.min(1200, Math.ceil((72 * ICON_THUMB_SIZE) / native)) }
+        : {};
+    await sharp(bytes, inputOpts)
+      .resize(ICON_THUMB_SIZE, ICON_THUMB_SIZE, { fit: 'inside', withoutEnlargement: !svg })
+      .webp({ quality: 82, alphaQuality: 90 })
+      .toFile(dest);
+    return localUrl;
+  } catch (e) {
+    keptIconThumbs.delete(name);
+    console.warn(`[enrich] ${id}: icon thumb failed (${e.message}); using original`);
+    return null;
+  }
+}
 
 // Hotlinked upstream screenshots are slow and frequently time out. Download
 // each once, downscale + recompress to webp, and serve locally. The cache
@@ -202,27 +291,79 @@ const keptShots = new Set();
 // different screenshot the name changes and we re-pull automatically — a bare
 // `${id}-${i}` key silently served the stale shot forever. On any fetch/decode
 // failure we keep the original remote URL (best-effort, never fatal).
-async function cacheScreenshots(id, shots) {
+//
+// A screenshot the packager took themselves is committed next to the metainfo
+// and linked on main (registryShotPrefix). Read it from the checkout instead:
+// the URL 404s until the PR merges, and the file is right here anyway. Its
+// bytes go into the cache name, so a replaced file under the same name is
+// re-encoded. `registryFile` tells check-links to look for the file, not fetch.
+const registryShotPrefix = 'https://raw.githubusercontent.com/flatpark/flatpark/main/registry/';
+function registryShot(id, srcDir, url) {
+  if (!srcDir || !url.startsWith(`${registryShotPrefix}${id}/`)) return null;
+  const rel = url.slice(registryShotPrefix.length);
+  const name = rel.slice(id.length + 1);
+  const missing = { rel, bytes: null };
+  if (name.split('/').some((part) => !part || part === '.' || part === '..')) return missing;
+  const file = join(srcDir, name);
+  if (!existsSync(file)) return missing;
+  const target = realpathSync(file);
+  const inside = relative(realpathSync(srcDir), target);
+  if (!inside || inside === '..' || inside.startsWith(`..${sep}`) || isAbsolute(inside)) return missing;
+  return { rel, bytes: readFileSync(target) };
+}
+
+// FLATPARK_ENRICH_SCREENSHOTS=0 leaves every upstream screenshot hotlinked:
+// the link check only needs the URLs (it probes each one itself), and
+// downloading and re-encoding the whole catalog's screenshots was most of its
+// run. Registry screenshots are still marked, so check-links finds the file.
+const cacheShots = process.env.FLATPARK_ENRICH_SCREENSHOTS !== '0';
+
+async function cacheScreenshots(id, shots, srcDir) {
   if (!shots.length) return shots;
-  mkdirSync(shotsDir, { recursive: true });
+  if (cacheShots) mkdirSync(shotsDir, { recursive: true });
   const out = [];
   for (let i = 0; i < shots.length; i += 1) {
-    const s = shots[i];
-    const h = createHash('sha1').update(s.url).digest('hex').slice(0, 10);
+    let s = shots[i];
+    const reg = registryShot(id, srcDir, s.url);
+    if (reg) {
+      s = { ...s, registryFile: `registry/${reg.rel}`, ...(reg.bytes ? {} : { missing: true }) };
+      if (!reg.bytes) {
+        console.warn(`[enrich] ${id}: screenshot ${i}: ${s.registryFile} is not in the registry`);
+        out.push(s);
+        continue;
+      }
+    }
+    if (!cacheShots) { out.push(s); continue; }
+    // Discard remote images cached before destination checks were in place.
+    const hash = createHash('sha1').update(reg ? s.url : `public-http:${s.url}`);
+    if (reg) hash.update(reg.bytes);
+    const h = hash.digest('hex').slice(0, 10);
     const name = `${id}-${i}-${h}.webp`;
     const dest = join(shotsDir, name);
     const localUrl = `/screenshots/${name}`;
-    keptShots.add(name);
-    if (existsSync(dest)) { out.push({ ...s, url: localUrl }); continue; }
     try {
-      const res = await fetch(s.url, { signal: AbortSignal.timeout(20000) });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      await sharp(Buffer.from(await res.arrayBuffer()))
+      if (!reg) publicUrl(s.url);
+      keptShots.add(name);
+      if (existsSync(dest)) { out.push({ ...s, url: localUrl }); continue; }
+      let bytes = reg?.bytes;
+      if (!bytes) {
+        const res = await fetchPublic(s.url, { signal: AbortSignal.timeout(20000) });
+        if (!res.ok) {
+          await res.body?.cancel();
+          throw new Error(`HTTP ${res.status}`);
+        }
+        bytes = Buffer.from(await res.arrayBuffer());
+      }
+      await sharp(bytes)
         .resize({ width: 1280, withoutEnlargement: true })
         .webp({ quality: 78 })
         .toFile(dest);
       out.push({ ...s, url: localUrl });
     } catch (e) {
+      if (e.code === 'ERR_NON_PUBLIC_URL') {
+        console.warn(`[enrich] ${id}: screenshot ${i} skipped (${e.message})`);
+        continue;
+      }
       console.warn(`[enrich] ${id}: screenshot ${i} cache failed (${e.message}); hotlinking`);
       out.push(s);
     }
@@ -249,6 +390,26 @@ const langOf = (node) =>
 const isSourceLang = (node) => langOf(node) == null;
 /** textOf for a field upstream may have shipped once per language. */
 const sourceText = (x) => textOf(toArray(x).find(isSourceLang) ?? '');
+
+/**
+ * `{ <site locale>: name }` from a component's <name> elements, for each locale
+ * whose `appstream` tags (best first) match one of them. A translation equal
+ * to the untagged name says nothing and is left out.
+ */
+function localizedNames(nameNodes, sourceName) {
+  const byTag = new Map();
+  for (const n of toArray(nameNodes)) {
+    const tag = langOf(n);
+    const text = textOf(n);
+    if (tag != null && text) byTag.set(normalizeAppstreamLang(tag), text);
+  }
+  const out = {};
+  for (const [locale, { appstream = [] }] of Object.entries(languages)) {
+    const name = appstream.map((tag) => byTag.get(tag)).find(Boolean);
+    if (name && name !== sourceName) out[locale] = name;
+  }
+  return out;
+}
 
 const xml = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: '@_', trimValues: true });
 // A second parser that preserves child order, so an AppStream <description>'s
@@ -283,16 +444,76 @@ const orderedText = (nodes) =>
     .replace(/\s+/g, ' ')
     .trim();
 
-// Like orderedText, but keeps inline <code> segments as distinct runs so the
-// detail page can render commands (e.g. a flatpak-override) as code instead of
-// letting them blend into the prose. Returns an array of runs, each either
-// { text } or { code }; other inline tags (<em>, ...) flatten into the text.
+// Validate an http(s) URL before turning it into a clickable link run: rejects
+// non-http(s) schemes (javascript:, data:, ...) and malformed hosts like
+// "https://." or bare placeholder hostnames without a TLD (except localhost/IPs).
+function safeHref(raw) {
+  const s = String(raw ?? '').trim();
+  if (!/^https?:\/\//i.test(s)) return '';
+  try {
+    const u = new URL(s);
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') return '';
+    const host = u.hostname;
+    if (!host || host.startsWith('.') || host.endsWith('.')) return '';
+    const isLocalOrIp =
+      host === 'localhost' ||
+      /^\d{1,3}(?:\.\d{1,3}){3}$/.test(host) ||
+      host.startsWith('[');
+    if (!isLocalOrIp && !/\.[a-z0-9-]{2,}$/i.test(host)) return '';
+    return s;
+  } catch {
+    return '';
+  }
+}
+
+// Split a plain text run into text and clickable link runs for bare http(s)
+// URLs, keeping trailing sentence punctuation, CJK/full-width punctuation,
+// surrounding quotes, and unbalanced closing brackets outside the link while
+// preserving legitimate internal URL characters (e.g. apostrophes, Unicode paths).
+const PLAIN_URL_RE =
+  /https?:\/\/[^\s<>"`\u2018\u2019\u201C\u201D\u2026\u3000-\u303F\uFF01-\uFF0F\uFF1A-\uFF20\uFF3B-\uFF40\uFF5B-\uFF65]+/gi;
+function linkifyText(text) {
+  const out = [];
+  let lastIdx = 0;
+  for (const m of text.matchAll(PLAIN_URL_RE)) {
+    const start = m.index ?? 0;
+    let url = m[0];
+    while (url.length > 0) {
+      const ch = url[url.length - 1];
+      if (/[.,;:!?']/.test(ch)) {
+        url = url.slice(0, -1);
+      } else if (
+        (ch === ')' && (url.match(/\(/g)?.length ?? 0) < (url.match(/\)/g)?.length ?? 0)) ||
+        (ch === ']' && (url.match(/\[/g)?.length ?? 0) < (url.match(/\]/g)?.length ?? 0)) ||
+        (ch === '}' && (url.match(/\{/g)?.length ?? 0) < (url.match(/\}/g)?.length ?? 0))
+      ) {
+        url = url.slice(0, -1);
+      } else {
+        break;
+      }
+    }
+    const href = safeHref(url);
+    if (!href) continue;
+    if (start > lastIdx) out.push({ text: text.slice(lastIdx, start) });
+    out.push({ text: url, href });
+    lastIdx = start + url.length;
+  }
+  if (lastIdx === 0) return [{ text }];
+  if (lastIdx < text.length) out.push({ text: text.slice(lastIdx) });
+  return out;
+}
+
+// Like orderedText, but keeps inline <code> and <a href="..."> segments as
+// distinct runs so the detail page can render commands as code and preserve
+// explicit hyperlinks (plus bare http(s) URLs in prose). Returns an array of
+// runs, each { text }, { code }, or { text, href }; other inline tags
+// (<em>, ...) flatten into the text.
 const orderedRuns = (nodes) => {
-  const runs = [];
+  const raw = [];
   const pushText = (t) => {
-    const prev = runs[runs.length - 1];
-    if (prev && 'text' in prev) prev.text += t;
-    else runs.push({ text: t });
+    const prev = raw[raw.length - 1];
+    if (prev && 'text' in prev && !('href' in prev)) prev.text += t;
+    else raw.push({ text: t });
   };
   const walk = (list) => {
     for (const n of toArray(list)) {
@@ -301,25 +522,41 @@ const orderedRuns = (nodes) => {
       if ('#text' in n) { pushText(String(n['#text'] ?? '')); continue; }
       for (const k of Object.keys(n)) {
         if (k === ':@') continue;
-        if (k === 'code') runs.push({ code: orderedText(n[k]) });
-        else walk(n[k]);
+        if (k === 'code') {
+          raw.push({ code: orderedText(n[k]) });
+        } else if (k === 'a') {
+          const href = safeHref(n[':@']?.['@_href']);
+          const label = orderedText(n[k]);
+          if (href) raw.push({ text: label || href, href });
+          else walk(n[k]);
+        } else {
+          walk(n[k]);
+        }
       }
     }
   };
   walk(nodes);
   // Collapse the whitespace runs source indentation introduces, then trim the
   // outer edges — mirroring orderedText, but per run so inter-run spacing lives.
-  for (const r of runs) if ('text' in r) r.text = r.text.replace(/\s+/g, ' ');
-  if (runs[0] && 'text' in runs[0]) runs[0].text = runs[0].text.replace(/^\s+/, '');
-  const last = runs[runs.length - 1];
-  if (last && 'text' in last) last.text = last.text.replace(/\s+$/, '');
-  return runs.filter((r) => 'code' in r || r.text !== '');
+  for (const r of raw) if ('text' in r && !('href' in r)) r.text = r.text.replace(/\s+/g, ' ');
+  if (raw[0] && 'text' in raw[0] && !('href' in raw[0])) raw[0].text = raw[0].text.replace(/^\s+/, '');
+  const last = raw[raw.length - 1];
+  if (last && 'text' in last && !('href' in last)) last.text = last.text.replace(/\s+$/, '');
+  const out = [];
+  for (const r of raw) {
+    if ('code' in r || 'href' in r) {
+      out.push(r);
+    } else if (r.text !== '') {
+      out.push(...linkifyText(r.text));
+    }
+  }
+  return out;
 };
 
 // Turn the children of an AppStream <description> into ordered blocks the
 // detail page renders: { type: 'p', runs } for paragraphs and
-// { type: 'list', items } for <ul>/<ol>, where each item is itself an array of
-// runs. See orderedRuns for the run shape.
+// { type: 'list', items } (with ordered: true for <ol>) for <ul>/<ol>, where
+// each item is itself an array of runs. See orderedRuns for the run shape.
 function blocksFrom(descChildren) {
   const blocks = [];
   for (const node of toArray(descChildren)) {
@@ -329,11 +566,12 @@ function blocksFrom(descChildren) {
       const runs = orderedRuns(node.p);
       if (runs.length) blocks.push({ type: 'p', runs });
     } else if ('ul' in node || 'ol' in node) {
+      const ordered = 'ol' in node;
       const items = toArray(node.ul || node.ol)
         .filter((c) => c && 'li' in c && isSourceLang(c)) // gettext puts translated <li>s inside the source <ul>
         .map((c) => orderedRuns(c.li))
         .filter((runs) => runs.length);
-      if (items.length) blocks.push({ type: 'list', items });
+      if (items.length) blocks.push(ordered ? { type: 'list', ordered: true, items } : { type: 'list', items });
     }
   }
   return blocks;
@@ -389,6 +627,9 @@ function readDescriptor(dir) {
   return existsSync(path) ? YAML.parse(readFileSync(path, 'utf8')) || {} : null;
 }
 
+const lookupIssue = issueLookup();
+const overridesByApp = new Map();
+
 // The remote FlatPark's install commands name, from the catalog gen-apps-json.sh
 // wrote next to the app files.
 let catalogRemote;
@@ -409,7 +650,18 @@ function parentOf(srcDir, id) {
     console.error(`[enrich] the parent ${id} of ${srcDir} is not in the registry`);
     process.exit(1);
   }
-  return { name: fy.name || id, manifest: parseManifest(manifest) };
+  return { name: fy.name || id, manifest: parseManifest(manifest), descriptor: fy };
+}
+
+// policy.dangerous_permissions -> Map(finish-arg without its :ro/:rw mode ->
+// reason). An entry still written as a bare string has no reason yet.
+function reasonsOf(fy) {
+  const out = new Map();
+  for (const e of toArray(fy?.policy?.dangerous_permissions)) {
+    const reason = typeof e?.reason === 'string' ? e.reason.trim().replace(/\s+/g, ' ') : '';
+    if (e?.permission && reason) out.set(baseFs(e.permission), reason);
+  }
+  return out;
 }
 
 function parseManifest(path) {
@@ -531,101 +783,6 @@ export function packagingOf(declared, derivedSupport) {
   return { level, items };
 }
 
-// Map a single Flatpak finish-arg to a human label + risk level + group.
-const NON_PERMISSION_FLAGS = new Set([
-  'require-version', 'env', 'extra-languages', 'cwd', 'metadata', 'sdk', 'command', 'runtime', 'version',
-]);
-
-function describePermission(arg) {
-  const eq = arg.indexOf('=');
-  const flag = (eq === -1 ? arg : arg.slice(0, eq)).replace(/^--/, '');
-  const value = eq === -1 ? '' : arg.slice(eq + 1);
-  // These are build/metadata directives, not sandbox holes — don't list them.
-  if (NON_PERMISSION_FLAGS.has(flag)) return null;
-  // `key` is what the site translates (`perm.<key>`, and `perm.<key>.detail`
-  // where there is one); `label`/`detail` are the English rendering, kept in the
-  // JSON so anything reading it directly still gets prose and so a locale
-  // missing the key degrades to English rather than to a raw key. `value` is
-  // already emitted, which is what fills the `{value}` placeholder in the
-  // open-ended ones.
-  const base = (key, label, level, group, detail) => ({
-    flag, value, key, label, level, group, detail: detail || '',
-  });
-
-  switch (flag) {
-    case 'share':
-      if (value === 'network') return base('share.network', 'Network access', 'caution', 'Network', 'Can reach the internet and local network');
-      if (value === 'ipc') return base('share.ipc', 'Inter-process communication', 'info', 'System', 'Shares the IPC namespace with the host');
-      return base('share.other', `Share: ${value}`, 'info', 'System');
-    case 'socket': {
-      const map = {
-        x11: ['socket.x11', 'X11 windowing system', 'caution', 'Display', 'Legacy display protocol; can observe input to other X11 windows'],
-        'fallback-x11': ['socket.fallback_x11', 'X11 (fallback)', 'info', 'Display'],
-        wayland: ['socket.wayland', 'Wayland display', 'safe', 'Display'],
-        pulseaudio: ['socket.pulseaudio', 'Audio (PulseAudio)', 'info', 'Devices'],
-        pipewire: ['socket.pipewire', 'Audio/video (PipeWire)', 'info', 'Devices'],
-        'session-bus': ['socket.session_bus', 'Full session bus access', 'warning', 'Services'],
-        'system-bus': ['socket.system_bus', 'Full system bus access', 'warning', 'Services'],
-        'ssh-auth': ['socket.ssh_auth', 'SSH agent', 'info', 'System'],
-        cups: ['socket.cups', 'Printing (CUPS)', 'info', 'System'],
-        'gpg-agent': ['socket.gpg_agent', 'GPG agent', 'info', 'System'],
-      };
-      const m = map[value];
-      return m ? base(m[0], m[1], m[2], m[3], m[4]) : base('socket.other', `Socket: ${value}`, 'info', 'System');
-    }
-    case 'device': {
-      const map = {
-        dri: ['device.dri', 'GPU acceleration', 'safe', 'Devices'],
-        all: ['device.all', 'All devices (incl. cameras, USB)', 'warning', 'Devices'],
-        kvm: ['device.kvm', 'Virtualization (KVM)', 'caution', 'Devices'],
-        shm: ['device.shm', 'Shared memory', 'info', 'Devices'],
-        input: ['device.input', 'Input devices', 'caution', 'Devices'],
-        usb: ['device.usb', 'USB devices', 'caution', 'Devices'],
-      };
-      const m = map[value];
-      return m ? base(m[0], m[1], m[2], m[3]) : base('device.other', `Device: ${value}`, 'info', 'Devices');
-    }
-    case 'filesystem': {
-      const v = value.replace(/:(ro|rw|create)$/, '');
-      const readOnly = value.endsWith(':ro');
-      const map = {
-        host: ['filesystem.host', 'All system files', 'warning', 'Filesystem'],
-        'host-os': ['filesystem.host_os', 'Host OS files', 'warning', 'Filesystem'],
-        'host-etc': ['filesystem.host_etc', 'Host /etc', 'warning', 'Filesystem'],
-        home: ['filesystem.home', 'Home folder', 'caution', 'Filesystem'],
-        // A grant on the path, but what it opens is the PipeWire daemon: every
-        // camera and other apps' video streams, with no portal asking first.
-        'xdg-run/pipewire-0': ['filesystem.pipewire', 'Direct PipeWire access', 'warning', 'Devices',
-          'Can open any camera and other apps\' video streams, including screen shares, without asking'],
-      };
-      const m = map[v];
-      // The read-only qualifier is a flag rather than part of the label: the
-      // site wraps the translated label with it, since word order differs.
-      // :ro doesn't restrict a socket, so the PipeWire grant takes no qualifier.
-      if (m && m[0] === 'filesystem.pipewire') return base(m[0], m[1], m[2], m[3], m[4]);
-      if (m) return { ...base(m[0], m[1] + (readOnly ? ' (read-only)' : ''), m[2], m[3]), readOnly };
-      return base('filesystem.other', `Files: ${value}`, 'caution', 'Filesystem');
-    }
-    case 'talk-name':
-      // Flatpak's own portal-adjacent bus name is narrow in scope but lets the
-      // app run `flatpak-spawn --host`, i.e. execute commands outside the
-      // sandbox — worth a step above the blanket 'info' every other talk-name
-      // gets.
-      if (value === 'org.freedesktop.Flatpak' || value.startsWith('org.freedesktop.Flatpak.')) {
-        return base('talk_name.flatpak', `Talk to ${value}`, 'caution', 'Services', 'Can run commands on the host via flatpak-spawn');
-      }
-      return base('talk_name', `Talk to ${value}`, 'info', 'Services');
-    case 'system-talk-name':
-      return base('system_talk_name', `System service: ${value}`, 'caution', 'Services');
-    case 'own-name':
-      return base('own_name', `Owns service ${value}`, 'info', 'Services');
-    case 'persist':
-      return base('persist', `Persistent storage: ${value}`, 'info', 'Filesystem');
-    default:
-      return base(value ? 'other.valued' : 'other', value ? `${flag}: ${value}` : flag, 'info', 'System');
-  }
-}
-
 async function enrichOne(file) {
   const path = join(appsDir, file);
   const base = JSON.parse(readFileSync(path, 'utf8'));
@@ -633,6 +790,7 @@ async function enrichOne(file) {
   const out = { ...base };
   delete out._srcDir;
   delete out._manifest;
+  delete out.catalogDetails;
 
   // defaults so the page can render unconditionally
   out.developer = '';
@@ -647,7 +805,10 @@ async function enrichOne(file) {
   out.runtimeVersion = '';
   out.command = '';
   out.proprietary = false;
+  out.cli = false;
+  out.webUi = false;
   out.maintainer = null;
+  out.upstreamIssues = '';
   out.permissions = [];
   let supportDerived = [];
   let packagingDeclared = [];
@@ -659,14 +820,35 @@ async function enrichOne(file) {
       // An extension has no permissions or runtime of its own: it runs inside
       // its parent with all of the parent's. A page that can't say so must
       // not say "fully sandboxed", so a missing parent stops the build.
+      // A shared extension (build.shared) has no parent at all: it runs in
+      // each app that declares it, on that app's runtime and with that app's
+      // permissions, so its page lists none of its own and names those apps.
+      // Its manifest's runtime is the build stand-in, never shown.
       const fy = readDescriptor(srcDir);
-      const parent = fy?.build?.extends ? parentOf(srcDir, fy.build.extends) : null;
+      const shared = isSharedDescriptor(fy);
+      const parent = fy?.build?.extends && !shared ? parentOf(srcDir, fy.build.extends) : null;
       const host = parent ? parent.manifest : m;
       if (parent) out.parent = { id: fy.build.extends, name: parent.name };
-      out.runtime = host.runtime || '';
-      out.runtimeVersion = host['runtime-version'] ? String(host['runtime-version']) : '';
+      if (shared) {
+        out.shared = true;
+        out.consumers = sharedLinks.users.get(base.id) ?? [];
+      } else {
+        out.runtime = host.runtime || '';
+        out.runtimeVersion = host['runtime-version'] ? String(host['runtime-version']) : '';
+        // The reason declared in policy.dangerous_permissions, shown next to
+        // the permission. An extension shows its parent's permissions, so
+        // their reasons come from the parent's descriptor.
+        const reasons = reasonsOf(parent ? parent.descriptor : fy);
+        out.permissions = toArray(host['finish-args']).map((arg) => {
+          const p = describePermission(arg);
+          const reason = p && reasons.get(baseFs(arg));
+          return p && reason ? { ...p, reason } : p;
+        }).filter(Boolean);
+      }
       out.command = m.command || '';
-      out.permissions = toArray(host['finish-args']).map(describePermission).filter(Boolean);
+      // The shared extensions this app mounts.
+      const uses = sharedLinks.uses.get(base.id) ?? [];
+      if (uses.length) out.uses = uses;
       supportDerived = supportFiles(m, readFileSync(base._manifest, 'utf8'));
       if (toArray(m.tags).includes('proprietary')) out.proprietary = true;
     }
@@ -704,6 +886,13 @@ async function enrichOne(file) {
         };
       }).filter((r) => r.version);
       out.developer = sourceText(comp.developer?.name) || sourceText(comp.developer_name) || '';
+      // Translated names upstream ships, keyed by site locale: a reader of
+      // the Chinese site knows 企业微信, not WeCom. Pages show the one for
+      // their locale; titles and the search index carry them next to the
+      // untagged name. Which xml:lang tags count for which locale is in
+      // i18n/config.mjs.
+      const names = localizedNames(comp.name, base.name);
+      if (Object.keys(names).length) out.names = names;
       const lic = parseLicense(textOf(comp.project_license));
       if (lic) out.license = lic;
       for (const u of toArray(comp.url)) {
@@ -721,18 +910,63 @@ async function enrichOne(file) {
     console.warn(`[enrich] ${base.id}: metainfo parse failed: ${e.message}`);
   }
 
-  // 3. flatpark.yml -> maintainer, website, policy
+  // 3. flatpark.yml -> maintainer, website, policy and catalog details
   try {
-    const fyPath = join(srcDir || '', 'flatpark.yml');
-    if (existsSync(fyPath)) {
-      const fy = YAML.parse(readFileSync(fyPath, 'utf8')) || {};
+    const fy = readDescriptor(srcDir);
+    if (fy) {
       if (fy.maintainer) out.maintainer = fy.maintainer;
       if (fy.website) out.website = fy.website;
+      // Developer identity (docs/packagers/basics.md): person/organization
+      // group by GitHub username, company by its site's host (www stripped).
+      // `href` is the external link the app page offers: the url when set,
+      // otherwise the GitHub profile.
+      const dev = fy.developer;
+      if (dev && typeof dev === 'object' && !Array.isArray(dev) && dev.type) {
+        const type = String(dev.type);
+        const github = dev.github ? String(dev.github) : '';
+        const url = dev.url ? String(dev.url) : '';
+        const name = dev.name ? String(dev.name).trim() : '';
+        let host = '';
+        if (url) {
+          try { host = new URL(url).hostname.toLowerCase().replace(/^www\./, ''); } catch { /* audit reports */ }
+        }
+        const slug = (type === 'company' ? host : github.toLowerCase()).replace(/[^a-z0-9._-]+/g, '-');
+        if (slug) {
+          const key = type === 'company' ? `url:${slug}` : `github:${slug}`;
+          const href = url || (github ? `https://github.com/${github}` : '');
+          out.developerInfo = { type, github, url, name, key, slug, href };
+          if (name) out.developer = name;
+          else if (!out.developer) out.developer = github || slug;
+        }
+      }
       if (fy.policy?.proprietary) out.proprietary = true;
       if (fy.build?.mode) out.buildMode = fy.build.mode;
       out.upstreamApproved = !!fy.catalog?.upstream_approved; // upstream developer consented to this listing
+      // Upstream's own tracker, for the app page's "Upstream issues" row
+      // (scripts/lib/catalog-details.mjs); the metainfo bugtracker stays
+      // FlatPark's prefilled form.
+      if (typeof fy.catalog?.upstream_issues === 'string') {
+        const upstreamIssues = fy.catalog.upstream_issues.trim();
+        const problem = upstreamIssues && upstreamIssuesProblem(upstreamIssues);
+        if (problem) console.warn(`[enrich] ${base.id}: catalog.upstream_issues ${upstreamIssues}: ${problem}`);
+        else if (upstreamIssues) out.upstreamIssues = upstreamIssues;
+      }
+      out.cli = fy.catalog?.interface === 'cli';
+      out.webUi = fy.catalog?.interface === 'web';
       packagingDeclared = fy.packaging;
       out.requires = requiresOf(fy);
+      const { known_bugs, ...details } = catalogDetails(fy.catalog);
+      if (known_bugs) {
+        const bugs = (await Promise.all(known_bugs.map(lookupIssue))).filter(Boolean);
+        if (bugs.length) details.known_bugs = bugs;
+      }
+      if (details.optional_overrides) {
+        details.optional_overrides = details.optional_overrides.map((override) => ({
+          ...override,
+          permissions: overridePermissions(override.args),
+        }));
+      }
+      if (Object.keys(details).length) out.catalogDetails = details;
     }
   } catch (e) {
     console.warn(`[enrich] ${base.id}: flatpark.yml parse failed: ${e.message}`);
@@ -745,13 +979,22 @@ async function enrichOne(file) {
   }
   out.installCmd = installWith(base.installCmd, [out]);
 
-  out.screenshots = await cacheScreenshots(out.id, out.screenshots);
+  const iconThumb = await cacheIconThumb(out.id, out.icon);
+  if (iconThumb) out.iconThumb = iconThumb;
+
+  out.screenshots = await cacheScreenshots(out.id, out.screenshots, srcDir);
 
   if (!out.website) out.website = out.urls.homepage || '';
   if (out.license?.label === 'Proprietary') out.proprietary = true;
 
-  // Catalog facets for sort + filter (homepage / browse page).
-  out.section = sectionFor(out.category);
+  // Catalog facets for sort + filter (homepage / browse page). An extension
+  // is not an app of its own: it files under the `extensions` section, which
+  // the lists leave out unless it is asked for, and its parent's page lists it.
+  out.section = out.parent || out.shared ? 'extensions' : sectionFor(out.category);
+  // Every section the app is listed in: its own, then those its
+  // subcategories belong to (docs/packagers/categories.md).
+  out.subcategories = out.section === 'extensions' ? [] : out.subcategories || [];
+  out.sections = out.section === 'extensions' ? ['extensions'] : sectionsFor(out.category, out.subcategories);
   out.upstreamApproved = out.upstreamApproved || false;
   // Editor's pick and the shield are independent axes: a pick needs no
   // approval, an approval earns no pick.
@@ -760,9 +1003,10 @@ async function enrichOne(file) {
   out.featuredRank = out.featured ? pickRank : null;
   enrichedIds.add(out.id);
   // Prefer upstream release date; fall back to registry commit time.
-  out.updated = out.releases?.[0]?.date || gitUpdated(srcDir) || '';
+  const git = gitDates(srcDir);
+  out.updated = out.releases?.[0]?.date || git.updated || '';
   // Listing date — when we added the app, never an upstream date.
-  out.added = gitAdded(srcDir);
+  out.added = git.added;
   // Only new installs in the last 30 days are shown, and Popular sorts by
   // them: updates count the same people again every release (rewarding apps
   // that ship daily), and all-time figures only reach back to when counting
@@ -785,6 +1029,9 @@ async function enrichOne(file) {
   if (stars) out.upstreamStars = stars;
 
   writeFileSync(path, JSON.stringify(out, null, 2) + '\n');
+  if (out.catalogDetails?.optional_overrides) {
+    overridesByApp.set(out.id, out.catalogDetails.optional_overrides);
+  }
   return out.id;
 }
 
@@ -793,25 +1040,47 @@ if (!existsSync(appsDir)) {
   process.exit(0);
 }
 const files = readdirSync(appsDir).filter((f) => f.endsWith('.json'));
+// A few apps at a time: most of an app's time is waiting on a screenshot
+// download (up to 20 s when upstream is slow) or on sharp, neither of which
+// needs the others to wait.
+const CONCURRENCY = Number(process.env.FLATPARK_ENRICH_JOBS) || 8;
 let n = 0;
-for (const f of files) {
-  try {
-    await enrichOne(f);
-    n += 1;
-  } catch (e) {
-    console.warn(`[enrich] ${f}: ${e.message}`);
-  }
-}
+let next = 0;
+await Promise.all(
+  Array.from({ length: Math.min(CONCURRENCY, files.length) }, async () => {
+    while (next < files.length) {
+      const f = files[next++];
+      try {
+        await enrichOne(f);
+        n += 1;
+      } catch (e) {
+        console.warn(`[enrich] ${f}: ${e.message}`);
+      }
+    }
+  }),
+);
 console.log(`[enrich] enriched ${n}/${files.length} app file(s) in ${appsDir}`);
+// Per-app JSON is stripped from the published site. Expose the structured
+// override entries on the public catalog for clients such as Parkland.
+const catalogPath = join(dataDir, 'catalog.json');
+if (existsSync(catalogPath)) {
+  const catalog = JSON.parse(readFileSync(catalogPath, 'utf8'));
+  for (const app of catalog.apps) {
+    delete app.optional_overrides;
+    const overrides = overridesByApp.get(app.id);
+    if (overrides) app.optional_overrides = overrides;
+  }
+  writeFileSync(catalogPath, JSON.stringify(catalog, null, 2) + '\n');
+}
 for (const id of editorPicks) {
   if (!enrichedIds.has(id)) console.warn(`[enrich] featured list names unknown app ${id}`);
 }
 
 // Drop cached webps no longer referenced by any app (renamed after an upstream
-// screenshot swap, or a removed app). Only when every app enriched cleanly —
-// a skipped app keeps its old JSON pointing at its old files, so pruning them
-// would break its detail page.
-if (n === files.length && existsSync(shotsDir)) {
+// screenshot swap or icon edit, or a removed app). Only when every app enriched
+// cleanly — a skipped app keeps its old JSON pointing at its old files, so
+// pruning them would break its detail page.
+if (cacheShots && n === files.length && existsSync(shotsDir)) {
   let pruned = 0;
   for (const f of readdirSync(shotsDir)) {
     if (f.endsWith('.webp') && !keptShots.has(f)) {
@@ -820,4 +1089,14 @@ if (n === files.length && existsSync(shotsDir)) {
     }
   }
   if (pruned) console.log(`[enrich] pruned ${pruned} orphaned screenshot(s)`);
+}
+if (n === files.length && existsSync(iconsDir)) {
+  let pruned = 0;
+  for (const f of readdirSync(iconsDir)) {
+    if (ICON_THUMB_RE.test(f) && !keptIconThumbs.has(f)) {
+      rmSync(join(iconsDir, f));
+      pruned += 1;
+    }
+  }
+  if (pruned) console.log(`[enrich] pruned ${pruned} orphaned icon thumbnail(s)`);
 }

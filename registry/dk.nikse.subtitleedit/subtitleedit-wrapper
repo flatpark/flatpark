@@ -13,17 +13,14 @@ mkdir -p "$DOTNET_BUNDLE_EXTRACT_BASE_DIR"
 # what is named here, and nothing else in the sandbox is shadowed by them.
 X=/app/extra
 
-# The stacks come BEFORE /app/lib, and the order is load-bearing. mpv-stack
-# still ships its own libass.so.9 (0.17.3) into /app/lib, and ffmpeg-full ships
-# the 0.17.4 it was built against in its own lib/: with /app/lib first, ffmpeg
-# would bind mpv-stack's older copy. Stacks first gives every process in the
-# sandbox one libass, ffmpeg-full's. /app/lib still comes last, for libmpv.so.2
-# and libplacebo, which Subtitle Edit dlopens for the video preview.
+# mpv-stack is on the path for libmpv.so.2 and libplacebo, which Subtitle Edit
+# dlopens for the video preview. libmpv takes ffmpeg-full's libass: apply_extra
+# removes the stack's own copy, so there is one in the sandbox.
 export LD_LIBRARY_PATH="\
 $X/ffmpeg-full/lib:\
 $X/leptonica/lib:$X/tesseract/lib:\
 $X/uchardet/lib:\
-/app/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+$X/mpv-stack/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 
 # Tools the app shells out to: ffmpeg/ffprobe for probing and burn-in, tesseract
 # for OCR of image-based subtitles, 7zr for the .7z downloads the app offers.

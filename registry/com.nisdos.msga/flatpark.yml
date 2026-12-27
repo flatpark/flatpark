@@ -1,0 +1,40 @@
+id: com.nisdos.msga
+name: MSGA
+summary: Fast native Slack client
+website: https://msga.app/
+source_url: https://github.com/punarinta/make-slack-great-again
+developer:
+  type: person
+  github: punarinta
+build:
+  manifest: com.nisdos.msga.yml
+  branch: stable
+  mode: extra-data
+catalog:
+  upstream_approved: true
+  category: Communication
+  subcategories: [team-chat]
+  tags:
+    - Slack
+    - Chat
+    - Messaging
+    - Claude Code
+  host_setup:
+    - en: "To use Claude Code sessions, install Claude Code on the host."
+      zh-Hans: "要使用 Claude Code 会话，请先在宿主机上安装 Claude Code。"
+    - en: "Install Google Chrome on the host to use the Google Chrome sign-in option."
+      zh-Hans: "要使用 Google Chrome 登录选项，请先在宿主机上安装 Google Chrome。"
+  optional_overrides:
+    - id: claude-code-and-chrome
+      args: ["--talk-name=org.freedesktop.Flatpak", "--filesystem=host"]
+      detail:
+        en: "Enable Claude Code and Chrome sign-in after host setup. This permits host command execution and broad filesystem access."
+update:
+  command: ./resolve-update.sh
+# The update sweep fetches this file from source_url's default branch and opens
+# an issue when its finish-args or modules differ. It does not edit this package.
+upstream:
+  manifest: packaging/flatpak/com.nisdos.msga.yml
+policy:
+  proprietary: false
+  dangerous_permissions: []

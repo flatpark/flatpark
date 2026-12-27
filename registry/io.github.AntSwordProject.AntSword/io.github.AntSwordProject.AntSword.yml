@@ -1,0 +1,80 @@
+id: io.github.AntSwordProject.AntSword
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+# Electron app: layer in the Electron base app, which ships zypak. zypak
+# redirects Chromium's SUID sandbox onto the Flatpak sandbox so the app keeps an
+# internal sandbox (the wrapper runs it via zypak-wrapper) instead of
+# --no-sandbox. The base is merged into the app at build time; the payload itself
+# is still the vendor's own release, fetched as extra-data.
+base: org.electronjs.Electron2.BaseApp
+base-version: "26.08"
+command: antsword
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # AntSword's official Linux build is the AntSword-Loader Electron zip. This
+  # repackages it unmodified (the loader tree unpacked at install time, not
+  # rebuilt). The bundled Electron 4 / Chromium 69 links GTK3, NSS, CUPS, ATK,
+  # X11 and friends, all shipped by org.freedesktop.Platform 26.08 and the
+  # Electron base app (verified against the launcher's NEEDED set).
+  - --share=ipc
+  # Core feature: AntSword is a website/webshell management client, so it talks
+  # to the remote servers you configure over the network; on first run the
+  # loader also downloads the AntSword source from the official GitHub repo.
+  - --share=network
+  # The bundled Chromium 69 / Electron 4 (2019) predates the Ozone/Wayland
+  # backend and links only X11 (no libwayland in its NEEDED set), so grant X11.
+  - --socket=x11
+  # GPU-accelerated rendering; falls back to software rendering when absent.
+  - --device=dri
+  # Strip a leaked ELECTRON_RUN_AS_NODE from the sandbox env so the binary - and
+  # zypak's spawned zygote children, which the wrapper's own unset cannot reach -
+  # always start as the GUI app rather than as plain Node.
+  - --unset-env=ELECTRON_RUN_AS_NODE
+  # The loader asks for a working directory, and the sandbox shows the picker only
+  # an almost empty home. Give it a persistent folder to choose: ~/AntSword is
+  # kept under ~/.var/app/<id>/AntSword, so the working directory, the downloaded
+  # AntSword source and its data survive restarts, with no access to the real home.
+  - --persist=AntSword
+  # Not granted by default - for a working directory somewhere else in your home:
+  #   --filesystem=home
+modules:
+  - name: antsword
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 antsword-wrapper /app/bin/antsword
+      - install -Dm644 io.github.AntSwordProject.AntSword.desktop /app/share/applications/io.github.AntSwordProject.AntSword.desktop
+      - install -Dm644 io.github.AntSwordProject.AntSword.metainfo.xml /app/share/metainfo/io.github.AntSwordProject.AntSword.metainfo.xml
+      - install -Dm644 io.github.AntSwordProject.AntSword.png /app/share/icons/hicolor/512x512/apps/io.github.AntSwordProject.AntSword.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      # Upstream's official AntSword-Loader Electron builds, fetched at install
+      # time. Both arches use the same filename so apply_extra unpacks one name.
+      - type: extra-data
+        filename: antsword.zip
+        only-arches:
+          - x86_64
+        url: https://github.com/AntSwordProject/AntSword-Loader/releases/download/4.0.3/AntSword-Loader-v4.0.3-linux-x64.zip
+        sha256: 18fe824ce6779de9269d056c53f989f539b2ef932b8ca31625eaa18262cb3e81
+        size: 75156471
+      - type: extra-data
+        filename: antsword.zip
+        only-arches:
+          - aarch64
+        url: https://github.com/AntSwordProject/AntSword-Loader/releases/download/4.0.3/AntSword-Loader-v4.0.3-linux-arm64.zip
+        sha256: 5667a3896f6aac9fd3161136ec8ca1cbe6e8d9763e1663c71120ece52c542520
+        size: 59220013
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: antsword-wrapper
+      - type: file
+        path: io.github.AntSwordProject.AntSword.desktop
+      - type: file
+        path: io.github.AntSwordProject.AntSword.metainfo.xml
+      - type: file
+        path: io.github.AntSwordProject.AntSword.png

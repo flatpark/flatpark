@@ -3,6 +3,9 @@ name: Craft Anything
 summary: Open-source software explorer and binary analysis workbench
 website: https://getartcraft.com/apps/craft-anything
 source_url: https://github.com/storytold/craft-anything
+developer:
+  type: organization
+  github: storytold
 build:
   manifest: ai.storyteller.craft-anything.yml
   branch: stable
@@ -10,6 +13,7 @@ build:
   arches: [x86_64, aarch64]
 catalog:
   category: Development
+  subcategories: [reverse-engineering]
   tags:
     - Reverse Engineering
     - Disassembler
@@ -17,10 +21,16 @@ catalog:
     - Rust
 update:
   command: ./resolve-update.sh
+# The update sweep fetches this file from source_url's default branch and opens
+# an issue when its finish-args or modules differ. It does not edit this package.
+upstream:
+  manifest: packaging/linux/flatpak/ai.storyteller.craft-anything.yml
 policy:
   proprietary: false
   dangerous_permissions:
-    # Upstream's own manifest grants read-only home so binaries and files
-    # passed by path (command line, recent targets) can be inspected; it is
-    # never writable. Open dialogs go through the file-chooser portal.
-    - --filesystem=home:ro
+    - permission: --filesystem=home:ro
+      reason: >-
+        Read-only, so Craft Anything can inspect the binaries and files you pass
+        it by path (on the command line or from recent targets). It can't write
+        there, but it can read everything in your home folder, SSH keys and
+        browser profiles included. Upstream's own Flatpak grants the same.

@@ -1,0 +1,38 @@
+id: org.ffmpeg.FFmpeg
+name: FFmpeg
+summary: Convert and inspect audio and video from the command line
+website: https://ffmpeg.org/
+source_url: https://github.com/flatpark/prebuilt
+developer:
+  type: organization
+  github: FFmpeg
+build:
+  manifest: org.ffmpeg.FFmpeg.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64]
+catalog:
+  interface: cli
+  category: AudioVideo
+  subcategories: [media-conversion]
+  tags: [Video, Audio, Conversion, Terminal, Transcoder, FFprobe, Video Converter]
+  stars_repo: FFmpeg/FFmpeg
+  optional_overrides:
+    - id: removable-drives
+      args: ["--filesystem=/run/media"]
+      detail:
+        en: "Read or write media on removable drives."
+update:
+  command: ./resolve-update.sh
+  # flatpark/prebuilt carries one tag line per library; only ffmpeg-full-v*
+  # is this package.
+  stale_ignore: '^(?!ffmpeg-full-)'
+policy:
+  proprietary: false
+  dangerous_permissions:
+    # See docs/packagers/solutions/command-line-tools.md.
+    - permission: --filesystem=home
+      reason: >-
+        ffmpeg and ffprobe read and write the files you name on the command
+        line, relative to the folder you run them in, so they reach your whole
+        home folder.

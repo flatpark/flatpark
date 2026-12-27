@@ -1,0 +1,30 @@
+id: com.xtremedownloadmanager.XDM
+name: Xtreme Download Manager
+summary: Download accelerator and video downloader
+website: https://xtremedownloadmanager.com/
+source_url: https://github.com/subhra74/xdm
+developer:
+  type: person
+  github: subhra74
+build:
+  manifest: com.xtremedownloadmanager.XDM.yml
+  mode: extra-data
+  arches: [x86_64, aarch64]
+catalog:
+  category: Network
+  subcategories: [downloads]
+  tags: [Downloads, Video, Torrents, Magnet Links]
+  optional_overrides:
+    - id: run-media-access
+      args: ["--filesystem=/run/media", "--filesystem=/media", "--filesystem=/mnt"]
+      detail:
+        en: "Open and save files on removable media and other mounted drives."
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --filesystem=xdg-config/autostart
+      reason: >-
+        XDM writes its desktop entry for starting minimized at login. This also
+        lets it change other programs that run at login.

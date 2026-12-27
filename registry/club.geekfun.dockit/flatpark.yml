@@ -3,12 +3,16 @@ name: DocKit
 summary: Desktop GUI client for Elasticsearch, OpenSearch, DynamoDB and MongoDB
 website: https://www.geekfun.club/products/dockit/
 source_url: https://github.com/geek-fun/dockit
+developer:
+  type: organization
+  github: geek-fun
 build:
   manifest: club.geekfun.dockit.yml
   branch: stable
   mode: extra-data
 catalog:
   category: Development
+  subcategories: [databases]
   upstream_approved: true
   tags:
     - Database
@@ -17,6 +21,11 @@ catalog:
     - OpenSearch
     - MongoDB
     - DynamoDB
+  optional_overrides:
+    - id: host-ssh-keys
+      args: ["--filesystem=~/.ssh:ro", "--socket=ssh-auth"]
+      detail:
+        en: "Use host SSH keys, configuration and the SSH agent for tunnels."
 update:
   command: ./resolve-update.sh
 policy:

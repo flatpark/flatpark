@@ -23,17 +23,59 @@ finish-args:
   - --share=ipc
   # wgpu GPU compositor (Vulkan, or GL as a fallback).
   - --device=dri
+  # Screen readers: AccessKit publishes the window over AT-SPI on the
+  # accessibility bus; without it Orca cannot see the app. As upstream (#4612).
+  - --talk-name=org.a11y.Bus
+  # Printing. craft-print lists printers with lpstat, reads the default with
+  # lpoptions and sends jobs with lp. The runtime has libcups and lpr, not
+  # those tools, and without the CUPS socket the Print dialog stays empty.
+  # cups-client below ships them. Avahi is how `lpstat -e` finds driverless
+  # printers. ~/.cups is read-only: the default printer, saved options and a
+  # ServerName.
+  - --socket=cups
+  - --system-talk-name=org.freedesktop.Avahi
+  - --filesystem=~/.cups:ro
   # Open/Save go through the file-chooser portal. Documents and Downloads,
   # where PDFs usually live, are granted so files passed by path (command
   # line, Open Recent, saving next to the original) keep working there.
   - --filesystem=xdg-documents
   - --filesystem=xdg-download
+  # Update checks, the optional --control automation server and a CUPS
+  # server named by address, as upstream.
+  - --share=network
+  # Reads fonts kept "in Craft apps only" from the shared Craft font store
+  # (storytold/fontcraft#66). Read-only, only this folder, as upstream.
+  - --filesystem=xdg-data/craft-fonts:ro
   # Deliberately not granted:
-  #   --share=network          -> the optional --control automation server
-  #                               listens on 127.0.0.1 inside the sandbox; the
-  #                               metainfo documents the override that exposes it
   #   --filesystem=home / host -> everything else goes through the portals
 modules:
+  # lp, lpstat and lpoptions from FlatPark's prebuilt cups-client stack: the
+  # same build as upstream's cups-client module (CUPS 2.4.20, libcups linked
+  # statically) plus upstream's socket wrapper; the tag's manifest records the
+  # sources. apply_extra unpacks it to /app/extra/cups-client; the links below
+  # put the tools on PATH and dangle until then. Extra-data, not built here: a
+  # dependency is never compiled in an app's manifest
+  # (docs/packagers/prebuilt.md). Kept as its own module so the module names
+  # match upstream's manifest.
+  - name: cups-client
+    buildsystem: simple
+    build-commands:
+      - for tool in lp lpoptions lpstat; do install -d /app/bin; ln -s "/app/extra/cups-client/bin/$tool" "/app/bin/$tool"; done
+    sources:
+      - type: extra-data
+        filename: cups-client.tar.xz
+        only-arches:
+          - x86_64
+        url: https://github.com/flatpark/prebuilt/releases/download/cups-client-v1/cups-client-cups-client-v1-fd-26.08-x86_64.tar.xz
+        sha256: a96f57051ab61c98c73d99fed4dbe05a040fb2d1dbd353e1241d79b3aefea851
+        size: 266076
+      - type: extra-data
+        filename: cups-client.tar.xz
+        only-arches:
+          - aarch64
+        url: https://github.com/flatpark/prebuilt/releases/download/cups-client-v1/cups-client-cups-client-v1-fd-26.08-aarch64.tar.xz
+        sha256: 7005c45fe7b1ebd24ed1146c47af34f00526407015cd7cbca5f0e1bbae37d909
+        size: 238968
   - name: pdfcraft
     buildsystem: simple
     build-commands:
@@ -49,16 +91,16 @@ modules:
         filename: pdfcraft.tar.gz
         only-arches:
           - x86_64
-        url: https://github.com/storytold/pdfcraft/releases/download/v0.21.0/pdfcraft-0.21.0-linux-x86_64.tar.gz
-        sha256: 79a8c76e23ad6e671de3b856a476936afc000f8aa7fefff190d43de62fa35ba1
-        size: 121173300
+        url: https://github.com/storytold/pdfcraft/releases/download/v0.23.2/pdfcraft-0.23.2-linux-x86_64.tar.gz
+        sha256: 82285d45bd9ca450ac4531328d45bb25f1a6063ce9a8ef3e80ca76578ea4857e
+        size: 162220055
       - type: extra-data
         filename: pdfcraft.tar.gz
         only-arches:
           - aarch64
-        url: https://github.com/storytold/pdfcraft/releases/download/v0.21.0/pdfcraft-0.21.0-linux-aarch64.tar.gz
-        sha256: 1cd79a184d58aa2392fbdc007560e3939878d96f12b2c06c96f4f385fc613d09
-        size: 116743461
+        url: https://github.com/storytold/pdfcraft/releases/download/v0.23.2/pdfcraft-0.23.2-linux-aarch64.tar.gz
+        sha256: 77a7de0e073891b60b47f114aca292762fcd98e78b4cdb4eb06fa742284ef5f3
+        size: 155478704
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

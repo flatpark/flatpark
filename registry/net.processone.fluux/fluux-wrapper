@@ -1,0 +1,16 @@
+#!/bin/sh
+set -eu
+
+# /app/extra/fluux/net.processone.fluux is a symlink, made by apply_extra, to
+# the Tauri (WebKitGTK) binary of upstream's tarball. The binary links only
+# libraries in org.gnome.Platform and dlopens libayatana-appindicator for the
+# tray icon; the manifest builds that library into /app/lib, which is already on
+# the runtime's search path. Flatpak points the XDG base directories at
+# ~/.var/app/net.processone.fluux, so the app's data and settings need no
+# redirection.
+
+# No WEBKIT_DISABLE_DMABUF_RENDERER here: Fluux sets it to 1 itself, always,
+# in a static constructor before WebKitGTK starts (apps/fluux/src-tauri/src/
+# main.rs, v0.19.0), so a wrapper value never reached the app.
+
+exec /app/extra/fluux/net.processone.fluux "$@"

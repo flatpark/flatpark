@@ -1,0 +1,33 @@
+id: io.github.mikf.gallery_dl
+name: gallery-dl
+summary: Download image galleries from supported websites
+website: https://github.com/mikf/gallery-dl
+source_url: https://github.com/mikf/gallery-dl
+developer:
+  type: person
+  github: mikf
+build:
+  manifest: io.github.mikf.gallery_dl.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64]
+catalog:
+  interface: cli
+  category: Network
+  subcategories: [downloads]
+  tags: [Downloader, Images, CLI]
+  optional_overrides:
+    - id: removable-drives
+      args: ["--filesystem=/run/media"]
+      detail:
+        en: "Download files to removable drives."
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --filesystem=home
+      reason: >-
+        A command-line tool saves galleries under your current directory, which
+        has to be visible. It can read and change any file in your home folder;
+        the menu launcher saves to Downloads.

@@ -1,0 +1,11 @@
+#!/bin/sh
+# Starts the app as upstream's own Flatpak launcher does. NEGS_DATA_DIR and
+# NEGS_PACKAGE_ROOT are set in the manifest's finish-args.
+
+# The engine helpers find OpenBLAS beside them in lib/negs/ (they carry no
+# RUNPATH); upstream's launcher adds the same directory. Prepended to the
+# list, so it stays in the wrapper.
+LD_LIBRARY_PATH="/app/extra/negs/lib/negs${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export LD_LIBRARY_PATH
+
+exec /app/extra/negs/lib/negs/negs "$@"

@@ -3,6 +3,9 @@ name: LightCraft
 summary: Open-source photo library and raw developer in the Lightroom mould
 website: https://getartcraft.com/apps/lightcraft
 source_url: https://github.com/storytold/lightcraft
+developer:
+  type: organization
+  github: storytold
 build:
   manifest: ai.storyteller.lightcraft.yml
   branch: stable
@@ -10,13 +13,23 @@ build:
   arches: [x86_64, aarch64]
 catalog:
   category: Graphics
+  subcategories: [photography]
   tags:
     - Photo
     - RAW
     - Photography
     - Rust
+  optional_overrides:
+    - id: home-files
+      args: ["--filesystem=home"]
+      detail:
+        en: "Open files by path anywhere in your home folder (command line, Open Recent)."
 update:
   command: ./resolve-update.sh
+# The update sweep fetches this file from source_url's default branch and opens
+# an issue when its finish-args or modules differ. It does not edit this package.
+upstream:
+  manifest: packaging/linux/flatpak/ai.storyteller.lightcraft.yml
 policy:
   proprietary: false
   dangerous_permissions: []

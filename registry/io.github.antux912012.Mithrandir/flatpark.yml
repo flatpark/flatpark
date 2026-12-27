@@ -1,0 +1,64 @@
+id: io.github.antux912012.Mithrandir
+name: Mithrandir
+summary: System cleaner, optimizer and hardware power manager
+website: https://github.com/Antux912012/mithrandir
+source_url: https://github.com/Antux912012/mithrandir
+build:
+  manifest: io.github.antux912012.Mithrandir.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64]
+developer:
+  type: person
+  github: Antux912012
+catalog:
+  upstream_issues: https://github.com/Antux912012/mithrandir/issues
+  category: System
+  subcategories: [system-tools]
+  upstream_approved: true
+  tags:
+    - System
+    - Cleaner
+    - Optimizer
+    - Power
+    - Telemetry
+    - GTK4
+    - Rust
+    - Cache Cleaner
+update:
+  command: ./resolve-update.sh
+upstream:
+  manifest: io.github.antux912012.Mithrandir.yml
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --filesystem=home
+      reason: >-
+        Mithrandir cleans caches, thumbnails, logs and temporary files across
+        your home folder. It can read, change and delete any file there.
+    - permission: --filesystem=~/.var/app
+      reason: >-
+        Cleans the caches of your other Flatpak apps. It can read and change
+        those apps' data too, including their settings, saved logins and browser
+        profiles.
+    - permission: --talk-name=org.freedesktop.Flatpak
+      reason: >-
+        Mithrandir manages the system it runs on: cache cleaning, systemd
+        services, GRUB, Btrfs snapshots, power and kernel settings and
+        uninstalling software all run on the host through flatpak-spawn. It can
+        run any command there as you.
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        Granted as upstream's manifest grants it; no Mithrandir feature that
+        stores secrets in the system keyring (GNOME Keyring and other Secret
+        Service keyrings) was found. It can reach the secrets kept there.
+    - permission: --system-talk-name=org.freedesktop.systemd1
+      reason: >-
+        Manages systemd startup and system services. Authorized operations can
+        start code outside the sandbox with system service privileges; host
+        authorization still applies.
+packaging:
+  - kind: host-command
+    detail:
+      en: "Everything the app does (cleaning, services, GRUB, snapshots, power settings) runs on your system through a host-command bridge (flatpak-spawn), outside the sandbox. Commands the AI assistant proposes run the same way when you click Execute Fix or Apply Fix, and as root after a password prompt when they use sudo."
+      zh-Hans: "应用的所有操作（清理、服务、GRUB、快照、电源设置）都通过宿主命令桥（flatpak-spawn）在你的系统上、沙箱之外运行。AI 助手建议的命令在你点击 Execute Fix 或 Apply Fix 后也这样运行；命令里带 sudo 时，输入密码后以 root 身份运行。"

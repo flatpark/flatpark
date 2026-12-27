@@ -1,0 +1,55 @@
+id: com.kang.nyaterm
+name: NyaTerm
+summary: Remote terminal workspace for SSH, SFTP, serial, RDP and VNC
+website: https://nyaterm.app
+source_url: https://github.com/nyakang/nyaterm
+developer:
+  type: person
+  github: nyakang
+build:
+  manifest: com.kang.nyaterm.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64, aarch64]
+catalog:
+  category: System
+  subcategories: [remote-access, terminals]
+  upstream_approved: true
+  tags:
+    - SSH
+    - SFTP
+    - Serial
+    - Terminal
+    - Remote
+    - GPUI
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --talk-name=org.freedesktop.Flatpak
+      reason: >-
+        Local terminal tabs open your login shell on the host through
+        flatpak-spawn, as a terminal outside the sandbox would. The permission
+        lets the app run any command on the host.
+    - permission: --filesystem=home
+      reason: >-
+        Reads ~/.ssh (keys and config import), is the local side of SFTP
+        transfers and the file browser, and holds NyaTerm's own hosts, settings
+        and vault in ~/.nyaterm. Read-write access to your whole home folder.
+    - permission: --device=all
+      reason: >-
+        Serial sessions open /dev/ttyS*, /dev/ttyUSB* and similar ports, which
+        no narrower grant exposes. It also opens webcams, USB and other devices.
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        NyaTerm keeps your saved passwords, key passphrases and the vault key in
+        the system keyring (GNOME Keyring and other Secret Service keyrings).
+
+# What this package does around the vendor's build; shown on the site as the
+# packaging level. See docs/packagers/playbook.md (golden rule 1).
+packaging:
+  - kind: host-command
+    detail:
+      en: "A local terminal tab opens your login shell on the host through flatpak-spawn, with the same access as a terminal outside the sandbox."
+      zh-Hans: "本地终端标签页通过 flatpak-spawn 打开你在宿主系统上的登录 shell，权限与沙箱外的终端相同。"

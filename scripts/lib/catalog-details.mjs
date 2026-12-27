@@ -1,0 +1,120 @@
+// The descriptor schema is shared by the audit and the site exporter.
+export const detailFields = [
+  'host_setup', 'web_ui', 'optional_overrides', 'known_limitations', 'known_bugs',
+];
+
+const record = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
+const shape = (value, keys) => record(value) && Object.keys(value).every((key) => keys.includes(key));
+const text = (value) => typeof value === 'string' && !!value.trim();
+const localized = (value) => record(value) && text(value.en) &&
+  Object.entries(value).every(([lang, entry]) => /^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/.test(lang) && text(entry));
+const list = (value, valid) => Array.isArray(value) && value.length > 0 && value.every(valid);
+const unique = (values) => new Set(values).size === values.length;
+
+// The same probe is used for individual audits and the PR's dependency setup.
+export const hasCatalogDetails = (source) => detailFields.some((field) => source.includes(field));
+
+function localUrl(value) {
+  if (typeof value !== 'string' || !/^https?:\/\/[^\s\\]+$/.test(value)) return false;
+  try {
+    const url = new URL(value);
+    return !url.username && !url.password &&
+      ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+  } catch {
+    return false;
+  }
+}
+
+// Values accepted by Flatpak for the corresponding context switches. The
+// structured format takes one literal argv element and leaves scope and the
+// application ID to the consumer.
+const shares = ['ipc', 'network'];
+const sockets = [
+  'x11', 'wayland', 'fallback-x11', 'pulseaudio', 'system-bus', 'session-bus',
+  'ssh-auth', 'pcsc', 'cups', 'gpg-agent', 'inherit-wayland-socket',
+];
+const devices = ['dri', 'input', 'usb', 'kvm', 'shm', 'all'];
+const features = ['devel', 'multiarch', 'bluetooth', 'canbus', 'per-app-dev-shm'];
+const enums = {
+  share: shares, unshare: shares,
+  socket: sockets, nosocket: sockets,
+  device: devices, nodevice: devices,
+  allow: features, disallow: features,
+};
+const envName = /^[A-Za-z_][A-Za-z0-9_]*$/;
+const busName = /^(?:[A-Za-z_-][A-Za-z0-9_-]*\.)+(?:[A-Za-z_-][A-Za-z0-9_-]*|\*)$/;
+const filesystem = /^(?:host(?:-os|-etc|-root)?|home|(?:\/|~\/)[^:]*|xdg-(?:desktop|documents|download|music|pictures|public-share|videos|templates|config|cache|data)(?:\/[^:]+)?|xdg-run\/[^:]+)$/;
+const filesystemPath = (value) => filesystem.test(value) && !value.split('/').includes('..');
+
+function overrideArg(arg) {
+  const match = typeof arg === 'string' && /^--([a-z-]+)=([^\x00-\x1f\x7f]+)$/.exec(arg);
+  if (!match) return false;
+  const [, flag, value] = match;
+  if (Object.hasOwn(enums, flag)) return enums[flag].includes(value);
+  switch (flag) {
+    case 'env': {
+      const separator = value.indexOf('=');
+      return separator > 0 && envName.test(value.slice(0, separator));
+    }
+    case 'unset-env':
+      return envName.test(value);
+    case 'talk-name':
+    case 'no-talk-name':
+    case 'system-talk-name':
+    case 'system-no-talk-name':
+    case 'own-name':
+    case 'system-own-name':
+      return value.length <= 255 && busName.test(value);
+    case 'filesystem':
+      return filesystemPath(value.replace(/:(?:ro|rw|create)$/, ''));
+    case 'nofilesystem':
+      return filesystemPath(value);
+    case 'persist':
+      return !value.startsWith('/') && !value.includes(':') && !value.split('/').includes('..');
+    default:
+      return false;
+  }
+}
+
+export function catalogDetails(catalog) {
+  const details = {};
+  const checks = {
+    host_setup: [value => list(value, localized), 'a list of localized host requirements'],
+    web_ui: [value => shape(value, ['url', 'launch']) && localUrl(value.url) &&
+      (value.launch === undefined || localized(value.launch)), 'a loopback HTTP(S) url with an optional localized launch note'],
+    optional_overrides: [value => list(value, entry => shape(entry, ['id', 'detail', 'args']) &&
+      typeof entry.id === 'string' && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(entry.id) &&
+      localized(entry.detail) && list(entry.args, overrideArg) && unique(entry.args)) &&
+      unique(value.map(entry => entry.id)), 'a list of unique override IDs, localized details and Flatpak context arguments'],
+    known_limitations: [value => list(value, localized), 'a list of localized limitations'],
+    known_bugs: [value => list(value, number => Number.isSafeInteger(number) && number > 0) &&
+      unique(value), 'a list of unique positive FlatPark issue numbers'],
+  };
+  for (const field of detailFields) {
+    if (!Object.hasOwn(catalog ?? {}, field)) continue;
+    const [valid, expected] = checks[field];
+    const value = catalog[field];
+    if (!valid(value)) throw new Error(`catalog.${field} must be ${expected}`);
+    details[field] = value;
+  }
+  return details;
+}
+
+// catalog.upstream_issues: the one link to upstream's own tracker, shown as
+// the app page's "Upstream issues" row next to FlatPark's prefilled bug form.
+// A scalar rather than a structured detail, but the audit and the site
+// exporter share its check here: https only, and never FlatPark's own tracker.
+export function upstreamIssuesProblem(value) {
+  if (typeof value !== 'string' || !/^https:\/\/[^\s\\]+$/.test(value)) return 'must be an https URL';
+  let url;
+  try {
+    url = new URL(value);
+  } catch {
+    return 'must be an https URL';
+  }
+  if (url.protocol !== 'https:' || url.username || url.password) return 'must be an https URL';
+  if (url.hostname.toLowerCase() === 'github.com' && /^\/flatpark\/flatpark(?:\/|$)/i.test(url.pathname)) {
+    return "must not point at FlatPark's own tracker";
+  }
+  return null;
+}

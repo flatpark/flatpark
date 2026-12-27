@@ -3,6 +3,9 @@ name: XerahS
 summary: Screen capture, annotation and sharing from the ShareX team
 website: https://xerahs.com
 source_url: https://github.com/ShareX/XerahS
+developer:
+  type: organization
+  github: ShareX
 build:
   manifest: com.xerahs.XerahS.yml
   branch: stable
@@ -10,6 +13,7 @@ build:
   arches: [x86_64, aarch64]
 catalog:
   category: Graphics
+  subcategories: [image-tools]
   upstream_approved: true
   tags:
     - Screenshot
@@ -17,13 +21,25 @@ catalog:
     - Annotation
     - Upload
     - ShareX
+    - Screen Recording
 update:
   command: ./resolve-update.sh
+# The update sweep fetches this file from source_url's default branch and opens
+# an issue when its finish-args or modules differ. It does not edit this package.
+upstream:
+  manifest: flatpak/com.xerahs.XerahS.yml
 policy:
   proprietary: false
   dangerous_permissions:
-    # Screen recording: XerahS hands the portal's node id to a gst-launch
-    # child, which connects to the default PipeWire socket instead of the
-    # portal's fd. The socket also exposes every camera and other apps' video
-    # streams; see docs/packagers/permissions.md#the-pipewire-socket.
-    - --filesystem=xdg-run/pipewire-0
+    # See docs/packagers/permissions.md#the-pipewire-socket.
+    - permission: --filesystem=xdg-run/pipewire-0
+      reason: >-
+        Screen recording on Wayland: XerahS records the stream the screen-share
+        portal creates through a GStreamer helper, which can only reach it over
+        PipeWire's own socket. That socket also reaches every camera and other
+        apps' video streams without asking.
+    - permission: --own-name=org.kde.*
+      reason: >-
+        Registers the tray icon under a dynamic StatusNotifierItem bus name. The
+        wildcard also permits talking to other KDE services, including KWallet
+        and KWin.

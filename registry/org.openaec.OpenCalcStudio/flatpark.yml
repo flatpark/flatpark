@@ -1,0 +1,37 @@
+id: org.openaec.OpenCalcStudio
+name: Open Calc Studio
+summary: Build construction cost estimates and budgets
+website: https://open-aec.com/open-calc-studio/
+source_url: https://github.com/OpenAEC-Foundation/open-calc-studio
+developer:
+  type: organization
+  github: OpenAEC-Foundation
+build:
+  manifest: org.openaec.OpenCalcStudio.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64]
+catalog:
+  category: Finance
+  subcategories: [accounting]
+  upstream_approved: false
+  tags:
+    - Estimating
+    - Budget
+    - Construction
+    - IFC
+    - MCP
+  optional_overrides:
+    - id: claude-access
+      args: ["--filesystem=~/.claude"]
+      detail:
+        en: "Let the app write its MCP configuration for Claude Code to ~/.claude."
+    - id: desktop-keyring
+      args: ["--talk-name=org.freedesktop.secrets"]
+      detail:
+        en: "Store the OpenAEC sign-in session in the system keyring if your organization provides OpenAEC sign-in."
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions: []

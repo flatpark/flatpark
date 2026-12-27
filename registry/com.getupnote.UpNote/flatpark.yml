@@ -18,6 +18,7 @@ build:
   mode: extra-data
 catalog:
   category: Office
+  subcategories: [notes]
   tags:
     - Notes
     - Markdown
@@ -25,16 +26,18 @@ catalog:
     - Writing
     - Sync
     - Electron
+  optional_overrides:
+    - id: notes-access
+      args: ["--filesystem=~/Notes"]
+      detail:
+        en: "Make the Notes directory available to UpNote for importing or exporting notes."
 update:
   command: ./resolve-update.sh
 policy:
   proprietary: true
-  dangerous_permissions: []
-
-# What this package does around the vendor's build; shown on the site as the
-# packaging level. See docs/packagers/playbook.md (golden rule 1).
-packaging:
-  - kind: injected-code
-    detail:
-      en: "A small LD_PRELOAD library reports a fixed process ID to the tray code, because every Flatpak app is process 2 and the tray icon would otherwise compete for the same name. The real ID still goes out wherever the system checks it."
-      zh-Hans: "一个小型 LD_PRELOAD 库向托盘代码报告固定的进程号：每个 Flatpak 应用都是 2 号进程，否则托盘图标会和其他应用争同一个名字。凡是系统需要核对进程号的地方，用的仍是真实进程号。"
+  dangerous_permissions:
+    - permission: --own-name=org.kde.*
+      reason: >-
+        Registers the tray icon under a dynamic StatusNotifierItem bus name. The
+        wildcard also permits talking to other KDE services, including KWallet
+        and KWin.

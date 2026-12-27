@@ -2,9 +2,12 @@
 import Base from '../../../layouts/Base.astro';
 import Topbar from '../../../components/Topbar.astro';
 import AppCard from '../../../components/AppCard.astro';
-import { loadApps, loadCatalog } from '../../../lib/data.mjs';
+import Icon from '../../../components/Icon.astro';
+import { EXTENSIONS_SECTION, isExtension, loadApps, loadCatalog } from '../../../lib/data.mjs';
+import { jsonForScript } from '../../../lib/json-script.mjs';
 import { localeOnlyPaths } from '../../../i18n/paths.mjs';
-import { getLangFromUrl, useTranslations, sectionLabel } from '../../../i18n';
+import { getLangFromUrl, localizePath, useTranslations, sectionLabel, subsectionLabel } from '../../../i18n';
+import { SUBSECTIONS } from '../../../../../scripts/lib/catalog-sections.mjs';
 
 // Same page in every locale; the chrome around it is what differs.
 export const getStaticPaths = localeOnlyPaths;
@@ -13,70 +16,188 @@ const lang = getLangFromUrl(Astro.url);
 const t = useTranslations(lang);
 
 const { repo } = loadCatalog();
-const apps = loadApps();
-// Default order: newest listing first (the home grid opens on Popular).
-// Install counts and upstream stars are both optional (the build reads them
-// best-effort), so each order only appears when there is something to order
-// by. They are two entries here rather than the home page's switch: this page
-// is for finding an app, and a dropdown already holds every order in one place.
+const apps = loadApps(lang);
+// Default order: most installed, then most upstream stars, then newest
+// listing. Install counts and upstream stars are both optional (the build
+// reads them best-effort), so each order only appears, and can only be the
+// default, when there is something to order by. They are two entries here
+// rather than the home page's switch: this page is for finding an app, and a
+// dropdown already holds every order in one place.
 const hasStats = apps.some((a) => a.stats);
 const hasStars = apps.some((a) => a.upstreamStars);
-const ordered = [...apps].sort((a, b) => (b.added || '').localeCompare(a.added || ''));
+const defaultSort = hasStats ? 'installs' : hasStars ? 'stars' : 'added';
+// The cards and the payload come in the default order, which the client keeps
+// as is; it sorts only for the other orders. Same tie-break as apps-browse.js.
+const count = (v) => (typeof v === 'number' ? v : -1);
+const byDefault = {
+  installs: (a, b) => count(b.stats?.installs30) - count(a.stats?.installs30) || (a.name || '').localeCompare(b.name || ''),
+  stars: (a, b) => count(b.upstreamStars?.count) - count(a.upstreamStars?.count) || (a.name || '').localeCompare(b.name || ''),
+  added: (a, b) => (b.added || '').localeCompare(a.added || ''),
+}[defaultSort];
+const ordered = [...apps].sort(byDefault);
 
 // Curated sections present in the catalog, with counts, for the sidebar. The
 // slug drives the filter (and stays out of the reader's language); the label is
-// what gets shown, and sorting follows the label so the list reads in
-// alphabetical order in whichever language that is.
+// what gets shown. Biggest first, which reads the same in every language.
+// Extensions are in the grid (the Extensions entry shows them) but stay out of
+// All and of the counts, which are of apps.
+const listed = apps.filter((a) => !isExtension(a));
+const extensionCount = apps.length - listed.length;
+// A section counts the apps listed in it: its own, and those a subcategory of
+// it brings in from another section (docs/packagers/categories.md).
+const sectionsOf = (a) => (a.sections?.length ? a.sections : [a.section || 'utilities']);
 const counts = {};
-for (const a of apps) {
-  const s = a.section || 'utilities';
-  counts[s] = (counts[s] || 0) + 1;
+const subCounts = {};
+for (const a of listed) {
+  for (const s of sectionsOf(a)) counts[s] = (counts[s] || 0) + 1;
+  for (const sub of a.subcategories ?? []) subCounts[sub] = (subCounts[sub] || 0) + 1;
 }
+// Each section's subcategories with apps, biggest first; ties keep the
+// curated order (the sort is stable).
+const subsBySection = {};
+for (const [sub, sec] of Object.entries(SUBSECTIONS)) {
+  if (!subCounts[sub]) continue;
+  (subsBySection[sec] ??= []).push({ slug: sub, n: subCounts[sub], label: subsectionLabel(lang, sub) });
+}
+for (const subs of Object.values(subsBySection)) subs.sort((a, b) => b.n - a.n);
 const sections = Object.entries(counts)
   .map(([slug, n]) => ({ slug, n, label: sectionLabel(lang, slug) }))
-  .sort((a, b) => a.label.localeCompare(b.label, lang));
+  .sort((a, b) => b.n - a.n || a.slug.localeCompare(b.slug));
+
+// SSR the first 24 non-extension cards for instant paint & SEO; stream the
+// rest in 24-card batches on scroll from a compact JSON payload so first-open
+// HTML parsing & initial DOM tree stay light (~85% fewer initial DOM nodes).
+const INITIAL_BATCH = 24;
+const initialCards = ordered.filter((a) => !isExtension(a)).slice(0, INITIAL_BATCH);
+const browseCatalog = ordered.map((a) => ({
+  id: a.id,
+  n: a.name,
+  // The untagged name, only when `n` is a translation: initials need Latin letters.
+  ...(a.defaultName && a.defaultName !== a.name ? { f: a.defaultName } : {}),
+  s: a.summary || '',
+  c: a.section || a.category || 'utilities',
+  // Sections a subcategory adds, and the subcategories: only when there are any.
+  ...(sectionsOf(a).length > 1 ? { x: sectionsOf(a).slice(1) } : {}),
+  ...(a.subcategories?.length ? { b: a.subcategories } : {}),
+  i: a.iconThumb || a.icon || '',
+  a: a.upstreamApproved ? 1 : 0,
+  u: a.updated || '',
+  d: a.added || '',
+  in: a.stats?.installs30 ?? '',
+  st: a.upstreamStars?.count ?? '',
+}));
 ---
 
-<Base title={t('apps.title', { repo: repo.title })} description={t('apps.meta.description', { count: apps.length, repo: repo.title })}>
+<Base title={t('apps.title', { repo: repo.title })} description={t('apps.meta.description', { count: listed.length, repo: repo.title })} footer="none">
   <Topbar repo={repo} />
   <main class="mx-auto max-w-6xl px-5 py-8">
     <div class="grid gap-8 lg:grid-cols-[220px_1fr]">
-      <!-- category sidebar -->
-      <aside class="lg:sticky lg:top-20 lg:self-start">
-        <p class="px-3 pb-2 text-[11px] font-extrabold tracking-widest text-muted uppercase">{t('apps.sidebar.browse')}</p>
-        <nav class="flex flex-wrap gap-2 lg:flex-col lg:gap-0.5" data-sections>
-          <button class="seg-side is-active" data-section-filter="">
-            <span>{t('apps.sidebar.all')}</span><b>{apps.length}</b>
+      <!-- category sidebar (collapsible dropdown on mobile < lg, sticky rail on lg+) -->
+      <aside class="apps-side lg:sticky lg:top-20 lg:self-start" data-apps-sections>
+        <p class="hidden px-3 pb-2 text-[11px] font-extrabold tracking-widest text-muted uppercase lg:block">{t('apps.sidebar.browse')}</p>
+
+        <div class="overflow-hidden rounded-xl border border-line bg-canvas lg:overflow-visible lg:rounded-none lg:border-0 lg:bg-transparent">
+          <button
+            type="button"
+            data-apps-cat-toggle
+            aria-expanded="false"
+            class="flex w-full cursor-pointer items-center justify-between gap-3 border-b border-transparent px-4 py-2.5 text-sm font-medium text-ink transition-[background-color,border-color] duration-200 hover:bg-surface/60 aria-expanded:border-line aria-expanded:bg-surface/45 lg:hidden"
+          >
+            <span class="inline-flex min-w-0 items-center gap-2">
+              <Icon name="text-align-start" size={16} strokeWidth={2} class="text-muted" />
+              <span class="text-xs font-medium text-muted">{t('apps.sidebar.browse')}</span>
+              <span class="text-line" aria-hidden="true">/</span>
+              <span data-apps-cat-label class="truncate font-semibold text-ink">{t('apps.sidebar.all')}</span>
+            </span>
+            <Icon
+              name="chevron-down"
+              size={16}
+              strokeWidth={2}
+              data-apps-cat-chev
+              class="text-muted transition-transform duration-240 ease-[cubic-bezier(0.32,0.72,0,1)]"
+            />
           </button>
-          {sections.map((s) => (
-            <button class="seg-side" data-section-filter={s.slug}>
-              <span>{s.label}</span><b>{s.n}</b>
-            </button>
-          ))}
-        </nav>
+
+          <div class="apps-cat-collapse" data-apps-cat-panel>
+            <div class="min-h-0 overflow-hidden">
+              <nav class="grid grid-cols-2 gap-1 p-2 sm:grid-cols-3 lg:flex lg:flex-col lg:gap-0.5 lg:p-0" data-sections>
+                <button class="seg-side is-active" data-section-filter="">
+                  <span>{t('apps.sidebar.all')}</span><b>{listed.length}</b>
+                </button>
+                {sections.map((s) => (
+                  <>
+                    <button class="seg-side" data-section-filter={s.slug}>
+                      <span>{s.label}</span><b>{s.n}</b>
+                    </button>
+                    {/* The picked section opens its subcategories under it (lg+);
+                        narrower screens get the chip row above the grid instead. */}
+                    {subsBySection[s.slug] && (
+                      <div class="side-subs" data-side-subs={s.slug} hidden>
+                        {subsBySection[s.slug].map((sub) => (
+                          <button type="button" class="seg-side-sub" data-sub-filter={sub.slug}>
+                            <span>{sub.label}</span><b>{sub.n}</b>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </>
+                ))}
+                {extensionCount > 0 && <hr class="my-1.5 hidden border-line lg:block" />}
+                {extensionCount > 0 && (
+                  <button class="seg-side" data-section-filter={EXTENSIONS_SECTION}>
+                    <span>{sectionLabel(lang, EXTENSIONS_SECTION)}</span><b>{extensionCount}</b>
+                  </button>
+                )}
+              </nav>
+            </div>
+          </div>
+        </div>
       </aside>
 
       <!-- catalog -->
       <div>
         <div class="flex flex-wrap items-center justify-between gap-3">
-          <h1 class="text-xl font-extrabold tracking-tight">{t('apps.all')}</h1>
+          <h1 class="text-xl font-extrabold tracking-tight" data-apps-heading data-all={t('apps.all')}>{t('apps.all')}</h1>
           <select
             data-sort
+            data-default-sort={defaultSort}
             aria-label={t('apps.sort.label')}
             class="h-9 rounded-lg border border-line bg-surface px-3 text-sm font-semibold outline-none focus:border-brand"
           >
-            <option value="added" selected>{t('apps.sort.added')}</option>
+            {hasStats && <option value="installs" selected={defaultSort === 'installs'}>{t('apps.sort.installs')}</option>}
+            {hasStars && <option value="stars" selected={defaultSort === 'stars'}>{t('apps.sort.stars')}</option>}
             <option value="updated">{t('apps.sort.recent')}</option>
-            {hasStats && <option value="installs">{t('apps.sort.installs')}</option>}
-            {hasStars && <option value="stars">{t('apps.sort.stars')}</option>}
+            <option value="added" selected={defaultSort === 'added'}>{t('apps.sort.added')}</option>
             <option value="approved">{t('apps.sort.approved')}</option>
             <option value="name">{t('apps.sort.name')}</option>
           </select>
         </div>
 
-        <div data-grid class="mt-6 grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-4">
-          {ordered.map((app) => <AppCard app={app} />)}
+        <!-- Subcategories of the picked section; hidden until one is picked. -->
+        {Object.entries(subsBySection).map(([sec, subs]) => (
+          <div class="mt-4 flex flex-wrap gap-2 lg:hidden" data-subs={sec} hidden>
+            <button type="button" class="sub-chip is-active" data-sub-filter="">
+              <span>{t('apps.sidebar.all')}</span><b>{counts[sec] ?? 0}</b>
+            </button>
+            {subs.map((s) => (
+              <button type="button" class="sub-chip" data-sub-filter={s.slug}>
+                <span>{s.label}</span><b>{s.n}</b>
+              </button>
+            ))}
+          </div>
+        ))}
+
+        <div
+          data-grid
+          data-browse-grid
+          data-app-base={localizePath('/apps/', lang)}
+          data-approved-label={t('appcard.approved')}
+          class="mt-6 grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-4"
+        >
+          {initialCards.map((app) => <AppCard app={app} />)}
         </div>
+        <div data-browse-sentinel class="h-px w-full" aria-hidden="true"></div>
+        <script type="application/json" data-browse-catalog set:html={jsonForScript(browseCatalog)}></script>
         <div
           class="mt-6 rounded-2xl border border-dashed border-line p-12 text-center text-muted"
           data-empty
@@ -89,3 +210,54 @@ const sections = Object.entries(counts)
     </div>
   </main>
 </Base>
+
+<script>
+  let appsCatAC: AbortController | null = null;
+
+  function initAppsCatDrawer() {
+    appsCatAC?.abort();
+    appsCatAC = new AbortController();
+    const { signal } = appsCatAC;
+
+    const root = document.querySelector<HTMLElement>('[data-apps-sections]');
+    const toggle = root?.querySelector<HTMLButtonElement>('[data-apps-cat-toggle]');
+    const panel = root?.querySelector<HTMLElement>('[data-apps-cat-panel]');
+    const labelEl = root?.querySelector<HTMLElement>('[data-apps-cat-label]');
+    const chev = root?.querySelector<SVGElement>('[data-apps-cat-chev]');
+    if (!root || !toggle || !panel) return;
+
+    let open = false;
+    const setOpen = (next: boolean) => {
+      open = next;
+      panel.classList.toggle('is-open', open);
+      toggle.setAttribute('aria-expanded', String(open));
+      if (chev) chev.style.transform = open ? 'rotate(180deg)' : '';
+    };
+
+    const syncLabel = () => {
+      if (!labelEl) return;
+      const active = root.querySelector<HTMLElement>('[data-section-filter].is-active');
+      const name = active?.querySelector('span')?.textContent?.trim();
+      if (name) labelEl.textContent = name;
+    };
+
+    toggle.addEventListener('click', () => setOpen(!open), { signal });
+    for (const btn of root.querySelectorAll<HTMLElement>('[data-section-filter]')) {
+      btn.addEventListener(
+        'click',
+        () => {
+          // Run after apps-browse updates .is-active
+          queueMicrotask(() => {
+            syncLabel();
+            setOpen(false);
+          });
+        },
+        { signal },
+      );
+    }
+    requestAnimationFrame(syncLabel);
+  }
+
+  document.addEventListener('astro:page-load', initAppsCatDrawer);
+  document.addEventListener('astro:before-swap', () => appsCatAC?.abort());
+</script>

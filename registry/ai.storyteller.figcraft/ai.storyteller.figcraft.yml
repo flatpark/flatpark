@@ -19,15 +19,29 @@ finish-args:
   - --share=ipc
   # wgpu GPU compositor (Vulkan, or GL as a fallback).
   - --device=dri
-  # Open/Save go through the file-chooser portal. Pictures and Documents are
-  # granted so files passed by path (command line, Open Recent, saving next to
-  # the original) keep working there.
+  # Sound: the board timer's music plays through the PulseAudio socket
+  # (PipeWire serves it too), as upstream.
+  - --socket=pulseaudio
+  # Open/Save go through the file-chooser portal. Pictures, Documents and
+  # Downloads are granted so files passed by path (command line, Open Recent,
+  # saving next to the original, and drag-and-drop, which hands over the host
+  # path) keep working there. Downloads as upstream.
   - --filesystem=xdg-pictures
   - --filesystem=xdg-documents
+  - --filesystem=xdg-download
+  # Cursor theme: without the cursor-shape protocol (GNOME 46, for one) winit
+  # loads the pointer from an Xcursor theme itself, and the sandbox has none,
+  # so the pointer vanishes over the canvas (upstream #1578). Points it at the
+  # host's themes under /run/host. From the release after v0.19.0.
+  - --env=XCURSOR_PATH=~/.icons:/run/host/user-share/icons:/run/host/share/icons:/app/share/icons:/usr/share/icons:/usr/share/runtime/share/icons:~/.cursors
+  # Online and local-network sharing (live sessions), update checks and the
+  # --control automation server, as upstream.
+  - --share=network
+  # Shared Craft font store (storytold/fontcraft#66): fonts installed here
+  # reach FontCraft and the other Craft apps without entering Fontconfig.
+  # Only this folder, as upstream.
+  - --filesystem=xdg-data/craft-fonts:create
   # Deliberately not granted, as upstream:
-  #   --share=network          -> online and local-network sharing (live
-  #                               sessions) and the --control automation
-  #                               server; the metainfo documents the override
   #   --filesystem=home / host -> everything else goes through the portals
 modules:
   - name: figcraft
@@ -46,16 +60,16 @@ modules:
         filename: figcraft.tar.gz
         only-arches:
           - x86_64
-        url: https://github.com/storytold/figcraft/releases/download/v0.18.0/figcraft-0.18.0-linux-x86_64.tar.gz
-        sha256: 8c764aa57958aa4634c3fd2d68793a7f88d0b3266d1f4a487b78a707ad3b2513
-        size: 102091624
+        url: https://github.com/storytold/figcraft/releases/download/v0.21.0/figcraft-0.21.0-linux-x86_64.tar.gz
+        sha256: 89efe1ee3cfdd1db99afe319428045041509a1dec1e64addcdd3e06662e567b7
+        size: 144344396
       - type: extra-data
         filename: figcraft.tar.gz
         only-arches:
           - aarch64
-        url: https://github.com/storytold/figcraft/releases/download/v0.18.0/figcraft-0.18.0-linux-aarch64.tar.gz
-        sha256: bb4fe51b4424962deb175030cd05485b1238d133ddc09f117caee068707a2ea6
-        size: 98679485
+        url: https://github.com/storytold/figcraft/releases/download/v0.21.0/figcraft-0.21.0-linux-aarch64.tar.gz
+        sha256: f289aa79c0720b2979a54aa8b8886fe1a7b86017c3d3ad086c16c6a6ca5fcd75
+        size: 137446385
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

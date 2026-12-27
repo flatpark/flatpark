@@ -3,20 +3,29 @@ name: bottom
 summary: Monitor system resources and manage processes in the terminal
 website: https://bottom.pages.dev/
 source_url: https://github.com/ClementTsang/bottom
+developer:
+  type: person
+  github: ClementTsang
 build:
   manifest: io.github.ClementTsang.bottom.yml
   branch: stable
   mode: extra-data
   arches: [x86_64]
 catalog:
+  interface: cli
   category: System
+  subcategories: [system-tools]
   tags: [Monitor, Processes, Terminal, CPU, Memory]
 update:
   command: ./resolve-update.sh
 policy:
   proprietary: false
   dangerous_permissions:
-    - --talk-name=org.freedesktop.Flatpak
+    - permission: --talk-name=org.freedesktop.Flatpak
+      reason: >-
+        bottom runs on the host through flatpak-spawn, so it shows and can
+        signal your real processes instead of the sandbox's own. The permission
+        lets the app run any command on the host.
 packaging:
   - kind: seeded-config
     detail:

@@ -17,8 +17,12 @@ finish-args:
   # permission notes say the same), so X11 is required, not a fallback. On a
   # Wayland session it runs through XWayland. Capture itself goes through the
   # xdg-desktop-portal Screenshot and ScreenCast interfaces, which need no grant.
+  # FLATPARK_ADD: Upstream lists only fallback-x11, which withholds X11 on
+  # Wayland.
   - --socket=x11
   - --socket=wayland
+  # Listed as upstream's manifest does; x11 above already covers it.
+  - --socket=fallback-x11
   - --device=dri
   # Screen recording on Wayland: after the ScreenCast portal hands back a
   # PipeWire node, XerahS records it by spawning `gst-launch-1.0 pipewiresrc
@@ -27,8 +31,12 @@ finish-args:
   # "pipewiresrc: Failed to connect". (Its ffmpeg path needs `-f pipewire`,
   # which no mainline FFmpeg build has, so the runtime's GStreamer is what runs.)
   # Declared in policy.dangerous_permissions.
+  # FLATPARK_ADD: Upstream's manifest never had it; Wayland screen recording
+  # needs it.
   - --filesystem=xdg-run/pipewire-0
   # The recorder's "system audio" and "microphone" options use pulsesrc.
+  # FLATPARK_ADD: Upstream's manifest never had it; the recorder's audio
+  # options need it.
   - --socket=pulseaudio
   # The 30+ upload destinations (Imgur, S3, FTP, Nextcloud...), URL shorteners
   # and the update check.
@@ -37,9 +45,7 @@ finish-args:
   # grants as their own manifest): Avalonia's tray owns
   # org.kde.StatusNotifierItem-<pid>-<id> and registers it with the watcher.
   # Every sandboxed app is PID 2, so if another Flatpak tray app already holds
-  # the same name, XerahS starts without a tray icon. The usual fake-getpid
-  # shim is not an option here: CoreCLR reads /proc/<getpid()> during start-up
-  # and fails to initialise with a fake PID.
+  # the same name, XerahS starts without a tray icon.
   - --talk-name=org.kde.StatusNotifierWatcher
   - --own-name=org.kde.*
   # Settings, history and captures live under the XDG dirs Flatpak redirects into
@@ -60,16 +66,16 @@ modules:
         filename: xerahs.tar.gz
         only-arches:
           - x86_64
-        url: https://github.com/ShareX/XerahS/releases/download/v0.33.6/XerahS-0.33.6-linux-x64.tar.gz
-        sha256: 29ed538a6592a1cb0d2287fb5fa62054f1c5984e05e1fab7fa7e79cce9456f23
-        size: 165772556
+        url: https://github.com/ShareX/XerahS/releases/download/v0.35.0/XerahS-0.35.0-linux-x64.tar.gz
+        sha256: 4fd8f511f434f79c14c12e292405f4078bcf80c22c47155e93155a151068201e
+        size: 206930600
       - type: extra-data
         filename: xerahs.tar.gz
         only-arches:
           - aarch64
-        url: https://github.com/ShareX/XerahS/releases/download/v0.33.6/XerahS-0.33.6-linux-arm64.tar.gz
-        sha256: a044f1b4905c7f9dfe855f1abe12d534d6fc242990b662787b773477f5641940
-        size: 163157224
+        url: https://github.com/ShareX/XerahS/releases/download/v0.35.0/XerahS-0.35.0-linux-arm64.tar.gz
+        sha256: b8d834764855db31418c01a58d21fca2bc0b77dc50aba2436d01aaef5ad82b16
+        size: 203019308
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

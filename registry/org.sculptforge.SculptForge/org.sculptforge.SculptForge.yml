@@ -14,10 +14,14 @@ finish-args:
   - --socket=wayland
   - --socket=fallback-x11
   - --device=dri
+  # SpaceMouse: SDL reads it as a joystick from /dev/input. "all" rather than
+  # "input", as upstream, for compatibility with Flatpak before 1.16.
+  - --device=all
   # Cloud and local AI (Ollama, ComfyUI), the phone link, and Unreal Live Link.
   # The daily update banner is a separate switch, turned off below.
   - --share=network
   # FlatPark delivers updates. The banner would point at a download page.
+  # FLATPARK_ADD: Upstream's manifest leaves the daily update banner on.
   - --env=SF_NO_UPDATE_CHECK=1
   # A model names textures and other files beside it (.obj/.mtl, .gltf/.bin,
   # OpenUSD layers). A file-chooser grant does not cover those.
@@ -40,16 +44,16 @@ modules:
         filename: sculptforge.tar.gz
         only-arches:
           - x86_64
-        url: https://github.com/islandmed/SculptForge/releases/download/v0.12.8/SculptForge-0.12.8-linux-x86_64.tar.gz
-        sha256: e77791e4b366e87e07c41932dd100a203142e72fecead2ce75ae6ae011c96b44
-        size: 51095314
+        url: https://github.com/islandmed/SculptForge/releases/download/v0.16.26/SculptForge-0.16.26-linux-x86_64.tar.gz
+        sha256: e73360097780c060af6d0f8c4d780e6e50d5ebcc9d423c02a6c142466b274f18
+        size: 89125710
       - type: extra-data
         filename: sculptforge.tar.gz
         only-arches:
           - aarch64
-        url: https://github.com/islandmed/SculptForge/releases/download/v0.12.8/SculptForge-0.12.8-linux-arm64.tar.gz
-        sha256: 9a23e4d536aeb7142d785fd4d7c423a59b9139b38851acdfd78eedaee2fa64ef
-        size: 47605058
+        url: https://github.com/islandmed/SculptForge/releases/download/v0.16.26/SculptForge-0.16.26-linux-arm64.tar.gz
+        sha256: 539b92d9d7eef04dfc97dcd9463d14604ba09007f866bf452eba9877971def8f
+        size: 83033996
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

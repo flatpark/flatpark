@@ -3,13 +3,17 @@ name: MeatShell
 summary: Lightweight SSH, SFTP, and terminal client
 website: https://ixbaicn.github.io/meatshell-docs/
 source_url: https://github.com/yituorou/meatshell
+developer:
+  type: person
+  github: yituorou
 build:
   manifest: io.github.yituorou.meatshell.yml
   branch: stable
   mode: extra-data
   arches: [x86_64, aarch64]
 catalog:
-  category: Development
+  category: System
+  subcategories: [remote-access, terminals]
   # yituorou, MeatShell's author and repo owner, approved the FlatPark listing
   # in yituorou/meatshell#394 - "可以的，非常感谢你的贡献". Row in
   # docs/reference/upstream-approvals.md cites the same comment.
@@ -20,11 +24,34 @@ catalog:
     - SFTP
     - Serial
     - Rust
+    - FinalShell Alternative
+  optional_overrides:
+    - id: host-ssh-keys
+      args: ["--filesystem=~/.ssh:ro"]
+      detail:
+        en: "Reuse host SSH keys and import your SSH configuration."
+    - id: home-files
+      args: ["--filesystem=home"]
+      detail:
+        en: "Browse your whole home directory in the SFTP panel, and drag files in from a host file manager."
 update:
   command: ./resolve-update.sh
+# The update sweep fetches this file from source_url's default branch and opens
+# an issue when its finish-args or modules differ. It does not edit this package.
+upstream:
+  manifest: packaging/flatpak/io.github.yituorou.meatshell.yml
+  accept_missing_modules:
+    # FreeRDP for RDP sessions; not shipped here (see x11 above).
+    - freerdp
 policy:
   proprietary: false
-  dangerous_permissions: []
+  dangerous_permissions:
+    - permission: --device=all
+      reason: >-
+        For serial-port sessions to routers, boards and other devices
+        (/dev/ttyUSB*, /dev/ttyACM*); upstream's own Flatpak grants the same.
+        Flatpak has no narrower grant for serial ports, so this reaches every
+        device.
 
 # What this package does around the vendor's build; shown on the site as the
 # packaging level. See docs/packagers/playbook.md (golden rule 1).

@@ -1,0 +1,44 @@
+id: io.github.Boof2015.Prism
+name: Prism
+summary: Real-time audio analysis and metering
+website: https://astramusic.dev/prism/
+source_url: https://github.com/Boof2015/prism
+developer:
+  type: person
+  github: Boof2015
+build:
+  manifest: io.github.Boof2015.Prism.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64]
+catalog:
+  category: AudioVideo
+  subcategories: [audio-production]
+  tags:
+    - Spectrum Analyzer
+    - Oscilloscope
+    - Loudness Meter
+    - Visualizer
+    - Spectrogram
+    - Waveform
+  optional_overrides:
+    - id: talk-name-org-mpris-mediaplayer2
+      args: ["--talk-name=org.mpris.MediaPlayer2.*"]
+      detail:
+        en: "Now Playing track information from Spotify or TIDAL (MPRIS)."
+    - id: socket-wayland
+      args: ["--socket=wayland"]
+      detail:
+        en: "Run as a native Wayland window."
+  known_limitations:
+    - en: "Open at login is unavailable. VST3 and CLAP plugins are not installed into your DAW."
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        Prism keeps the tokens of its Now Playing providers with Electron's
+        safeStorage, whose key is kept in the system keyring (GNOME Keyring and
+        other Secret Service keyrings).

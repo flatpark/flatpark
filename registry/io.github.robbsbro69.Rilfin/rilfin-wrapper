@@ -1,0 +1,11 @@
+#!/bin/sh
+# The app tree is unpacked into /app/extra/rilfin by apply_extra. Qt, Qt Quick
+# and ffmpeg come from org.kde.Platform; only our libraries and mpvqt are in
+# the payload. The binary's RUNPATH is already $ORIGIN/../lib; the library path
+# is set here as well for the libraries' dlopen lookups.
+set -eu
+
+LD_LIBRARY_PATH="/app/extra/rilfin/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export LD_LIBRARY_PATH
+
+exec /app/extra/rilfin/bin/rilfin "$@"

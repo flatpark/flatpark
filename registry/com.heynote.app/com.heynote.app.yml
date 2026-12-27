@@ -28,14 +28,10 @@ finish-args:
   - --socket=wayland
   - --socket=fallback-x11
   - --device=dri
-  # The optional tray icon ("Show in menu bar"). Chromium claims
-  # org.freedesktop.StatusNotifierItem-<getpid()>-1 and gives up on the first
-  # refusal. Every sandboxed app is PID 2, so heynote-wrapper pins the reported
-  # PID to 959595 (see the fake-getpid module) and this single name is all it
-  # ever needs, instead of racing every other Flatpak tray app for the PID-2
-  # name.
+  # The optional tray icon ("Show in menu bar"). Electron 39 (Chromium 142)
+  # owns org.kde.StatusNotifierItem-<pid>-<n> and gives up on the first refusal.
   - --talk-name=org.kde.StatusNotifierWatcher
-  - --own-name=org.freedesktop.StatusNotifierItem-959595-1
+  - --own-name=org.kde.*
   # Strip a leaked ELECTRON_RUN_AS_NODE from the sandbox env so the binary — and
   # zypak's spawned zygote children, which the wrapper's own `unset` cannot
   # reach — always start as the GUI app rather than as plain Node.
@@ -46,15 +42,6 @@ finish-args:
   #                                override, see the metainfo.
   #   --socket=pulseaudio       -> the app plays and records no audio
 modules:
-  - name: heynote-fakepid
-    buildsystem: simple
-    build-commands:
-      - cc -shared -fPIC -O2 fake-getpid.c -o libfakepid.so -ldl
-      - install -Dm755 libfakepid.so /app/lib/heynote/libfakepid.so
-    sources:
-      - type: file
-        path: fake-getpid.c
-
   - name: heynote
     buildsystem: simple
     build-commands:
@@ -75,9 +62,9 @@ modules:
         filename: appimage-tools.tar.xz
         only-arches:
           - x86_64
-        url: https://github.com/flatpark/prebuilt/releases/download/appimage-tools-v2/appimage-tools-appimage-tools-v2-fd-26.08-x86_64.tar.xz
-        sha256: 01ff0b363031060c3d9877bc61b026a1a7422308fd9e5cfda53cc24971b12304
-        size: 57220
+        url: https://github.com/flatpark/prebuilt/releases/download/appimage-tools-v3/appimage-tools-appimage-tools-v3-fd-26.08-x86_64.tar.xz
+        sha256: 2ad7847e871c2f7f24506ecf202ea971ab684aaa457e2f6a594f6bfac96f1297
+        size: 57508
       # BEGIN MANAGED EXTRA-DATA
       - type: extra-data
         filename: heynote.AppImage

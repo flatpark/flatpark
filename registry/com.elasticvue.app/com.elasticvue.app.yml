@@ -16,6 +16,9 @@ finish-args:
   - --share=network
   # Used for exporting query results and documents to the user's Downloads directory.
   - --filesystem=xdg-download
+  # WebKitGTK's DMABUF renderer paints a blank window under many drivers inside
+  # the Flatpak sandbox — disabling it is the reliable default for Tauri apps here.
+  - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
   # No tray integration is included; broader filesystem access remains opt-in via
   # the flatpak override documented in the AppStream description.
 modules:
@@ -33,9 +36,9 @@ modules:
         filename: elasticvue.deb
         only-arches:
           - x86_64
-        url: https://github.com/cars10/elasticvue/releases/download/v1.17.0/elasticvue_1.17.0_amd64.deb
-        sha256: 2acd886f3f7c22b1761a9897e9b19fba6d8eef81520f251c303fa4a9a8974d29
-        size: 7790538
+        url: https://github.com/cars10/elasticvue/releases/download/v2.0.2/elasticvue_2.0.2_amd64.deb
+        sha256: 4ef8b1b139ffee553fc380a8b4a61a36760b25108596cc4f4a40169804c1561d
+        size: 9653914
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

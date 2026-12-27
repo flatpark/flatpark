@@ -1,0 +1,120 @@
+# Daily site stats: the numbers the site shows that come from outside the
+# registry, counted here once a day so no publish waits on them.
+#   - install/update counts: the install-stats Worker (workers/install-stats)
+#     writes one Analytics Engine row per pull; this turns the finished UTC
+#     days into the public aggregates under dl.flatpark.org/stats/
+#     (scripts/catalog/rollup-install-stats.mjs).
+#   - upstream GitHub stars: stats/stars.json (site/tools/fetch-stars.mjs).
+# The site picks both up on its next publish — no rebuild is triggered from
+# here, so a number can be a day behind.
+name: site-stats
+
+on:
+  schedule:
+    - cron: "30 1 * * *" # a little after UTC midnight, once the day is closed
+  workflow_dispatch:
+    inputs:
+      rebuild_from:
+        description: "Rewrite daily files from this UTC date (YYYY-MM-DD) on, after a change to what is counted; must be within the last 85 days"
+        required: false
+        default: ""
+
+concurrency:
+  group: site-stats
+  cancel-in-progress: false
+
+permissions:
+  contents: read # also what GraphQL needs to read public repositories' stars
+  issues: write # open/close the rollup alert (scripts/ci/alert.sh)
+
+jobs:
+  rollup:
+    # Signing keys and Cloudflare/R2 credentials live in the "production"
+    # environment, which only main can use: a branch pushed by anyone with
+    # write access cannot read them.
+    environment: production
+    runs-on: ubuntu-latest
+    # node and rclone come with the image. STATS_DIR and REGISTRY_DIR are set
+    # in a step: in a container job ${{ github.workspace }} is the host's path.
+    container: ghcr.io/flatpark/ci:base
+    # A container job's run steps default to sh; these scripts are bash.
+    defaults:
+      run:
+        shell: bash
+    env:
+      R2_BUCKET: ${{ vars.R2_BUCKET }}
+      # Analytics Engine SQL API: a token with Account Analytics: Read only.
+      CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CF_ANALYTICS_TOKEN: ${{ secrets.CF_ANALYTICS_TOKEN }}
+      RCLONE_CONFIG_R2_TYPE: s3
+      RCLONE_CONFIG_R2_PROVIDER: Cloudflare
+      RCLONE_CONFIG_R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      RCLONE_CONFIG_R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      RCLONE_CONFIG_R2_ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+      RCLONE_CONFIG_R2_ACL: private
+      RCLONE_CONFIG_R2_NO_CHECK_BUCKET: "true"
+    steps:
+      - uses: actions/checkout@v7
+      - name: Job paths
+        run: |
+          echo "STATS_DIR=$GITHUB_WORKSPACE/out/stats" >> "$GITHUB_ENV"
+          echo "REGISTRY_DIR=$GITHUB_WORKSPACE/registry" >> "$GITHUB_ENV"
+
+      - name: Pull existing stats from R2
+        run: |
+          mkdir -p "$STATS_DIR"
+          rclone copy "r2:$R2_BUCKET/stats" "$STATS_DIR" --fast-list
+
+      - name: Roll up finished days
+        env:
+          STATS_REBUILD_FROM: ${{ inputs.rebuild_from }}
+        run: node scripts/catalog/rollup-install-stats.mjs
+
+      # What setup-node's `cache: npm` did; node itself is in the image.
+      - name: Restore npm cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.npm
+          key: npm-${{ hashFiles('site/package-lock.json') }}
+          restore-keys: |
+            npm-
+      - name: Install site deps
+        working-directory: site
+        run: npm ci --no-audit --no-fund
+      # GraphQL takes no anonymous calls; the workflow token reads public repos.
+      - name: Count upstream GitHub stars
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node site/tools/fetch-stars.mjs "$REGISTRY_DIR" "$STATS_DIR/stars.json"
+
+      # Additive copy: the daily files are the only long-term record (Analytics
+      # Engine forgets after three months), so nothing here ever deletes one.
+      - name: Push stats to R2
+        run: |
+          rclone copy "$STATS_DIR" "r2:$R2_BUCKET/stats" --checksum --fast-list \
+            --header-upload "Cache-Control: public, max-age=0, must-revalidate"
+          node -e 'const t=require(process.argv[1]);console.log(`### Site stats\n- installs through ${t.through}, since ${t.since}\n- ${Object.keys(t.apps).length} app(s) counted`)' \
+            "$STATS_DIR/totals.json" >> "$GITHUB_STEP_SUMMARY"
+          node -e 'console.log(`- ${Object.keys(require(process.argv[1])).length} upstream repo(s) with stars`)' \
+            "$STATS_DIR/stars.json" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Alert on a failed run
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ./scripts/ci/alert.sh open site-stats "site stats run failed" <<EOF
+          The daily site-stats run did not finish, so dl.flatpark.org/stats/
+          (install counts, upstream stars) is not current. Nothing user-facing
+          breaks: the site keeps the last published numbers, and the next green
+          run backfills every missed day still inside its window
+          (scripts/catalog/rollup-install-stats.mjs).
+
+          This issue closes itself on the next green run.
+          EOF
+
+      - name: Clear the alert
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/ci/alert.sh resolve site-stats "The site stats run succeeded again."

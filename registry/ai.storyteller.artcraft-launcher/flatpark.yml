@@ -1,0 +1,37 @@
+id: ai.storyteller.artcraft-launcher
+name: ArtCraft Launcher
+summary: Install, update and launch the Craft App Suite
+website: https://getartcraft.com/
+source_url: https://github.com/storytold/craft-launcher
+developer:
+  type: organization
+  github: storytold
+build:
+  manifest: ai.storyteller.artcraft-launcher.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64, aarch64]
+catalog:
+  category: System
+  subcategories: [software]
+  upstream_approved: false
+  tags:
+    - Launcher
+    - ArtCraft
+  optional_overrides:
+    - id: talk-name-org-freedesktop-flatpak
+      args: ["--talk-name=org.freedesktop.Flatpak", "--filesystem=home"]
+      detail:
+        en: "Install and launch apps on the host. This permits host command execution and access to your home folder."
+update:
+  command: ./resolve-update.sh
+upstream:
+  manifest: packaging/linux/flatpak/ai.storyteller.artcraft-launcher.bundle.yml
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --filesystem=xdg-config/autostart:create
+      reason: >-
+        Can create or change desktop entries that run at login. The manifest
+        grants the host autostart directory; its specific use still needs
+        confirmation.

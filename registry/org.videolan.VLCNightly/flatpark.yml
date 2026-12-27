@@ -1,0 +1,33 @@
+id: org.videolan.VLCNightly
+name: VLC Nightly
+summary: Nightly builds of the VLC multimedia player
+website: https://www.videolan.org/vlc/
+source_url: https://github.com/jing2uo/vlc-nightly-release
+developer:
+  type: organization
+  github: videolan
+build:
+  manifest: org.videolan.VLCNightly.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64, aarch64]
+catalog:
+  # source_url is our build repo; stars count upstream's
+  stars_repo: videolan/vlc
+  category: AudioVideo
+  subcategories: [video]
+  tags:
+    - Video
+    - Audio
+    - VLC
+    - Nightly
+  optional_overrides:
+    - id: device-access
+      args: ["--device=all"]
+      detail:
+        en: "Use optical discs or capture devices. This exposes all devices."
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions: []

@@ -1,0 +1,26 @@
+#!/bin/sh
+set -eu
+
+# SOMA is an Electron app staged by apply_extra to /app/extra/soma.
+# Run it through zypak-wrapper (from org.electronjs.Electron2.BaseApp): zypak
+# redirects Chromium's SUID sandbox onto the Flatpak sandbox, so the app keeps
+# an internal sandbox rather than running with --no-sandbox.
+# --ozone-platform-hint=auto lets Chromium use Wayland when available and fall
+# back to X11.
+#
+# Defensively clear ELECTRON_RUN_AS_NODE: if it leaks in from the launching
+# environment, the binary would start as plain Node instead of the GUI app.
+unset ELECTRON_RUN_AS_NODE
+
+# SOMA's own settings. Only a missing file is written, and only the startup
+# update check is turned off. Missing keys keep the app's defaults, and
+# sending a model to the agent still works. Flatpak redirects $HOME, so this
+# stays inside the sandbox.
+settings="${XDG_CONFIG_HOME:-$HOME/.config}/soma-app"
+if [ ! -e "$settings/settings.json" ]; then
+    mkdir -p "$settings"
+    printf '%s\n' '{"start":{"updateCheck":false}}' > "$settings/settings.json"
+    chmod 600 "$settings/settings.json"
+fi
+
+exec zypak-wrapper /app/extra/soma/soma-app --ozone-platform-hint=auto "$@"

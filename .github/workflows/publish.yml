@@ -9,7 +9,7 @@
 #
 # An arch with nothing to build gets no matrix leg, so no runner starts for it.
 #
-# Two scopes, decided up front by scripts/publish-scope.sh: a "full" publish
+# Two scopes, decided up front by scripts/publish/publish-scope.sh: a "full" publish
 # does all of that, while a "site" publish — a push whose diff cannot change a
 # published byte (site/**, config/featured.yml, catalog-only descriptor edits,
 # metainfo/icons) — skips the flatpak toolchain, the signing key, the repo
@@ -31,6 +31,7 @@ on:
       - "registry/**"
       - "site/**"
       - "docs/**"
+      - "functions/**"
       - "scripts/**"
       - "config/**"
       - ".github/workflows/publish.yml"
@@ -38,6 +39,18 @@ on:
     inputs:
       rebuild_all:
         description: Rebuild every app (ignore the changed-apps diff)
+        type: boolean
+        default: false
+      backfill_signatures:
+        description: Sign every published commit with each signing key it lacks (once, when a key rotation starts)
+        type: boolean
+        default: false
+      rewrite_headers:
+        description: Re-upload every mutable R2 file so it carries the current Cache-Control (once, after sync-r2.sh changes MUTABLE)
+        type: boolean
+        default: false
+      full_r2_compare:
+        description: Compare the whole repo with R2 on pull and sync instead of trusting the cache's state token
         type: boolean
         default: false
 
@@ -48,7 +61,7 @@ concurrency:
 
 permissions:
   contents: read
-  issues: write   # open/close the publish alert (scripts/ci-alert.sh)
+  issues: write   # open/close the publish alert (scripts/ci/alert.sh)
 
 jobs:
   # Decide what this push publishes, before any build starts: the scope (site
@@ -56,11 +69,21 @@ jobs:
   # the aarch64 build below can start from the same answer. Reads R2 (the
   # .published-sha marker and whether a summary exists) but writes nothing.
   plan:
+    # Signing keys and Cloudflare/R2 credentials live in the "production"
+    # environment, which only main can use: a branch pushed by anyone with
+    # write access cannot read them.
+    environment: production
     # 24.04 镜像默认的 apt 源 azure.archive.ubuntu.com 挂了:apt-get update 全线
     # Ign,退回 archive.ubuntu.com 后拉索引时停住,publish #211 就这样零输出吊了
     # 68 分钟。26.04 不走那个源。它目前是 public preview,只当作绕开手段,
     # 那边的源恢复之后换回 ubuntu-latest。
     runs-on: ubuntu-26.04
+    # node and rclone come with the image (.github/ci-image/Dockerfile).
+    container: ghcr.io/flatpark/ci:base
+    # A container job's run steps default to sh; these scripts are bash.
+    defaults:
+      run:
+        shell: bash
     outputs:
       scope: ${{ steps.scope.outputs.scope }}
       ids_x86_64: ${{ steps.apps.outputs.ids_x86_64 }}
@@ -78,14 +101,6 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      # scan-registry.sh reads the descriptors with node.
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 24
-      # Every run needs rclone: even a site publish reads the .published-sha
-      # marker from R2 to know what it is diffing against.
-      - name: Install rclone
-        run: curl -fsSL https://rclone.org/install.sh | sudo bash
 
       - name: Decide publish scope
         id: scope
@@ -106,7 +121,7 @@ jobs:
             reason="published base $base is not in this history"
             base=""
           else
-            scope="$(./scripts/publish-scope.sh "$base" "$GITHUB_SHA")"
+            scope="$(./scripts/publish/publish-scope.sh "$base" "$GITHUB_SHA")"
             reason="diff $base..$GITHUB_SHA"
           fi
           echo "scope=$scope" >> "$GITHUB_OUTPUT"
@@ -129,20 +144,20 @@ jobs:
           base="$BASE"
           git rev-parse --verify -q "${base}^{commit}" >/dev/null 2>&1 || base="$BEFORE"
           if [ "$REBUILD_ALL" = "true" ]; then
-            ids="$(./scripts/scan-registry.sh --ids | tr '\n' ' ')"          # full rebuild
+            ids="$(./scripts/registry/scan-registry.sh --ids | tr '\n' ' ')"          # full rebuild
           # A published repo always has a signed summary; its absence in R2
           # means a cold start (or wiped bucket) => full rebuild.
           elif [ -n "$(rclone lsf "r2:$R2_BUCKET/summary" 2>/dev/null)" ] && git rev-parse --verify -q "${base}^{commit}" >/dev/null 2>&1; then
-            ids="$(./scripts/changed-apps.sh "$base" "$GITHUB_SHA" | tr '\n' ' ')"
+            ids="$(./scripts/registry/changed-apps.sh "$base" "$GITHUB_SHA" | tr '\n' ' ')"
           else
-            ids="$(./scripts/scan-registry.sh --ids | tr '\n' ' ')"          # cold start / unknown base
+            ids="$(./scripts/registry/scan-registry.sh --ids | tr '\n' ' ')"          # cold start / unknown base
           fi
           # Each arch builds its own share: every app is x86_64 unless its
           # descriptor narrows it, aarch64 only when build.arches opts in.
           ids_x86_64="" ids_aarch64=""
           if [ -n "$ids" ]; then
-            ids_x86_64="$(./scripts/scan-registry.sh --ids --arch x86_64 $ids | tr '\n' ' ')"
-            ids_aarch64="$(./scripts/scan-registry.sh --ids --arch aarch64 $ids | tr '\n' ' ')"
+            ids_x86_64="$(./scripts/registry/scan-registry.sh --ids --arch x86_64 $ids | tr '\n' ' ')"
+            ids_aarch64="$(./scripts/registry/scan-registry.sh --ids --arch aarch64 $ids | tr '\n' ' ')"
           fi
           # One build leg per arch that has work, on its native runner. Left
           # empty when neither has any, which skips the build job outright.
@@ -159,7 +174,7 @@ jobs:
   # Each arch is built natively on its own runner. These jobs hold no secrets:
   # app build-commands run here, signed with a throwaway key, and the publish
   # job re-commits the refs into the real repo under the FlatPark key
-  # (scripts/import-arch-repo.sh). Since every app is extra-data, the hand-over
+  # (scripts/publish/import-arch-repo.sh). Since every app is extra-data, the hand-over
   # repo holds only wrappers and small shims — the payload is fetched on the
   # user's machine.
   build:
@@ -171,34 +186,29 @@ jobs:
     # x86_64 runs on 26.04 to dodge the broken azure apt mirror (see plan);
     # the arm images take apt from ports.ubuntu.com instead.
     runs-on: ${{ matrix.runner }}
+    # The flatpak toolchain comes with the image, the distro flatpak-builder
+    # rather than the Flathub app (.github/ci-image/Dockerfile). Privileged for
+    # bwrap and rofiles-fuse; the runner VM is root-capable anyway.
+    container:
+      image: ghcr.io/flatpark/ci:build
+      options: --privileged
+    # A container job's run steps default to sh; these scripts are bash.
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 24
-      - name: Install flatpak toolchain
-        run: |
-          # ubuntu-24.04-arm ships flatpak 1.14, which rejects finish-args added
-          # since (--device=input, used by OpenTubeX). The x86 runner is 26.04.
-          if [ "$(uname -m)" = aarch64 ]; then
-            sudo add-apt-repository -y ppa:flatpak/stable
-          fi
-          sudo apt-get update
-          # The distro package, not the Flathub app a developer machine uses:
-          # the sandboxed builder reaches the host's flatpak over the session
-          # bus, and this runner has none it can use. build-app.sh picks
-          # whichever is present.
-          sudo apt-get install -y flatpak flatpak-builder ostree
-          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+      - name: Add the Flathub remote
+        run: flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
       - name: Build ${{ matrix.arch }} apps (throwaway signing key)
         env:
           IDS: ${{ needs.plan.outputs[format('ids_{0}', matrix.arch)] }}
           ARCH: ${{ matrix.arch }}
         run: |
           export OUT_DIR="$PWD/out" GNUPGHOME_DIR="$PWD/.gnupg-ci"
-          ./scripts/gen-signing-key.sh >/dev/null
+          ./scripts/build/gen-signing-key.sh >/dev/null
           for id in $IDS; do
-            echo "::group::build $id"; ./scripts/build-app.sh "$id"; echo "::endgroup::"
+            echo "::group::build $id"; ./scripts/build/build-app.sh "$id"; echo "::endgroup::"
           done
           tar -C out -cf "repo-$ARCH.tar" repo
       - uses: actions/upload-artifact@v7
@@ -209,6 +219,10 @@ jobs:
           if-no-files-found: error
 
   publish:
+    # Signing keys and Cloudflare/R2 credentials live in the "production"
+    # environment, which only main can use: a branch pushed by anyone with
+    # write access cannot read them.
+    environment: production
     needs: [plan, build]
     # Runs even when a needed job failed, so the alert below still fires; the
     # first step after checkout turns that failure into this job's.
@@ -218,10 +232,17 @@ jobs:
     # 68 分钟。26.04 不走那个源。它目前是 public preview,只当作绕开手段,
     # 那边的源恢复之后换回 ubuntu-latest。
     runs-on: ubuntu-26.04
+    # rclone, flatpak, ostree and node come with the image. OUT_DIR, REPO_DIR
+    # and GNUPGHOME_DIR are set in the first step: in a container job
+    # ${{ github.workspace }} is the host's path, not the one mounted here.
+    container:
+      image: ghcr.io/flatpark/ci:build
+      options: --privileged
+    # A container job's run steps default to sh; these scripts are bash.
+    defaults:
+      run:
+        shell: bash
     env:
-      OUT_DIR: ${{ github.workspace }}/out
-      REPO_DIR: ${{ github.workspace }}/out/repo
-      GNUPGHOME_DIR: ${{ github.workspace }}/.gnupg-flatpark
       R2_BUCKET: ${{ vars.R2_BUCKET }}
       CF_PAGES_PROJECT: ${{ vars.CF_PAGES_PROJECT }}
       # rclone S3 remote "r2" — the name must be a single token (no _/-), since
@@ -237,6 +258,13 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+      - name: Job paths
+        run: |
+          {
+            echo "OUT_DIR=$GITHUB_WORKSPACE/out"
+            echo "REPO_DIR=$GITHUB_WORKSPACE/out/repo"
+            echo "GNUPGHOME_DIR=$GITHUB_WORKSPACE/.gnupg-flatpark"
+          } >> "$GITHUB_ENV"
       - name: Require the plan and the builds
         env:
           PLAN: ${{ needs.plan.result }}
@@ -244,40 +272,41 @@ jobs:
         run: |
           [ "$PLAN" = success ] || { echo "::error::plan job: $PLAN"; exit 1; }
           case "$BUILD" in success|skipped) ;; *) echo "::error::build job: $BUILD"; exit 1 ;; esac
-      - uses: actions/setup-node@v6
+      # What setup-node's `cache: npm` did; node itself is in the image.
+      - name: Restore npm cache
+        uses: actions/cache@v6
         with:
-          node-version: 24
-          cache: npm
-          cache-dependency-path: site/package-lock.json
-      - name: Install rclone
-        if: needs.plan.outputs.scope != 'site'
-        run: curl -fsSL https://rclone.org/install.sh | sudo bash
-
-      - name: Install flatpak toolchain
-        if: needs.plan.outputs.scope != 'site'
-        run: |
-          sudo apt-get update
-          # Nothing is built here, so no flatpak-builder: this job only imports
-          # the build jobs' refs, signs, and regenerates the summary.
-          sudo apt-get install -y flatpak ostree
+          path: ~/.npm
+          key: npm-${{ hashFiles('site/package-lock.json') }}
+          restore-keys: |
+            npm-
 
       - name: Import signing subkey (master never reaches CI)
         if: needs.plan.outputs.scope != 'site'
+        # Every key here signs everything (scripts/lib/common.sh: signing_keys).
+        # During a key rotation both are set; deleting the outgoing one from the
+        # production environment ends the overlap
+        # (docs/reference/signing-key-rotation.md).
         env:
           FLATPAK_GPG_PRIVATE_KEY: ${{ secrets.FLATPAK_GPG_PRIVATE_KEY }}
+          FLATPAK_GPG_KEY_2026_11: ${{ secrets.FLATPAK_GPG_KEY_2026_11 }}
         run: |
           mkdir -p "$GNUPGHOME_DIR"; chmod 700 "$GNUPGHOME_DIR"
-          printf '%s\n' "$FLATPAK_GPG_PRIVATE_KEY" \
-            | GNUPGHOME="$GNUPGHOME_DIR" gpg --batch --import
+          for key in "$FLATPAK_GPG_PRIVATE_KEY" "$FLATPAK_GPG_KEY_2026_11"; do
+            [ -n "$key" ] || continue
+            printf '%s\n' "$key" | GNUPGHOME="$GNUPGHOME_DIR" gpg --batch --import
+          done
           GNUPGHOME="$GNUPGHOME_DIR" gpg --list-secret-keys
 
       # The repo is cached between runs so the R2 pull only reconciles a delta
       # instead of re-downloading every object (that pull grows linearly with
-      # the catalog). github.sha keys are always fresh; restore-keys picks the
+      # the catalog). When the cache carries R2's current state token (the
+      # last sync was this workflow's and completed), pull-r2.sh skips even
+      # that, and sync-r2.sh uploads only the files this run changed. github.sha keys are always fresh; restore-keys picks the
       # most recent previous publish. A metadata-only pull (just refs +
       # *.commit) is NOT an alternative: build-update-repo regenerates the
       # merged appstream branch and hard-fails without the full object store.
-      # delist-prune restores this same cache (restore-only): keep `path` and
+      # cleanup.yml restores this same cache (restore-only): keep `path` and
       # the key prefix in step with it.
       - name: Restore repo cache
         if: needs.plan.outputs.scope != 'site'
@@ -288,43 +317,47 @@ jobs:
           restore-keys: |
             flatpak-repo-
 
-      - name: Reconcile repo with R2 (authoritative base)
+      - name: Reconcile repo with R2 (authoritative base; skipped when the cache is current)
         if: needs.plan.outputs.scope != 'site'
-        run: ./scripts/pull-r2.sh
+        env:
+          FULL_PULL: ${{ github.event_name == 'workflow_dispatch' && inputs.full_r2_compare && '1' || '' }}
+        run: ./scripts/publish/pull-r2.sh
 
-      # The refs upload is additive (rclone copy), so a ref delist-prune removed
-      # only locally survives in R2 and the sync above pulls it back — dangling,
-      # because prune already reclaimed its objects. Every summary regeneration
-      # then hard-fails ("No such metadata object <commit>.commit"), wedging all
-      # later publishes, not just the one after the de-list. Drop those refs here
-      # and queue the same keys for a targeted delete in the R2 sync below.
-      - name: Drop dangling refs left by a de-list
+      # A ref file R2 still serves after its commit was reclaimed comes down
+      # with the reconcile above, dangling, and every summary regeneration then
+      # hard-fails ("No such metadata object <commit>.commit"), wedging all
+      # later publishes. Drop them here, locally only: publish never deletes
+      # from R2, and the weekly cleanup removes R2's copy.
+      - name: Drop dangling refs
         if: needs.plan.outputs.scope != 'site'
-        run: RECLAIM_REFS="$OUT_DIR/reclaim-refs.txt" ./scripts/drop-dangling-refs.sh
+        run: ./scripts/publish/drop-dangling-refs.sh
 
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         if: needs.build.result == 'success'
         with:
           pattern: repo-*
           merge-multiple: true
-          path: ${{ runner.temp }}/handover
+          # Relative (to the workspace): ${{ runner.temp }} is the host's path.
+          path: .handover
       - name: Import the builds, signed with the FlatPark key
         if: needs.build.result == 'success'
         run: |
-          for tar in "$RUNNER_TEMP"/handover/repo-*.tar; do
+          for tar in "$GITHUB_WORKSPACE"/.handover/repo-*.tar; do
             arch="$(basename "$tar" .tar)"; arch="${arch#repo-}"
             mkdir -p "$RUNNER_TEMP/$arch"
             tar -C "$RUNNER_TEMP/$arch" -xf "$tar"
             echo "::group::import $arch"
-            ./scripts/import-arch-repo.sh "$RUNNER_TEMP/$arch/repo"
+            ./scripts/publish/import-arch-repo.sh "$RUNNER_TEMP/$arch/repo"
             echo "::endgroup::"
           done
 
       - name: Re-sign summary + write discovery files
         if: needs.plan.outputs.scope != 'site'
+        env:
+          BACKFILL_SIGNATURES: ${{ github.event_name == 'workflow_dispatch' && inputs.backfill_signatures && '1' || '' }}
         run: |
-          ./scripts/publish-repo.sh
-          while IFS= read -r id; do ./scripts/gen-discovery.sh "$id"; done < <(./scripts/scan-registry.sh --ids)
+          ./scripts/publish/publish-repo.sh
+          while IFS= read -r id; do ./scripts/catalog/gen-discovery.sh "$id"; done < <(./scripts/registry/scan-registry.sh --ids)
 
       # enrich.mjs skips any screenshot already on disk, so with this cache it
       # only fetches shots for new/changed apps instead of re-downloading the
@@ -339,16 +372,32 @@ jobs:
           restore-keys: |
             flatpark-screenshots-
 
+      # Link-preview cards (site/src/pages/og/[id].png.ts), one per app, named
+      # by a hash of the icon: only a new or changed icon renders. github.sha
+      # keys are always fresh, restore-keys picks the latest. A card is
+      # re-rendered when its name misses, so a stale cache costs time, never a
+      # wrong image.
+      - name: Restore link-preview card cache
+        uses: actions/cache@v6
+        with:
+          path: site/.cache/og
+          key: flatpark-og-${{ github.sha }}
+          restore-keys: |
+            flatpark-og-
+
+      # Install counts and upstream stars come from the daily site-stats run
+      # (stats/totals.json, stats/stars.json on R2), not from here.
       - name: Build the site (full catalog)
-        # The token is for upstream GitHub stars (site/src/lib/stars.mjs):
-        # GraphQL takes no anonymous calls, and the whole catalog is one query.
         env:
-          GH_TOKEN: ${{ github.token }}
-        run: ./scripts/gen-site.sh $(./scripts/scan-registry.sh --ids | tr '\n' ' ')
+          GITHUB_TOKEN: ${{ github.token }}
+        run: ./scripts/catalog/gen-site.sh $(./scripts/registry/scan-registry.sh --ids | tr '\n' ' ')
 
       - name: Sync repo to R2 (objects first, summary last)
         if: needs.plan.outputs.scope != 'site'
-        run: RECLAIM_REFS="$OUT_DIR/reclaim-refs.txt" ./scripts/sync-r2.sh
+        env:
+          REWRITE_HEADERS: ${{ github.event_name == 'workflow_dispatch' && inputs.rewrite_headers && '1' || '' }}
+          FULL_SYNC: ${{ github.event_name == 'workflow_dispatch' && inputs.full_r2_compare && '1' || '' }}
+        run: ./scripts/publish/sync-r2.sh
 
       - name: Deploy site to Cloudflare Pages (atomic)
         env:
@@ -386,7 +435,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          ./scripts/ci-alert.sh open publish "publish failed" <<EOF
+          ./scripts/ci/alert.sh open publish "publish failed" <<EOF
           A publish run did not finish, so the repo on R2 and the site are still
           on the previously published commit — \`$GITHUB_SHA\` is not live.
 
@@ -401,5 +450,4 @@ jobs:
         if: success()
         env:
           GH_TOKEN: ${{ github.token }}
-        run: ./scripts/ci-alert.sh resolve publish "Publishing succeeded again."
-
+        run: ./scripts/ci/alert.sh resolve publish "Publishing succeeded again."

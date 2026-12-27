@@ -1,0 +1,39 @@
+---
+// One app row in the related card: icon, name and a one-line summary. Shared
+// by the extensions, consumers, developer's other apps and similar sections on
+// the app detail page so every list reads the same.
+import { getLangFromUrl, localizePath } from '../i18n';
+
+const { app } = Astro.props;
+const lang = getLangFromUrl(Astro.url);
+const initials = ((app.defaultName ?? app.name).match(/[A-Za-z0-9]/g) ?? []).slice(0, 2).join('').toUpperCase();
+---
+
+<a
+  href={localizePath(`/apps/${app.id}/`, lang)}
+  class="group flex items-center gap-3.5 rounded-xl px-2 py-2.5 transition hover:bg-surface"
+>
+  {app.icon ? (
+    <img
+      src={app.iconThumb || app.icon}
+      alt=""
+      width="44"
+      height="44"
+      loading="lazy"
+      decoding="async"
+      class="app-icon h-11 w-11 shrink-0 object-contain"
+    />
+  ) : (
+    <span class="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-brand/12 text-sm font-black text-brand" aria-hidden="true">
+      {initials}
+    </span>
+  )}
+  <span class="min-w-0 flex-1">
+    <span class="block truncate text-[14.5px] font-semibold text-ink transition group-hover:text-brand">
+      {app.name}
+    </span>
+    {(app.summary || app.developer) && (
+      <span class="mt-0.5 block truncate text-xs text-muted">{app.summary || app.developer}</span>
+    )}
+  </span>
+</a>

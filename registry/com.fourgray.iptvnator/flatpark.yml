@@ -3,6 +3,9 @@ name: IPTVnator
 summary: Open-source IPTV player for M3U, Xtream Codes, and Stalker portals
 website: https://4gray.github.io/iptvnator/
 source_url: https://github.com/4gray/iptvnator
+developer:
+  type: person
+  github: 4gray
 build:
   manifest: com.fourgray.iptvnator.yml
   branch: stable
@@ -10,17 +13,30 @@ build:
   arches: [x86_64, aarch64]
 catalog:
   category: AudioVideo
+  subcategories: [video]
   upstream_approved: false
   tags:
     - IPTV
     - M3U
     - Player
     - Electron
+    - EPG
+    - M3U8
+  host_setup:
+    - en: "Install MPV or VLC on the host to play streams in an external player. Enable the external-player override as well."
+      zh-Hans: "要在外部播放器中播放，请先在宿主机上安装 MPV 或 VLC，再启用外部播放器权限覆盖。"
+  optional_overrides:
+    - id: external-player
+      args: ["--talk-name=org.freedesktop.Flatpak"]
+      detail:
+        en: "Play streams in host-installed MPV or VLC. This permits host command execution."
 update:
   command: ./resolve-update.sh
 policy:
   proprietary: false
   dangerous_permissions:
-    # Upstream's own Flatpak grants the home directory, for opening playlist
-    # files from anywhere.
-    - --filesystem=home
+    - permission: --filesystem=home
+      reason: >-
+        Opens playlist files from anywhere in your home folder. Read-write
+        access to all of it, SSH keys and shell startup files included.
+        Upstream's own Flatpak grants the same.

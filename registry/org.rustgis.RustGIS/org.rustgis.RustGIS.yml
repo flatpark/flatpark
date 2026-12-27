@@ -1,0 +1,69 @@
+id: org.rustgis.RustGIS
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+command: rustgis
+separate-locales: false
+build-options:
+  no-debuginfo: true
+# A pure-Rust egui/wgpu app: the binary links only glibc and libgcc_s, and
+# dlopens Wayland, X11, xkbcommon, EGL, Vulkan and libdbus, all in the
+# freedesktop runtime. Nothing is bundled or built. The app id is the window
+# class upstream's own desktop entry declares (StartupWMClass).
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  # wgpu draws the map on the GPU.
+  - --device=dri
+  # Basemaps, web data, the plugin registry, the AI Assistant (cloud providers,
+  # or a local Ollama / OpenAI-compatible server) and Help > Check for Updates,
+  # which only runs when the user asks.
+  - --share=network
+  # AI Assistant keys are remembered in the Secret Service.
+  - --talk-name=org.freedesktop.secrets
+  # Shapefiles are several files side by side, and a project names its layers
+  # by path; see policy.dangerous_permissions in flatpark.yml.
+  - --filesystem=home
+modules:
+  - name: rustgis
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 rustgis-wrapper /app/bin/rustgis
+      - install -Dm755 rustgis-cli-wrapper /app/bin/rustgis-cli
+      - install -Dm644 org.rustgis.RustGIS.desktop /app/share/applications/org.rustgis.RustGIS.desktop
+      - install -Dm644 org.rustgis.RustGIS.metainfo.xml /app/share/metainfo/org.rustgis.RustGIS.metainfo.xml
+      - install -Dm644 org.rustgis.RustGIS.mime.xml /app/share/mime/packages/org.rustgis.RustGIS.xml
+      - install -Dm644 org.rustgis.RustGIS.png /app/share/icons/hicolor/512x512/apps/org.rustgis.RustGIS.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: rustgis.tar.gz
+        only-arches:
+          - x86_64
+        url: https://github.com/opengeos/RustGIS/releases/download/v0.12.0/RustGIS-0.12.0-linux-x86_64.tar.gz
+        sha256: 2dca1dfc857b5eb3725e591ebb9f4ed2a8a78a1860b0e752051868fc1d065723
+        size: 131583083
+      - type: extra-data
+        filename: rustgis.tar.gz
+        only-arches:
+          - aarch64
+        url: https://github.com/opengeos/RustGIS/releases/download/v0.12.0/RustGIS-0.12.0-linux-aarch64.tar.gz
+        sha256: 27c5b032b55a1d7852f3f4bb08c0645ccc5227ef58b372e3fcdee1f23fb4e75f
+        size: 128238057
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: rustgis-wrapper
+      - type: file
+        path: rustgis-cli-wrapper
+      - type: file
+        path: org.rustgis.RustGIS.desktop
+      - type: file
+        path: org.rustgis.RustGIS.metainfo.xml
+      - type: file
+        path: org.rustgis.RustGIS.mime.xml
+      - type: file
+        path: org.rustgis.RustGIS.png

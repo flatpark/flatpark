@@ -1,0 +1,116 @@
+id: com.metrolist.desktop
+# The app id is upstream's own: the repository's flatpak/ directory builds
+# com.metrolist.desktop, so this package and any upstream Flatpak are the same
+# application.
+#
+# GNOME runtime: the bundled Compose WebView (wry) links WebKitGTK 4.1 and
+# GTK 3 for the sign-in windows, and the tray library links libsystemd. Every
+# other native library (the native image's AWT and sound libraries, Skiko,
+# FFmpeg) ships inside the AppImage.
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: metrolist
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Compose Desktop app, shipped as a GraalVM native image. Native Wayland
+  # (MetrolistGroup/Metrolist#5264, in releases from 14.1.0): with no DISPLAY
+  # the app opens its windows through the Tao backend and sign-in pages
+  # through a WebKitGTK view drawn on Wayland.
+  - --share=ipc
+  - --socket=wayland
+  # FLATPARK_DROP: Upstream grants the full x11 socket, which sets DISPLAY
+  # in a Wayland session too and keeps the app on XWayland: touchpad scrolling
+  # in steps and no fractional scaling (flatpark#1821).
+  # - --socket=x11
+  # FLATPARK_ADD: X11 (AWT, and the wry sign-in window parented to it) only
+  # in an X11 session; native Wayland everywhere else.
+  - --socket=fallback-x11
+  # GPU-accelerated Compose rendering and FFmpeg's VA-API decoding.
+  - --device=dri
+  # Playback. From the release after 14.0.1, Metrolist sends PCM straight to
+  # the host's PipeWire daemon through libpipewire (upstream #5583, the GNOME
+  # runtime ships the library); without the socket it falls back to Java Sound
+  # over PulseAudio for the session and shows a notice each launch. Output is
+  # the app's core feature, so the socket is granted, with the cost noted in
+  # flatpark.yml: it also opens every camera and other apps' streams.
+  - --socket=pulseaudio
+  - --filesystem=xdg-run/pipewire-0
+  # YouTube Music, lyrics and artwork services.
+  - --share=network
+  # The signed-in account's credentials are kept in the desktop keyring
+  # through the Secret Service (secret-tool / dbus-send from the runtime).
+  - --talk-name=org.freedesktop.secrets
+  # Media controls: upstream registers org.mpris.MediaPlayer2.metrolist, which
+  # is outside the org.mpris.MediaPlayer2.<app-id>.* names Flatpak allows by
+  # default.
+  - --own-name=org.mpris.MediaPlayer2.metrolist
+  # Playback progress on the taskbar icon (upstream #5511): the Unity
+  # LauncherEntry API that KDE's and other docks implement.
+  - --talk-name=com.canonical.Unity
+  - --talk-name=com.canonical.Unity.LauncherEntry
+  # Tray icon (StatusNotifierItem). The bundled tray library owns
+  # org.kde.StatusNotifierItem-<pid>-<n>; the app is process 2 in the sandbox
+  # and registers one icon, so the name is always -2-1 (seen with
+  # --log-session-bus). Without it the name is refused and no icon shows.
+  - --talk-name=org.kde.StatusNotifierWatcher
+  - --own-name=org.kde.StatusNotifierItem-2-1
+  # The same folders upstream's own Flatpak manifest grants: saved and
+  # exported files land in Downloads and Music.
+  - --filesystem=xdg-download:rw
+  - --filesystem=xdg-music:rw
+modules:
+  - name: metrolist
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 metrolist-wrapper /app/bin/metrolist
+      - install -Dm644 com.metrolist.desktop.desktop /app/share/applications/com.metrolist.desktop.desktop
+      - install -Dm644 com.metrolist.desktop.metainfo.xml /app/share/metainfo/com.metrolist.desktop.metainfo.xml
+      - install -Dm644 com.metrolist.desktop.png /app/share/icons/hicolor/512x512/apps/com.metrolist.desktop.png
+    sources:
+      # The AppImage is unpacked offline with appimage-offset + unsquashfs
+      # from flatpark/prebuilt; fixed pins, outside the managed block so the
+      # updater leaves them alone.
+      - type: extra-data
+        filename: appimage-tools.tar.xz
+        only-arches:
+          - x86_64
+        url: https://github.com/flatpark/prebuilt/releases/download/appimage-tools-v3/appimage-tools-appimage-tools-v3-fd-26.08-x86_64.tar.xz
+        sha256: 2ad7847e871c2f7f24506ecf202ea971ab684aaa457e2f6a594f6bfac96f1297
+        size: 57508
+      - type: extra-data
+        filename: appimage-tools.tar.xz
+        only-arches:
+          - aarch64
+        url: https://github.com/flatpark/prebuilt/releases/download/appimage-tools-v3/appimage-tools-appimage-tools-v3-fd-26.08-aarch64.tar.xz
+        sha256: 96fbb5d8b79c53954bad1e2760efd34ab9267b9e6783b7c60930214e44cf7e18
+        size: 51796
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: metrolist.AppImage
+        only-arches:
+          - x86_64
+        url: https://github.com/MetrolistGroup/Metrolist/releases/download/v14.2.1/metrolist-desktop-linux-x64-14.2.1.AppImage
+        sha256: b21604c61501ddb3c32a7f6060f596a6f97008ce99a2438bbf43f7803ad914ef
+        size: 100583928
+      - type: extra-data
+        filename: metrolist.AppImage
+        only-arches:
+          - aarch64
+        url: https://github.com/MetrolistGroup/Metrolist/releases/download/v14.2.1/metrolist-desktop-linux-arm64-14.2.1.AppImage
+        sha256: a7b3474affa9ef5ba5409e8d809a142cca2667bd027ca501da68f9edb496dc91
+        size: 157411848
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: metrolist-wrapper
+      - type: file
+        path: com.metrolist.desktop.desktop
+      - type: file
+        path: com.metrolist.desktop.metainfo.xml
+      - type: file
+        path: com.metrolist.desktop.png

@@ -25,10 +25,13 @@ finish-args:
   # keep working.
   - --filesystem=xdg-pictures
   - --filesystem=xdg-documents
+  # Update checks against GitHub and the optional --control automation
+  # server (127.0.0.1), as upstream.
+  - --share=network
+  # Reads fonts kept "in Craft apps only" from the shared Craft font store
+  # (storytold/fontcraft#66). Read-only, only this folder, as upstream.
+  - --filesystem=xdg-data/craft-fonts:ro
   # Deliberately not granted:
-  #   --share=network          -> the optional --control automation server
-  #                               listens on 127.0.0.1 inside the sandbox; the
-  #                               metainfo documents the override that exposes it
   #   --filesystem=home / host -> everything else goes through the portals
 modules:
   - name: cadcraft
@@ -47,16 +50,16 @@ modules:
         filename: cadcraft.tar.gz
         only-arches:
           - x86_64
-        url: https://github.com/storytold/cadcraft/releases/download/v0.20.1/cadcraft-0.20.1-linux-x86_64.tar.gz
-        sha256: 57b6f1b41b4f3c542a82f103202ed1a779440e5ff8d25c08ef66abda1a8cb1b9
-        size: 75349379
+        url: https://github.com/storytold/cadcraft/releases/download/v0.22.1/cadcraft-0.22.1-linux-x86_64.tar.gz
+        sha256: 591a1f8041c3142cabd25849e2771823ba9490b6f6a485b18eb8595e5c36cd2b
+        size: 97275396
       - type: extra-data
         filename: cadcraft.tar.gz
         only-arches:
           - aarch64
-        url: https://github.com/storytold/cadcraft/releases/download/v0.20.1/cadcraft-0.20.1-linux-aarch64.tar.gz
-        sha256: b149db4bdf61d135fcb40ce7361828c75b18d6f3f710e165ca17f30819d23212
-        size: 72309231
+        url: https://github.com/storytold/cadcraft/releases/download/v0.22.1/cadcraft-0.22.1-linux-aarch64.tar.gz
+        sha256: c76d5a5e0151a4beda1fc8464d54de926928a5241eb824a2f3d061ce1140baf9
+        size: 92774255
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

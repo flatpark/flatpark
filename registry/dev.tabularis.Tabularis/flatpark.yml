@@ -3,12 +3,16 @@ name: Tabularis
 summary: Open-source database client for PostgreSQL, MySQL/MariaDB and SQLite
 website: https://tabularis.dev
 source_url: https://github.com/TabularisDB/tabularis
+developer:
+  type: organization
+  github: TabularisDB
 build:
   manifest: dev.tabularis.Tabularis.yml
   branch: stable
   mode: extra-data
 catalog:
   category: Development
+  subcategories: [databases]
   upstream_approved: true
   tags:
     - Database
@@ -20,4 +24,8 @@ update:
   command: ./resolve-update.sh
 policy:
   proprietary: false
-  dangerous_permissions: []
+  dangerous_permissions:
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        Tabularis keeps the passwords of your saved database connections in the
+        system keyring (GNOME Keyring and other Secret Service keyrings).

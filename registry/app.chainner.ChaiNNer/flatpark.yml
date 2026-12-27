@@ -1,0 +1,27 @@
+id: app.chainner.ChaiNNer
+name: chaiNNer
+summary: Build node-based image processing workflows
+website: https://chainner.app/
+source_url: https://github.com/chaiNNer-org/chaiNNer
+developer:
+  type: organization
+  github: chaiNNer-org
+build:
+  manifest: app.chainner.ChaiNNer.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64]
+catalog:
+  category: Graphics
+  subcategories: [image-tools]
+  tags: [Image processing, Upscaling, Batch processing]
+  optional_overrides:
+    - id: cuda-device-fallback
+      args: ["--device=all"]
+      detail:
+        en: "If CUDA is not detected, allow access to all devices, including cameras and USB devices."
+        zh-Hans: "如果无法检测到 CUDA，可授予对所有设备的访问权限，包括摄像头及 USB 设备。"
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false

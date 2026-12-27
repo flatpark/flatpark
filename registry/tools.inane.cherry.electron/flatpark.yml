@@ -1,0 +1,51 @@
+id: tools.inane.cherry.electron
+name: Cherry
+summary: A desktop YouTube Music player
+website: https://cherry.muimi.dev
+source_url: https://github.com/muimidev/cherry
+build:
+  manifest: tools.inane.cherry.electron.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64]
+developer:
+  type: person
+  github: muimidev
+catalog:
+  category: AudioVideo
+  subcategories: [music]
+  upstream_approved: true
+  tags:
+    - Music
+    - YouTube
+    - Electron
+    - Lyrics
+    - Music Streaming
+  optional_overrides:
+    - id: discord-ipc-0-access
+      args: ["--filesystem=xdg-run/discord-ipc-0", "--filesystem=xdg-run/app/com.discordapp.Discord:ro"]
+      detail:
+        en: "Show playback in Discord for either the native or Flatpak installation. Restart Cherry after changing the setting."
+update:
+  command: ./resolve-update.sh
+  # From 3 on, the same repository releases a rewrite with another id,
+  # dev.muimi.cherry, and no AppImage.
+  stale_ignore: '^v([3-9]|[1-9][0-9]+)\.'
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        Cherry keeps your YouTube Music sign-in encrypted with Electron's
+        safeStorage, whose key lives in the system keyring (GNOME Keyring and
+        other Secret Service keyrings). Cherry refuses to save the sign-in in
+        plain text, so without the keyring every restart signs you out. As the
+        developer's own bundle.
+    - permission: --talk-name=org.kde.kwalletd5
+      reason: >-
+        The same safeStorage key on a KDE Plasma 5 session, where Chromium uses
+        KWallet directly. As the developer's own bundle.
+    - permission: --talk-name=org.kde.kwalletd6
+      reason: >-
+        The same safeStorage key on a KDE Plasma 6 session, where Chromium uses
+        KWallet directly. As the developer's own bundle.

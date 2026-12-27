@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+
+# FileBot Pro is the vendor's jpackage image, unpacked by apply_extra to
+# /app/extra/filebot-pro. Its launcher, bin/FileBot Pro, reads the classpath
+# and the JVM options from lib/app/FileBot Pro.cfg and starts the bundled Java
+# runtime in the foreground; this execs it, so the app runs exactly as upstream
+# built it. Data and settings live in ~/.filebot-pro and the Java preferences
+# in ~/.java, which the manifest persists under ~/.var/app/dev.davamu.filebotpro.
+exec "/app/extra/filebot-pro/bin/FileBot Pro" "$@"

@@ -8,12 +8,28 @@ build:
   mode: extra-data
 catalog:
   category: AI
+  subcategories: [coding-agents]
   tags:
     - Development
     - AI
+    - Coding
+  optional_overrides:
+    - id: host-integration
+      args: ["--talk-name=org.freedesktop.Flatpak"]
+      detail:
+        en: "Let the app run commands on the host with your user privileges."
 update:
   command: ./resolve-update.sh
 policy:
   proprietary: true
   dangerous_permissions:
-    - --filesystem=home
+    - permission: --filesystem=home
+      reason: >-
+        The agents read and write the projects you point them at, wherever they
+        are, and Antigravity keeps its own state in ~/.gemini. Read-write access
+        to your whole home folder, SSH keys and shell startup files included.
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        Antigravity is an Electron app: it keeps your Google sign-in in the
+        system keyring (GNOME Keyring and other Secret Service keyrings), using
+        Electron's safeStorage.

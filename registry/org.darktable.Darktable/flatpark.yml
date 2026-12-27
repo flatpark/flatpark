@@ -3,6 +3,9 @@ name: darktable
 summary: Organize and develop raw photos, with darktable's local AI tools
 website: https://www.darktable.org/
 source_url: https://github.com/darktable-org/darktable
+developer:
+  type: organization
+  github: darktable-org
 build:
   manifest: org.darktable.Darktable.yml
   branch: stable
@@ -10,9 +13,24 @@ build:
   arches: [x86_64, aarch64]
 catalog:
   category: Graphics
+  subcategories: [photography]
   tags: [Photography, RAW, Photo Editing, AI]
+  optional_overrides:
+    - id: usb-camera
+      args: ["--device=all"]
+      detail:
+        en: "Enable camera tethering and import over USB. This also exposes other devices."
+        zh-Hans: "启用 USB 联机拍摄和导入。此选项也会授予对其他设备的访问权限。"
+    - id: home-files
+      args: ["--filesystem=home"]
+      detail:
+        en: "Access photos elsewhere in your home folder."
 update:
   command: ./resolve-update.sh
 policy:
   proprietary: false
-  dangerous_permissions: []
+  dangerous_permissions:
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        darktable keeps the logins of its online export targets in the system
+        keyring (GNOME Keyring and other Secret Service keyrings).

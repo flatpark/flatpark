@@ -3,6 +3,9 @@ name: Tine
 summary: Fast, local-first outliner that reads and writes a real Logseq Markdown graph
 website: https://tine.page
 source_url: https://github.com/martinkoutecky/tine
+developer:
+  type: person
+  github: martinkoutecky
 build:
   manifest: page.tine.Tine.yml
   branch: stable
@@ -10,6 +13,7 @@ build:
   arches: [x86_64, aarch64]
 catalog:
   category: Office
+  subcategories: [notes]
   upstream_approved: true
   tags:
     - Outliner
@@ -19,6 +23,13 @@ catalog:
     - Journal
 update:
   command: ./resolve-update.sh
+# The update sweep fetches this file from source_url's default branch and opens
+# an issue when its finish-args or modules differ. It does not edit this package.
+upstream:
+  manifest: flatpak/page.tine.Tine.yml
+  accept_missing_modules:
+    # The tray's library half (the watcher is granted); not shipped here yet.
+    - libayatana-appindicator-gtk3
 policy:
   proprietary: false
   dangerous_permissions: []

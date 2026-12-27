@@ -3,24 +3,42 @@ name: Aptakube
 summary: Modern, lightweight and multi-cluster Kubernetes management UI
 website: https://aptakube.com
 source_url: https://github.com/aptakube/aptakube
+developer:
+  type: organization
+  github: aptakube
 build:
   manifest: com.aptakube.Aptakube.yml
   branch: stable
   mode: extra-data
 catalog:
   category: Development
+  subcategories: [git-devops]
   upstream_approved: false
   tags:
     - Kubernetes
     - Cluster
     - DevOps
     - Containers
+    - K8s
+  host_setup:
+    - en: "For clusters that use exec authentication, install the supported credential helper named in your kubeconfig on the host. See About for the list of forwarded commands."
+      zh-Hans: "对于使用 exec 身份验证的集群，请在宿主机上安装 kubeconfig 中指定的受支持凭据辅助程序。支持转发的命令列表见“关于”。"
 update:
   command: ./resolve-update.sh
 policy:
   proprietary: true
   dangerous_permissions:
-    - --talk-name=org.freedesktop.Flatpak
+    - permission: --talk-name=org.freedesktop.Flatpak
+      reason: >-
+        Runs the cloud login helpers your kubeconfig names (aws, gcloud,
+        kubelogin and the like) and your terminal for Open Shell on the host,
+        through a fixed list of shims. The permission itself would let the app
+        run any command on the host.
+    - permission: --filesystem=~/.kube
+      reason: >-
+        Reads your kubeconfig to connect to your clusters, and writes it when
+        you switch the active context. It holds the certificates and tokens that
+        give access to those clusters.
 
 # What this package does around the vendor's build; shown on the site as the
 # packaging level. See docs/packagers/playbook.md (golden rule 1).

@@ -3,12 +3,16 @@ name: Cumora
 summary: Team chat where AI agents are first-class teammates
 website: https://cumora.ai
 source_url: https://github.com/yetone/cumora
+developer:
+  type: person
+  github: yetone
 build:
   manifest: ai.cumora.Cumora.yml
   branch: stable
   mode: extra-data
 catalog:
   category: AI
+  subcategories: [agents, team-chat]
   tags:
     - Chat
     - Agents
@@ -19,4 +23,10 @@ update:
   command: ./resolve-update.sh
 policy:
   proprietary: false
-  dangerous_permissions: []
+  dangerous_permissions:
+    - permission: --filesystem=home
+      reason: >-
+        Cumora is an AI agent: a task can touch whatever in your home folder
+        it needs, your projects, documents and the agents' own settings, so
+        it can read and change any file there, SSH keys and shell startup
+        files included.

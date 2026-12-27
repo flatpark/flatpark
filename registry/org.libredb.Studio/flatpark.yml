@@ -12,13 +12,18 @@ name: LibreDB Studio
 summary: AI-powered SQL IDE for PostgreSQL, MySQL, MongoDB and more
 website: https://libredb.org
 source_url: https://github.com/libredb/libredb-studio
+developer:
+  type: organization
+  github: libredb
 build:
   manifest: org.libredb.Studio.yml
   branch: stable
   mode: extra-data
   arches: [x86_64, aarch64]
 catalog:
+  upstream_issues: https://github.com/libredb/libredb-studio/issues
   category: Development
+  subcategories: [databases]
   # LibreDB packages its own application - approved by construction, with the
   # matching row in docs/reference/upstream-approvals.md citing this submission PR.
   upstream_approved: true
@@ -30,8 +35,20 @@ catalog:
     - MongoDB
     - Redis
     - SQLite
+    - Oracle
+  optional_overrides:
+    - id: postgresql-socket
+      args: ["--filesystem=/run/postgresql:ro"]
+      detail:
+        en: "Connect to a local PostgreSQL server through its Unix socket."
+    - id: host-ssh-keys
+      args: ["--filesystem=~/.ssh:ro"]
+      detail:
+        en: "Read host SSH keys for tunnels."
 update:
   command: ./resolve-update.sh
+upstream:
+  manifest: packaging/flatpark/org.libredb.Studio.yml
 policy:
   proprietary: false
   dangerous_permissions: []

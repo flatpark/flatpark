@@ -1,0 +1,53 @@
+id: io.github.oatbiscuit.bloom
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: bloom
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # GTK desktop rendering on Wayland or X11.
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+modules:
+  - name: bloom
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 bloom-wrapper /app/bin/bloom
+      - install -Dm644 io.github.oatbiscuit.bloom.desktop /app/share/applications/io.github.oatbiscuit.bloom.desktop
+      - install -Dm644 io.github.oatbiscuit.bloom.service /app/share/dbus-1/services/io.github.oatbiscuit.bloom.service
+      - install -Dm644 io.github.oatbiscuit.bloom.metainfo.xml /app/share/metainfo/io.github.oatbiscuit.bloom.metainfo.xml
+      - install -Dm644 io.github.oatbiscuit.bloom.svg /app/share/icons/hicolor/scalable/apps/io.github.oatbiscuit.bloom.svg
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: bloom.rpm
+        only-arches:
+          - x86_64
+        url: https://github.com/oatbiscuit/bloom/releases/download/v1.3.0/bloom-1.3.0-1.fc45.x86_64.rpm
+        sha256: 092a5db19ef0ce9d873fb774f0e7e90dbd365a221f2e49720b2efdb11e904618
+        size: 70380
+      - type: extra-data
+        filename: bloom.rpm
+        only-arches:
+          - aarch64
+        url: https://github.com/oatbiscuit/bloom/releases/download/v1.3.0/bloom-1.3.0-1.fc45.aarch64.rpm
+        sha256: 181521219b60bcd149d62e69783d96ea4fcdd11859f0af26cc5331b381e637cf
+        size: 69368
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: bloom-wrapper
+      - type: file
+        path: io.github.oatbiscuit.bloom.desktop
+      - type: file
+        path: io.github.oatbiscuit.bloom.service
+      - type: file
+        path: io.github.oatbiscuit.bloom.metainfo.xml
+      - type: file
+        path: io.github.oatbiscuit.bloom.svg

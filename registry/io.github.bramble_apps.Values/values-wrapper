@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+
+# Values is one binary in the AppDir apply_extra staged at /app/extra/values.
+# It is started directly, without the AppImage's AppRun: AppRun only adds
+# usr/lib, a few X11 and xkbcommon libraries the runtime already has, to
+# LD_LIBRARY_PATH. Upstream's own Flatpak runs the bare binary on this runtime.
+# Settings and data go to the XDG directories Flatpak redirects under
+# ~/.var/app/io.github.bramble_apps.Values.
+
+exec /app/extra/values/usr/bin/values "$@"

@@ -3,12 +3,17 @@ name: Tables
 summary: Spreadsheet for the GNOME desktop
 website: https://github.com/tuna-os/gtk-office-suite
 source_url: https://github.com/tuna-os/gtk-office-suite
+developer:
+  type: organization
+  github: tuna-os
 build:
   manifest: org.tunaos.tables.yml
   branch: stable
   mode: extra-data
 catalog:
+  upstream_issues: https://github.com/tuna-os/gtk-office-suite/issues
   category: Office
+  subcategories: [documents]
   upstream_approved: true
   tags:
     - Office
@@ -17,6 +22,16 @@ catalog:
     - GNOME
 update:
   command: ./resolve-update.sh
+# The update sweep fetches this file from source_url's default branch and opens
+# an issue when its finish-args or modules differ. It does not edit this package.
+upstream:
+  manifest: flathub/org.tunaos.tables.json
+  accept_missing_modules:
+    # The app module: another name here.
+    - tables-rust
+  accept_extra_modules:
+    # The app module: wrapper plus the extra-data release tarball.
+    - tables
 policy:
   proprietary: false
   dangerous_permissions: []

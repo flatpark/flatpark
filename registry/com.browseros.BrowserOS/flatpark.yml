@@ -1,0 +1,42 @@
+id: com.browseros.BrowserOS
+name: BrowserOS neo
+summary: Chromium browser for web agents and browser automation
+website: https://www.browseros.com/
+source_url: https://github.com/browseros-ai/BrowserOS
+developer:
+  type: organization
+  github: browseros-ai
+build:
+  manifest: com.browseros.BrowserOS.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64]
+catalog:
+  category: Network
+  subcategories: [agents, browsers]
+  tags: [WebBrowser, Chromium, AI, Automation]
+  optional_overrides:
+    - id: config-google-chrome-access
+      args: ["--filesystem=~/.config/google-chrome:ro"]
+      detail:
+        en: "Import a native Google Chrome profile."
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        BrowserOS keeps the key that encrypts your saved passwords and cookies
+        in the system keyring (GNOME Keyring and other Secret Service keyrings).
+        Without it, BrowserOS falls back to a fixed key anyone can read.
+    - permission: --talk-name=org.kde.kwalletd5
+      reason: >-
+        BrowserOS keeps the key that encrypts your saved passwords and cookies
+        in the system keyring (KWallet on KDE Plasma 5). Without it, BrowserOS
+        falls back to a fixed key anyone can read.
+    - permission: --talk-name=org.kde.kwalletd6
+      reason: >-
+        BrowserOS keeps the key that encrypts your saved passwords and cookies
+        in the system keyring (KWallet on KDE Plasma 6). Without it, BrowserOS
+        falls back to a fixed key anyone can read.

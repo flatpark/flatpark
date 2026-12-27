@@ -1,6 +1,6 @@
 #!/bin/sh
 set -eu
-# Prefer X11, the backend tested for clipboard and text insertion.
-# On Wayland sessions this requires XWayland; users may override GDK_BACKEND.
-export GDK_BACKEND="${GDK_BACKEND:-x11}"
+# enigo links libxdo.so.3, which apply_extra unpacks from FlatPark's prebuilt
+# stack to /app/extra/libxdo.
+export LD_LIBRARY_PATH="/app/extra/libxdo/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 exec /app/extra/nextai/bin/xyz.yetone.apps.openai-translator "$@"

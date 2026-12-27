@@ -1,5 +1,5 @@
 id: com.differentai.openwork
-runtime: org.freedesktop.Platform
+runtime: org.freedesktop.Sdk
 runtime-version: "26.08"
 sdk: org.freedesktop.Sdk
 # Electron app: the Electron base app ships zypak, which redirects Chromium's
@@ -14,7 +14,7 @@ build-options:
 finish-args:
   # Electron (Chromium). The build bundles Chromium and its own ffmpeg, ANGLE
   # and Vulkan. GTK3, NSS, CUPS, ATK, ALSA, dbus, gbm and X11 come from
-  # org.freedesktop.Platform 26.08.
+  # org.freedesktop.Sdk 26.08.
   - --share=ipc
   # Model providers, optional sign-in, and MCP servers. Local models on
   # another machine are reached the same way.
@@ -31,19 +31,26 @@ finish-args:
   # A leaked ELECTRON_RUN_AS_NODE would start the binary as plain Node.
   # zypak's child processes do not see an unset in the wrapper.
   - --unset-env=ELECTRON_RUN_AS_NODE
-  # The default workspace is path.join(os.homedir(), "OpenWork Chat"),
-  # hard-coded upstream. Without this grant it sits on the sandbox tmpfs and
-  # every file the agent writes there is gone on exit. Settings and session
-  # history live in the XDG dirs Flatpak redirects into the per-app data
-  # directory. Any other project directory is an opt-in; the metainfo has the
-  # override.
-  - --filesystem=~/OpenWork Chat:create
+  # AI agent app (docs/packagers/permissions.md#ai-agent-apps): agents work on
+  # the user's files at their real paths. The default workspace is
+  # path.join(os.homedir(), "OpenWork Chat"), hard-coded upstream, which
+  # persists only in the real home. Settings and session history live in the
+  # XDG dirs Flatpak redirects into the per-app data directory.
+  - --filesystem=home
+  # mise tools installed for this app take precedence over the SDK's tools.
+  - --env=PATH=/app/lib/flatpark-mise/bin:/var/data/mise/shims:/app/bin:/usr/bin
+add-extensions:
+  org.flatpark.Mise:
+    directory: lib/flatpark-mise
+    version: '1'
 modules:
   - name: openwork
     buildsystem: simple
     build-commands:
       - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - mkdir -p /app/lib/flatpark-mise
       - install -Dm755 openwork-wrapper /app/bin/openwork
+      - install -Dm755 sdk-extension-launcher.sh /app/bin/flatpark-sdk-extension-launcher
       - install -Dm644 com.differentai.openwork.desktop /app/share/applications/com.differentai.openwork.desktop
       - install -Dm644 com.differentai.openwork.metainfo.xml /app/share/metainfo/com.differentai.openwork.metainfo.xml
       - install -Dm644 com.differentai.openwork.png /app/share/icons/hicolor/512x512/apps/com.differentai.openwork.png
@@ -53,14 +60,16 @@ modules:
         filename: openwork.tar.gz
         only-arches:
           - x86_64
-        url: https://github.com/different-ai/openwork/releases/download/v0.18.66/openwork-linux-x64-0.18.66.tar.gz
-        sha256: c57a3a2b053b3c8caf7b8e18317e3266bdafdc763900ed930a4e0bd4cce244d4
-        size: 360834530
+        url: https://github.com/different-ai/openwork/releases/download/v0.18.83/openwork-linux-x64-0.18.83.tar.gz
+        sha256: 543d00f08d02f1ddb02d857a1721a2529c3a82aa22fec7a70ebc9cf36f26da44
+        size: 445876711
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh
       - type: file
         path: openwork-wrapper
+      - type: file
+        path: ../_shared/sdk-extension-launcher.sh
       - type: file
         path: com.differentai.openwork.desktop
       - type: file

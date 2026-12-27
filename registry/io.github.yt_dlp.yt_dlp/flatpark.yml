@@ -1,0 +1,34 @@
+id: io.github.yt_dlp.yt_dlp
+name: yt-dlp
+summary: Download audio and video from the command line
+website: https://github.com/yt-dlp/yt-dlp
+source_url: https://github.com/yt-dlp/yt-dlp
+developer:
+  type: organization
+  github: yt-dlp
+build:
+  manifest: io.github.yt_dlp.yt_dlp.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64, aarch64]
+catalog:
+  interface: cli
+  category: AudioVideo
+  subcategories: [downloads, media-conversion]
+  tags: [Downloader, Video, Audio, Terminal, YouTube]
+  optional_overrides:
+    - id: removable-drives
+      args: ["--filesystem=/run/media"]
+      detail:
+        en: "Save downloads to removable drives."
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions:
+    # See docs/packagers/solutions/command-line-tools.md.
+    - permission: --filesystem=home
+      reason: >-
+        yt-dlp saves downloads into the folder you run it in and reads the files
+        you name on the command line (cookies, batch lists, config), so it
+        reaches your whole home folder. The menu launcher saves to Downloads.

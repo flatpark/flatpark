@@ -12,16 +12,23 @@ finish-args:
   - --require-version=1.16.0
   - --device=dri
   - --device=input
+  - --filesystem=/run/udev:ro
   - --share=ipc
   - --socket=wayland
   - --socket=fallback-x11
   - --socket=pulseaudio
   - --share=network
+  - --filesystem=xdg-download
   - --own-name=org.mpris.MediaPlayer2.opentubex.*
   - --talk-name=org.freedesktop.PowerManagement
   - --talk-name=org.freedesktop.ScreenSaver
+  - --talk-name=org.freedesktop.secrets
   - --talk-name=org.gnome.SessionManager
   - --talk-name=org.gnome.SettingsDaemon
+  - --talk-name=org.kde.KWin
+  - --talk-name=org.kde.StatusNotifierWatcher
+  - --talk-name=org.kde.kwalletd5
+  - --talk-name=org.kde.kwalletd6
   - --unset-env=ELECTRON_RUN_AS_NODE
 modules:
   - name: opentubex
@@ -33,42 +40,21 @@ modules:
       - install -Dm644 org.opentubex.OpenTubeX.metainfo.xml /app/share/metainfo/org.opentubex.OpenTubeX.metainfo.xml
       - install -Dm644 org.opentubex.OpenTubeX.svg /app/share/icons/hicolor/scalable/apps/org.opentubex.OpenTubeX.svg
     sources:
-      # Deno runtime that OpenTubeX's yt-dlp calls for YouTube's JS challenges.
-      # extra-data, NOT a built-in module: staged as a plain `type: archive` the
-      # ~130 MB uncompressed binary lands in the OSTree commit and is synced to
-      # R2. apply_extra unpacks the zip (a single `deno` executable) next to the
-      # app payload and opentubex-wrapper puts /app/extra on PATH. Pinned by
-      # hand - the resolver only tracks the OpenTubeX release - and kept OUTSIDE
-      # the managed block, which update-pins.mjs rebuilds from resolver output.
-      - type: extra-data
-        filename: deno-x86_64.zip
-        only-arches:
-          - x86_64
-        url: https://github.com/denoland/deno/releases/download/v2.9.5/deno-x86_64-unknown-linux-gnu.zip
-        sha256: 8b010a3b1a4a0188a67cdb8a7a27348b2a501af78aec7fc74f2ace167368d530
-        size: 41638854
-      - type: extra-data
-        filename: deno-aarch64.zip
-        only-arches:
-          - aarch64
-        url: https://github.com/denoland/deno/releases/download/v2.9.5/deno-aarch64-unknown-linux-gnu.zip
-        sha256: 6b7cae3a8fc4385a59dea3146fcb8bad7fea4230e0ad36a8c692afacbc254be0
-        size: 39902077
       # BEGIN MANAGED EXTRA-DATA
       - type: extra-data
         filename: opentubex-x86_64.zip
         only-arches:
           - x86_64
-        url: https://github.com/OpenTubeX/OpenTubeX/releases/download/v0.37.4-beta/opentubex-0.37.4-beta-linux-x64-portable.zip
-        sha256: 52b00503b7d84ef0d4f8fbd0eba7695079c0d56d2ab83a97eb94eb5eb3189040
-        size: 130507429
+        url: https://github.com/OpenTubeX/OpenTubeX/releases/download/v0.39.1-beta/opentubex-0.39.1-beta-linux-x64-portable.zip
+        sha256: 2f55d6f98c425a39b4a77b4fe7b50d7d6fa97ba103b848f6136eb624f48a78ae
+        size: 134668851
       - type: extra-data
         filename: opentubex-aarch64.zip
         only-arches:
           - aarch64
-        url: https://github.com/OpenTubeX/OpenTubeX/releases/download/v0.37.4-beta/opentubex-0.37.4-beta-linux-arm64-portable.zip
-        sha256: 9d6defe42ae985b2b8e15d2076ba83700aa2bcce5bd4846f4598502a1cf381ba
-        size: 131104148
+        url: https://github.com/OpenTubeX/OpenTubeX/releases/download/v0.39.1-beta/opentubex-0.39.1-beta-linux-arm64-portable.zip
+        sha256: fd20cdda8bb77dbd231e38cd8677f0008c8cd72e0fe01552964d00a3d21f16f1
+        size: 135087846
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

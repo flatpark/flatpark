@@ -8,7 +8,7 @@ order: 6
 ## 报告问题
 
 - **FlatPark 自身的漏洞**（构建、签名或发布流程、工作流、发布 webhook）：请通过 [GitHub 安全公告](https://github.com/flatpark/flatpark/security/advisories/new)私下报告，避免在修复前公开。
-- **会让用户面临风险的软件包或应用版本**（运行或访问了不该碰的东西，或者某个版本有恶意）：请在 [github.com/flatpark/flatpark/issues](https://github.com/flatpark/flatpark/issues) 开一个 issue，并在标题里注明是安全问题，让其他用户也能看到警告。
+- **会让用户面临风险的软件包或应用版本**（运行或访问了不该碰的东西，或者某个版本有恶意）：请用 [Security problem](https://github.com/flatpark/flatpark/issues/new?template=6-security.yml) 表单开 issue，让其他用户也能看到警告。
 
 两种都会被优先处理。
 
@@ -24,7 +24,7 @@ order: 6
 
 任何维护者都会立刻撤下它，不等任何人：把应用从目录里删除，或者回退到上一个安全版本，然后发布。7 天内会有一个 issue 说明发生了什么、影响了哪些版本、用户该怎么做。
 
-撤下能做到和做不到的：它会阻止新的安装和更新。已经装好的副本会继续运行，直到用户自己删除，所以说明里会写清怎么删（`flatpak uninstall --delete-data <app-id>`）。
+撤下版本会阻止新的安装和更新。已经装好的副本会继续运行，直到用户自己删除，所以说明里会写清怎么删（`flatpak uninstall --delete-data <app-id>`）。
 
 ## 软件仓库怎么签名
 

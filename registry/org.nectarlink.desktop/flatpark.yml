@@ -1,0 +1,62 @@
+# FlatPark catalog descriptor for NectarLink.
+#
+# FlatPark (https://flatpark.org/) is a signed Flatpak remote that repackages
+# official vendor downloads as extra-data - it does not build from source. This
+# file is the catalog entry; org.nectarlink.desktop.yml is the Flatpak
+# manifest it points at.
+#
+# read-descriptor.mjs in flatpark/flatpark is a line scanner, not a YAML parser,
+# so keep the plain two-space block style below exactly as it is.
+id: org.nectarlink.desktop
+name: NectarLink
+summary: Your Android phone and your PC, working as one
+website: https://github.com/thtbee/nectarlink
+source_url: https://github.com/thtbee/nectarlink
+developer:
+  type: person
+  github: thtbee
+build:
+  manifest: org.nectarlink.desktop.yml
+  branch: stable
+  mode: extra-data
+  arches:
+    - x86_64
+catalog:
+  category: Utility
+  subcategories: [phone]
+  tags:
+    - Android
+    - Phone
+    - Clipboard
+    - File Transfer
+    - Screen Mirroring
+    - Phone Notifications
+    - Clipboard Sync
+    - Android Notifications
+  host_setup:
+    - en: "Load the v4l2loopback driver on the host to use the phone as a webcam."
+      zh-Hans: "要将手机用作摄像头，请在宿主机上加载 v4l2loopback 驱动。"
+  optional_overrides:
+    - id: device-access
+      args: ["--device=all"]
+      detail:
+        en: "Use the phone as a webcam, keyboard or mouse. This exposes all devices. Webcam use also requires v4l2loopback on the host."
+    - id: allow-bluetooth
+      args: ["--allow=bluetooth", "--system-talk-name=org.bluez"]
+      detail:
+        en: "Bluetooth features (calls audio, waking the PC)."
+    - id: system-talk-name-org-freedesktop-login1
+      args: ["--system-talk-name=org.freedesktop.login1"]
+      detail:
+        en: "Lock and sleep the PC from the phone."
+    - id: home-files
+      args: ["--filesystem=home"]
+      detail:
+        en: "Let the phone browse your whole home folder."
+  known_limitations:
+    - en: "Launch at login, the file manager’s Send to action and browsing phone storage from the file manager are unavailable."
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions: []

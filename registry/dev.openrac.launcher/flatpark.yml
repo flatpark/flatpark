@@ -1,0 +1,47 @@
+id: dev.openrac.launcher
+name: OpenRAC
+summary: Set up and play the decompiled Ratchet & Clank games from your own discs
+website: https://openrac.dev
+source_url: https://github.com/OpenRAC/OpenRAC
+developer:
+  type: organization
+  github: OpenRAC
+build:
+  manifest: dev.openrac.launcher.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64, aarch64]
+catalog:
+  category: Game
+  subcategories: [game-launchers]
+  tags:
+    - Ratchet & Clank
+    - Decompilation
+    - PlayStation 2
+    - Game Launcher
+  optional_overrides:
+    - id: discord-host
+      args: ["--filesystem=xdg-run/discord-ipc-0"]
+      detail:
+        en: "Enable Rich Presence with host-installed Discord. Start Discord before OpenRAC."
+        zh-Hans: "使用宿主机安装的 Discord 启用 Rich Presence。请先启动 Discord，再启动 OpenRAC。"
+    - id: discord-flatpak
+      args: ["--filesystem=xdg-run/app/com.discordapp.Discord"]
+      detail:
+        en: "Enable Rich Presence with Flatpak Discord. Start Discord before OpenRAC."
+        zh-Hans: "使用 Flatpak 版 Discord 启用 Rich Presence。请先启动 Discord，再启动 OpenRAC。"
+    - id: hidraw-controllers
+      args: ["--device=all"]
+      detail:
+        en: "Expose controllers that games detect through hidraw. This grants access to other devices as well."
+        zh-Hans: "让游戏通过 hidraw 检测控制器。此选项也会授予对其他设备的访问权限。"
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions: []
+packaging:
+  - kind: seeded-config
+    detail:
+      en: "Before the first start, the launcher's own setting that looks for a new launcher at every start is turned off, since Flatpak brings new releases. Existing settings are kept."
+      zh-Hans: "首次启动前关闭启动器自身的“每次启动检查新版本”设置，因为新版本由 Flatpak 更新；已有设置保持不变。"

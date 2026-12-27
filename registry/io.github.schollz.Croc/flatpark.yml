@@ -1,0 +1,36 @@
+id: io.github.schollz.Croc
+name: croc
+summary: Send files securely between computers
+website: https://github.com/schollz/croc
+source_url: https://github.com/schollz/croc
+developer:
+  type: person
+  github: schollz
+build:
+  manifest: io.github.schollz.Croc.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64, aarch64]
+catalog:
+  interface: cli
+  category: Network
+  subcategories: [file-sharing]
+  tags: [File Transfer, Encryption, P2P]
+  optional_overrides:
+    - id: removable-drives
+      args: ["--filesystem=/run/media"]
+      detail:
+        en: "Send or receive files on removable drives."
+    - id: mnt-access
+      args: ["--filesystem=/mnt"]
+      detail:
+        en: "Send or receive files on drives mounted under /mnt."
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --filesystem=home
+      reason: >-
+        croc sends files you name by path and saves received files into the
+        current folder, so it reads and writes anywhere in your home folder.

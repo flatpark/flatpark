@@ -1,0 +1,53 @@
+id: io.github.beneaze.ClubCraft
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+command: clubcraft
+separate-locales: false
+build-options:
+  no-debuginfo: true
+# The official tarball is one native binary plus a menu icon. It links
+# glibc, libm and ALSA and loads OpenGL, X11 and Wayland itself. Stem
+# models are not in the app package; the in-app download fetches the ONNX
+# pack from GitHub releases into ~/.local/share/ClubCraft/Models.
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  - --socket=pulseaudio
+  # The ONNX model pack is downloaded once from GitHub releases.
+  - --share=network
+  # The library and exports live under ~/Music/ClubCraft by default.
+  - --filesystem=xdg-music
+  # Tracks are often opened from the downloads folder by path.
+  - --filesystem=xdg-download
+modules:
+  - name: clubcraft
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 clubcraft /app/bin/clubcraft
+      - install -Dm644 io.github.beneaze.ClubCraft.desktop /app/share/applications/io.github.beneaze.ClubCraft.desktop
+      - install -Dm644 io.github.beneaze.ClubCraft.metainfo.xml /app/share/metainfo/io.github.beneaze.ClubCraft.metainfo.xml
+      - install -Dm644 io.github.beneaze.ClubCraft.png /app/share/icons/hicolor/256x256/apps/io.github.beneaze.ClubCraft.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: clubcraft.tar.gz
+        only-arches:
+          - x86_64
+        url: https://github.com/beneaze/ClubCraft/releases/download/v0.3.5/ClubCraft-0.3.5-linux-x64.tar.gz
+        sha256: 03b48cc6ef0d0d5d1e64d150e6806b6730ea9c35fe024d0f60ca865aedb73ec3
+        size: 60492995
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: clubcraft
+      - type: file
+        path: io.github.beneaze.ClubCraft.desktop
+      - type: file
+        path: io.github.beneaze.ClubCraft.metainfo.xml
+      - type: file
+        path: io.github.beneaze.ClubCraft.png

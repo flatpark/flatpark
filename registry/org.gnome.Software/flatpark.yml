@@ -1,0 +1,128 @@
+id: org.gnome.Software
+name: Software Next
+summary: A faster GNOME Software, with full-screen screenshots (unofficial fork)
+website: https://gitlab.gnome.org/user_c1a5830a/gnome-software-next
+source_url: https://gitlab.gnome.org/user_c1a5830a/gnome-software-next
+build:
+  manifest: org.gnome.Software.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64]
+catalog:
+  category: System
+  subcategories: [software]
+  upstream_approved: true
+  tags:
+    - Software Center
+    - Updates
+    - Flatpak
+    - PackageKit
+    - App Store
+    - Package Manager
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --filesystem=xdg-data/flatpak
+      reason: >-
+        Software installs, updates and removes the Flatpak apps of your user
+        installation here. Write access also covers every app's permission
+        overrides, so it could give any app, itself included, any permission.
+    - permission: --filesystem=/var/lib/flatpak
+      reason: >-
+        The system-wide Flatpak installation, whose apps Software lists,
+        installs and updates; changes there go through Flatpak's system helper,
+        which checks with polkit. It also holds every app's system overrides.
+    - permission: --talk-name=org.freedesktop.Flatpak
+      reason: >-
+        Software runs commands on your system with flatpak-spawn: it launches
+        the apps you open from it, queries rpm-ostree and mounts Flatpak
+        downloads. The permission would let it run any command on the host.
+    - permission: --system-talk-name=org.freedesktop.Flatpak.SystemHelper
+      reason: >-
+        Installing, updating and removing apps in the system-wide Flatpak
+        installation goes through Flatpak's system helper, which checks with
+        polkit (and may ask for your password) before it changes anything.
+        Authorized changes may install software with broader permissions that
+        runs outside this app's sandbox.
+    - permission: --system-talk-name=org.freedesktop.PackageKit
+      reason: >-
+        Software lists, installs and updates your distribution's packages
+        through PackageKit, which checks with polkit (and may ask for your
+        password) before system-wide changes.
+        Authorized package transactions may execute privileged package scripts
+        outside the sandbox.
+    - permission: --system-talk-name=org.rpm.dnf.v0
+      reason: >-
+        On Fedora and other dnf5 systems, Software lists, installs and updates
+        the distribution's packages through the dnf5 daemon, which checks with
+        polkit (and may ask for your password) before system-wide changes.
+        Authorized package transactions may execute privileged package scripts
+        outside the sandbox.
+    - permission: --system-talk-name=org.projectatomic.rpmostree1
+      reason: >-
+        On Fedora Silverblue and other rpm-ostree systems, Software checks for,
+        downloads and applies system updates through the rpm-ostree daemon,
+        which checks with polkit before it changes the system.
+        Authorized updates can install software and services that run outside
+        the sandbox.
+    - permission: --system-talk-name=org.freedesktop.fwupd
+      reason: >-
+        Software shows and installs firmware updates for your computer and
+        devices through fwupd, which checks with polkit (and may ask for your
+        password) before flashing anything.
+    - permission: --filesystem=~/.var/app
+      reason: >-
+        When you remove a Flatpak app and ask for its data to go too, Software
+        deletes the app's folder here. That folder holds every Flatpak app's
+        settings, saved logins and other data.
+    - permission: --talk-name=org.freedesktop.systemd1
+      reason: >-
+        Software starts and stops the user unit of its background update service
+        in your session's systemd manager. The permission lets it start or stop
+        any user unit.
+    - permission: --filesystem=host-os:ro
+      reason: >-
+        Read-only: Software reads your distribution's own catalogue of apps,
+        os-release and other system files to show the packages it can install
+        and update.
+    - permission: --filesystem=host-etc:ro
+      reason: >-
+        Read-only: Software reads your system's /etc for the distribution's
+        repository files, os-release and settings overrides. It can read the
+        rest of /etc too.
+    - permission: --filesystem=~/snap:ro
+      reason: >-
+        Read-only access to Snap app data for managing Snap applications. It may
+        read other Snap apps' private data.
+    - permission: --filesystem=xdg-config/systemd/user:create
+      reason: >-
+        Software installs the user unit for its background service. It can also
+        write other user services that run outside the sandbox.
+    - permission: --filesystem=xdg-config/autostart:create
+      reason: >-
+        Software enables its background service at login. It can also edit other
+        autostart entries that run on the host.
+    - permission: --filesystem=xdg-run/dconf
+      reason: >-
+        Shares update preferences and repository settings with native Software.
+        Along with the dconf service, it can alter host settings that may cause
+        code to run outside the sandbox.
+    - permission: --talk-name=ca.desrt.dconf
+      reason: >-
+        Shares settings with native Software. Host dconf settings may also
+        configure startup commands, shortcuts or extensions that run outside the
+        sandbox.
+    - permission: --filesystem=/run/snapd.socket
+      reason: >-
+        Manages Snap applications through snapd. Authorized installations can
+        install applications and services that run outside this app's sandbox.
+
+# What this package does around the vendor's build; shown on the site as the
+# packaging level. See docs/packagers/playbook.md (golden rule 1).
+packaging:
+  - kind: host-command
+    detail:
+      en: "Software itself runs some commands on your system through flatpak-spawn, as part of managing it: it launches the apps you open from it (flatpak run, gio launch, snap run), queries rpm-ostree and fedora-third-party, mounts Flatpak downloads with the host's fusermount, and stops the system's own Software when it takes over checking for updates. Two small helpers of its build run outside the sandbox from the app's files: one passes the FUSE mount of a Flatpak download back to Software, the other relays rpm-ostree's transaction socket. Turning on background updates writes ~/.config/systemd/user/gnome-software.service (and, before GNOME 49, an autostart entry), which takes the place of the system's own Software service; it stays after you uninstall the app, then starts the system's Software again. To undo it, delete that file and run systemctl --user daemon-reload. The package adds no commands of its own; its launcher only sets the paths of the build."
+      zh-Hans: "Software 本身会通过 flatpak-spawn 在你的系统上运行一些命令，这是管理系统软件的一部分：启动你从它打开的应用（flatpak run、gio launch、snap run），查询 rpm-ostree 和 fedora-third-party，用宿主的 fusermount 挂载 Flatpak 下载，并在接管后台检查更新时停掉系统自带的 Software。它的构建里有两个小助手程序会从应用文件中在沙盒外运行：一个把 Flatpak 下载的 FUSE 挂载传回给 Software，另一个转发 rpm-ostree 的事务 socket。开启后台更新会写入 ~/.config/systemd/user/gnome-software.service（GNOME 49 之前还会写一个自启动项），取代系统自带的 Software 服务；卸载应用后这个文件仍会保留，届时它会重新启动系统自带的 Software。要撤销，删除该文件并运行 systemctl --user daemon-reload。打包本身不添加任何命令，启动脚本只设置构建的路径。"

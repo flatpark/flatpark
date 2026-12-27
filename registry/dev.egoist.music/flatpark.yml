@@ -3,6 +3,9 @@ name: MyGo Music
 summary: Music player for your files and more
 website: https://music.egoist.dev/
 source_url: https://github.com/egoist/mygo-music
+developer:
+  type: person
+  github: egoist
 build:
   manifest: dev.egoist.music.yml
   branch: stable
@@ -10,6 +13,7 @@ build:
   arches: [x86_64, aarch64]
 catalog:
   category: AudioVideo
+  subcategories: [music]
   upstream_approved: false
   tags:
     - Music
@@ -20,4 +24,8 @@ update:
   command: ./resolve-update.sh
 policy:
   proprietary: false
-  dangerous_permissions: []
+  dangerous_permissions:
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        MyGo Music keeps the account tokens of its plugins in the system keyring
+        (GNOME Keyring and other Secret Service keyrings).

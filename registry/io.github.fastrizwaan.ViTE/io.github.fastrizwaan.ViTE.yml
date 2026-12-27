@@ -1,0 +1,56 @@
+id: io.github.fastrizwaan.ViTE
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: vite
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # The same grants as ViTE's own Flatpak manifest.
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # Untitled tabs are saved here without a dialog.
+  - --filesystem=xdg-documents
+  # The unpacked tarball is the app's /app tree; this tells the app where it is.
+  - --env=VITE_PREFIX=/app/extra/vite
+modules:
+  - name: vite
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 vite-wrapper /app/bin/vite
+      - install -Dm644 io.github.fastrizwaan.ViTE.desktop /app/share/applications/io.github.fastrizwaan.ViTE.desktop
+      - install -Dm644 io.github.fastrizwaan.ViTE.metainfo.xml /app/share/metainfo/io.github.fastrizwaan.ViTE.metainfo.xml
+      - install -Dm644 io.github.fastrizwaan.ViTE.svg /app/share/icons/hicolor/scalable/apps/io.github.fastrizwaan.ViTE.svg
+      # Its libraries (VTE, uchardet), where the runtime's loader looks for them.
+      - ln -s /app/extra/vite/lib /app/lib
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: vite.tar.gz
+        only-arches:
+          - x86_64
+        url: https://github.com/fastrizwaan/ViTE/releases/download/v0.4.1/vite-0.4.1-x86_64.tar.gz
+        sha256: ed150efa84de05bbb5d4c14ee9349135bd8c25a1daf0c1a322ff79787b9d5bc6
+        size: 4738657
+      - type: extra-data
+        filename: vite.tar.gz
+        only-arches:
+          - aarch64
+        url: https://github.com/fastrizwaan/ViTE/releases/download/v0.4.1/vite-0.4.1-aarch64.tar.gz
+        sha256: 0b84e4f49be6bf94b7a62f21c24c3ef9d3771e914f6ab16f65d5394992fb393f
+        size: 4556902
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: vite-wrapper
+      - type: file
+        path: io.github.fastrizwaan.ViTE.desktop
+      - type: file
+        path: io.github.fastrizwaan.ViTE.metainfo.xml
+      - type: file
+        path: io.github.fastrizwaan.ViTE.svg

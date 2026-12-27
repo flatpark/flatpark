@@ -41,7 +41,10 @@ sub-sandbox (the Spawn portal), so the app keeps a sandbox:
   Chromium-based app, browsers included; `org.chromium.Chromium.BaseApp` has
   no zypak.
 - Start the app with `zypak-wrapper <binary>`. Never `--no-sandbox` for an
-  Electron or Chromium app.
+  Electron or Chromium app. zypak works by preloading itself into the app,
+  but the base app's stock `zypak-wrapper` doesn't count as injected code:
+  it needs no `packaging:` entry and is fine for open-source apps. Patching
+  or rebuilding zypak for one app does count.
 - For browsers, the wrapper also sets what a Chromium launcher would:
   `CHROME_WRAPPER=<this wrapper>` and `ZYPAK_SPAWN_LATEST_ON_REEXEC=1` (so a
   restart from `chrome://restart` comes back through the wrapper), and
@@ -82,9 +85,8 @@ An updater inside a Flatpak can't replace the app (it is read-only), and a
 version prompt is noise, since `flatpak update` handles updates.
 
 - **The app has a setting or flag to turn it off:** use it. A flag in the
-  wrapper is Unmodified (the VS Code forks in the catalog, Cursor and Kiro
-  among them, take `--disable-updates`); writing the setting
-  into the app's config before first launch is `seeded-config`.
+  wrapper is Unmodified (VS Code forks take `--disable-updates`); writing the
+  setting into the app's config before first launch is `seeded-config`.
 - **Tauri's updater plugin** has no off switch: its endpoint is compiled in, and
   the process-wide levers (proxy or CA variables) also break the app's own
   HTTPS. It usually fails quietly at start and only errors when the user checks
@@ -95,9 +97,7 @@ version prompt is noise, since `flatpak update` handles updates.
 
 ### Apps built to manage the host
 
-Apps whose purpose is to control the host itself (system settings, packages,
-other apps' processes, a server panel) mostly can't work in the sandbox:
-`pgrep` and `/proc` show only the sandbox, host CLIs can't run without
-`host-command`, and their developers often want them unconfined. Ask the
-developer before packaging one; if they want it to run unconfined, don't list
-it.
+The sandbox hides the host's processes, settings and programs. If the main
+feature works through `flatpak-spawn --host`, declare it ([running commands on
+the host](../permissions.md#running-commands-on-the-host)). If it doesn't work
+even with that, the app can't be listed.

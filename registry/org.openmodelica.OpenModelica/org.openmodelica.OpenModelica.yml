@@ -1,8 +1,8 @@
 id: org.openmodelica.OpenModelica
-# Simulations generate and compile native code using GCC, binutils and headers
-# inside the sandbox. The Platform runtime intentionally lacks that toolchain.
+# Simulations generate and compile native code using the LLVM SDK extension
+# and SDK binutils and headers. The Platform runtime lacks the base toolchain.
 runtime: org.kde.Sdk
-runtime-version: "6.11"
+runtime-version: "6.12"
 sdk: org.kde.Sdk
 command: openmodelica
 separate-locales: false
@@ -24,28 +24,30 @@ modules:
     build-commands:
       - install -Dm755 apply_extra.sh /app/bin/apply_extra
       - install -Dm755 openmodelica-wrapper /app/bin/openmodelica
+      - install -Dm755 sdk-extension-launcher.sh /app/bin/flatpark-sdk-extension-launcher
       - install -Dm644 org.openmodelica.OpenModelica.desktop /app/share/applications/org.openmodelica.OpenModelica.desktop
       - install -Dm644 org.openmodelica.OpenModelica.metainfo.xml /app/share/metainfo/org.openmodelica.OpenModelica.metainfo.xml
       - install -Dm644 org.openmodelica.OpenModelica.png /app/share/icons/hicolor/256x256/apps/org.openmodelica.OpenModelica.png
     sources:
-      # The independently assembled release bundle contains unmodified official
-      # OpenModelica binaries, Debian dependency libraries and Qt WebEngine from
-      # an exact BaseApp commit. Its SOURCES.lock.json records all inputs. The
-      # release gate resolves every ELF dependency and runs a headless simulation
-      # inside KDE SDK 6.11 before publishing. No BaseApp is copied into our ref.
+      # The release bundle contains official OpenModelica binaries and Debian
+      # dependencies. SOURCES.lock.json records the inputs. The release gate
+      # checks ELF dependencies and runs simulations with KDE SDK 6.12, which
+      # supplies Qt WebEngine.
       # BEGIN MANAGED EXTRA-DATA
       - type: extra-data
         filename: omedit.tar.gz
         only-arches:
           - x86_64
-        url: https://github.com/rhgKc2yp/OMEdit-release/releases/download/v1.27.2-r5a60ff7dec783f3d/omedit-1.27.2-r5a60ff7dec783f3d-x86_64.tar.gz
-        sha256: a44b19c2c6cc635cadcf81ed3c50845aa244d5e8c32ae1c60954d5a4cd7bfc3b
-        size: 252507795
+        url: https://github.com/rhgKc2yp/OMEdit-release/releases/download/v1.28.0-recc924f513319bbd/omedit-1.28.0-recc924f513319bbd-x86_64.tar.gz
+        sha256: 04b0be437aca88fc1a1ce38504eafe283d640fa4baa3f3c488a764224c36e1d3
+        size: 157581918
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh
       - type: file
         path: openmodelica-wrapper
+      - type: file
+        path: ../_shared/sdk-extension-launcher.sh
       - type: file
         path: org.openmodelica.OpenModelica.desktop
       - type: file

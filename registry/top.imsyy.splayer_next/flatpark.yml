@@ -3,6 +3,9 @@ name: SPlayer-Next
 summary: Cross-platform desktop music player with rich lyric support
 website: https://splayer-next.imsyy.top
 source_url: https://github.com/SPlayer-Dev/SPlayer-Next
+developer:
+  type: organization
+  github: SPlayer-Dev
 build:
   manifest: top.imsyy.splayer_next.yml
   branch: stable
@@ -10,6 +13,7 @@ build:
   arches: [x86_64, aarch64]
 catalog:
   category: AudioVideo
+  subcategories: [music]
   upstream_approved: false
   tags:
     - Music
@@ -17,8 +21,31 @@ catalog:
     - Lyrics
     - Audio
     - Electron
+    - Playlist
+  optional_overrides:
+    - id: download-access
+      args: ["--filesystem=xdg-download"]
+      detail:
+        en: "Save downloads to Downloads instead of Music."
+    - id: discord-host
+      args: ["--filesystem=xdg-run/discord-ipc-0"]
+      detail:
+        en: "Enable Discord Rich Presence with host-installed Discord."
+    - id: discord-flatpak
+      args: ["--filesystem=xdg-run/app/com.discordapp.Discord"]
+      detail:
+        en: "Enable Discord Rich Presence with Flatpak Discord."
+    - id: direct-pipewire
+      args: ["--filesystem=xdg-run/pipewire-0"]
+      detail:
+        en: "Let the audio engine follow changes to output devices through PipeWire. This also exposes other media streams."
 update:
   command: ./resolve-update.sh
 policy:
   proprietary: false
-  dangerous_permissions: []
+  dangerous_permissions:
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        SPlayer Next encrypts your music service logins and cookies with
+        Electron's safeStorage, whose key is in the system keyring (GNOME
+        Keyring and other Secret Service keyrings).

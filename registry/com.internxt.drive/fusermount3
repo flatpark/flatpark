@@ -1,0 +1,29 @@
+#!/bin/sh
+# Internxt Drive's virtual drive is a FUSE mount: its fuse-daemon (go-fuse)
+# runs fusermount3 to mount ~/Internxt Drive, and the app runs
+# "fusermount3 -uz" to detach it. fusermount3 has to be setuid root, which it
+# can't be in the sandbox, so this script runs the host's fusermount3 through
+# flatpak-spawn. The host opens /dev/fuse, mounts, and passes the descriptor back
+# over the socket named by _FUSE_COMMFD, which is forwarded here; the daemon in
+# the sandbox then serves the filesystem. Only fusermount3 is forwarded.
+# Adapted from GNOME Builder's fusermount-wrapper.sh, as used by Flathub's
+# Cryptomator.
+
+# go-fuse starts fusermount3 with an environment holding only _FUSE_COMMFD, so
+# flatpak-spawn would find no session bus. Inside a Flatpak sandbox the bus is
+# always at this path.
+: "${DBUS_SESSION_BUS_ADDRESS:=unix:path=/run/flatpak/bus}"
+export DBUS_SESSION_BUS_ADDRESS
+
+if [ -z "${_FUSE_COMMFD:-}" ]; then
+    FD_ARGS=
+else
+    FD_ARGS="--env=_FUSE_COMMFD=${_FUSE_COMMFD} --forward-fd=${_FUSE_COMMFD}"
+fi
+
+if [ -e /proc/self/fd/3 ] && [ 3 != "${_FUSE_COMMFD:-}" ]; then
+    FD_ARGS="$FD_ARGS --forward-fd=3"
+fi
+
+# shellcheck disable=SC2086
+exec flatpak-spawn --host --forward-fd=1 --forward-fd=2 $FD_ARGS fusermount3 "$@"

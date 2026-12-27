@@ -3,18 +3,34 @@ name: GenOffice
 summary: AI office suite for Word, Excel, PowerPoint, PDF and Markdown files
 website: https://genoffice.ai/
 source_url: https://github.com/genspark-ai/genoffice
+developer:
+  type: organization
+  github: genspark-ai
 build:
   manifest: ai.genoffice.GenOffice.yml
   branch: stable
   mode: extra-data
 catalog:
   category: Office
+  subcategories: [documents]
   tags:
     - Office
     - Documents
     - Spreadsheet
     - Presentation
     - PDF
+    - DOCX
+    - XLSX
+    - PPTX
+  optional_overrides:
+    - id: fonts-access
+      args: ["--filesystem=~/.fonts:ro"]
+      detail:
+        en: "Use fonts installed under your home directory."
+    - id: audio-access
+      args: ["--socket=pulseaudio"]
+      detail:
+        en: "Audio playback for media embedded in a presentation."
 update:
   command: ./resolve-update.sh
 policy:

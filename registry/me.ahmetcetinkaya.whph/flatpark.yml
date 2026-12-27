@@ -3,12 +3,16 @@ name: WHPH
 summary: Tasks, habits, notes and time tracking in one local-first app
 website: https://whph.ahmetcetinkaya.me
 source_url: https://github.com/ahmet-cetinkaya/whph
+developer:
+  type: person
+  github: ahmet-cetinkaya
 build:
   manifest: me.ahmetcetinkaya.whph.yml
   branch: stable
   mode: extra-data
 catalog:
   category: Office
+  subcategories: [tasks]
   upstream_approved: false
   tags:
     - Tasks
@@ -16,8 +20,31 @@ catalog:
     - Productivity
     - Time Tracking
     - Notes
+    - Habit Tracker
+  optional_overrides:
+    - id: talk-name-org-kde-kwin
+      args: ["--talk-name=org.kde.KWin", "--talk-name=org.kde.kwin.Scripting"]
+      detail:
+        en: "Enable app-usage tracking on KDE Plasma."
+    - id: talk-name-org-gnome-shell
+      args: ["--talk-name=org.gnome.Shell"]
+      detail:
+        en: "Enable app-usage tracking on GNOME."
 update:
   command: ./resolve-update.sh
+# The update sweep fetches this file from source_url's default branch and opens
+# an issue when its finish-args or modules differ. It does not edit this package.
+upstream:
+  manifest: packaging/flatpak/flatpak-flutter.yaml
+  accept_missing_modules:
+    # Build-only (intltool for the AppIndicator build).
+    - perl-xml-parser
+    # The tray's AppIndicator libraries come from FlatPark's prebuilt
+    # ayatana-stack instead of being built here.
+    - libayatana-appindicator-gtk3.override
+  accept_extra_modules:
+    # FlatPark's prebuilt AppIndicator libraries, as extra-data.
+    - ayatana-stack
 policy:
   proprietary: false
   dangerous_permissions: []

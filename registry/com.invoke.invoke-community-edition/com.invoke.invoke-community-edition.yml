@@ -1,0 +1,65 @@
+id: com.invoke.invoke-community-edition
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+base: org.electronjs.Electron2.BaseApp
+base-version: "26.08"
+command: invoke-launcher
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Display the Electron UI through X11, including XWayland sessions.
+  - --share=ipc
+  - --socket=x11
+  # Download Invoke, its Python environment and models, and reach its local server.
+  - --share=network
+  # Expose CUDA and ROCm compute devices for local image generation.
+  - --device=all
+  # Keep the launcher's default ~/invokeai installation in private app storage.
+  - --persist=invokeai
+  # Electron 37 owns a PID-specific StatusNotifierItem name for the tray icon.
+  # D-Bus wildcard grants match whole elements.
+  - --talk-name=org.kde.StatusNotifierWatcher
+  - --own-name=org.kde.*
+  # Start Electron as a GUI even from an IDE terminal.
+  - --unset-env=ELECTRON_RUN_AS_NODE
+  # The launcher is updated by Flatpak, independently of its managed Invoke installs.
+  - --unset-env=APPIMAGE
+  - --unset-env=APPDIR
+modules:
+  - name: invoke-launcher
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 invoke-launcher-wrapper /app/bin/invoke-launcher
+      - install -Dm644 com.invoke.invoke-community-edition.desktop /app/share/applications/com.invoke.invoke-community-edition.desktop
+      - install -Dm644 com.invoke.invoke-community-edition.metainfo.xml /app/share/metainfo/com.invoke.invoke-community-edition.metainfo.xml
+      - install -Dm644 com.invoke.invoke-community-edition.png /app/share/icons/hicolor/512x512/apps/com.invoke.invoke-community-edition.png
+    sources:
+      # Offline extraction tools shared by FlatPark's AppImage packages.
+      - type: extra-data
+        filename: appimage-tools.tar.xz
+        only-arches: [x86_64]
+        url: https://github.com/flatpark/prebuilt/releases/download/appimage-tools-v3/appimage-tools-appimage-tools-v3-fd-26.08-x86_64.tar.xz
+        sha256: 2ad7847e871c2f7f24506ecf202ea971ab684aaa457e2f6a594f6bfac96f1297
+        size: 57508
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: invoke.AppImage
+        only-arches:
+          - x86_64
+        url: https://github.com/invoke-ai/launcher/releases/download/v1.9.0-post.1/Invoke-Community-Edition-1.9.0-post.1.AppImage
+        sha256: 70f59b66e4c0b371e46e1bee3d02ac7336272338f8c42951c9f2f60bd249cbb9
+        size: 145780092
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: invoke-launcher-wrapper
+      - type: file
+        path: com.invoke.invoke-community-edition.desktop
+      - type: file
+        path: com.invoke.invoke-community-edition.metainfo.xml
+      - type: file
+        path: com.invoke.invoke-community-edition.png

@@ -1,6 +1,6 @@
 ---
-description: A checklist per stack (Electron, Chromium browsers, Tauri, Wails, GPUI, Slint, Flutter, Qt, .NET, Java, Wine) of what to set and what to test.
-order: 5
+description: A checklist per stack (Electron, Chromium browsers, Tauri, Wails, GPUI, Slint, Iced, Godot, Flutter, Qt, .NET, Java, Compose Desktop, Python, Wine) of what to set and what to test.
+order: 6
 ---
 
 # By stack
@@ -14,7 +14,7 @@ before the PR. Each item links to the page that explains it.
 
 ### Electron
 
-- Runtime `org.freedesktop.Platform`, `base: org.electronjs.Electron2.BaseApp`
+- Runtime `org.freedesktop.Platform` (or its Sdk for [development tools](../formats/README.md#development-tools)), `base: org.electronjs.Electron2.BaseApp`
   at the same version; start with `zypak-wrapper <binary> --ozone-platform-hint=auto "$@"`
   ([Folo](../../../registry/is.folo.Folo/folo-wrapper)).
 - `unset ELECTRON_RUN_AS_NODE` in the wrapper. A few apps exit on any
@@ -31,7 +31,10 @@ before the PR. Each item links to the page that explains it.
   ([tray placeholder](desktop-integration.md#tray-icon-shows-a-placeholder)).
 - Media: `--own-name=org.mpris.MediaPlayer2.chromium.*`, if the app plays media
   ([media controls](desktop-integration.md#media-controls-mpris-missing)).
-- Saved passwords on Hyprland and Sway: `--password-store=gnome-libsecret`
+- Saved passwords: `--talk-name=org.freedesktop.secrets` plus
+  `--talk-name=org.kde.kwalletd5` and `org.kde.kwalletd6`, because on KDE
+  Chromium picks KWallet itself; on Hyprland and Sway,
+  `--password-store=gnome-libsecret`
   ([keyrings](system-services.md#saved-passwords-and-keyrings)).
 - Data in a `~/.dotdir` (`os.homedir()`): grant it with `:create` or `--persist`
   ([permissions](../permissions.md#home-directory-dotdirs)).
@@ -59,15 +62,20 @@ before the PR. Each item links to the page that explains it.
 
 ### Tauri (WebKitGTK)
 
-- Runtime `org.gnome.Platform`. Keep the `.deb`'s `usr` tree whole when it has
+- Runtime `org.gnome.Platform` (or its Sdk for [development tools](../formats/README.md#development-tools)). Keep the `.deb`'s `usr` tree whole when it has
   `usr/lib/<Name>/` ([Debian packages](../formats/deb.md#what-to-keep)).
-- Rendering: `WEBKIT_DISABLE_DMABUF_RENDERER=1`, unless the window is
-  `transparent` or the app crashes on GNOME 51, then `:-0`
+- Rendering: `--env=WEBKIT_DISABLE_DMABUF_RENDERER=1` in `finish-args`,
+  explained in the metainfo, unless the window is `transparent` or the app
+  crashes on GNOME 51; then set nothing. Grep the app's startup code for
+  `WEBKIT_` first: an app that sets the variable itself needs nothing from the
+  package
   ([WebKitGTK](rendering-and-fonts.md#webkitgtk-tauri-wails-blank-see-through-or-crashing)).
 - Name the launcher symlink after the app id, and use it as `StartupWMClass`
   ([Flow](../../../registry/io.github.aedev.flow.desktop/apply_extra.sh)).
-- Tray: the `ayatana-stack` prebuilt and `xdg-run/tray-icon:create`, only if it
-  really has a tray ([tray](desktop-integration.md#tray-icon-missing)).
+- Tray: Tauri's own `TrayIconBuilder` needs the `ayatana-stack` prebuilt and
+  `xdg-run/tray-icon:create`, only if it really has a tray; an app that draws
+  its tray with `ksni` needs neither, only the name grant
+  ([tray](desktop-integration.md#tray-icon-missing)).
 - Clipboard plugin: `--socket=x11` ([copy and paste](system-services.md#copy-and-paste)).
 - Single instance: grant `<identifier>.SingleInstance`
   ([second instance](desktop-integration.md#a-second-launch-starts-a-second-copy)).
@@ -83,10 +91,13 @@ before the PR. Each item links to the page that explains it.
   ([WebKitGTK 6](sandboxes-and-updaters.md#webkitgtk-6-wails-v3)).
 - Tray uses the unique connection name; only the watcher grant.
 
-### GPUI (Zed-style) and other cosmic-text apps
+### GPUI and other cosmic-text or parley apps
 
-- A shipped `fonts.conf` listing every font directory, and `FONTCONFIG_FILE`
-  pointing at it ([fonts](rendering-and-fonts.md#boxes-instead-of-characters-cjk-and-other-scripts)).
+- Check which text stack the binary carries: Zed's GPUI uses cosmic-text and
+  fontdb, gpui-ce uses parley and fontique. They need different `fonts.conf`
+  files: for cosmic-text, one that adds the bundled font to the runtime's
+  configuration; for fontique, one without the runtime's include, with its own
+  aliases and language rules ([fonts](rendering-and-fonts.md#boxes-instead-of-characters-cjk-and-other-scripts)).
 - `--talk-name=org.a11y.Bus` ([accessibility](system-services.md#accessibility)).
 - `--device=dri` for GPU rendering.
 
@@ -97,6 +108,27 @@ before the PR. Each item links to the page that explains it.
   `SLINT_FONT_PATH=<directory>` ([fonts](rendering-and-fonts.md#boxes-instead-of-characters-cjk-and-other-scripts)).
 - `SLINT_BACKEND=winit-software` as a documented override for GPUs where
   rendering fails ([meatshell](../../../registry/io.github.yituorou.meatshell/meatshell-wrapper)).
+
+### Iced / wgpu (Rust)
+
+- Self-contained iced + wgpu binaries use `org.freedesktop.Platform`, not
+  GNOME: GPU and display libraries are loaded at run time, with no GTK or
+  WebKitGTK dependency ([Open BIM Suite](../../../registry/org.openaec.Open3DViewer/org.openaec.Open3DViewer.yml),
+  [Open Pointcloud Studio](../../../registry/org.openaec.OpenPointcloudStudio/org.openaec.OpenPointcloudStudio.yml)).
+- `--socket=wayland`, `--socket=fallback-x11`, `--share=ipc` and
+  `--device=dri`. Test winit window grouping, clipboard and fonts
+  ([desktop integration](desktop-integration.md#windows-not-grouped-under-the-apps-icon),
+  [fonts](rendering-and-fonts.md#boxes-instead-of-characters-cjk-and-other-scripts)).
+
+### Godot / Redot
+
+- Self-contained engine binaries (with a `.pck` beside them, if supplied)
+  run on `org.freedesktop.Platform`, with Wayland, fallback X11, DRI and
+  PulseAudio when the app plays sound. Keep the payload's relative layout
+  ([Godot RE Tools](../../../registry/io.github.GDRETools.GDRE/io.github.GDRETools.GDRE.yml),
+  [Redot](../../../registry/org.redotengine.Redot/org.redotengine.Redot.yml)).
+- Their own file dialogs see only granted folders; test opening and saving
+  projects, not just starting the engine.
 
 ### Flutter
 
@@ -129,25 +161,45 @@ before the PR. Each item links to the page that explains it.
   `.deb` linked to the system Qt ([choosing a format](../formats/README.md#the-qt-exception)).
 - Bundled Qt with only the `xcb` plugin: `--socket=x11`,
   `--unset-env=QT_QPA_PLATFORM`, `QT_QPA_PLATFORM="${QT_QPA_PLATFORM:-xcb}"`
-  ([Mark Shot](../../../registry/io.github.jswysnemc.MarkShot/mark-shot-wrapper)).
+  ([QtScrcpy](../../../registry/io.github.barry_ran.QtScrcpy/qtscrcpy-wrapper)).
 - A bundled Qt may lack the portal platform theme; its file dialogs then see
   only the granted folders.
 
 ### .NET
 
-- Self-contained .NET 5 and older look for OpenSSL 1.1 and abort on a runtime
-  with only OpenSSL 3 ("No usable version of libssl"): the
-  `openssl-1.1-compat` [prebuilt](../prebuilt.md), appended **last** to
-  `LD_LIBRARY_PATH`. Check `tfm` in `<App>.runtimeconfig.json`; .NET 6 and later
-  don't need it.
 - Never delete a file listed in `<App>.deps.json`, even an unused native
   library: the host checks every entry at start and aborts if one is missing.
 - Avalonia tray: `--own-name=org.kde.*` ([tray](desktop-integration.md#tray-icon-missing)).
+- Avalonia 12 in [ILSpy](../../../registry/io.github.icsharpcode.ILSpy/io.github.icsharpcode.ILSpy.yml)
+  uses X11, not Wayland: `--socket=x11` and unset `WAYLAND_DISPLAY` in the
+  wrapper. If Skia aborts with `Could not create glyphTypeface` under a CJK
+  locale, ILSpy sets `--env=LC_ALL=C.UTF-8` in the manifest; the metainfo
+  explains that this changes the locale but still allows CJK text fallback.
+- URL scheme: an app that registers it at run time (Root) needs it declared in
+  the package's desktop file
+  ([scheme links](desktop-integration.md#links-in-the-apps-own-scheme-dont-open-it)).
 
 ### Java
 
-- Use the JRE upstream bundles, if it does; otherwise pin a JRE (Zulu,
-  Temurin) as a second extra-data download and point the launcher at it.
+- Use the JRE upstream bundles, if it does; otherwise pin Temurin as a second
+  extra-data download and point the launcher at it. Use Zulu if Temurin is
+  unsuitable, for example when the app needs a JRE with JavaFX included. A JRE
+  is enough unless the app needs a JDK tool; test the one you pin.
+- A JRE that follows its releases is a
+  [bundled download](../basics.md#bundled-downloads). Temurin publishes on
+  GitHub (`adoptium/temurin<major>-binaries`): take the latest release of the
+  Java major the app needs and exactly one Linux tarball per arch, of the
+  variant you tested (JRE or JDK, glibc, HotSpot). Temurin's `x64` is
+  `x86_64`; `aarch64` is the same in both. update-pins reads the asset's
+  digest and size from the releases API, and re-pins the JRE on its own when
+  the app's version stands still. [Jmol's resolver](../../../registry/net.sourceforge.jmol.Jmol/resolve-update.sh)
+  follows its SourceForge binary archive and Temurin 11 JRE independently.
+  [yt-dlp's Deno pins](../../../registry/io.github.yt_dlp.yt_dlp/resolve-update.sh)
+  are the pattern for a GitHub lookup with one source per arch.
+- An app that needs an old Java major can still follow that major's releases,
+  as Jmol does. Pin one exact release only when following isn't possible or
+  safe, with a comment saying why: PJe-Calc's Zulu 8
+  ([resolver](../../../registry/br.jus.trt8.PJeCalc/resolve-update.sh)).
 - `user.home` is the real `$HOME`, not redirected: settings in a `~/.app` or
   `~/.config/<app>` directory need `--persist` or a grant
   ([permissions](../permissions.md#home-directory-dotdirs)).
@@ -156,12 +208,71 @@ before the PR. Each item links to the page that explains it.
 - HiDPI: `-Dsun.java2d.uiScale` in the app's options file, or the app's own
   setting.
 
+### Compose Desktop (Kotlin / Java)
+
+- Check whether the release uses a bundled JVM or a GraalVM native image.
+  [Nuvio](../../../registry/com.nuvio.media.desktop/com.nuvio.media.desktop.yml)
+  uses a bundled Java 17 and a native mpv/WebKitGTK bridge to AWT over X11;
+  use the GNOME runtime, explicit X11 and the `mpv-stack` with X11 output.
+  Java Preferences needs `--persist=.java` for sign-in to survive.
+- [Metrolist](../../../registry/com.metrolist.desktop/com.metrolist.desktop.yml)
+  uses a GraalVM native image since 14.1.0, with Compose WebView (wry)
+  linking WebKitGTK and GTK 3: GNOME runtime, Wayland with fallback X11.
+  Follow the AppDir launcher, not a hardcoded JVM layout. Test native
+  Wayland scrolling, sign-in WebView and playback.
+
+### Python
+
+- Prefer a self-contained upstream build: a tarball or AppImage that carries
+  its own Python, toolkit and dependencies (PyInstaller, Nuitka, calibre's
+  own build). Package it on `org.freedesktop.Platform` like any other
+  self-contained payload ([TagStudio](../../../registry/com.cyanvoxel.tagstudio/com.cyanvoxel.tagstudio.yml),
+  [Vial](../../../registry/today.vial.Vial/today.vial.Vial.yml)); nothing
+  depends on the runtime's Python or on wheels we resolve. When such a build
+  exists, don't assemble the app from the runtime's Python packages or a pile
+  of Debian packages instead. Use the rules below only when there is none.
+- Otherwise use the runtime's Python and choose the
+  [runtime](../formats/README.md#choosing-the-runtime) by the libraries the
+  app needs: freedesktop when that's enough, GNOME for PyGObject, KDE 6.12+
+  for PySide6 (`org.kde.Platform` ships it, so no `io.qt.PySide.BaseApp` or
+  PySide6 wheels). If upstream pins a PySide6 the runtime doesn't have, or
+  uses PyQt (KDE doesn't ship it), use freedesktop or GNOME and bundle the
+  pinned binding wheels with their Qt (Shiboken6, or PyQt's Qt and SIP).
+  Don't mix the runtime's Qt with a bundled one.
+- Each dependency missing from the payload and runtime is a
+  [bundled download](../basics.md#bundled-downloads): a stable, non-yanked
+  PyPI wheel per arch, unpacked by `apply_extra` into a directory the
+  launcher puts on `PYTHONPATH`. Pick wheels the runtime's Python can load
+  (pure Python, `abi3`, or its `cpXY` tag with a compatible manylinux tag),
+  and have `apply_extra` check the Python version and import the native
+  modules, so a runtime bump can't ship a broken import
+  ([Immurok Settings](../../../registry/com.immurok.Settings/apply_extra.sh)).
+- In `resolve-update.sh`, take upstream's exact pins for the release and stop
+  when the dependency list changes
+  ([Androidbox](../../../registry/dev.wolklaw.Androidbox/resolve-update.sh)).
+  An unpinned dependency may follow its latest stable wheel if `apply_extra`
+  checks each wheel's declared requirements
+  ([YTSage](../../../registry/io.github.oop7.YTSage/resolve-update.sh)), or
+  stay on the major version that was tested, with a major bump reviewed by
+  hand ([Dangerzone](../../../registry/press.freedom.dangerzone/resolve-update.sh)).
+- A dependency with only an sdist would have to be built: that, and pins
+  that move by hand together, are the
+  [maintenance cost](../can-it-be-packaged.md#maintenance-cost) to stop on.
+- Wheels that only carry native libraries (AMD's ROCm SDK) keep their
+  relative layout under `/app/extra`, and the launcher adds their library
+  directories to `LD_LIBRARY_PATH`
+  ([llama.cpp ROCm 10](../../../registry/io.github.ggml_org.LlamaCpp.ROCM10/llama-wrapper)).
+
 ### Windows apps (Wine)
 
 - Packaged on [Cellar](../../../registry/org.flatpark.Cellar/org.flatpark.Cellar.yml):
   the vendor's Windows installer is the managed extra-data download, and
   `cellar-cli` a second, fixed one outside the managed block. Cellar runs the
   installer, unmodified, into the user's prefix on first launch.
+- Keep every Wine app's `cellar-cli` on one release, bumped together with
+  Cellar. Cellar finds the Wine apps installed and manages each one's prefix
+  by running that app's own `cellar-cli` (v0.6.0 or later), so the app's
+  settings are always read and written by the version it ships.
 - Wine is not bundled: it is `org.winehq.Wine` from Flathub, one install every
   Wine app shares. Grant its install paths read-only
   (`~/.local/share/flatpak/app/org.winehq.Wine:ro` and
@@ -176,9 +287,11 @@ before the PR. Each item links to the page that explains it.
   go through DirectWrite, which only sees fonts registered under
   `HKLM\Software\Microsoft\Windows NT\CurrentVersion\Fonts`. Cellar registers
   the fonts it installs; a font copied into `C:\windows\Fonts` by hand isn't.
-- WPF falls back to a physical Arial and crashes in `TypefaceMap` without one,
-  so a WPF app's prefix needs the Microsoft core fonts, not Liberation
-  (`[fonts] core = "microsoft"`). If it flickers under wined3d, set
+- WPF crashes in `TypefaceMap` when it finds neither the font it asks for nor
+  Arial, and it reads Wine's font replacements, not `FontSubstitutes`. From
+  v1.3.0 Cellar writes those for the free fonts of `font_sets`, bold and italic
+  included, so a WPF app needs no Microsoft fonts; with an older `cellar-cli`
+  it does (`[fonts] core = "microsoft"`). If it flickers under wined3d, set
   `HKCU\Software\Microsoft\Avalon.Graphics` `DisableHWAcceleration=1`.
 - Hebrew, Thai and Sinhala drawn as boxes under a CJK UI font is a Wine
   limit, not the package: GDI shapes complex scripts against the base font only

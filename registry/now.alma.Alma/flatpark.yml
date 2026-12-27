@@ -3,6 +3,9 @@ name: Alma
 summary: AI assistant with memory, skills and multi-provider support
 website: https://alma.now
 source_url: https://github.com/yetone/alma-releases
+developer:
+  type: person
+  github: yetone
 build:
   manifest: now.alma.Alma.yml
   branch: stable
@@ -12,14 +15,31 @@ catalog:
   # the developer's own release repo, so its stars are the app's
   stars_repo: yetone/alma-releases
   category: AI
+  subcategories: [ai-chat]
   tags:
     - AI
     - Assistant
     - Chat
     - Productivity
     - Electron
+  optional_overrides:
+    - id: device-access
+      args: ["--device=all"]
+      detail:
+        en: "Webcam for camera-based skills."
 update:
   command: ./resolve-update.sh
 policy:
   proprietary: true
-  dangerous_permissions: []
+  dangerous_permissions:
+    - permission: --filesystem=home
+      reason: >-
+        Alma is an AI agent: a task can touch whatever in your home folder
+        it needs, your projects, documents and the agents' own settings, so
+        it can read and change any file there, SSH keys and shell startup
+        files included.
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        Alma encrypts the AI provider API keys you store with a key from the
+        system keyring (GNOME Keyring and other Secret Service keyrings), when
+        one is running.

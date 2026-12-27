@@ -19,7 +19,7 @@ for a in "$@"; do
     esac
 done
 
-"$ROOT/scripts/gen-apps-json.sh" ${appids[@]+"${appids[@]}"}
+"$ROOT/scripts/catalog/gen-apps-json.sh" ${appids[@]+"${appids[@]}"}
 
 if [ ! -d "$SITE_DIR/node_modules" ]; then
     need npm
@@ -29,22 +29,24 @@ fi
 # Link checking only needs the URLs enrichment pulls out of the metainfo; the
 # git listing dates it also computes are irrelevant here, so a shallow checkout
 # (link-check.yml uses the default depth) is fine and must not be rejected.
-( cd "$SITE_DIR" && FLATPARK_ALLOW_SHALLOW=1 node tools/enrich.mjs )
+# Screenshots stay hotlinked (FLATPARK_ENRICH_SCREENSHOTS=0): check-links.mjs
+# probes each one, which is all this needs, instead of enrich downloading and
+# re-encoding every image first.
+( cd "$SITE_DIR" && FLATPARK_ALLOW_SHALLOW=1 FLATPARK_ENRICH_SCREENSHOTS=0 node tools/enrich.mjs )
 # The extra-data pins live in the manifests, not in the site data, so they are
 # listed here: one TSV line (app, url, size) per pin on each arch the app is
 # published for. Nothing else verifies a pin while its version stands still —
 # PR checks download a payload only when its sha256 changes — so an upstream
 # that deletes or re-uploads a file goes unnoticed until installs fail.
+# The descriptors and the manifests are each read in one node process.
 pins="$(mktemp)"; trap 'rm -f "$pins"' EXIT
 if [ "${#appids[@]}" -gt 0 ]; then pin_ids=("${appids[@]}")
-else mapfile -t pin_ids < <("$ROOT/scripts/scan-registry.sh" --ids); fi
+else mapfile -t pin_ids < <("$ROOT/scripts/registry/scan-registry.sh" --ids); fi
+preload_apps "${pin_ids[@]}"
 for id in "${pin_ids[@]}"; do
     load_app "$id"
     [ "$UPDATE_MODE" = "extra-data" ] || continue
-    for arch in $APP_ARCHES; do
-        node "$ROOT/scripts/read-extra-data.mjs" "$MANIFEST" "$arch" \
-            | awk -F'\t' -v id="$id" '$1 == "extra" {print id "\t" $3 "\t" $5}' >> "$pins" \
-            || die "$id: cannot read the extra-data pins of $MANIFEST"
-    done
-done
+    for arch in $APP_ARCHES; do printf '%s\t%s\t%s\n' "$id" "$MANIFEST" "$arch"; done
+done | node "$ROOT/scripts/registry/read-extra-data.mjs" --pins > "$pins" \
+    || die "cannot read the extra-data pins of the manifests above"
 ( cd "$SITE_DIR" && LINK_CHECK_EXTRA_DATA="$pins" node tools/check-links.mjs $json )

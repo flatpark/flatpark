@@ -1,0 +1,8 @@
+#!/bin/sh
+# The tarball is the app's /app tree, unpacked to /app/extra/popcornbox;
+# POPCORNBOX_PREFIX (set in the manifest) points the app at it. Its programs
+# (mpv, deno, yt-dlp) are added to PATH, and its share/ to XDG_DATA_DIRS for
+# the GSettings schema and icons: lists, so they can't go in finish-args.
+export PATH="/app/extra/popcornbox/bin:$PATH"
+export XDG_DATA_DIRS="/app/extra/popcornbox/share:${XDG_DATA_DIRS:-/app/share:/usr/share}"
+exec python3 /app/extra/popcornbox/bin/popcornbox "$@"

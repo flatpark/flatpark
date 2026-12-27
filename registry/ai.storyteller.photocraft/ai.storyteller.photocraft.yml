@@ -14,6 +14,12 @@ finish-args:
   # Vulkan/EGL loaders are dlopen()ed from the runtime.
   - --socket=wayland
   - --socket=fallback-x11
+  # Cursor theme, as upstream: without the cursor-shape protocol (GNOME 46,
+  # for one) winit loads the pointer from an Xcursor theme itself. The sandbox
+  # sets no XCURSOR_PATH and the runtime ships no cursor themes, so the pointer
+  # is invisible over the window. The host's themes are under /run/host; the
+  # sandbox's own folders come last, for the fallback `default` theme below.
+  - --env=XCURSOR_PATH=~/.icons:/run/host/user-share/icons:/run/host/share/icons:/app/share/icons:/usr/share/icons:/usr/share/runtime/share/icons:~/.cursors
   # X11 shared memory (MIT-SHM) for the X11 fallback.
   - --share=ipc
   # wgpu GPU compositor (Vulkan, or GL as a fallback).
@@ -32,11 +38,10 @@ finish-args:
   - --socket=cups
   - --system-talk-name=org.freedesktop.Avahi
   - --filesystem=~/.cups:ro
+  # Update checks, the optional --control automation server and a CUPS
+  # server named by address, as upstream.
+  - --share=network
   # Deliberately not granted (upstream grants all but the last):
-  #   --share=network          -> upstream uses it for the in-app update check,
-  #                               the --control server and a CUPS server named
-  #                               by address; FlatPark ships updates itself,
-  #                               and the metainfo documents the override
   #   xdg-data/ArtCraft/versions:ro -> version pins of upstream's ArtCraft
   #                               launcher, which doesn't manage this package
   #   --filesystem=home / host -> everything else goes through the portals;
@@ -80,22 +85,26 @@ modules:
       # .pcraft, .psb and .qoi; the runtime's shared-mime-info covers PSD and the rest.
       - install -Dm644 ai.storyteller.photocraft.mime.xml /app/share/mime/packages/ai.storyteller.photocraft.xml
       - install -Dm644 ai.storyteller.photocraft.png /app/share/icons/hicolor/512x512/apps/ai.storyteller.photocraft.png
+      # Fallback cursor theme, as upstream: on Ubuntu and Debian the host's
+      # `default` theme links into /etc/alternatives, which the sandbox can't
+      # follow. Adwaita is one GNOME installs as a real folder.
+      - install -d /app/share/icons/default && printf '[Icon Theme]\nInherits=Adwaita\n' > /app/share/icons/default/index.theme
     sources:
       # BEGIN MANAGED EXTRA-DATA
       - type: extra-data
         filename: photocraft.tar.gz
         only-arches:
           - x86_64
-        url: https://github.com/storytold/photocraft/releases/download/v0.23.0/photocraft-0.23.0-linux-x86_64.tar.gz
-        sha256: 9858ee234854f7c390f3eab4734aea53100cc912c2c8dceaa029427b75dd22f8
-        size: 139403559
+        url: https://github.com/storytold/photocraft/releases/download/v0.24.6/photocraft-0.24.6-linux-x86_64.tar.gz
+        sha256: b4fe2594df1481a3c24348ecfaab2611e8594f757373b70975f5802635a27859
+        size: 208252657
       - type: extra-data
         filename: photocraft.tar.gz
         only-arches:
           - aarch64
-        url: https://github.com/storytold/photocraft/releases/download/v0.23.0/photocraft-0.23.0-linux-aarch64.tar.gz
-        sha256: 2ce8978292d3148e18526b540b6d0cf5ea9b9a4b782d345cca4d3c03e8ba751c
-        size: 133361996
+        url: https://github.com/storytold/photocraft/releases/download/v0.24.6/photocraft-0.24.6-linux-aarch64.tar.gz
+        sha256: 329099cdee20a8bb7938d80e80cf1d19c0b70be1ba359d653aaeb598bad44e7f
+        size: 199586125
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

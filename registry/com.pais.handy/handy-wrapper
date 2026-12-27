@@ -1,0 +1,19 @@
+#!/bin/sh
+set -eu
+
+# hf-hub defaults to $HOME/.cache instead of respecting XDG_CACHE_HOME.
+# Keep downloaded models in Flatpak's persistent, app-private data directory.
+export HF_HOME="$XDG_DATA_HOME/huggingface"
+
+# No WEBKIT_* variable here. Handy picks the renderer itself when neither
+# WEBKIT_DISABLE_DMABUF_RENDERER nor WEBKIT_DMABUF_RENDERER_FORCE_SHM is set
+# (src-tauri/src/webkit_renderer.rs, v0.10.2): on WebKitGTK 2.54 it uses
+# FORCE_SHM, because the DMABuf-disabled path repaints only damage and leaves
+# its transparent recording overlay a half-drawn ghost. Exporting the variable
+# here skipped that policy.
+
+# GNOME 51 lacks GTK layer shell and OpenBLAS; they are unpacked from pinned
+# Debian runtime packages next to the upstream .deb. Preserve Flatpak's paths.
+export LD_LIBRARY_PATH="/app/extra/support/usr/lib/x86_64-linux-gnu:/app/extra/support/usr/lib/x86_64-linux-gnu/openblas-pthread${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+
+exec /app/extra/usr/bin/handy "$@"

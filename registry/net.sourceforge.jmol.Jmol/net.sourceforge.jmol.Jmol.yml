@@ -1,0 +1,53 @@
+id: net.sourceforge.jmol.Jmol
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+command: jmol
+finish-args:
+  # Swing uses X11, including on Wayland through XWayland.
+  - --socket=x11
+  - --share=ipc
+  # The Swing file chooser needs access to a folder containing local structures.
+  # The desktop entry can also open files from elsewhere via the document portal.
+  - --filesystem=xdg-documents:ro
+  # Jmol writes window history and preferences under Java's user.home.
+  - --persist=.jmol
+modules:
+  - name: jmol
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 jmol-wrapper /app/bin/jmol
+      - install -Dm644 net.sourceforge.jmol.Jmol.desktop -t /app/share/applications
+      - install -Dm644 net.sourceforge.jmol.Jmol.metainfo.xml -t /app/share/metainfo
+      - install -Dm644 net.sourceforge.jmol.Jmol.xml -t /app/share/mime/packages
+      - install -Dm644 net.sourceforge.jmol.Jmol.png -t /app/share/icons/hicolor/128x128/apps
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: jmol-archive
+        only-arches:
+          - x86_64
+        url: https://downloads.sourceforge.net/project/jmol/Jmol/Version%2016.5/Jmol-16.5.11/Jmol-16.5.11-binary.zip
+        sha256: 7ef5187a6ca935855327d90ec3a52a8a17d34f7f889fdf3d720b7b9245bdef84
+        size: 83165955
+      - type: extra-data
+        filename: jre.tar.gz
+        only-arches:
+          - x86_64
+        url: https://github.com/adoptium/temurin11-binaries/releases/download/jdk-11.0.33.1%2B1/OpenJDK11U-jre_x64_linux_hotspot_11.0.33.1_1.tar.gz
+        sha256: e32167b352a56497b0ac401409321c00948e0a4131d9d1f92abf0f901e7bf62d
+        size: 43524308
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: jmol-wrapper
+      - type: file
+        path: net.sourceforge.jmol.Jmol.desktop
+      - type: file
+        path: net.sourceforge.jmol.Jmol.metainfo.xml
+      - type: file
+        path: net.sourceforge.jmol.Jmol.xml
+      - type: file
+        path: net.sourceforge.jmol.Jmol.png

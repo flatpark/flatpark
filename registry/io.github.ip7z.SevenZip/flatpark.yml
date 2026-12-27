@@ -1,0 +1,33 @@
+id: io.github.ip7z.SevenZip
+name: 7-Zip
+summary: Compress and extract archives from the command line
+website: https://www.7-zip.org/
+source_url: https://github.com/ip7z/7zip
+developer:
+  type: person
+  github: ip7z
+build:
+  manifest: io.github.ip7z.SevenZip.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64, aarch64]
+catalog:
+  interface: cli
+  category: Utility
+  subcategories: [files]
+  tags: [Archives, Compression, Extraction, 7z, Terminal]
+  optional_overrides:
+    - id: removable-drives
+      args: ["--filesystem=/run/media"]
+      detail:
+        en: "Read and write archives on removable drives."
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --filesystem=home
+      reason: >-
+        A command-line tool takes the files to pack and unpack as paths, with no
+        file chooser, so your working directory has to be visible. It can read
+        and change any file in your home folder.

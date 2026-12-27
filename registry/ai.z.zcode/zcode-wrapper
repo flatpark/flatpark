@@ -1,12 +1,9 @@
-#!/bin/sh
+#!/bin/bash
 set -eu
 
 # ZCode is an Electron app staged by apply_extra to /app/extra/ZCode. Run it
 # through zypak-wrapper from org.electronjs.Electron2.BaseApp so Chromium keeps
-# its internal sandbox inside Flatpak. A generated host-bin directory is
-# appended to PATH so the developer tools ZCode's agent shells out to — git,
-# node/npm, language toolchains — resolve to the user's own host installs,
-# which is where their projects and credentials already are.
+# its internal sandbox inside Flatpak.
 
 unset ELECTRON_RUN_AS_NODE
 
@@ -19,10 +16,12 @@ if [ -r "$launcher_file" ]; then
 fi
 
 host_bin="$(/app/lib/zcode/zcode-setup-host-bin || true)"
+. /app/bin/flatpark-sdk-extension-launcher
+enable_sdk_extensions /usr/lib/sdk
+
+# Keep the sandbox tools first and host forwarding as a fallback.
 if [ -n "$host_bin" ] && [ -d "$host_bin" ]; then
-  export PATH="/app/bin:$PATH:$host_bin"
-else
-  export PATH="/app/bin:$PATH"
+  export PATH="$PATH:$host_bin"
 fi
 
 # Launch by absolute path and leave the working directory alone: it is

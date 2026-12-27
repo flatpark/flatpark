@@ -3,12 +3,16 @@ name: xLights
 summary: Design, sequence and play lighting displays for holiday and event shows
 website: https://xlights.org
 source_url: https://github.com/xLightsSequencer/xLights
+developer:
+  type: organization
+  github: xLightsSequencer
 build:
   manifest: org.xlights.xLights.yml
   branch: stable
   mode: extra-data
 catalog:
   category: AudioVideo
+  subcategories: [audio-production]
   upstream_approved: false
   tags:
     - Lighting
@@ -16,6 +20,13 @@ catalog:
     - DMX
     - sACN
     - ArtNet
+  optional_overrides:
+    - id: device-access
+      args: ["--device=all"]
+      detail:
+        en: "USB or serial DMX dongles (FTDI, Entec Open DMX and similar)."
+  known_limitations:
+    - en: "The package contains the sequencer. Companion utilities such as xSchedule and xCapture are not included."
 update:
   command: ./resolve-update.sh
 policy:

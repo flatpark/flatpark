@@ -3,6 +3,9 @@ name: OpenModelica
 summary: Model and simulate physical systems with Modelica
 website: https://openmodelica.org
 source_url: https://github.com/rhgKc2yp/OMEdit-release
+developer:
+  type: organization
+  github: OpenModelica
 build:
   manifest: org.openmodelica.OpenModelica.yml
   branch: stable
@@ -10,7 +13,8 @@ build:
 catalog:
   # source_url is the build repo; stars count upstream's
   stars_repo: OpenModelica/OpenModelica
-  category: Development
+  category: Science
+  subcategories: [simulation]
   upstream_approved: false
   tags:
     - Modelica
@@ -18,6 +22,15 @@ catalog:
     - Simulation
     - Engineering
     - Science
+  optional_overrides:
+    - id: allow-devel
+      args: ["--allow=devel"]
+      detail:
+        en: "Allow ptrace access for the Algorithmic Debugger."
+    - id: clang-toolchain
+      args: ["--env=FLATPAK_ENABLE_SDK_EXT=llvm22"]
+      detail:
+        en: "Use Clang for desktop launches. Install the matching LLVM SDK extension first as described in About."
 update:
   command: ./resolve-update.sh
 policy:

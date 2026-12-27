@@ -31,13 +31,20 @@ finish-args:
   # under the connection's unique name, so it owns no well-known name and
   # needs only the watcher.
   - --talk-name=org.kde.StatusNotifierWatcher
-  # The Spotify grants (refresh token, librespot credential) live in the
-  # platform secret store, as in upstream's own Flatpak manifest.
-  - --talk-name=org.freedesktop.secrets
   # Older Flatpak versions leave XDG_STATE_HOME unset; keep upstream's fallback
   # state directory (session, history, logs) durable.
   - --persist=.local/state
+  # FLATPARK_DROP: Upstream grants the PipeWire socket for Soloist's equalizer
+  # and visualizers. It also opens every camera and other apps' video streams
+  # (docs/packagers/permissions.md#the-pipewire-socket), so here it is an
+  # override documented in the metainfo; playback goes through
+  # --socket=pulseaudio.
+  # - --filesystem=xdg-run/pipewire-0
   # Deliberately not granted:
+  #   --talk-name=org.freedesktop.secrets -> since 0.17.3 the Spotify grants
+  #                                 are sealed with a key from the Secret
+  #                                 portal (crmne/spotifast#1369); the Secret
+  #                                 Service name would expose the whole keyring
   #   --filesystem=home / =host  -> settings, session state and the
   #                                 audio/artwork cache live under the
   #                                 redirected XDG dirs in
@@ -62,16 +69,16 @@ modules:
         filename: spotifast-x86_64.tar.gz
         only-arches:
           - x86_64
-        url: https://github.com/crmne/spotifast/releases/download/v0.17.1/spotifast-v0.17.1-x86_64-unknown-linux-gnu.tar.gz
-        sha256: 651702d4f18bf9c338eff96137723c122e187fd48902af4be562dc9b064c4970
-        size: 21779234
+        url: https://github.com/crmne/spotifast/releases/download/v0.19.0/spotifast-v0.19.0-x86_64-unknown-linux-gnu.tar.gz
+        sha256: ccd85d39fc1f89a01d52ad1cfdb9ff839592c38c6fcc36e556f4b0b0f2f82b09
+        size: 25157954
       - type: extra-data
         filename: spotifast-aarch64.tar.gz
         only-arches:
           - aarch64
-        url: https://github.com/crmne/spotifast/releases/download/v0.17.1/spotifast-v0.17.1-aarch64-unknown-linux-gnu.tar.gz
-        sha256: 09a15da624485f9a7b4949491cf5bbfb6b17aef48a11cf868a5478f4fc1e6ae9
-        size: 20703844
+        url: https://github.com/crmne/spotifast/releases/download/v0.19.0/spotifast-v0.19.0-aarch64-unknown-linux-gnu.tar.gz
+        sha256: 45a2ab3699d3dcc273735c6b517871acdfe2abae519bcd1bddc52abdc10d8d6e
+        size: 23824211
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

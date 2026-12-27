@@ -1,0 +1,6 @@
+#!/bin/sh
+# The tarball is the app's /app tree, unpacked to /app/extra/vite; VITE_PREFIX
+# (set in the manifest) points the app at it. Its share/ is added to
+# XDG_DATA_DIRS for the icons: a list, so it can't go in finish-args.
+export XDG_DATA_DIRS="/app/extra/vite/share:${XDG_DATA_DIRS:-/app/share:/usr/share}"
+exec /app/extra/vite/bin/vite "$@"

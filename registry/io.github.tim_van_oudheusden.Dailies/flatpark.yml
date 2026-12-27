@@ -1,0 +1,32 @@
+id: io.github.tim_van_oudheusden.Dailies
+name: Dailies
+summary: Play your daily guessing games
+website: https://github.com/Tim-van-Oudheusden/Dailies
+source_url: https://github.com/Tim-van-Oudheusden/Dailies
+build:
+  manifest: io.github.tim_van_oudheusden.Dailies.yml
+  branch: stable
+  mode: extra-data
+  # The payload holds no compiled code, so the same release asset is pinned
+  # for both arches.
+  arches: [x86_64, aarch64]
+catalog:
+  upstream_issues: https://github.com/Tim-van-Oudheusden/Dailies/issues
+  category: Game
+  tags:
+    - Puzzle
+    - Wordle
+    - GTK
+  upstream_approved: true
+  optional_overrides:
+    - id: host-integration
+      args: ["--talk-name=org.freedesktop.Flatpak"]
+      detail:
+        en: "Allow the Custom command mode to run a host command with your user privileges."
+update:
+  command: ./resolve-update.sh
+upstream:
+  manifest: build-aux/flatpak/io.github.tim_van_oudheusden.Dailies.json
+policy:
+  proprietary: false
+  dangerous_permissions: []

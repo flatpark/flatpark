@@ -1,0 +1,78 @@
+id: com.cakewallet.CakeWallet
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: cake_wallet
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # GTK desktop window and GPU-backed Flutter rendering.
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # Connect to cryptocurrency nodes and other online wallet services.
+  - --share=network
+  # The Flutter connectivity probe tries NetworkManager on the system bus;
+  # this unowned name mounts the bus so its connectivity fallback runs promptly.
+  # FLATPARK_ADD: Not in upstream's manifest; without it the NetworkManager
+  # lookup times out instead of failing fast.
+  - --system-talk-name=org.flatpark.Placeholder
+  # FLATPARK_DROP: Write access to all of home can change shell startup files,
+  # a way out of the sandbox. Wallet files live in ~/cake_wallet, which is
+  # granted on its own.
+  # - --filesystem=home
+  # Upstream stores wallet files in ~/cake_wallet; keep that data compatible
+  # with its Linux release without granting access to the rest of the home.
+  # FLATPARK_ADD: Upstream's wallet folder, granted on its own in place of
+  # home.
+  - --filesystem=~/cake_wallet:create
+  # Audio, as upstream's manifest.
+  - --socket=pulseaudio
+modules:
+  - name: cake-wallet
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 cake-wallet-wrapper /app/bin/cake_wallet
+      - install -Dm644 com.cakewallet.CakeWallet.desktop /app/share/applications/com.cakewallet.CakeWallet.desktop
+      - install -Dm644 com.cakewallet.CakeWallet.metainfo.xml /app/share/metainfo/com.cakewallet.CakeWallet.metainfo.xml
+      - install -Dm644 com.cakewallet.CakeWallet.png /app/share/icons/hicolor/128x128/apps/com.cakewallet.CakeWallet.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: cake-wallet.tar.xz
+        only-arches:
+          - x86_64
+        url: https://github.com/cake-tech/cake_wallet/releases/download/v6.7.0/Cake_Wallet_v6.7.0_Linux.tar.xz
+        sha256: 66be6c9a4da72ed65316ee075b85edf826a08c3f728103b713c53ca8cfd005f6
+        size: 54856032
+      # END MANAGED EXTRA-DATA
+      # The Linux file picker shells out to zenity. Fetch it at install time.
+      # BEGIN MANAGED DEBIAN trixie main
+      - type: extra-data
+        filename: zenity.deb
+        only-arches:
+          - x86_64
+        url: https://deb.debian.org/debian/pool/main/z/zenity/zenity_4.1.90-1_amd64.deb
+        sha256: ac56ebaf225e62c8413101d7ddc255eff459b683c8c6a0801da978cfa473bbbd
+        size: 73892
+      - type: extra-data
+        filename: zenity-common.deb
+        only-arches:
+          - x86_64
+        url: https://deb.debian.org/debian/pool/main/z/zenity/zenity-common_4.1.90-1_all.deb
+        sha256: f058842a23605662eb92efc602aee198906db888ed61301e5b8f061e042f91d0
+        size: 2493456
+      # END MANAGED DEBIAN
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: cake-wallet-wrapper
+      - type: file
+        path: com.cakewallet.CakeWallet.desktop
+      - type: file
+        path: com.cakewallet.CakeWallet.metainfo.xml
+      - type: file
+        path: com.cakewallet.CakeWallet.png

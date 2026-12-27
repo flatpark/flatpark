@@ -1,0 +1,34 @@
+id: com.rootapp.Root
+name: Root
+summary: Chat, voice and video for communities
+website: https://www.rootapp.com/
+source_url: https://www.rootapp.com/download
+build:
+  manifest: com.rootapp.Root.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64, aarch64]
+catalog:
+  category: Communication
+  subcategories: [chat]
+  upstream_approved: false
+  tags:
+    - Chat
+    - VoiceChat
+    - Community
+    - Messaging
+  optional_overrides:
+    - id: device-access
+      args: ["--device=all"]
+      detail:
+        en: "Use the camera for video calls. This exposes all devices."
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: true
+  dangerous_permissions:
+    - permission: --own-name=org.kde.*
+      reason: >-
+        Registers the tray icon under a dynamic StatusNotifierItem bus name. The
+        wildcard also permits talking to other KDE services, including KWallet
+        and KWin.

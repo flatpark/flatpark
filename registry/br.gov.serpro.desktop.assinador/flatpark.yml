@@ -10,17 +10,29 @@ build:
 catalog:
   # closed app; source_url is a packaging repo, whose stars are not the app's
   stars_repo: none
-  category: Office
+  category: Security
+  subcategories: [encryption]
   upstream_approved: false
   tags:
     - Brazil
     - DigitalSignature
     - ICP-Brasil
     - SmartCard
+  host_setup:
+    - en: "For signing from web pages, add the host name mapping shown in About to the host’s /etc/hosts file."
+      zh-Hans: "如需从网页发起签名，请按“关于”中的说明，将主机名映射添加到宿主机的 /etc/hosts 文件中。"
+    - en: "To use A3 tokens or smart cards, install the vendor driver on the host, start pcscd, and register the driver with p11-kit if needed."
+      zh-Hans: "使用 A3 令牌或智能卡时，请在宿主机上安装供应商驱动，启动 pcscd，并按需向 p11-kit 注册驱动。"
 update:
   # Follows this package's releases, not Serpro's download page: a version is
   # released there after it has been tested with a physical A3 token.
   command: ./resolve-update.sh
+upstream:
+  manifest: br.gov.serpro.desktop.assinador.yml
+  accept_extra_modules:
+    # Our own module: the sandbox adapters built from this directory, which
+    # upstream's Flatpak does not need.
+    - sandbox-adapters
 policy:
   proprietary: true
 

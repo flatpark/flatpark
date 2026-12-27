@@ -3,6 +3,9 @@ name: calibre
 summary: The one stop solution to all your e-book needs
 website: https://calibre-ebook.com/
 source_url: https://github.com/kovidgoyal/calibre
+developer:
+  type: person
+  github: kovidgoyal
 build:
   manifest: com.calibre_ebook.calibre.yml
   branch: stable
@@ -10,20 +13,30 @@ build:
   arches: [x86_64, aarch64]
 catalog:
   category: Office
+  subcategories: [reading]
   tags:
     - EBook
     - Library
     - Reader
     - Converter
     - Qt
+    - EPUB
+  optional_overrides:
+    - id: books-access
+      args: ["--filesystem=~/Books"]
+      detail:
+        en: "Open or keep a Calibre library in ~/Books."
 update:
   command: ./resolve-update.sh
 policy:
   proprietary: false
   dangerous_permissions:
-    # Sending books to MTP e-readers goes through libmtp over raw USB; there is
-    # no narrower --device for it, and device sync is a core calibre feature.
-    - --device=all
+    - permission: --device=all
+      reason: >-
+        Sends books to MTP e-readers (newer Kindles, Boox, iReader and other
+        Android-based readers), which calibre drives over raw USB. Broad access
+        is retained for compatibility with Flatpak before 1.16; it also opens
+        webcams and other devices.
 
 # What this package does around the vendor's build; shown on the site as the
 # packaging level. See docs/packagers/playbook.md (golden rule 1).
