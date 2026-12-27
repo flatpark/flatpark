@@ -87,6 +87,20 @@ const runtimeLabel = app.runtime
   ? `${runtimeNames[app.runtime] ?? app.runtime} ${app.runtimeVersion}`.trim()
   : '';
 
+// The row names the tracker by its project path (owner/repo on GitHub,
+// GitLab, Codeberg, Forgejo), not just the host, so it reads as a place;
+// anything else falls back to the host.
+const upstreamIssuesLabel = (() => {
+  if (!app.upstreamIssues) return '';
+  try {
+    const u = new URL(app.upstreamIssues);
+    const path = u.pathname.replace(/\/(?:-\/)?issues\/?$/, '').replace(/^\/|\/$/g, '');
+    return path ? path : u.host;
+  } catch {
+    return '';
+  }
+})();
+
 const detailRows = [
   app.developer && { label: t('detail.row.developer'), value: app.developer },
   app.license && {
@@ -106,6 +120,14 @@ const detailRows = [
   app.website && { label: t('detail.row.website'), value: t('detail.row.homepage'), href: app.website },
   app.urls?.help && { label: t('detail.row.support'), value: t('detail.row.help'), href: app.urls.help },
   app.sourceUrl && { label: t('detail.row.source'), value: app.name, href: app.sourceUrl },
+  // Upstream's own tracker when flatpark.yml says so (catalog.upstream_issues);
+  // reporting still starts at FlatPark's form above.
+  app.upstreamIssues && {
+    label: t('detail.row.upstream_issues'),
+    value: upstreamIssuesLabel,
+    title: app.upstreamIssues,
+    href: app.upstreamIssues,
+  },
   app.packagingUrl && { label: t('detail.row.packaging'), value: `registry/${app.id}`, title: `registry/${app.id}`, href: app.packagingUrl },
 ].filter(Boolean);
 
@@ -144,8 +166,8 @@ const crumbs = app.parent
       ]
     : [];
 
-// "Report an issue" always goes to FlatPark's tracker, whatever the metainfo
-// bugtracker says: the bug form opens with the app id and title filled in.
+// "Report an issue" is the same prefilled FlatPark bug form the metainfo
+// bugtracker carries: the form opens with the app id and title filled in.
 const reportUrl = `https://github.com/flatpark/flatpark/issues/new?${new URLSearchParams({
   template: '1-bug.yml',
   title: `[Bug] ${app.id}: `,

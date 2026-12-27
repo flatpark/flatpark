@@ -13,7 +13,7 @@ import { requiresOf, installWith } from '../src/lib/requires.mjs';
 import { starsRepoOf } from '../src/lib/stars.mjs';
 import { languages, normalizeAppstreamLang } from '../src/i18n/config.mjs';
 import { sectionFor, sectionsFor } from '../../scripts/lib/catalog-sections.mjs';
-import { catalogDetails } from '../../scripts/lib/catalog-details.mjs';
+import { catalogDetails, upstreamIssuesProblem } from '../../scripts/lib/catalog-details.mjs';
 import { issueLookup } from './known-bugs.mjs';
 import { baseFs, describePermission, overridePermissions } from '../../scripts/lib/permission-levels.mjs';
 import { fetchPublic, publicUrl } from '../../scripts/lib/public-http.mjs';
@@ -808,6 +808,7 @@ async function enrichOne(file) {
   out.cli = false;
   out.webUi = false;
   out.maintainer = null;
+  out.upstreamIssues = '';
   out.permissions = [];
   let supportDerived = [];
   let packagingDeclared = [];
@@ -918,6 +919,15 @@ async function enrichOne(file) {
       if (fy.policy?.proprietary) out.proprietary = true;
       if (fy.build?.mode) out.buildMode = fy.build.mode;
       out.upstreamApproved = !!fy.catalog?.upstream_approved; // upstream developer consented to this listing
+      // Upstream's own tracker, for the app page's "Upstream issues" row
+      // (scripts/lib/catalog-details.mjs); the metainfo bugtracker stays
+      // FlatPark's prefilled form.
+      if (typeof fy.catalog?.upstream_issues === 'string') {
+        const upstreamIssues = fy.catalog.upstream_issues.trim();
+        const problem = upstreamIssues && upstreamIssuesProblem(upstreamIssues);
+        if (problem) console.warn(`[enrich] ${base.id}: catalog.upstream_issues ${upstreamIssues}: ${problem}`);
+        else if (upstreamIssues) out.upstreamIssues = upstreamIssues;
+      }
       out.cli = fy.catalog?.interface === 'cli';
       out.webUi = fy.catalog?.interface === 'web';
       packagingDeclared = fy.packaging;

@@ -323,42 +323,53 @@ sed -i 's|  interface: cli|  interface: gui|' "$ti/flatpark.yml"
 $AUDIT "$ti/flatpark.yml" >/dev/null 2>&1 || { echo "FAIL: interface: gui rejected"; exit 1; }
 rm -rf "$ti"
 
-# Support links: the metainfo bugtracker is FlatPark's tracker unless upstream
-# approved an open-source package or a build repository made it.
+# Support links: every app's metainfo bugtracker is FlatPark's prefilled bug
+# form for its id, whatever licence, approval or build repository it has.
 bt="$(mktemp -d)"
 mkdir "$bt/com.example.App"; reg="$bt/com.example.App"
 cp "$F/good/flatpark.yml" "$F/good/manifest.yml" "$F/good/com.example.App.svg" "$reg/"
 mi() { printf '<component>\n  <url type="homepage">https://example.com</url>\n%s</component>\n' "$1" > "$reg/com.example.App.metainfo.xml"; }
-FPI='https://github.com/flatpark/flatpark/issues'
-mi "  <url type=\"bugtracker\">$FPI</url>
+BT='https://github.com/flatpark/flatpark/issues/new?template=1-bug.yml&amp;title=%5BBug%5D+com.example.App%3A+&amp;app=com.example.App'
+mi "  <url type=\"bugtracker\">$BT</url>
 "
-$AUDIT "$reg/flatpark.yml" >/dev/null 2>&1 || { echo "FAIL: FlatPark bugtracker rejected"; exit 1; }
+$AUDIT "$reg/flatpark.yml" >/dev/null 2>&1 || { echo "FAIL: prefilled FlatPark bugtracker rejected"; exit 1; }
 mi ''
 out="$($AUDIT "$reg/flatpark.yml" 2>&1)"; rc=$?
 assert_eq "$rc" "1"
 printf '%s' "$out" | grep -qF 'no <url type="bugtracker">' || { echo "FAIL: missing bugtracker not reported"; exit 1; }
+printf '%s' "$out" | grep -qF 'issues/new?template=1-bug.yml' || { echo "FAIL: expected bugtracker URL not in error"; exit 1; }
+# any other tracker fails, even for an approved open-source package or a build repo
 mi '  <url type="bugtracker">https://github.com/example/app/issues</url>
 '
 sed -i 's/proprietary: true/proprietary: false/' "$reg/flatpark.yml"
 out="$($AUDIT "$reg/flatpark.yml" 2>&1)"; rc=$?
 assert_eq "$rc" "1"
-printf '%s' "$out" | grep -qF "upstream has not approved" || { echo "FAIL: unapproved upstream bugtracker not reported"; exit 1; }
+printf '%s' "$out" | grep -qF 'issues/new?template=1-bug.yml' || { echo "FAIL: expected bugtracker URL not in error"; exit 1; }
 printf 'catalog:\n  upstream_approved: true\n' >> "$reg/flatpark.yml"
-$AUDIT "$reg/flatpark.yml" >/dev/null 2>&1 || { echo "FAIL: approved upstream bugtracker rejected"; exit 1; }
-sed -i 's/proprietary: false/proprietary: true/' "$reg/flatpark.yml"
-out="$($AUDIT "$reg/flatpark.yml" 2>&1)"; rc=$?
-assert_eq "$rc" "1"
-printf '%s' "$out" | grep -qF "a closed-source package" || { echo "FAIL: closed-source upstream bugtracker not reported"; exit 1; }
-# a build repository (stars_repo names upstream) takes its own issues, never upstream's
-sed -i 's/  upstream_approved: true/  stars_repo: vendor\/app/' "$reg/flatpark.yml"
-sed -i '1a source_url: https://github.com/example/app-release' "$reg/flatpark.yml"
+if $AUDIT "$reg/flatpark.yml" >/dev/null 2>&1; then echo "FAIL: approved upstream bugtracker accepted"; exit 1; fi
 mi '  <url type="bugtracker">https://github.com/example/app-release/issues</url>
 '
-$AUDIT "$reg/flatpark.yml" >/dev/null 2>&1 || { echo "FAIL: build-repo bugtracker rejected"; exit 1; }
-mi '  <url type="bugtracker">https://github.com/vendor/app/issues</url>
+if $AUDIT "$reg/flatpark.yml" >/dev/null 2>&1; then echo "FAIL: build-repo bugtracker accepted"; exit 1; fi
+# prefilled for another app id is not this app's link
+mi '  <url type="bugtracker">https://github.com/flatpark/flatpark/issues/new?template=1-bug.yml&amp;title=%5BBug%5D+com.example.Other%3A+&amp;app=com.example.Other</url>
 '
-if $AUDIT "$reg/flatpark.yml" >/dev/null 2>&1; then echo "FAIL: upstream bugtracker accepted for a build repo"; exit 1; fi
+if $AUDIT "$reg/flatpark.yml" >/dev/null 2>&1; then echo "FAIL: wrong-app bugtracker accepted"; exit 1; fi
 rm -rf "$bt"
+
+# catalog.upstream_issues: https URL, never FlatPark's own tracker.
+ui="$(mktemp -d)"
+cp "$F/good/flatpark.yml" "$F/good/manifest.yml" "$F/good/com.example.App.svg" "$ui/"
+printf 'catalog:\n  upstream_issues: https://github.com/example/app/issues\n' >> "$ui/flatpark.yml"
+$AUDIT "$ui/flatpark.yml" >/dev/null 2>&1 || { echo "FAIL: catalog.upstream_issues rejected"; exit 1; }
+sed -i 's|upstream_issues: https://github.com/example/app/issues|upstream_issues: http://github.com/example/app/issues|' "$ui/flatpark.yml"
+out="$($AUDIT "$ui/flatpark.yml" 2>&1)"; rc=$?
+assert_eq "$rc" "1"
+printf '%s' "$out" | grep -qF 'catalog.upstream_issues' || { echo "FAIL: http upstream_issues not reported"; exit 1; }
+sed -i 's|upstream_issues: http://github.com/example/app/issues|upstream_issues: https://github.com/flatpark/flatpark/issues|' "$ui/flatpark.yml"
+out="$($AUDIT "$ui/flatpark.yml" 2>&1)"; rc=$?
+assert_eq "$rc" "1"
+printf '%s' "$out" | grep -qF "FlatPark's own tracker" || { echo "FAIL: FlatPark tracker as upstream_issues not reported"; exit 1; }
+rm -rf "$ui"
 
 # G6b: a fixed value exported by a launcher script belongs in finish-args;
 # values built from other variables, list variables and nested ones stay.

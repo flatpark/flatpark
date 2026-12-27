@@ -79,6 +79,7 @@ catalog:
   category: Utility
   subcategories: [files, passwords]
   interface: cli
+  upstream_issues: https://example.org/issues
   host_setup:
     - en: Set up the host service.
       zh-Hans: 设置宿主机服务。
@@ -166,6 +167,7 @@ const read = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
 const app = read(process.argv[2]);
 const details = app.catalogDetails;
 assert.equal(app.webUi, false);
+assert.equal(app.upstreamIssues, 'https://example.org/issues');
 assert.equal(details.host_setup[0]['zh-Hans'], '设置宿主机服务。');
 assert.equal(details.web_ui.url, 'http://127.0.0.1:8080/ui');
 assert.equal(details.web_ui.launch.en, 'Start the app before opening the URL.');
