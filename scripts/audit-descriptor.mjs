@@ -9,7 +9,7 @@
 // Exit 0 = no hard failures (warnings allowed); exit 1 = hard failure(s).
 // Hard failures print `FAIL: ...`; advisory findings print `WARN: ...`.
 import { createRequire } from 'node:module';
-import { catalogDetails, hasCatalogDetails } from './lib/catalog-details.mjs';
+import { catalogDetails, hasCatalogDetails, upstreamIssuesProblem } from './lib/catalog-details.mjs';
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -83,7 +83,7 @@ let staleIgnore = null;
 let proprietary = null;
 let upstreamSeen = false;
 let starsRepo = null;
-let upstreamApproved = false;
+let upstreamIssues = null;
 let category = null;
 let iface = null; // catalog.interface: gui (default) | cli | web
 let upstreamManifest = '';
@@ -161,7 +161,7 @@ const UPSTREAM_LISTS = {
     else if (section === 'build' && k === 'shared') sharedRaw = unquote(v);
     else if (section === 'build' && k === 'branch') buildBranch = unquote(v);
     else if (section === 'catalog' && k === 'stars_repo') starsRepo = unquote(v);
-    else if (section === 'catalog' && k === 'upstream_approved') upstreamApproved = unquote(v) === 'true';
+    else if (section === 'catalog' && k === 'upstream_issues') upstreamIssues = unquote(v);
     else if (section === 'catalog' && k === 'category') category = unquote(v);
     else if (section === 'catalog' && k === 'interface') iface = unquote(v);
     else if (section === 'update' && k === 'command') updateCommand = unquote(v);
@@ -236,31 +236,34 @@ if (starsRepo !== null && starsRepo !== 'none' && !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9
   }
 }
 
-// The metainfo bugtracker is the "Report an issue" button in GNOME Software
-// and KDE Discover, not just a row on our site. Upstream that never approved
-// the package doesn't know it exists, and a closed-source vendor didn't make
-// it, so those reports go to FlatPark's tracker. The exception is a package
-// made by a build or packaging repository (it says so with catalog.stars_repo,
-// or it extends an approved app), whose issues take them instead.
+// catalog.upstream_issues: upstream's own tracker, for the app page's
+// "Upstream issues" row. The metainfo bugtracker stays FlatPark's prefilled
+// form, so this is a second link, never a replacement.
 // (docs/packagers/basics.md, "Support links")
-if (appId && (proprietary || !upstreamApproved)) {
-  const FP_ISSUES = 'https://github.com/flatpark/flatpark/issues';
+if (upstreamIssues !== null) {
+  const problem = upstreamIssuesProblem(upstreamIssues);
+  if (problem) fail(`catalog.upstream_issues ${upstreamIssues}: ${problem} (docs/packagers/basics.md)`);
+}
+
+// The metainfo bugtracker is the "Report an issue" button in GNOME Software
+// and KDE Discover, and the same prefilled FlatPark bug form as the site's
+// button: every app's reports land in FlatPark's tracker first, whatever the
+// licence, approval or build repository, and triage passes real app bugs on
+// upstream. So it has to be exactly the form for this app id.
+// (docs/packagers/basics.md, "Support links")
+if (appId) {
+  const expected = `https://github.com/flatpark/flatpark/issues/new?${new URLSearchParams({
+    template: '1-bug.yml',
+    title: `[Bug] ${appId}: `,
+    app: appId,
+  })}`;
   const dir = dirname(file);
   const mi = [`${appId}.metainfo.xml`, `${appId}.appdata.xml`].map((n) => join(dir, n)).find((p) => existsSync(p));
   if (mi) {
-    const bt = (/<url\s+type="bugtracker"\s*>\s*([^<\s]+)\s*</.exec(readText(mi)) || [])[1] || null;
-    const repo = /^https:\/\/(?:github\.com|gitlab\.com|codeberg\.org)\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+/.exec(sourceUrl);
-    let buildRepo = starsRepo !== null;
-    if (!buildRepo && extendsId) {
-      const parent = join(dir, '..', extendsId, 'flatpark.yml');
-      buildRepo = existsSync(parent) && /^\s+upstream_approved:\s*true\s*$/m.test(readText(parent));
-    }
-    const own = buildRepo && repo ? `${repo[0]}/issues` : null;
-    const why = proprietary ? 'a closed-source package' : 'upstream has not approved this package';
-    if (!bt) fail(`metainfo has no <url type="bugtracker">: ${why}, so it is ${FP_ISSUES}${own ? ` (or ${own})` : ''}`);
-    else if (bt !== FP_ISSUES && bt !== own) {
-      fail(`metainfo bugtracker ${bt}: ${why}, so it is ${FP_ISSUES}${own ? ` (or ${own})` : ''} (docs/packagers/basics.md)`);
-    }
+    const raw = (/<url\s+type="bugtracker"\s*>\s*([^<\s]+)\s*</.exec(readText(mi)) || [])[1] || null;
+    const bt = raw && raw.replace(/&amp;/g, '&');
+    if (!bt) fail(`metainfo has no <url type="bugtracker">: it must be ${expected.replace(/&/g, '&amp;')} (docs/packagers/basics.md)`);
+    else if (bt !== expected) fail(`metainfo bugtracker ${bt}: it must be ${expected.replace(/&/g, '&amp;')} (docs/packagers/basics.md)`);
   }
 }
 

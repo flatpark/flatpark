@@ -254,7 +254,9 @@ artifact provenance tier (1/2/3).
   → the PR body says why; a missing reason, or one that a look at the
   official site or README disproves → warn.
 - **Support links** ([rules](../packagers/basics.md#the-metainfo-and-the-version)):
-  the audit already checks `bugtracker`. Read `help` and `contact` yourself:
+  the audit already checks that `bugtracker` is FlatPark's prefilled bug form
+  for the app id, and that `catalog.upstream_issues`, if set, is an https URL
+  that is not FlatPark's tracker. Read `help` and `contact` yourself:
   unless upstream approved an open-source package, neither may send users to
   upstream for support (a forum, Discussions, a chat invite). A manual or
   docs page is fine. Wrong → request changes.
@@ -456,7 +458,7 @@ open source · 2 = closed source · ★ = all.
 | 3.9 | Manifest | Optional caps not pre-granted: documented as `flatpak override` in metainfo; any broad grant kept in `finish-args` justified in the PR | ★ | | |
 | 3.10 | Manifest | PR body says honestly what was built, installed, launched and used, and what wasn't tested | ★ | | |
 | 3.10a | Manifest | New listing or significant packaging change with irreversible failure consequences: relevant [failure-scenario tests](testing-playbook.md#applications-with-irreversible-failure-consequences) confirmed on the packaged build | ★ | | |
-| 3.10b | Manifest | Support links: `bugtracker` passes the audit; `help` / `contact` don't send users to an upstream that hasn't approved the package (manual/docs OK) | ★ | | |
+| 3.10b | Manifest | Support links: `bugtracker` is FlatPark's prefilled bug form for the app id (audit enforces); `catalog.upstream_issues`, if set, is upstream's own https tracker; `help` / `contact` don't send users to an upstream that hasn't approved the package (manual/docs OK) | ★ | | |
 | 3.10c | Metainfo | Developer uses a verified upstream author or official organization name (profile Name, username only as fallback); description leads with app functionality, retains packaging disclosures, and wraps complete commands in `<code>` tags | ★ | | |
 | 3.10d | Search metadata | Relevant `catalog.tags` and desktop `Keywords=`; no missing important search terms or misleading keywords | ★ | | |
 | 3.10e | Category | `catalog.category` fits what the app is for; `catalog.subcategories` from [categories](../packagers/categories.md), none forced | ★ | | |

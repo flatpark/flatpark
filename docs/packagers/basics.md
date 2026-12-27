@@ -84,6 +84,7 @@ catalog:
   upstream_approved: true     # only with a row in upstream-approvals.md
   stars_repo: owner/name      # only when source_url is not upstream's repo; or none
   interface: cli              # gui (default) | cli | web; required for Terminal=true
+  upstream_issues: https://github.com/example/app/issues  # only when upstream takes reports directly
 requires:                     # other Flatpak apps it runs with, if any
   - remote: flathub
     ref: org.winehq.Wine//stable-26.08
@@ -139,6 +140,12 @@ packaging:                    # anything beyond a plain launch
   [command-line tools and web UIs](solutions/command-line-tools.md).
 - `catalog.upstream_approved` is the blue shield. CI fails it without a matching
   row in [upstream approvals](../reference/upstream-approvals.md).
+- `catalog.upstream_issues` is upstream's own issue tracker as an `https` URL,
+  for an app whose upstream takes bug reports directly. The app page shows it
+  as an "Upstream issues" row next to Source. The metainfo `bugtracker` still
+  points at FlatPark's prefilled bug form, so reports come to FlatPark first
+  and this link is shown in addition. It may not point at FlatPark's own
+  tracker.
 - `catalog.stars_repo` says which GitHub repository's stars the site shows
   and sorts by. Leave it out when `source_url` is upstream's own repository;
   that one is used. Set it to upstream's `owner/name` when `source_url` is a
@@ -466,20 +473,26 @@ The rest of the metainfo:
   arguments, in its own tag, with surrounding prose and punctuation outside.
   The site uses this markup to detect `flatpak run` and `flatpak override`
   commands for the CLI and optional overrides hints.
-- **Support links** go where someone knows about the package. The metainfo
-  `bugtracker` is not only for our site: GNOME Software and KDE Discover show
-  it as their "Report an issue" button. `help` is the site's Support row.
-  - An open-source package that upstream approved
-    (`catalog.upstream_approved: true`) keeps upstream's links. The developer
-    agreed to the package, and often maintains it.
-  - A package from a [build repository](#build-repositories) points at that
-    repository's issues.
-  - Every other package, including every closed-source one, points
-    `bugtracker` at [FlatPark's tracker](https://github.com/flatpark/flatpark/issues),
-    `https://github.com/flatpark/flatpark/issues`. Upstream never asked for
-    this package, and a vendor didn't make it, so a sandbox problem reported
-    there goes nowhere and costs them time. A bug that turns out to be the
-    app's is passed on during triage (`report-to-upstream`).
+- **Support links** go where someone knows about the package. `help` is the
+  site's Support row. The metainfo `bugtracker` is not only for our site:
+  GNOME Software and KDE Discover show it as their "Report an issue" button.
+  - Every package, closed-source or open, approved or not, from upstream or
+    from a [build repository](#build-repositories), points `bugtracker` at
+    FlatPark's bug form with the app id filled in, the same link as the site's
+    "Report an issue" button:
+    `https://github.com/flatpark/flatpark/issues/new?template=1-bug.yml&title=%5BBug%5D+<id>%3A+&app=<id>`
+    (built with `URLSearchParams`; in the XML `&` is written `&amp;`, e.g.
+    `...issues/new?template=1-bug.yml&amp;title=%5BBug%5D+com.example.App%3A+&amp;app=com.example.App`).
+    Every report lands in FlatPark's tracker first, where we triage it:
+    packaging problems are ours to fix, and a bug that turns out to be the
+    app's is passed on to upstream with what we found (`report-to-upstream`).
+    Upstream never asked for an unapproved package, and a vendor didn't make
+    a community one, so a sandbox problem reported there goes nowhere and
+    costs them time.
+  - `catalog.upstream_issues: <https URL>` adds an "Upstream issues" row on
+    the app page next to Source, for an app whose upstream needs to take
+    reports directly. The metainfo `bugtracker` stays FlatPark's form either
+    way.
   - For `help`, a closed-source package uses FlatPark's tracker too. An
     open-source one may keep upstream's user manual or docs, since reading
     them bothers no one. A page that asks upstream for support (a forum,
@@ -488,7 +501,9 @@ The rest of the metainfo:
     chat.
 
   `homepage` and `vcs-browser` stay upstream's. The audit fails a
-  `bugtracker` that is missing or points anywhere else.
+  `bugtracker` that is missing or is not exactly the prefilled link for the
+  app id, and a `catalog.upstream_issues` that is not an `https` URL or points
+  at FlatPark's own tracker.
 - **`project_license`** is the app's real licence; for closed source,
   `LicenseRef-proprietary=<URL of the vendor's terms>`.
 - **Telemetry** is upstream's feature: someone installing the app already
@@ -771,10 +786,11 @@ Upstream doesn't know these builds exist, so their problems must never land on
 upstream's tracker:
 
 - `website` and the metainfo `homepage` stay upstream's official site.
-- `source_url`, and the metainfo `vcs-browser`, `help` and `bugtracker`, point
-  at the build repository, the last two at its issues. If it takes no issues,
-  they point at [FlatPark's tracker](https://github.com/flatpark/flatpark/issues).
-  They never point at upstream.
+- `source_url`, and the metainfo `vcs-browser` and `help`, point at the build
+  repository, `help` at its issues. If it takes no issues, `help` points at
+  [FlatPark's tracker](https://github.com/flatpark/flatpark/issues). They
+  never point at upstream. `bugtracker` is FlatPark's prefilled bug form, as
+  for every package.
 - Drop other links that send users to upstream for help, such as a forum or a
   chat FAQ. Links for taking part in the upstream project, such as translation
   or donation, can stay.

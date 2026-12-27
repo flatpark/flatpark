@@ -99,3 +99,22 @@ export function catalogDetails(catalog) {
   }
   return details;
 }
+
+// catalog.upstream_issues: the one link to upstream's own tracker, shown as
+// the app page's "Upstream issues" row next to FlatPark's prefilled bug form.
+// A scalar rather than a structured detail, but the audit and the site
+// exporter share its check here: https only, and never FlatPark's own tracker.
+export function upstreamIssuesProblem(value) {
+  if (typeof value !== 'string' || !/^https:\/\/[^\s\\]+$/.test(value)) return 'must be an https URL';
+  let url;
+  try {
+    url = new URL(value);
+  } catch {
+    return 'must be an https URL';
+  }
+  if (url.protocol !== 'https:' || url.username || url.password) return 'must be an https URL';
+  if (url.hostname.toLowerCase() === 'github.com' && /^\/flatpark\/flatpark(?:\/|$)/i.test(url.pathname)) {
+    return "must not point at FlatPark's own tracker";
+  }
+  return null;
+}
