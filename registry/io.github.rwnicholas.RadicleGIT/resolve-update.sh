@@ -3,7 +3,7 @@
 # 1. Resolves the latest official release tarball from rwnicholas/RadicleGIT
 #    (emitted first so FlatPark's stale-release check tracks the app).
 # 2. Resolves the latest official statically-linked Radicle CLI musl tarballs
-#    (x86_64 and aarch64) and their SHA-256 digests from files.radicle.xyz.
+#    (x86_64 and aarch64) and their SHA-256 digests from files.radicle.dev.
 # Prints { "version", "releaseDate", "sources": [...] } on stdout.
 set -euo pipefail
 
@@ -27,12 +27,12 @@ app_url="$(jq -r --arg v "$version" \
 }
 
 # Resolve latest official Radicle CLI musl release (x86_64 + aarch64)
-rad_meta="$(curl -fsSL "https://files.radicle.xyz/releases/latest/radicle.json")"
+rad_meta="$(curl -fsSL "https://files.radicle.dev/releases/latest/radicle.json")"
 rad_ver="$(jq -r '.version // empty' <<<"$rad_meta")"
 [ -n "$rad_ver" ] || { echo "failed to resolve latest Radicle CLI version" >&2; exit 1; }
 
-rad_x86_url="https://files.radicle.xyz/releases/${rad_ver}/radicle-${rad_ver}-x86_64-unknown-linux-musl.tar.xz"
-rad_arm_url="https://files.radicle.xyz/releases/${rad_ver}/radicle-${rad_ver}-aarch64-unknown-linux-musl.tar.xz"
+rad_x86_url="https://files.radicle.dev/releases/${rad_ver}/radicle-${rad_ver}-x86_64-unknown-linux-musl.tar.xz"
+rad_arm_url="https://files.radicle.dev/releases/${rad_ver}/radicle-${rad_ver}-aarch64-unknown-linux-musl.tar.xz"
 rad_x86_sha="$(curl -fsSL "${rad_x86_url}.sha256" | awk '{print $1}')"
 rad_arm_sha="$(curl -fsSL "${rad_arm_url}.sha256" | awk '{print $1}')"
 
