@@ -1,0 +1,56 @@
+id: app.noura.Noura
+runtime: org.gnome.Sdk
+runtime-version: '51'
+sdk: org.gnome.Sdk
+command: noura
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  - --share=ipc
+  - --share=network
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  - --socket=pulseaudio
+  - --filesystem=home
+  - --talk-name=org.freedesktop.secrets
+  - --talk-name=org.freedesktop.Notifications
+  - --talk-name=org.kde.StatusNotifierWatcher
+  - --filesystem=xdg-run/tray-icon:create
+modules:
+  - name: ayatana-stack
+    buildsystem: simple
+    build-commands:
+      - cp -a ./. /app/
+    sources:
+      - type: archive
+        url: https://github.com/flatpark/prebuilt/releases/download/ayatana-v3/ayatana-stack-ayatana-v3-gnome-51-x86_64.tar.xz
+        sha256: 21b02738793af6cd8d3355a1c5008697096b3000c9d2a4d7dfdbc43375a70056
+  - name: noura
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 noura-wrapper /app/bin/noura
+      - install -Dm644 app.noura.Noura.desktop /app/share/applications/app.noura.Noura.desktop
+      - install -Dm644 app.noura.Noura.metainfo.xml /app/share/metainfo/app.noura.Noura.metainfo.xml
+      - install -Dm644 app.noura.Noura.png /app/share/icons/hicolor/512x512/apps/app.noura.Noura.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: noura.deb
+        only-arches: [x86_64]
+        url: https://github.com/lobbystack/noura/releases/download/v0.8.1/noura_0.8.1_amd64.deb
+        sha256: d5319cbdbdfa4bedd2d07bb9bc28ef7a8495c32e8be24be731c5b53776bc48d4
+        size: 70583208
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: noura-wrapper
+      - type: file
+        path: app.noura.Noura.desktop
+      - type: file
+        path: app.noura.Noura.metainfo.xml
+      - type: file
+        path: app.noura.Noura.png

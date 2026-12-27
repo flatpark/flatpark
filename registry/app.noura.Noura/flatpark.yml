@@ -1,0 +1,27 @@
+id: app.noura.Noura
+name: Noura
+summary: Local-first Markdown workspace for notes, tasks and AI agents
+website: https://noura.app
+source_url: https://github.com/lobbystack/noura
+developer:
+  type: person
+  github: lobbystack
+build:
+  manifest: app.noura.Noura.yml
+  branch: stable
+  mode: extra-data
+catalog:
+  category: Office
+  subcategories: [markdown, agents]
+  tags: [Notes, Markdown, Tasks, Calendar, AI]
+  known_limitations:
+    - en: "AI agent commands cannot use Noura's nested operating system sandbox inside Flatpak; Noura asks before each command when its sandbox is unavailable, unless the Orb has Full access."
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --filesystem=home
+      reason: Noura and its AI agents work with user-selected Markdown workspaces and files throughout the home directory.
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: Noura stores sync keys and AI provider credentials in the system keyring.
