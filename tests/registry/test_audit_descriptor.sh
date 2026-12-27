@@ -265,6 +265,55 @@ assert_eq "$rc" "1"
 printf '%s' "$out" | grep -qF -- "--env=FOO=bar" || { echo "FAIL: \${VAR:-default} wrapper export not reported"; exit 1; }
 rm -rf "$ev"
 
+# Structured catalog fields are checked by the same schema the site exports.
+assert_eq "$($AUDIT --needs-site-deps "$F/good/flatpark.yml")" "false"
+assert_eq "$($AUDIT --needs-site-deps "$F/good/flatpark.yml" "$ROOT/registry/today.vial.Vial/flatpark.yml")" "true"
+if [ -d "$ROOT/site/node_modules/yaml" ]; then
+  details="$(mktemp -d)"
+  cp "$F/good/flatpark.yml" "$F/good/manifest.yml" "$F/good/com.example.App.svg" "$details/"
+  descriptor="$details/flatpark.yml"
+  cat >> "$descriptor" <<'EOF'
+catalog:
+  web_ui: {url: "http://127.0.0.1:8080/ui"}
+  known_bugs: [42]
+  optional_overrides:
+    - id: valid
+      args: ["--env=EMPTY=", "--env=ALSO_VALID=a=b", "--filesystem=~/Steam Library:ro", "--socket=wayland"]
+      detail: {en: Test valid context options.}
+EOF
+  $AUDIT "$descriptor" || exit 1
+  for invalid in \
+    'host_setup: true' \
+    'web_ui: {url: "https://example.test/"}' \
+    'web_ui: {url: "http://127.0.0.1:8080", launch: {fr: Démarrer}}' \
+    'optional_overrides: [{id: bad, args: ["--reset"], detail: {en: Reset}}]' \
+    'optional_overrides: [{id: bad, args: ["--socket=nonexistent-socket"], detail: {en: Invalid}}]' \
+    'optional_overrides: [{id: bad, args: ["--device=does-not-exist"], detail: {en: Invalid}}]' \
+    'optional_overrides: [{id: bad, args: ["--share=internet"], detail: {en: Invalid}}]' \
+    'optional_overrides: [{id: bad, args: ["--allow=no-such-feature"], detail: {en: Invalid}}]' \
+    'optional_overrides: [{id: bad, args: ["--env=MISSING_EQUALS"], detail: {en: Invalid}}]' \
+    'optional_overrides: [{id: bad, args: ["--env==missing_name"], detail: {en: Invalid}}]' \
+    'optional_overrides: [{id: bad, args: ["--unset-env=NAME=value"], detail: {en: Invalid}}]' \
+    'optional_overrides: [{id: bad, args: ["--talk-name=not-a-bus-name"], detail: {en: Invalid}}]' \
+    'optional_overrides: [{id: bad, args: ["--filesystem=unknown-directory"], detail: {en: Invalid}}]' \
+    'optional_overrides: [{id: bad, args: ["--filesystem=xdg-run"], detail: {en: Invalid}}]' \
+    'optional_overrides: [{id: bad, args: ["--filesystem=host-dev"], detail: {en: Invalid}}]' \
+    'optional_overrides: [{id: bad, args: ["--filesystem=xdg-config/../other"], detail: {en: Invalid}}]' \
+    'optional_overrides: [{id: bad, args: ["--filesystem=xdg-download:typo"], detail: {en: Invalid}}]' \
+    'optional_overrides: [{id: bad, args: ["--nofilesystem=host:reset"], detail: {en: Invalid}}]' \
+    'known_limitations: [{en: ""}]' \
+    'known_bugs: [1, 1]' \
+    'known_bugs: ["1"]'; do
+    field="${invalid%%:*}"
+    sed '/^  optional_overrides:/,$d' "$descriptor" \
+      | sed "/^  $field:/d; /^catalog:/a\  $invalid" > "$details/invalid.yml"
+    out="$($AUDIT "$details/invalid.yml" 2>&1)"; rc=$?
+    assert_eq "$rc" "1"
+    printf '%s' "$out" | grep -qF "FAIL: catalog.$field" || exit 1
+  done
+  rm -rf "$details"
+fi
+
 # Regression: every shipping registry app must pass (no hard fail). pr-checks
 # sets FLATPARK_CATALOG_AUDITED after its own audit step has swept the catalog.
 # One node per app, as many at once as there are CPUs.

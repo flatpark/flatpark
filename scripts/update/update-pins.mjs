@@ -66,6 +66,7 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fetchPublic, publicUrl } from '../lib/public-http.mjs';
 
 const BEGIN = '# BEGIN MANAGED EXTRA-DATA';
 const END = '# END MANAGED EXTRA-DATA';
@@ -123,8 +124,11 @@ async function pin(url) {
       s.on('end', res); s.on('error', rej);
     });
   } else {
-    const r = await fetch(url, { redirect: 'follow' });
-    if (!r.ok) throw new Error(`HTTP ${r.status} for ${url}`);
+    const r = await fetchPublic(url, { httpsOnly: true, signal: AbortSignal.timeout(900_000) });
+    if (!r.ok) {
+      await r.body?.cancel();
+      throw new Error(`HTTP ${r.status} for ${url}`);
+    }
     for await (const chunk of r.body) { hash.update(chunk); size += chunk.length; }
   }
   return { sha256: hash.digest('hex'), size: String(size) };
@@ -144,16 +148,20 @@ function previous(src) {
 }
 
 const GH_API = (process.env.FLATPARK_GITHUB_API || 'https://api.github.com').replace(/\/$/, '');
-const GH_ASSET = /^https:\/\/github\.com\/([^/]+)\/([^/]+)\/releases\/(?:download\/(.+)|latest\/download)\/([^/?#]+)$/;
+const GH_ASSET = /^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/releases\/(?:download\/([^?#]+)|latest\/download)\/([^/?#]+)$/;
 const ghReleases = new Map();
 async function ghAsset(url) {
   const m = url.match(GH_ASSET);
   if (!m) return null;
   const [, owner, repo, tag, name] = m;
-  const api = `${GH_API}/repos/${owner}/${repo}/releases/${tag ? `tags/${encodeURIComponent(decodeURIComponent(tag))}` : 'latest'}`;
+  const decodedTag = tag && decodeURIComponent(tag);
+  if ([owner, repo, decodedTag].some((part) => part === '.' || part === '..')) return null;
+  const api = `${GH_API}/repos/${owner}/${repo}/releases/${tag ? `tags/${encodeURIComponent(decodedTag)}` : 'latest'}`;
   if (!ghReleases.has(api)) {
     const headers = { accept: 'application/vnd.github+json' };
-    if (process.env.GITHUB_TOKEN) headers.authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
+    if (process.env.GITHUB_TOKEN && new URL(api).origin === 'https://api.github.com') {
+      headers.authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
+    }
     ghReleases.set(api, fetch(api, { headers })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
       .catch((e) => { process.stderr.write(`update-pins: ${api}: ${e.message}, no digest\n`); return null; }));
@@ -184,7 +192,19 @@ function drifted(src) {
 }
 
 for (const src of resolver.sources) {
-  if (!src.filename || !src.url) die('each source needs filename + url');
+  // These values go into plain YAML and the filename becomes a download path.
+  if (typeof src?.filename !== 'string' || !/^[\w.+-]+(?: [\w.+-]+)*$/.test(src.filename)
+    || src.filename.trim() !== src.filename || ['.', '..'].includes(src.filename)) die('invalid source filename');
+  if (src.arch != null && !['x86_64', 'aarch64'].includes(src.arch)) die('invalid source arch');
+  const sha256 = reportedSha(src);
+  if (sha256 !== null && (sha256.length !== 64 || /[^a-f0-9]/.test(sha256))) die('invalid source sha256');
+  if (src.size != null && (!String(src.size) || /\D/.test(String(src.size)))) die('invalid source size');
+  if (typeof src.url !== 'string' || /[\s\x00-\x1f\x7f\\]/.test(src.url)) die('invalid source URL');
+  try {
+    if (src.url.startsWith('file:///') && process.env.FLATPARK_ALLOW_FILE_PINS === '1') fileURLToPath(src.url);
+    else if (src.url.startsWith('https://')) publicUrl(src.url, { httpsOnly: true });
+    else die('expected an HTTPS source URL');
+  } catch (e) { die(e.message); }
   src.published = await published(src);
 }
 
@@ -257,10 +277,10 @@ function releaseElement(withNotes) {
 
 const insertRelease = (rel) => {
   if (/<releases\b[^>]*>/.test(metainfo)) {
-    return metainfo.replace(/(<releases\b[^>]*>)/, `$1\n${rel}`);
+    return metainfo.replace(/<releases\b[^>]*>/, (tag) => `${tag}\n${rel}`);
   }
   if (metainfo.includes('</component>')) {
-    return metainfo.replace('</component>', `  <releases>\n${rel}\n  </releases>\n</component>`);
+    return metainfo.replace('</component>', () => `  <releases>\n${rel}\n  </releases>\n</component>`);
   }
   return metainfo;
 };

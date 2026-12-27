@@ -35,6 +35,10 @@ node scripts/audit-descriptor.mjs registry/com.example.App/flatpark.yml
 ./scripts/publish.sh --verify com.example.App
 ```
 
+If the descriptor uses [structured app details](basics.md#app-detail-metadata),
+run `npm ci --prefix site` before the audit. Descriptors without those fields
+can still be audited directly with Node.
+
 `publish.sh --verify` builds the app, installs it from a temporary local remote
 to prove the repo is installable, then removes both.
 `check-apply-extra.sh` unpacks the real download the way a system-wide install
@@ -56,6 +60,9 @@ mounted at the same path:
 ./scripts/ci-container.sh ./scripts/publish.sh com.example.App
 ./scripts/ci-container.sh bash tests/run-tests.sh   # the suite, build tests included
 ```
+
+For structured app details or a full registry audit, install the site
+dependencies first with `./scripts/ci-container.sh npm ci --prefix site`.
 
 Leave `--verify` off in the container: it installs into the container's own
 Flatpak, which isn't where you test. `publish.sh` leaves a signed repo in
@@ -255,6 +262,10 @@ The [review runbook](../reviewers/review-runbook.md) is the full list. The
 common reasons a PR is sent back:
 
 - **Not run.** The PR doesn't say what was tested and what wasn't.
+- **Missing or generic developer.** Prefer the actual upstream author or
+  official organization display name (GitHub profile **Name**, not username);
+  use the username only as a fallback
+  ([rules](basics.md#the-metainfo-and-the-version)).
 - **Optional permissions granted by default** instead of documented as
   overrides; see [permissions](permissions.md).
 - **The wrong kind of source.** The app and anything it needs come in as

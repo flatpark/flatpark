@@ -220,6 +220,14 @@ artifact provenance tier (1/2/3).
   [failure-scenario tests](testing-playbook.md#applications-with-irreversible-failure-consequences).
   Required results missing → `needs-testers`; do not recommend merging until
   confirmed. A failed test needs a fix and retest, not a warning alone.
+- **Metainfo developer** ([rules](../packagers/basics.md#the-metainfo-and-the-version)):
+  check the actual upstream author or official organization display name
+  against project metadata or the GitHub profile's **Name** (not username),
+  or the equivalent on another forge. A username is only a fallback when
+  a meaningful verified name is unavailable; an
+  independent build or mirror owner is not the app's developer. Where
+  there is no public repository, verify the vendor or named author.
+  Missing, generic, misleading or wrong → request changes.
 - **Metainfo description** ([rules](../packagers/basics.md#the-metainfo-and-the-version)):
   the first sentence explains what the app does, packaging disclosures are
   retained after it, and each complete command example is wrapped in `<code>`.
@@ -432,7 +440,7 @@ open source · 2 = closed source · ★ = all.
 | 3.10 | Manifest | PR body says honestly what was built, installed, launched and used, and what wasn't tested | ★ | | |
 | 3.10a | Manifest | New listing or significant packaging change with irreversible failure consequences: relevant [failure-scenario tests](testing-playbook.md#applications-with-irreversible-failure-consequences) confirmed on the packaged build | ★ | | |
 | 3.10b | Manifest | Support links: `bugtracker` passes the audit; `help` / `contact` don't send users to an upstream that hasn't approved the package (manual/docs OK) | ★ | | |
-| 3.10c | Metainfo | Description leads with app functionality, retains packaging disclosures, and wraps complete commands in `<code>` tags | ★ | | |
+| 3.10c | Metainfo | Developer uses a verified upstream author or official organization name (profile Name, username only as fallback); description leads with app functionality, retains packaging disclosures, and wraps complete commands in `<code>` tags | ★ | | |
 | 3.10d | Search metadata | Relevant `catalog.tags` and desktop `Keywords=`; no missing important search terms or misleading keywords | ★ | | |
 | 3.10e | Category | `catalog.category` fits what the app is for; `catalog.subcategories` from [categories](../packagers/categories.md), none forced | ★ | | |
 | 3.11 | Manifest | Screenshot present (one `default`), loads, shows this app; official image (any platform, promotional OK) preferred, own test-run shot in `registry/<id>/screenshots/` only when upstream has none; or its absence justified in the PR body | ★ | | |

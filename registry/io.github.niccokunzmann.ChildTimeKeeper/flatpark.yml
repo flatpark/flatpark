@@ -1,0 +1,46 @@
+id: io.github.niccokunzmann.ChildTimeKeeper
+name: Child Time Keeper
+summary: Blocks the computer when the screen time is over
+website: https://child-time-keeper.quelltext.eu/
+source_url: https://github.com/niccokunzmann/restricted-screen-time
+build:
+  manifest: io.github.niccokunzmann.ChildTimeKeeper.yml
+  branch: stable
+  mode: extra-data
+catalog:
+  category: Utility
+  # Submitted and maintained by the app's own developer.
+  upstream_approved: true
+  tags:
+    - Parental controls
+    - Screen time
+    - Kids
+    - Timer
+    - TOTP
+    - Lock screen
+update:
+  command: ./resolve-update.sh
+upstream:
+  manifest: packaging/flatpak/io.github.childtimekeeper.ChildTimeKeeper.yml
+  accept_missing_modules:
+    # Built by upstream's release workflow and shipped inside the pinned
+    # archive, with the app and its Python wheels.
+    - portaudio
+    - python3-deps
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --talk-name=org.freedesktop.Flatpak
+      reason: >-
+        When the desktop's own D-Bus services don't lock, suspend, restart, shut
+        down or log out, Child Time Keeper runs loginctl, systemctl,
+        xdg-screensaver, dm-tool, gnome-session-quit or xfce4-session-logout on
+        the host instead. When the Flatpak portal can't install its update or
+        restart it, it runs flatpak update, flatpak info and flatpak run there.
+        This permission lets the app run any command on the host with your
+        user's access.
+packaging:
+  - kind: host-command
+    detail:
+      en: "When the desktop's D-Bus services or the Flatpak portal don't do the job, the app runs commands on the host (flatpak-spawn) with your user's access: loginctl, systemctl, xdg-screensaver, dm-tool, gnome-session-quit and xfce4-session-logout to lock, suspend, restart, shut down or log out; flatpak update, info and run to update and restart itself."
+      zh-Hans: "当桌面的 D-Bus 服务或 Flatpak 门户无法完成操作时，应用会通过 flatpak-spawn 在宿主系统上以当前用户的权限运行命令：用 loginctl、systemctl、xdg-screensaver、dm-tool、gnome-session-quit 和 xfce4-session-logout 锁屏、待机、重启、关机或注销；用 flatpak update、info 和 run 更新并重启自身。"

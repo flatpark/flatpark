@@ -1,0 +1,13 @@
+#!/bin/sh
+set -eu
+
+# The release tree, unpacked by apply_extra, is built for
+# /app/extra/child-time-keeper. Its launcher finds the app's own code and
+# PortAudio from its own path; the runtime's Python only needs to be told
+# where the dependencies are. PYTHONPATH is a list the tree is added to, so it
+# is set here and not in finish-args. apply_extra checked that the tree has
+# site-packages for the runtime's Python.
+tree=/app/extra/child-time-keeper
+py="$(python3 -c 'import sys; print("python%d.%d" % sys.version_info[:2])')"
+export PYTHONPATH="$tree/lib/$py/site-packages${PYTHONPATH:+:$PYTHONPATH}"
+exec "$tree/bin/child-time-keeper" "$@"

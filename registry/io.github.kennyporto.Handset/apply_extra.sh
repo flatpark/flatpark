@@ -3,8 +3,8 @@ set -eu
 
 # Runs offline at install time inside org.kde.Platform. The archive is
 # site-packages/ from Handset's own Flatpak build on the same runtime: the
-# handset and jeepney packages, and the PySide6 modules Handset uses, built
-# against the runtime's Qt. It is unpacked as is.
+# handset and jeepney packages. PySide6 comes from the runtime. It is unpacked
+# as is.
 
 cd "${EXTRA_ROOT:-/app/extra}"
 
@@ -16,7 +16,7 @@ mkdir handset
 # capability dropped, and restoring the archive's uid/gid would abort it.
 bsdtar --no-same-owner -xf handset.tar.gz -C handset
 
-for d in handset PySide6 shiboken6 jeepney; do
+for d in handset jeepney; do
   [ -d "handset/site-packages/$d" ] || { echo "site-packages/$d not found in the archive" >&2; exit 1; }
 done
 

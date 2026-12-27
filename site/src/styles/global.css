@@ -415,6 +415,31 @@ header[data-mobile-menu-open] .mobile-icon-close {
   display: block;
 }
 
+/* Inline language accordion inside the mobile top sheet. */
+.mobile-lang-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    grid-template-rows 240ms cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 160ms ease;
+}
+
+[data-mobile-lang][data-open] .mobile-lang-panel {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.mobile-lang-chevron {
+  transition: transform 220ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+[data-mobile-lang][data-open] .mobile-lang-chevron {
+  transform: rotate(180deg);
+}
+
 /* Mobile inline search overlay using the single shared SearchBox instance:
    smooth fluid horizontal glide-in / glide-out instead of abrupt display swap. */
 @media (max-width: 767px) {
@@ -1266,6 +1291,8 @@ input,
   .fp-popover.is-open,
   .fp-popover-body,
   .fp-popover.is-open .fp-popover-body,
+  .mobile-lang-panel,
+  .mobile-lang-chevron,
   .install-icon-copy,
   .install-icon-check,
   .install-icon-check path,

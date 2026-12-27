@@ -13,6 +13,9 @@ mkdir -p "$app"
 cat > "$app/io.flatpark.TestOne.svg" <<'EOF'
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="red"/></svg>
 EOF
+# A link to an image outside the app directory must stay uncached.
+ln -s "$tmp/independent.svg" "$app/linked.png"
+cp "$app/io.flatpark.TestOne.svg" "$tmp/independent.svg"
 cat > "$app/io.flatpark.TestOne.yml" <<'EOF'
 id: io.flatpark.TestOne
 runtime: org.freedesktop.Platform
@@ -55,7 +58,7 @@ cat > "$app/io.flatpark.TestOne.metainfo.xml" <<'EOF'
     <p>一个用于 FlatPark 的测试应用。</p>
     <ul><li>特性 alpha</li></ul>
   </description>
-  <screenshots><screenshot type="default"><caption>Main</caption><caption xml:lang="zh-Hans">主界面</caption><image>https://example.org/shot.png</image></screenshot><screenshot><caption>Own</caption><image>https://raw.githubusercontent.com/flatpark/flatpark/main/registry/io.flatpark.TestOne/own.png</image></screenshot><screenshot><caption>Gone</caption><image>https://raw.githubusercontent.com/flatpark/flatpark/main/registry/io.flatpark.TestOne/gone.png</image></screenshot></screenshots>
+  <screenshots><screenshot type="default"><caption>Main</caption><caption xml:lang="zh-Hans">主界面</caption><image>https://example.org/shot.png</image></screenshot><screenshot><caption>Own</caption><image>https://raw.githubusercontent.com/flatpark/flatpark/main/registry/io.flatpark.TestOne/own.png</image></screenshot><screenshot><caption>Gone</caption><image>https://raw.githubusercontent.com/flatpark/flatpark/main/registry/io.flatpark.TestOne/gone.png</image></screenshot><screenshot><image>https://raw.githubusercontent.com/flatpark/flatpark/main/registry/io.flatpark.TestOne/linked.png</image></screenshot><screenshot><image>http://127.0.0.1/fixture.png</image></screenshot></screenshots>
   <releases>
     <release version="1.0" date="2026-01-01">
       <description><p>First release.</p><ul><li>Fixed beta</li><li xml:lang="zh-Hans">修复 beta</li></ul></description>
@@ -76,6 +79,23 @@ catalog:
   category: Utility
   subcategories: [files, passwords]
   interface: cli
+  host_setup:
+    - en: Set up the host service.
+      zh-Hans: 设置宿主机服务。
+  web_ui:
+    url: http://127.0.0.1:8080/ui
+    launch:
+      en: Start the app before opening the URL.
+  optional_overrides:
+    - id: read-downloads
+      args: ["--filesystem=xdg-download:ro"]
+      detail: {en: Read files in Downloads.}
+    - id: home-and-devices
+      args: ["--filesystem=home", "--device=all"]
+      detail: {en: Use home files and additional devices.}
+  known_limitations:
+    - en: Launch at login is unavailable.
+  known_bugs: [10, 11, 12, 13, 14, 15, 16]
 website: https://example.org/
 maintainer:
   github: testuser
@@ -121,10 +141,45 @@ git -C "$registry" -c user.name=test -c user.email=test@example.org -c commit.gp
 
 data="$tmp/data"
 REGISTRY_DIR="$registry" DATA_DIR="$data" "$ROOT/scripts/catalog/gen-apps-json.sh"
-FLATPARK_DATA_DIR="$data" node "$ROOT/site/tools/enrich.mjs"
+cat > "$tmp/issues.mjs" <<'EOF'
+const fetchOriginal = globalThis.fetch;
+globalThis.fetch = async (url, opts) => {
+  const match = /^https:\/\/api\.github\.com\/repos\/flatpark\/flatpark\/issues\/(\d+)$/.exec(url);
+  if (!match) return fetchOriginal(url, opts);
+  const number = Number(match[1]);
+  if (number === 12) return new Response(null, { status: 503 });
+  if (number === 13) return Response.json({ number, title: 'Pull request', state: 'open', pull_request: {} });
+  if (number === 14) return new Response(null, { status: 404 });
+  if (number === 15) return new Response(null, { status: 410 });
+  if (number === 16) return Response.json({ number: 17, title: 'Other issue', state: 'open' });
+  return Response.json({ number, title: `Test issue ${number}`, state: number === 10 ? 'open' : 'closed' });
+};
+EOF
+FLATPARK_DATA_DIR="$data" node --import "$tmp/issues.mjs" "$ROOT/site/tools/enrich.mjs"
 
 out="$data/apps/io.flatpark.TestOne.json"
 assert_file "$out"
+node - "$out" "$data/catalog.json" <<'EOF'
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const read = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
+const app = read(process.argv[2]);
+const details = app.catalogDetails;
+assert.equal(app.webUi, false);
+assert.equal(details.host_setup[0]['zh-Hans'], '设置宿主机服务。');
+assert.equal(details.web_ui.url, 'http://127.0.0.1:8080/ui');
+assert.equal(details.web_ui.launch.en, 'Start the app before opening the URL.');
+assert.equal(details.known_limitations[0].en, 'Launch at login is unavailable.');
+assert.deepEqual(details.known_bugs.map(({ title, state }) => [title, state]), [
+  ['Test issue 10', 'open'], ['Test issue 11', 'closed'], [undefined, undefined],
+]);
+assert.equal(details.known_bugs[2].url, 'https://github.com/flatpark/flatpark/issues/12');
+const exported = read(process.argv[3]).apps[0].optional_overrides;
+assert.deepEqual(exported, details.optional_overrides);
+assert.deepEqual(exported[1].permissions.map(({ key, level, writable }) => [key, level, writable]), [
+  ['filesystem.home', 'caution', true], ['device.all', 'warning', undefined],
+]);
+EOF
 # permissions mapped from finish-args
 assert_contains "$out" "\"label\": \"Network access\""
 assert_contains "$out" "\"label\": \"Wayland display\""
@@ -182,6 +237,10 @@ assert_contains "$out" "\"text\": \"Optional cap: \""
 assert_contains "$out" "\"version\": \"1.0\""
 assert_contains "$out" "\"label\": \"MIT\""
 assert_contains "$out" "https://example.org/shot.png"
+if grep -q '127.0.0.1/fixture.png' "$out"; then
+    echo "FAIL: a screenshot blocked by the destination policy was published"
+    exit 1
+fi
 assert_contains "$out" "\"registryFile\": \"registry/io.flatpark.TestOne/own.png\""
 assert_contains "$out" "\"url\": \"/screenshots/io.flatpark.TestOne-1-"
 ls "$data"/screenshots/io.flatpark.TestOne-1-*.webp >/dev/null || { echo "FAIL: registry screenshot not cached"; exit 1; }
@@ -193,6 +252,11 @@ assert_file "$data$first_thumb"
 assert_file "$data/icons/io.flatpark.TestOne.svg"
 assert_contains "$out" "\"registryFile\": \"registry/io.flatpark.TestOne/gone.png\""
 assert_contains "$out" "\"missing\": true"
+assert_ok node -e '
+  const shot = JSON.parse(require("fs").readFileSync(process.argv[1])).screenshots
+    .find((s) => s.registryFile?.endsWith("/linked.png"));
+  if (!shot?.missing || shot.url.startsWith("/screenshots/")) process.exit(1);
+' "$out"
 # Permissions and sections are emitted as stable keys next to their English
 # text: the site translates the key and falls back to the text, so both have
 # to survive. A label without its key would silently pin the panel to English.
@@ -239,7 +303,7 @@ cat > "$app/io.flatpark.TestOne.svg" <<'EOF'
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="blue"/></svg>
 EOF
 REGISTRY_DIR="$registry" DATA_DIR="$data" "$ROOT/scripts/catalog/gen-apps-json.sh" >/dev/null
-FLATPARK_DATA_DIR="$data" node "$ROOT/site/tools/enrich.mjs" >/dev/null 2>&1
+FLATPARK_DATA_DIR="$data" node --import "$tmp/issues.mjs" "$ROOT/site/tools/enrich.mjs" >/dev/null 2>&1
 assert_contains "$out" "\"webUi\": true"
 assert_contains "$out" "\"cli\": false"
 second_thumb="$(node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).iconThumb)' "$out")"

@@ -1,9 +1,7 @@
 #!/bin/sh
 set -eu
 
-# Strata is a GTK 4 file manager staged by apply_extra to /app/extra/strata.
-# Everything it links comes from org.gnome.Platform except libpoppler-glib,
-# which apply_extra unpacked from the prebuilt stack to /app/extra/poppler-glib;
-# /app/extra is not on the loader's default search path.
-export LD_LIBRARY_PATH="/app/extra/poppler-glib/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+# apply_extra staged the unmodified upstream binary in /app/extra/strata; it
+# needs nothing beyond org.gnome.Platform. /app/extra/strata/bin/strata is also
+# what Strata re-executes as its preview helper, so keep the real binary there.
 exec /app/extra/strata/bin/strata "$@"

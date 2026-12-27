@@ -9,6 +9,7 @@
 // workflows want both, and stdout is shared with the data regeneration.
 import { readFileSync, readdirSync, existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { fetchPublic } from '../../scripts/lib/public-http.mjs';
 
 const dataDir = process.env.FLATPARK_DATA_DIR || 'public';
 const appsDir = join(dataDir, 'apps');
@@ -166,14 +167,8 @@ function collect() {
   });
 }
 
-async function request(method, url, headers) {
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), TIMEOUT);
-  try {
-    return await fetch(url, { method, headers, redirect: 'follow', signal: ctrl.signal });
-  } finally {
-    clearTimeout(timer);
-  }
+function request(method, url) {
+  return fetchPublic(url, { method, signal: AbortSignal.timeout(TIMEOUT) });
 }
 
 // An extra-data pin is downloaded by flatpak itself, so nothing a browser
@@ -197,12 +192,12 @@ async function probe(entry) {
     // every HEAD while serving the same URL fine over GET — CodeBuddy's site
     // does exactly this). So on a missing HEAD or any non-2xx HEAD, confirm with
     // a GET before believing it. A genuinely dead URL still fails the GET.
-    // fetch asks for gzip/br by default, and a CDN that compresses (jsDelivr)
-    // then reports the compressed length; a pin is compared uncompressed.
-    const headers = entry.type === 'extra-data' ? { 'accept-encoding': 'identity' } : undefined;
-    let res = await request('HEAD', entry.url, headers).catch(() => null);
+    let res = await request('HEAD', entry.url).catch((error) => {
+      if (error.code === 'ERR_NON_PUBLIC_URL') throw error;
+      return null;
+    });
     if (!res || !res.ok) {
-      res = await request('GET', entry.url, headers);
+      res = await request('GET', entry.url);
     }
     // A 403 that survives the GET fallback means the host answered but refuses
     // automated clients — Cloudflare-style bot/region gating that a real browser
@@ -238,7 +233,7 @@ async function probe(entry) {
     try { await res.body?.cancel(); } catch {}
     return out;
   } catch (e) {
-    const error = e.name === 'AbortError' ? 'timeout' : (e.cause?.code || e.message);
+    const error = ['AbortError', 'TimeoutError'].includes(e.name) ? 'timeout' : (e.cause?.code || e.code || e.message);
     if (SOFT_OK_CODES.has(error)) return { ...entry, status: error, ok: true, warn: true };
     return { ...entry, status: 0, ok: false, error };
   }

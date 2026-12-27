@@ -1,0 +1,111 @@
+id: io.github.oop7.YTSage
+runtime: org.kde.Platform
+runtime-version: "6.12"
+sdk: org.kde.Sdk
+command: ytsage
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Display the Qt interface on Wayland or X11.
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --share=ipc
+  - --device=dri
+  # Play the completion notification sound.
+  - --socket=pulseaudio
+  # Fetch media, metadata, and the tools managed by YTSage.
+  - --share=network
+  # yt-dlp writes media directly to the configured Downloads folder.
+  - --filesystem=xdg-download
+  # Let upstream keep its settings and self-updating tools in app-private storage.
+  - --env=YTSAGE_DATA_DIR=/var/data/YTSage
+  - --env=PYTHONPATH=/app/extra/site-packages
+  - --env=PYTHONDONTWRITEBYTECODE=1
+modules:
+  - name: ytsage
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 ytsage-wrapper /app/bin/ytsage
+      - install -Dm644 io.github.oop7.YTSage.desktop /app/share/applications/io.github.oop7.YTSage.desktop
+      - install -Dm644 io.github.oop7.YTSage.metainfo.xml /app/share/metainfo/io.github.oop7.YTSage.metainfo.xml
+      - install -Dm644 io.github.oop7.YTSage.png /app/share/icons/hicolor/256x256/apps/io.github.oop7.YTSage.png
+    sources:
+      # KDE supplies PySide6, Markdown, setuptools, and FFmpeg. The resolver
+      # tracks the official YTSage wheel and the remaining Python dependencies.
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: ytsage.whl
+        only-arches:
+          - x86_64
+        url: https://github.com/oop7/YTSage/releases/download/v5.7.8/ytsage-5.7.8-py3-none-any.whl
+        sha256: d8ac9c180a936f3964bf6e3f5b18b1d84886e4c30120f55f72ba7e1b181e1a48
+        size: 406444
+      - type: extra-data
+        filename: requests.whl
+        only-arches:
+          - x86_64
+        url: https://files.pythonhosted.org/packages/a0/f4/c67b0b3f1b9245e8d266f0f112c500d50e5b4e83cb6f3b71b6528104182a/requests-2.34.2-py3-none-any.whl
+        sha256: 2a0d60c172f83ac6ab31e4554906c0f3b3588d37b5cb939b1c061f4907e278e0
+        size: 73075
+      - type: extra-data
+        filename: certifi.whl
+        only-arches:
+          - x86_64
+        url: https://files.pythonhosted.org/packages/6d/39/5eec3296860b94ac20bb8ed807725b88f6adfab3f343df592afd975f5f86/certifi-2026.11.20-py3-none-any.whl
+        sha256: 7422df25243767b9877031a2248cb14d09ddac9beee846f4cef3d5c9191d488f
+        size: 127913
+      - type: extra-data
+        filename: charset-normalizer.whl
+        only-arches:
+          - x86_64
+        url: https://files.pythonhosted.org/packages/d2/0d/07ab8eb9b7015274353eac2add4067bde1ab1b51912bbae505392905eedd/charset_normalizer-3.5.3-py3-none-any.whl
+        sha256: 96e268b0cbda016ac519513294fcd17032264085b600abaac58b93049477e132
+        size: 68878
+      - type: extra-data
+        filename: idna.whl
+        only-arches:
+          - x86_64
+        url: https://files.pythonhosted.org/packages/30/a7/caf58945e4b58d65a2e1600a58874c054186ed409c4ea39de423a0862dcb/idna-3.22-py3-none-any.whl
+        sha256: 31a31af1332d71003834bba75d6ace36b5c68932a27e803d745d3fb0e78988e4
+        size: 70668
+      - type: extra-data
+        filename: urllib3.whl
+        only-arches:
+          - x86_64
+        url: https://files.pythonhosted.org/packages/2a/6c/4df62db7d535c9b55abf7dfc92f86f15234eb82f7f45ce9ffc2be9f70743/urllib3-2.8.1-py3-none-any.whl
+        sha256: 12e17a1ecf5a4b92c85b50e43c624b039033bf0ffadb98f77cd8e53fa57b0435
+        size: 137362
+      - type: extra-data
+        filename: packaging.whl
+        only-arches:
+          - x86_64
+        url: https://files.pythonhosted.org/packages/ba/7b/5504f91c9c2733f693d7759e50ede5d27119d4da7e5836c46d3b5ff81d56/packaging-26.4-py3-none-any.whl
+        sha256: 81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2
+        size: 140049
+      - type: extra-data
+        filename: loguru.whl
+        only-arches:
+          - x86_64
+        url: https://files.pythonhosted.org/packages/c8/00/9ee7c8da7342b1a5524bca9d036f89e7d1d1e5a6345c9623763eeeac941f/loguru-0.8.0-py3-none-any.whl
+        sha256: e0fba09d6f76ba2d2f4bd1757122942f5a670c702e988b5efaeab99dacba0069
+        size: 69409
+      - type: extra-data
+        filename: pillow.whl
+        only-arches:
+          - x86_64
+        url: https://files.pythonhosted.org/packages/1d/f2/1371707ce438ba9a43f9d24089828494ec6f9396e28cd7903aa704dd6306/pillow-13.0.0-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl
+        sha256: e91c2b1cbeae768c98752e67e717e283d68dae45717b41f2d91eaee648e37b7d
+        size: 7142574
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: ytsage-wrapper
+      - type: file
+        path: io.github.oop7.YTSage.desktop
+      - type: file
+        path: io.github.oop7.YTSage.metainfo.xml
+      - type: file
+        path: io.github.oop7.YTSage.png

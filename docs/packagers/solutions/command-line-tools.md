@@ -17,6 +17,11 @@ catalog:
   # interface: web # a local server used in the browser: the site shows "Web UI"
 ```
 
+Set [`catalog.web_ui`](../basics.md#app-detail-metadata) to the default local URL
+and add a launch note if users need to start a server, load a model or open
+the browser themselves. GUI apps that also expose a Web UI can use this field
+with their existing interface classification.
+
 Leaving the field out means `gui`, an app with a window. The descriptor audit
 fails a `Terminal=true` launcher that is left at `gui`, and `cli` without
 `Terminal=true`. A server with only an API and no page, like `ollama serve`, is

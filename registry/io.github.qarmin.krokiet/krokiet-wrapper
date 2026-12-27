@@ -1,0 +1,9 @@
+#!/bin/bash
+set -eu
+
+case "$(uname -m)" in
+  x86_64) payload=linux_krokiet_x86_64 ;;
+  aarch64) payload=linux_krokiet_arm64 ;;
+  *) echo "unsupported architecture: $(uname -m)" >&2; exit 1 ;;
+esac
+exec -a krokiet "/app/extra/$payload" "$@"

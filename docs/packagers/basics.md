@@ -162,6 +162,67 @@ packaging:                    # anything beyond a plain launch
 - `packaging` declares what the package changes around the vendor's build;
   the kinds and levels are in [permissions](permissions.md#declaring-changes-to-how-the-app-runs).
 
+### App detail metadata
+
+Use these optional keys under `catalog` when the package has verified setup
+requirements, a local browser UI, optional permissions, limitations or tracked
+bugs. Keep detailed instructions in AppStream metainfo for other software centres.
+
+```yaml
+catalog:
+  host_setup:
+    - en: Install FUSE 3 on the host.
+      zh-Hans: 请在宿主机上安装 FUSE 3。
+  web_ui:
+    url: http://127.0.0.1:8080
+    launch:
+      en: Start the app and then open this address in your browser.
+      zh-Hans: 启动应用后，在浏览器中打开此地址。
+  optional_overrides:
+    - id: downloads-access
+      detail:
+        en: Allow read access to downloads.
+        zh-Hans: 允许读取下载文件夹。
+      args: ["--filesystem=xdg-download:ro"]
+  known_limitations:
+    - en: Launch at login is unavailable.
+      zh-Hans: 无法在登录时自动启动。
+```
+
+- `host_setup` lists steps that are necessary on the host for the app or a
+  named feature to work. Name the feature when the requirement only applies to
+  it. Keep optional tuning in metainfo.
+- `web_ui.url` is the package's default browser address, including any port
+  and path, using HTTP(S) on `localhost`, `127.0.0.1` or `[::1]`.
+  Use it for GUI apps with a browser interface too. The optional `launch`
+  note should explain whether the launcher opens the browser or the user
+  needs to open it and describe any prerequisites such as loading a model.
+- `optional_overrides` lists user-selectable enhancements. Each entry has a
+  stable, unique lowercase kebab-case `id`, a localized `detail`, and an
+  `args` list of literal Flatpak context options in `--option=value` form.
+  Use one argv element per item. Omit scope flags, the app ID, reset commands
+  and paths that users would have to replace. The public `/catalog.json`
+  exposes these entries as `apps[].optional_overrides` for Parkland, with an
+  additional `permissions` array derived from the same caution and warning
+  classifications as default grants. Entries in that array carry English
+  labels and localization keys, and mark writable filesystem access explicitly.
+  Before applying an override, show its purpose, exact arguments and permission
+  disclosures, then ask for consent. Apply it only to an installation with
+  the matching app ID and FlatPark origin. When turning a toggle off, restore
+  any previous settings and leave unrelated overrides in place.
+- `known_limitations` lists features unavailable or curtailed in the package.
+- `known_bugs` lists unique positive issue numbers from the FlatPark tracker.
+  Confirm each report applies to this package and remove references when the
+  package fix is available. The site reads titles and states from GitHub during
+  the build. Temporary lookup failures retain the tracker link. GitHub
+  responses that identify a pull request or a missing issue omit the entry.
+
+Localized text is plain text keyed by locale, with English (`en`) required
+and Simplified Chinese (`zh-Hans`) encouraged. The app page falls back to
+English. Omit unused keys. The descriptor audit uses the site's YAML parser
+for these fields. Install site dependencies with `npm ci --prefix site`
+before auditing descriptors that use them.
+
 ### The manifest
 
 A typical manifest, trimmed (the full file is
@@ -367,6 +428,25 @@ and any disclosed change go.
 
 The rest of the metainfo:
 
+- **Developer is required.** In `<developer><name>…</name></developer>`,
+  use the actual upstream author or organization. Prefer the author name in
+  the upstream project's metadata or README, or the GitHub profile's **Name**
+  field (not its username), or the equivalent on another forge. For example,
+  use Etienne Lescot for OpenScreen, not `getopenscreen`. For an app developed
+  by an organization, use its official display name consistently across its
+  apps; prefer an explicitly credited author over a mere publishing namespace.
+  Use the account username only when no meaningful name is available on the
+  upstream forge; never guess or infer a name from the username.
+  Verify the actual app repository and follow repository redirects. Where
+  `source_url` points at an independent build or mirror, check the upstream
+  repository instead (often recorded as `catalog.stars_repo`). For an app
+  with no public repository or owner account, use the vendor or named author(s).
+  Never leave it empty, name the packager in place of upstream, or use generic
+  labels such as "Community package", "contributors", or "developers".
+  An independently developed installer or fork is credited to its own
+  upstream author; proprietary extension payloads are credited to the vendor,
+  not the extension's packaging repo. Keep community-packaging disclosures
+  in the description, not in the developer field.
 - **Lead with what the app does.** Start the first description paragraph with
   a concise sentence explaining the app's main purpose: the site shows it in
   "About this app". Put packaging disclosures and usage instructions after it.
@@ -710,7 +790,7 @@ repository's maintainer, not by sending users there.
 |-----|------------------|-----|
 | [AyuGram](../../registry/com.ayugram.desktop/com.ayugram.desktop.metainfo.xml) | [jing2uo/ayugram-release](https://github.com/jing2uo/ayugram-release) | no official Linux build |
 | [MEGAsync](../../registry/nz.mega.MEGAsync/nz.mega.MEGAsync.metainfo.xml) | [jing2uo/megasync-release](https://github.com/jing2uo/megasync-release) | official packages use Qt private API and run only on the exact Qt they were built against, which is bundled around them |
-| [OpenModelica](../../registry/org.openmodelica.OpenModelica/org.openmodelica.OpenModelica.metainfo.xml) | [rhgKc2yp/OMEdit-release](https://github.com/rhgKc2yp/OMEdit-release) | official binaries need Qt WebEngine and runtime libraries bundled around them |
+| [OpenModelica](../../registry/org.openmodelica.OpenModelica/org.openmodelica.OpenModelica.metainfo.xml) | [rhgKc2yp/OMEdit-release](https://github.com/rhgKc2yp/OMEdit-release) | assembles the official Debian packages, simulation toolchain dependencies and FMI/SSP schemas |
 | [Ghostty](../../registry/com.mitchellh.ghostty/com.mitchellh.ghostty.metainfo.xml) | [tuna-os/blueshell](https://github.com/tuna-os/blueshell) | no official Linux build |
 | [DaVinci Resolve](../../registry/com.blackmagic.Resolve/com.blackmagic.Resolve.metainfo.xml), [Studio](../../registry/com.blackmagic.ResolveStudio/com.blackmagic.ResolveStudio.metainfo.xml) | [night199uk/resolve-flatpak](https://github.com/night199uk/resolve-flatpak) | the Linux installer is a personally maintained one |
 | [Game Jolt](../../registry/com.gamejolt.GameJolt/com.gamejolt.GameJolt.metainfo.xml) | [jedace07/com.gamejolt.GameJolt](https://github.com/jedace07/com.gamejolt.GameJolt) | official download links expire after 24 hours, so the installer requests a fresh link on first launch |

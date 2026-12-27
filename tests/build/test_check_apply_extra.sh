@@ -15,6 +15,7 @@ flatpak info --show-location org.freedesktop.Platform//26.08 >/dev/null 2>&1 \
     || { echo "test_check_apply_extra: SKIP (no org.freedesktop.Platform//26.08)"; exit 0; }
 
 use_tmp
+export FLATPARK_ALLOW_FILE_PINS=1
 id="io.flatpark.ApplyExtra"
 app="$tmp/registry/$id"
 mkdir -p "$app"
@@ -124,6 +125,13 @@ if [ "$rc" != 2 ]; then
 fi
 assert_contains "$tmp/log" "download failed"
 sed -i "s#payload-gone.zip\$#payload.zip#" "$app/$id.yml"
+
+# A malformed pin is a failed check, rather than a successful empty inventory.
+sed -i '/^        size: /d' "$app/$id.yml"
+rc=0; run_check || rc=$?
+assert_eq "$rc" 1
+assert_contains "$tmp/log" "cannot read extra-data pins"
+printf '        size: %s\n' "$real_size" >> "$app/$id.yml"
 
 # 5. An app with no apply_extra.sh is skipped, not failed.
 rm "$app/apply_extra.sh"

@@ -40,7 +40,7 @@
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$ROOT/scripts/lib/common.sh"
 load_config "$ROOT"
-need flatpak; need bwrap; need curl; need sha256sum; need node
+need flatpak; need bwrap; need sha256sum; need node
 
 [ "$#" -gt 0 ] || die "usage: check-apply-extra.sh <app-id>..."
 
@@ -88,13 +88,15 @@ check_one() {
         return 0
     fi
 
-    local runtime="" runtime_version="" sources=() kind a b c d
+    local runtime="" runtime_version="" sources=() kind a b c d pins
+    pins="$(node "$ROOT/scripts/registry/read-extra-data.mjs" "$MANIFEST" "$arch")" \
+        || die "$APP_ID: cannot read extra-data pins"
     while IFS=$'\t' read -r kind a b c d; do
         case "$kind" in
             runtime) runtime="$a"; runtime_version="$b" ;;
             extra)   sources+=("$a"$'\t'"$b"$'\t'"$c"$'\t'"$d") ;;
         esac
-    done < <(node "$ROOT/scripts/registry/read-extra-data.mjs" "$MANIFEST" "$arch")
+    done <<< "$pins"
 
     # An extension's manifest names its parent app as the runtime; what it
     # unpacks on is the parent's own runtime. A shared extension's "parent" is
@@ -149,13 +151,12 @@ check_one() {
     local src filename url want want_size got got_size
     for src in "${sources[@]}"; do
         IFS=$'\t' read -r filename url want want_size <<<"$src"
+        case "$filename" in
+            ''|.|..|*/*|*\\*|*$'\r'*|*$'\n'*) die "$APP_ID: invalid extra-data filename" ;;
+        esac
         log "$APP_ID: fetching $filename"
-        # --retry alone skips connection resets (curl 56), which is how a CDN
-        # throttling CI runners usually fails. A download that still fails exits
-        # 2, not 1: it says nothing about apply_extra, and update-check.yml must
-        # not file it as "no longer unpacks" (issue #884).
-        if ! curl -fsSL --retry 3 --retry-all-errors --max-time 900 \
-                -o "$work/$filename" "$url"; then
+        # A download that still fails exits 2: it says nothing about apply_extra.
+        if ! node "$ROOT/scripts/registry/download-extra-data.mjs" "$url" "$work/$filename"; then
             printf '[flatpark] ERROR: %s\n' "$APP_ID: download failed: $url" >&2
             exit 2
         fi

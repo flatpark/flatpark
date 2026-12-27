@@ -74,7 +74,10 @@ problems are in [common problems](solutions/README.md). In particular:
   [batch change](../reviewers/batch-changes.md).
 - **Stack recipes and known problems** → [common problems](solutions/README.md),
   and the checklist for the app's stack in [by stack](solutions/by-stack.md).
-- **metainfo** → [what a package is](basics.md#the-metainfo-and-the-version).
+- **Metainfo** → [what a package is](basics.md#the-metainfo-and-the-version).
+  Check upstream metadata and the repository owner's profile. Prefer the
+  actual author or official organization display name (GitHub profile
+  **Name**, not username); use the username only as a fallback. Never use a generic community or contributors label.
 - **Screenshots are part of the package, not an extra.** Look for official
   images first (website, upstream README, store listings) before writing the
   metainfo: another platform's screenshots and promotional images count
