@@ -1,0 +1,70 @@
+id: io.github.fastrizwaan.diction
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: diction
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # The grants of Diction's own Flatpak manifest, except --filesystem=host: a
+  # dictionary folder added in Preferences goes through the file chooser, which
+  # gives access to it for good. The metainfo has the override for more.
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # Recorded pronunciations
+  - --socket=pulseaudio
+  # Wikipedia articles
+  - --share=network
+  # Tray icon
+  - --talk-name=org.kde.StatusNotifierWatcher
+  - --talk-name=org.freedesktop.StatusNotifierWatcher
+modules:
+  - name: diction
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 diction-wrapper /app/bin/diction
+      - install -Dm755 diction-wrapper /app/bin/diction-search-provider
+      - install -Dm644 io.github.fastrizwaan.diction.desktop /app/share/applications/io.github.fastrizwaan.diction.desktop
+      # The desktop entry is started over D-Bus, and GNOME's overview search
+      # starts the search provider that way.
+      - install -Dm644 -t /app/share/dbus-1/services io.github.fastrizwaan.diction.service io.github.fastrizwaan.diction.SearchProvider.service
+      - install -Dm644 -t /app/share/gnome-shell/search-providers io.github.fastrizwaan.diction.search-provider.ini
+      - install -Dm644 io.github.fastrizwaan.diction.metainfo.xml /app/share/metainfo/io.github.fastrizwaan.diction.metainfo.xml
+      - install -Dm644 io.github.fastrizwaan.diction.svg /app/share/icons/hicolor/scalable/apps/io.github.fastrizwaan.diction.svg
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: diction.tar.gz
+        only-arches:
+          - x86_64
+        url: https://github.com/fastrizwaan/diction/releases/download/v0.1.0/diction-0.1.0-x86_64.tar.gz
+        sha256: 03f5cfc47175848e5f7a3dd53a2c02e83b82b0139001b661b9880e2dd1ad706c
+        size: 15415855
+      - type: extra-data
+        filename: diction.tar.gz
+        only-arches:
+          - aarch64
+        url: https://github.com/fastrizwaan/diction/releases/download/v0.1.0/diction-0.1.0-aarch64.tar.gz
+        sha256: fd08bb63b074503b3cc2293425174973cbc858ac03faf3f00e17594e104f7a73
+        size: 15390797
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: diction-wrapper
+      - type: file
+        path: io.github.fastrizwaan.diction.desktop
+      - type: file
+        path: io.github.fastrizwaan.diction.service
+      - type: file
+        path: io.github.fastrizwaan.diction.SearchProvider.service
+      - type: file
+        path: io.github.fastrizwaan.diction.search-provider.ini
+      - type: file
+        path: io.github.fastrizwaan.diction.metainfo.xml
+      - type: file
+        path: io.github.fastrizwaan.diction.svg
