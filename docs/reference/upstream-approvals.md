@@ -27,6 +27,7 @@ Developers who said no to a listing are recorded in
 
 | App | ID | Approval | Date |
 |-----|----|----------|------|
+| MarkVerse | `dev.markverse.app` | [markverse-app/markverse#108 (comment)](https://github.com/markverse-app/markverse/issues/108#issuecomment-8120597492) — xddcode, MarkVerse's main developer (top contributor, collaborator on the repo): "非常欢迎 MarkVerse 通过 FlatPark 分发 … 可以加上开发者认可盾牌"; upstream also added FlatPark install and issue-reporting notes to its README ([markverse-app/markverse@e1abe52](https://github.com/markverse-app/markverse/commit/e1abe52)) | 2026-12-27 |
 | Motty | `dev.motty.app` | [t8y2/motty#4298 (comment)](https://github.com/t8y2/motty/issues/4298#issuecomment-8119844603) — t8y2, the developer and repo owner (who also approved DBX in t8y2/dbx#3225), agreed in the DBX group chat; recorded on the issue by jing2uo | 2026-12-27 |
 | Hylki | `co.hyprlab.Hylki` | [hyprlab/hylki#890 (comment)](https://github.com/hyprlab/hylki/issues/890#issuecomment-8118990044) — hyprlab, the developer and repo owner: "I'm fine with it being on FlatPark so long as it's provided unchanged." | 2026-12-27 |
 | PipeWire Soundpad | `ru.arabianq.pwsp` | [flatpark#1250 (comment)](https://github.com/flatpark/flatpark/pull/1250#issuecomment-8111361685) — arabianq, the developer and repo owner: "I'm happy to approve the distribution of PWSP through FlatPark and would be glad to receive the developer-approved mark." | 2026-12-27 |
