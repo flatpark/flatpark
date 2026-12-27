@@ -2,10 +2,10 @@
 // parsed from the developer repo's Flatpak manifest, AppStream metainfo, and
 // flatpark.yml. Best-effort: a missing or malformed source is skipped, never
 // fatal, so the build always proceeds.
-import { readFileSync, writeFileSync, readdirSync, existsSync, mkdirSync, rmSync } from 'node:fs';
+import { readFileSync, writeFileSync, readdirSync, existsSync, mkdirSync, rmSync, realpathSync } from 'node:fs';
 import { execSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { basename, dirname, extname, join } from 'node:path';
+import { basename, dirname, extname, join, relative, isAbsolute, sep } from 'node:path';
 import YAML from 'yaml';
 import { XMLParser } from 'fast-xml-parser';
 import sharp from 'sharp';
@@ -13,7 +13,10 @@ import { requiresOf, installWith } from '../src/lib/requires.mjs';
 import { starsRepoOf } from '../src/lib/stars.mjs';
 import { languages, normalizeAppstreamLang } from '../src/i18n/config.mjs';
 import { sectionFor, sectionsFor } from '../../scripts/lib/catalog-sections.mjs';
-import { baseFs, describePermission } from '../../scripts/lib/permission-levels.mjs';
+import { catalogDetails } from '../../scripts/lib/catalog-details.mjs';
+import { issueLookup } from './known-bugs.mjs';
+import { baseFs, describePermission, overridePermissions } from '../../scripts/lib/permission-levels.mjs';
+import { fetchPublic, publicUrl } from '../../scripts/lib/public-http.mjs';
 
 
 // How a terminal launcher is used is a property of how the app runs, not what
@@ -298,8 +301,15 @@ const registryShotPrefix = 'https://raw.githubusercontent.com/flatpark/flatpark/
 function registryShot(id, srcDir, url) {
   if (!srcDir || !url.startsWith(`${registryShotPrefix}${id}/`)) return null;
   const rel = url.slice(registryShotPrefix.length);
-  const file = join(srcDir, rel.slice(id.length + 1));
-  return { rel, bytes: existsSync(file) ? readFileSync(file) : null };
+  const name = rel.slice(id.length + 1);
+  const missing = { rel, bytes: null };
+  if (name.split('/').some((part) => !part || part === '.' || part === '..')) return missing;
+  const file = join(srcDir, name);
+  if (!existsSync(file)) return missing;
+  const target = realpathSync(file);
+  const inside = relative(realpathSync(srcDir), target);
+  if (!inside || inside === '..' || inside.startsWith(`..${sep}`) || isAbsolute(inside)) return missing;
+  return { rel, bytes: readFileSync(target) };
 }
 
 // FLATPARK_ENRICH_SCREENSHOTS=0 leaves every upstream screenshot hotlinked:
@@ -324,19 +334,24 @@ async function cacheScreenshots(id, shots, srcDir) {
       }
     }
     if (!cacheShots) { out.push(s); continue; }
-    const hash = createHash('sha1').update(s.url);
+    // Discard remote images cached before destination checks were in place.
+    const hash = createHash('sha1').update(reg ? s.url : `public-http:${s.url}`);
     if (reg) hash.update(reg.bytes);
     const h = hash.digest('hex').slice(0, 10);
     const name = `${id}-${i}-${h}.webp`;
     const dest = join(shotsDir, name);
     const localUrl = `/screenshots/${name}`;
-    keptShots.add(name);
-    if (existsSync(dest)) { out.push({ ...s, url: localUrl }); continue; }
     try {
+      if (!reg) publicUrl(s.url);
+      keptShots.add(name);
+      if (existsSync(dest)) { out.push({ ...s, url: localUrl }); continue; }
       let bytes = reg?.bytes;
       if (!bytes) {
-        const res = await fetch(s.url, { signal: AbortSignal.timeout(20000) });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const res = await fetchPublic(s.url, { signal: AbortSignal.timeout(20000) });
+        if (!res.ok) {
+          await res.body?.cancel();
+          throw new Error(`HTTP ${res.status}`);
+        }
         bytes = Buffer.from(await res.arrayBuffer());
       }
       await sharp(bytes)
@@ -345,6 +360,10 @@ async function cacheScreenshots(id, shots, srcDir) {
         .toFile(dest);
       out.push({ ...s, url: localUrl });
     } catch (e) {
+      if (e.code === 'ERR_NON_PUBLIC_URL') {
+        console.warn(`[enrich] ${id}: screenshot ${i} skipped (${e.message})`);
+        continue;
+      }
       console.warn(`[enrich] ${id}: screenshot ${i} cache failed (${e.message}); hotlinking`);
       out.push(s);
     }
@@ -608,6 +627,9 @@ function readDescriptor(dir) {
   return existsSync(path) ? YAML.parse(readFileSync(path, 'utf8')) || {} : null;
 }
 
+const lookupIssue = issueLookup();
+const overridesByApp = new Map();
+
 // The remote FlatPark's install commands name, from the catalog gen-apps-json.sh
 // wrote next to the app files.
 let catalogRemote;
@@ -768,6 +790,7 @@ async function enrichOne(file) {
   const out = { ...base };
   delete out._srcDir;
   delete out._manifest;
+  delete out.catalogDetails;
 
   // defaults so the page can render unconditionally
   out.developer = '';
@@ -886,11 +909,10 @@ async function enrichOne(file) {
     console.warn(`[enrich] ${base.id}: metainfo parse failed: ${e.message}`);
   }
 
-  // 3. flatpark.yml -> maintainer, website, policy
+  // 3. flatpark.yml -> maintainer, website, policy and catalog details
   try {
-    const fyPath = join(srcDir || '', 'flatpark.yml');
-    if (existsSync(fyPath)) {
-      const fy = YAML.parse(readFileSync(fyPath, 'utf8')) || {};
+    const fy = readDescriptor(srcDir);
+    if (fy) {
       if (fy.maintainer) out.maintainer = fy.maintainer;
       if (fy.website) out.website = fy.website;
       if (fy.policy?.proprietary) out.proprietary = true;
@@ -900,6 +922,18 @@ async function enrichOne(file) {
       out.webUi = fy.catalog?.interface === 'web';
       packagingDeclared = fy.packaging;
       out.requires = requiresOf(fy);
+      const { known_bugs, ...details } = catalogDetails(fy.catalog);
+      if (known_bugs) {
+        const bugs = (await Promise.all(known_bugs.map(lookupIssue))).filter(Boolean);
+        if (bugs.length) details.known_bugs = bugs;
+      }
+      if (details.optional_overrides) {
+        details.optional_overrides = details.optional_overrides.map((override) => ({
+          ...override,
+          permissions: overridePermissions(override.args),
+        }));
+      }
+      if (Object.keys(details).length) out.catalogDetails = details;
     }
   } catch (e) {
     console.warn(`[enrich] ${base.id}: flatpark.yml parse failed: ${e.message}`);
@@ -962,6 +996,9 @@ async function enrichOne(file) {
   if (stars) out.upstreamStars = stars;
 
   writeFileSync(path, JSON.stringify(out, null, 2) + '\n');
+  if (out.catalogDetails?.optional_overrides) {
+    overridesByApp.set(out.id, out.catalogDetails.optional_overrides);
+  }
   return out.id;
 }
 
@@ -990,6 +1027,18 @@ await Promise.all(
   }),
 );
 console.log(`[enrich] enriched ${n}/${files.length} app file(s) in ${appsDir}`);
+// Per-app JSON is stripped from the published site. Expose the structured
+// override entries on the public catalog for clients such as Parkland.
+const catalogPath = join(dataDir, 'catalog.json');
+if (existsSync(catalogPath)) {
+  const catalog = JSON.parse(readFileSync(catalogPath, 'utf8'));
+  for (const app of catalog.apps) {
+    delete app.optional_overrides;
+    const overrides = overridesByApp.get(app.id);
+    if (overrides) app.optional_overrides = overrides;
+  }
+  writeFileSync(catalogPath, JSON.stringify(catalog, null, 2) + '\n');
+}
 for (const id of editorPicks) {
   if (!enrichedIds.has(id)) console.warn(`[enrich] featured list names unknown app ${id}`);
 }
