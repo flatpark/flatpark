@@ -66,6 +66,9 @@ const SOFT_OK_HOSTS = new Set([
   // TRF3 (br.jus.cnj.PJeOfficePro): the court's site serves an expired
   // certificate; the pages are still the app's only homepage and docs (#878).
   'pjeoffice.trf3.jus.br',
+  // Griffel's Forgejo (monster.rollenspiel.Griffel): times out from GitHub's
+  // runners but answers 200 elsewhere (checked 2026-12-27).
+  'git.rollenspiel.monster',
   ...(process.env.LINK_CHECK_SOFT_OK_HOSTS || '').split(',').filter(Boolean),
 ]);
 
@@ -129,13 +132,20 @@ function hostOf(url) {
   }
 }
 
+const OWN_TRACKER = /^https:\/\/github\.com\/flatpark\/flatpark(?:\/|$)/i;
+
 function collect() {
   const urls = [];
   if (!existsSync(appsDir)) return urls;
   for (const f of readdirSync(appsDir).filter((n) => n.endsWith('.json'))) {
     const app = JSON.parse(readFileSync(join(appsDir, f), 'utf8'));
     const add = (type, url) => {
-      if (typeof url === 'string' && /^https?:\/\//.test(url)) urls.push({ app: app.id, type, url });
+      if (typeof url !== 'string' || !/^https?:\/\//.test(url)) return;
+      // FlatPark's own tracker (every metainfo bugtracker is its prefilled
+      // bug form) is ours: probing it once per app says nothing and spends
+      // the GitHub rate limit.
+      if (OWN_TRACKER.test(url)) return;
+      urls.push({ app: app.id, type, url });
     };
     for (const s of app.screenshots || []) {
       // A screenshot committed in the registry is linked on main, where it only
@@ -150,6 +160,7 @@ function collect() {
     for (const [k, v] of Object.entries(app.urls || {})) add(`url:${k}`, v);
     if (app.license?.url) add('license', app.license.url);
     add('source', app.sourceUrl);
+    add('upstream_issues', app.upstreamIssues);
   }
   const pinsFile = process.env.LINK_CHECK_EXTRA_DATA;
   if (pinsFile && existsSync(pinsFile)) {

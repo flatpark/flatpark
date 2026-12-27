@@ -46,8 +46,14 @@ for (const r of results.filter((x) => !x.ok)) {
   const isNew = existsSync(join(dir, `new.${r.app}`));
   const addedFile = join(dir, `added.${r.app}`);
   const added = existsSync(addedFile) ? readFileSync(addedFile, 'utf8') : '';
-  // The metainfo carries URLs XML-escaped.
-  const hit = isNew || added.includes(r.url) || added.includes(r.url.replaceAll('&', '&amp;'));
+  // Whole URLs only: a substring match blamed the PR for a broken homepage
+  // that was already there whenever an added line held a longer URL that
+  // starts with it (an upstream_issues link under that homepage). The
+  // metainfo carries URLs XML-escaped.
+  const addedUrls = new Set(
+    (added.match(/https?:\/\/[^\s<>"'`]+/g) || []).map((u) => u.replaceAll('&amp;', '&').replace(/[),.;]+$/, '')),
+  );
+  const hit = isNew || addedUrls.has(r.url);
   const what = `${r.app} [${r.type}] ${r.status || r.error} ${r.url}`;
   if (hit) {
     introduced++;

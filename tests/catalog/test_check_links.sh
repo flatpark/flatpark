@@ -58,8 +58,9 @@ JS
 
 # App with no external URLs -> nothing to check.
 cat > "$data/apps/io.flatpark.NoLinks.json" <<'EOF'
-{ "id": "io.flatpark.NoLinks", "name": "No Links", "screenshots": [], "website": "", "urls": {}, "sourceUrl": "" }
+{ "id": "io.flatpark.NoLinks", "name": "No Links", "screenshots": [], "website": "", "urls": { "bugtracker": "https://github.com/flatpark/flatpark/issues/new?template=1-bug.yml&title=%5BBug%5D+io.flatpark.NoLinks%3A+&app=io.flatpark.NoLinks" }, "sourceUrl": "" }
 EOF
+# NoLinks' bugtracker is FlatPark's own form: skipped, so checked stays 1 below.
 # App with one dead URL (blocked loopback destination) -> exercises the broken path
 # hermetically, no external network.
 cat > "$data/apps/io.flatpark.BadLink.json" <<'EOF'
@@ -287,4 +288,16 @@ rc=$?
 set -e
 [ "$rc" -eq 1 ] || { echo "FAIL: expected exit 1 on a registry screenshot that is missing, got $rc"; exit 1; }
 printf '%s' "$out" | node -e 'const d=JSON.parse(require("fs").readFileSync(0,"utf8")); if(d.broken!==1||d.results[0].url!=="registry/io.flatpark.Shot/gone.png"){console.error(JSON.stringify(d.results));process.exit(1)}'
+# catalog.upstream_issues is an external link like any other: checked.
+up_data="$tmp/up-data"
+mkdir -p "$up_data/apps"
+cat > "$up_data/apps/io.flatpark.Up.json" <<'JSON'
+{ "id": "io.flatpark.Up", "name": "Up", "screenshots": [], "website": "", "urls": {}, "sourceUrl": "", "upstreamIssues": "http://127.0.0.1:9/owner/project/issues" }
+JSON
+set +e
+out="$(FLATPARK_DATA_DIR="$up_data" LINK_CHECK_RETRIES=0 node "$ROOT/site/tools/check-links.mjs" --json)"
+rc=$?
+set -e
+[ "$rc" -eq 1 ] || { echo "FAIL: expected exit 1 on a dead upstream_issues link, got $rc"; exit 1; }
+printf '%s' "$out" | node -e 'const d=JSON.parse(require("fs").readFileSync(0,"utf8")); if(d.broken!==1||d.results[0].type!=="upstream_issues"){console.error(JSON.stringify(d.results));process.exit(1)}'
 echo "test_check_links: PASS"
