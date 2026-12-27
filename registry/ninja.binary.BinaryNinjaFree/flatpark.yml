@@ -10,6 +10,7 @@ build:
   arches: [x86_64, aarch64]
 catalog:
   category: Development
+  subcategories: [reverse-engineering]
   tags:
     - Reverse Engineering
     - Disassembler
@@ -24,5 +25,6 @@ policy:
     - permission: --allow=devel
       reason: >-
         Lets Binary Ninja's bundled LLDB debugger use ptrace to start and
-        inspect the programs you debug inside the sandbox. It also unblocks
-        the other development system calls Flatpak normally refuses.
+        inspect the programs you debug inside the sandbox. It relaxes
+        Flatpak's development syscall filtering; without it, launching a
+        target under the bundled LLDB fails.

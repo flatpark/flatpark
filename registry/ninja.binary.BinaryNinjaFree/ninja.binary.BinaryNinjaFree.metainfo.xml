@@ -2,7 +2,7 @@
 <component type="desktop-application">
   <id>ninja.binary.BinaryNinjaFree</id>
   <metadata_license>CC0-1.0</metadata_license>
-  <project_license>LicenseRef-proprietary=https://docs.binary.ninja/about/license.html</project_license>
+  <project_license>LicenseRef-proprietary=https://docs.binary.ninja/about/license/free.html</project_license>
   <name>Binary Ninja Free</name>
   <summary>Disassembler, decompiler and binary analysis platform (free edition)</summary>
 
@@ -10,8 +10,8 @@
     <p>
       Binary Ninja is an interactive disassembler, decompiler and binary
       analysis platform by Vector 35. It shows binaries as disassembly, a
-      control-flow graph and decompiled pseudo C, and includes a debugger
-      built on LLDB, a Python console and a plugin manager.
+      control-flow graph and decompiled High Level IL (pseudo C), and
+      includes a debugger built on LLDB.
     </p>
     <p>
       Binary Ninja Free is the free edition, licensed for non-commercial or
@@ -23,7 +23,7 @@
       releases automatically.
     </p>
     <p>
-      Settings, user plugins and the licence are kept in ~/.binaryninja, which
+      Settings, analysis data and the licence are kept in ~/.binaryninja, which
       this package shares with the app. Files are opened and saved through the
       desktop file chooser. To open binaries in another folder by path, or to
       save analysis databases next to them, grant that folder, for example:
@@ -33,6 +33,15 @@
       Undo it with
       <code>flatpak override --user --reset ninja.binary.BinaryNinjaFree</code>.
     </p>
+    <p>
+      Network access is not granted by default, since disassembly and
+      decompilation run locally. The optional built-in MCP server and other
+      online features such as update checks need it; to allow network access,
+      run
+      <code>flatpak override --user --share=network ninja.binary.BinaryNinjaFree</code>.
+      Turn it off again with
+      <code>flatpak override --user --unshare=network ninja.binary.BinaryNinjaFree</code>.
+    </p>
   </description>
 
   <developer id="ninja.binary">
@@ -41,8 +50,8 @@
 
   <screenshots>
     <screenshot type="default">
-      <caption>Graph view with the Python console</caption>
-      <image>https://binary.ninja/images/screenshots/graph-view-with-python-console.webp</image>
+      <caption>High Level IL view of a function in Binary Ninja Free</caption>
+      <image>https://binary.ninja/images/screenshots/free.webp</image>
     </screenshot>
     <screenshot>
       <caption>Disassembly beside decompiled pseudo C</caption>

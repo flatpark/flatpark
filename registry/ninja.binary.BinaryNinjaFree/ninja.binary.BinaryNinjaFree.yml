@@ -17,10 +17,7 @@ finish-args:
   - --socket=wayland
   - --socket=fallback-x11
   - --device=dri
-  # Update checks, the plugin manager, Binary Ninja Cloud, and the built-in
-  # MCP server, which listens on localhost.
-  - --share=network
-  # Binary Ninja keeps its settings, plugins, signatures and licence in
+  # Binary Ninja keeps its settings, signatures and licence in
   # ~/.binaryninja, a dotdir in the home folder that Flatpak does not redirect;
   # without this grant they would be lost on every exit. Only that directory
   # is shared, not the rest of the home folder.
@@ -28,7 +25,11 @@ finish-args:
   # Files are opened and saved through the desktop file chooser portal. For
   # binaries kept elsewhere, or to save a .bndb database next to its binary,
   # the user can grant a folder (documented in the metainfo).
-  # The bundled LLDB debugger uses ptrace on the processes it debugs.
+  # Network access is not granted by default: analysis runs locally. The
+  # optional built-in MCP server and online features can be enabled with
+  # `flatpak override --user --share=network` (documented in the metainfo).
+  # The bundled LLDB debugger needs ptrace and related development syscalls
+  # on the processes it debugs; without it, launching a target fails.
   # Declared in flatpark.yml policy.dangerous_permissions.
   - --allow=devel
 modules:
