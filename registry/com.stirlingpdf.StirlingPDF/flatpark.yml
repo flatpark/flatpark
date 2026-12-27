@@ -28,6 +28,19 @@ catalog:
     - Tauri
     - Local-first
     - Redaction
+  optional_overrides:
+    - id: share-network
+      args: ["--share=network", "--talk-name=org.freedesktop.secrets"]
+      detail:
+        en: "Sign in to a Stirling PDF account or connect to a self-hosted server. Allow credentials to be stored in the keyring."
+    - id: software-rendering
+      args: ["--env=WEBKIT_DISABLE_DMABUF_RENDERER=1"]
+      detail:
+        en: "Disable WebKit GPU rendering if the window stays blank or black."
+        zh-Hans: "如果窗口一直空白或黑屏，请禁用 WebKit GPU 渲染。"
+  known_limitations:
+    - en: "OCR is English-only. Tools that depend on LibreOffice, WeasyPrint, Calibre, pdftohtml or unrar are unavailable, including Office conversion and PDF creation from URLs."
+    - en: "With default permissions, the local HTTP API is reachable only from inside the sandbox."
 update:
   command: ./resolve-update.sh
 policy:

@@ -17,6 +17,39 @@ catalog:
     - Cursor
     - Accounts
     - Quota
+  optional_overrides:
+    - id: codex-access
+      args: ["--filesystem=~/.codex:create"]
+      detail:
+        en: "Allow Cockpit Tools to switch Codex CLI accounts."
+    - id: grok-access
+      args: ["--filesystem=~/.grok:create"]
+      detail:
+        en: "Allow Cockpit Tools to switch Grok CLI accounts."
+    - id: gemini-access
+      args: ["--filesystem=~/.gemini:create"]
+      detail:
+        en: "Allow Cockpit Tools to switch Gemini CLI accounts."
+    - id: zcode-access
+      args: ["--filesystem=~/.zcode:create"]
+      detail:
+        en: "Allow Cockpit Tools to update ZCode credentials."
+    - id: config-cursor-access
+      args: ["--filesystem=~/.config/Cursor:create"]
+      detail:
+        en: "Allow Cockpit Tools to read and update Cursor configuration."
+    - id: config-code-access
+      args: ["--filesystem=~/.config/Code:create"]
+      detail:
+        en: "Allow Cockpit Tools to read and update Visual Studio Code configuration."
+    - id: software-rendering
+      args: ["--env=WEBKIT_DISABLE_DMABUF_RENDERER=1"]
+      detail:
+        en: "Disable WebKit GPU rendering if the window stays blank or black."
+        zh-Hans: "如果窗口一直空白或黑屏，请禁用 WebKit GPU 渲染。"
+  known_limitations:
+    - en: "Launching clients, managing client instances, restarting a client after switching accounts and launch at login are unavailable."
+    - en: "Account switching cannot recover session data encrypted with keys from the host keyring."
 update:
   command: ./resolve-update.sh
 policy:
