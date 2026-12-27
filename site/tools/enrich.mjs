@@ -916,6 +916,29 @@ async function enrichOne(file) {
     if (fy) {
       if (fy.maintainer) out.maintainer = fy.maintainer;
       if (fy.website) out.website = fy.website;
+      // Developer identity (docs/packagers/basics.md): person/organization
+      // group by GitHub username, company by its site's host (www stripped).
+      // `href` is the external link the app page offers: the url when set,
+      // otherwise the GitHub profile.
+      const dev = fy.developer;
+      if (dev && typeof dev === 'object' && !Array.isArray(dev) && dev.type) {
+        const type = String(dev.type);
+        const github = dev.github ? String(dev.github) : '';
+        const url = dev.url ? String(dev.url) : '';
+        const name = dev.name ? String(dev.name).trim() : '';
+        let host = '';
+        if (url) {
+          try { host = new URL(url).hostname.toLowerCase().replace(/^www\./, ''); } catch { /* audit reports */ }
+        }
+        const slug = (type === 'company' ? host : github.toLowerCase()).replace(/[^a-z0-9._-]+/g, '-');
+        if (slug) {
+          const key = type === 'company' ? `url:${slug}` : `github:${slug}`;
+          const href = url || (github ? `https://github.com/${github}` : '');
+          out.developerInfo = { type, github, url, name, key, slug, href };
+          if (name) out.developer = name;
+          else if (!out.developer) out.developer = github || slug;
+        }
+      }
       if (fy.policy?.proprietary) out.proprietary = true;
       if (fy.build?.mode) out.buildMode = fy.build.mode;
       out.upstreamApproved = !!fy.catalog?.upstream_approved; // upstream developer consented to this listing

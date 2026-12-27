@@ -51,6 +51,9 @@ summary: First test app
 source_url: https://github.com/example/test-one
 build:
   manifest: io.flatpark.TestOne.yml
+developer:
+  type: person
+  github: FlatParkDev
 catalog:
   category: Utility
   optional_overrides:
@@ -65,6 +68,9 @@ summary: 'Second test app </script><script>globalThis.pwned=1</script> & more'
 source_url: https://github.com/example/two-release
 build:
   manifest: io.flatpark.TestTwo.yml
+developer:
+  type: person
+  github: flatparkdev
 catalog:
   category: Finance
   stars_repo: example/two-upstream
@@ -355,4 +361,22 @@ assert_contains "$detail" "Part of the Test Apps collection (2 apps)"
 assert_contains "$index" "All 2 Test apps, one remote"
 assert_contains "$collection" "All 2 Test apps on"
 assert_contains "$detail_two" "/collections/testsuite/"
+
+# Developer identity: two apps sharing a GitHub username get a developer page,
+# and their detail pages link the developer name to it. The case-insensitive
+# group slug is the lowercased username.
+dev_page="$site_out/developers/flatparkdev/index.html"
+assert_file "$dev_page"
+assert_file "$site_out/zh-Hans/developers/flatparkdev/index.html"
+assert_contains "$dev_page" "FlatPark Test Dev"
+assert_contains "$dev_page" "Test One"
+assert_contains "$dev_page" "Test Two"
+assert_contains "$dev_page" "flatpak install flatpark io.flatpark.TestOne io.flatpark.TestTwo"
+assert_contains "$detail" 'href="/developers/flatparkdev/"'
+assert_contains "$detail" "More apps by FlatPark Test Dev"
+assert_contains "$detail_two" 'href="/developers/flatparkdev/"'
+assert_contains "$detail" '"@type":"Person"'
+assert_contains "$detail" '"url":"https://github.com/FlatParkDev"'
+assert_contains "$detail" "Developer site"
+assert_contains "$detail" ">github.com/FlatParkDev<"
 echo "test_gen_site: PASS"

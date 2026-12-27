@@ -236,6 +236,48 @@ if (starsRepo !== null && starsRepo !== 'none' && !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9
   }
 }
 
+// developer: who publishes the app on the site (docs/packagers/basics.md).
+// Person and organization apps group by GitHub username, company apps by the
+// host of their official site; the app id and metainfo id are left alone.
+let developer = null;
+try {
+  developer = parseDescriptor(file).developer ?? null;
+} catch (e) {
+  if (!(e instanceof DescriptorError)) throw e; // reported by the descriptor checks
+}
+if (developer !== null) {
+  if (typeof developer !== 'object' || Array.isArray(developer)) {
+    fail('developer must be a block with type, github, url and name');
+  } else {
+    for (const k of Object.keys(developer)) {
+      if (!['type', 'github', 'url', 'name'].includes(k)) {
+        fail(`developer: unknown key ${k} (known: type, github, url, name)`);
+      }
+    }
+    const type = developer.type || '';
+    const github = developer.github || '';
+    const url = developer.url || '';
+    if (!['person', 'organization', 'company'].includes(type)) {
+      fail(`developer.type must be person, organization or company, got: ${type || 'none'}`);
+    }
+    if ((type === 'person' || type === 'organization') && !github) {
+      fail(`developer.github is required for a ${type || 'person or organization'}`);
+    }
+    if (github && !/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/.test(github)) {
+      fail(`developer.github must be a GitHub username, got: ${github}`);
+    }
+    if (type === 'company' && !url) fail('developer.url is required for a company (its official https site)');
+    if (url) {
+      let ok = false;
+      try {
+        const u = new URL(url);
+        ok = u.protocol === 'https:' && !!u.hostname;
+      } catch { /* not a URL */ }
+      if (!ok) fail(`developer.url must be an https URL, got: ${url}`);
+    }
+  }
+}
+
 // catalog.upstream_issues: upstream's own tracker, for the app page's
 // "Upstream issues" row. The metainfo bugtracker stays FlatPark's prefilled
 // form, so this is a second link, never a replacement.

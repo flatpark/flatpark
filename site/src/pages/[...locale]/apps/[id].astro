@@ -5,11 +5,12 @@ import CatalogDetails from '../../../components/CatalogDetails.astro';
 import Screenshots from '../../../components/Screenshots.astro';
 import InfoPanel from '../../../components/InfoPanel.astro';
 import Icon from '../../../components/Icon.astro';
-import AppCard from '../../../components/AppCard.astro';
+import RelatedAppRow from '../../../components/RelatedAppRow.astro';
 import ProseBlocks from '../../../components/ProseBlocks.astro';
 import InstallDoneModal from '../../../components/InstallDoneModal.astro';
 import { isExtension, loadApps, loadCatalog } from '../../../lib/data.mjs';
 import { collectionsOf } from '../../../lib/collections.mjs';
+import { developerGroups } from '../../../lib/developers.mjs';
 import { jsonForScript } from '../../../lib/json-script.mjs';
 import { runsWithWine, titleName } from '../../../lib/app-name.mjs';
 import { pathsForLocales } from '../../../i18n/paths.mjs';
@@ -36,6 +37,7 @@ export function getStaticPaths() {
       bySection.get(sec).push(a);
     }
     for (const list of bySection.values()) list.sort(byPopularity);
+    const devGroups = new Map(developerGroups(apps).map((g) => [g.key, g]));
 
     return apps.map((app) => {
       const sec = app.section || app.category || 'utilities';
@@ -48,6 +50,9 @@ export function getStaticPaths() {
         : [];
       const similar = [...pool, ...(bySection.get(sec) || []).filter((o) => o.id !== app.id && !pool.includes(o))]
         .slice(0, 4);
+      const devGroup = app.developerInfo ? devGroups.get(app.developerInfo.key) ?? null : null;
+      // Same developer's other apps (never the app itself), most popular first.
+      const otherApps = devGroup ? devGroup.apps.filter((o) => o.id !== app.id).sort(byPopularity) : [];
       return {
         params: { id: app.id },
         props: {
@@ -61,13 +66,16 @@ export function getStaticPaths() {
           consumers: app.shared ? apps.filter((a) => a.uses?.some((u) => u.id === app.id)) : [],
           // Shared extensions it declares (`uses:`), shown under Details with their own icon.
           used: (app.uses ?? []).map((u) => apps.find((a) => a.id === u.id) ?? { id: u.id, name: u.name }),
+          // Every app with a developer block has its developer's page.
+          developerPage: devGroup ? { slug: devGroup.slug, name: devGroup.name } : null,
+          otherApps,
         },
       };
     });
   });
 }
 
-const { app, repo, collections, similar = [], extensions, consumers, used = [] } = Astro.props;
+const { app, repo, collections, similar = [], extensions, consumers, used = [], developerPage = null, otherApps = [] } = Astro.props;
 const lang = getLangFromUrl(Astro.url);
 const t = useTranslations(lang);
 // Initials come from the untagged name: a translated one may have no Latin letters.
@@ -101,8 +109,30 @@ const upstreamIssuesLabel = (() => {
   }
 })();
 
+// The header name opens the developer's page on this site; the details row
+// is the developer's own site, labelled as such and shown as the address it
+// opens (github.com/arabianq, wps.cn), so the two never read as one link.
+const developerSiteLabel = (() => {
+  const href = app.developerInfo?.href;
+  if (!href) return '';
+  try {
+    const u = new URL(href);
+    return (u.host.replace(/^www\./, '') + u.pathname).replace(/\/$/, '');
+  } catch {
+    return href;
+  }
+})();
+
 const detailRows = [
-  app.developer && { label: t('detail.row.developer'), value: app.developer },
+  developerSiteLabel
+    ? {
+        label: t('detail.row.developer_site'),
+        value: developerSiteLabel,
+        title: app.developerInfo.href,
+        href: app.developerInfo.href,
+        external: true,
+      }
+    : app.developer && { label: t('detail.row.developer'), value: app.developer },
   app.license && {
     label: t('detail.row.license'),
     value: app.license.label,
@@ -130,6 +160,15 @@ const detailRows = [
   },
   app.packagingUrl && { label: t('detail.row.packaging'), value: `registry/${app.id}`, title: `registry/${app.id}`, href: app.packagingUrl },
 ].filter(Boolean);
+
+const developerPageHref = developerPage ? localizePath(`/developers/${developerPage.slug}/`, lang) : null;
+const relatedExtApps = extensions.length ? extensions : consumers;
+const relatedExtTitle = extensions.length ? t('detail.extensions') : t('detail.consumers');
+const relatedExtBody = extensions.length
+  ? t('detail.extensions.body', { name: app.name })
+  : t('detail.consumers.body', { name: app.name });
+const relatedBy = developerPage?.name || app.developer || '';
+const hasRelated = relatedExtApps.length > 0 || otherApps.length > 0 || collections.length > 0;
 
 // Other Flatpak apps it runs with (flatpark.yml `requires:`): installCmd
 // already installs them; the .flatpakref cannot, so its entry says so.
@@ -186,7 +225,15 @@ const ld = {
   url: pageUrl,
   ...(app.icon && Astro.site ? { image: new URL(app.icon, Astro.site).href } : {}),
   ...(latest?.version ? { softwareVersion: latest.version } : {}),
-  ...(app.developer ? { author: { '@type': 'Organization', name: app.developer } } : {}),
+  ...(app.developer
+    ? {
+        author: {
+          '@type': app.developerInfo?.type === 'person' ? 'Person' : 'Organization',
+          name: app.developer,
+          ...(app.developerInfo?.href ? { url: app.developerInfo.href } : {}),
+        },
+      }
+    : {}),
 };
 // The stars chip links to the repository only when it is the one source_url
 // already names. A build repository's app counts upstream's stars
@@ -460,7 +507,14 @@ const heroStats = [
             {app.name}
           </h1>
           <div class="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm">
-            {app.developer && (app.website ? (
+            {app.developer && (developerPageHref ? (
+              <a
+                href={developerPageHref}
+                class="font-semibold text-brand transition hover:underline"
+              >
+                {app.developer}
+              </a>
+            ) : app.website ? (
               <a
                 href={app.website}
                 rel="noopener"
@@ -961,34 +1015,153 @@ const heroStats = [
           parent={app.parent}
           shared={app.shared}
         />
-
-        <!-- Shared extension consumers -->
-        {
-          app.shared && (
-            <div id="consumers">
-              <h2 class="text-xl font-bold tracking-tight text-ink">{t('detail.consumers')}</h2>
-              {consumers.length > 0 ? (
-                <>
-                  <p class="mt-1.5 text-sm text-muted">{t('detail.consumers.body', { name: app.name })}</p>
-                  <div class="mt-4 grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-3.5">
-                    {consumers.map((c) => <AppCard app={c} />)}
-                  </div>
-                </>
-              ) : (
-                <p class="mt-1.5 text-sm text-muted">{t('detail.consumers.none')}</p>
-              )}
-            </div>
-          )
-        }
       </div>
 
-      <!-- Right Rail: Compact Details Card + Extensions (if present) or Similar Apps -->
+      <!-- Right Rail: Details + Related + Dependencies + Similar Apps -->
       <aside class="flex min-w-0 flex-col gap-8">
         <InfoPanel
           mode="details"
           rows={detailRows}
-          collections={collections}
         />
+
+        {hasRelated && (
+          <div id="related" class="flex flex-col gap-5 rounded-2xl border border-line bg-canvas p-5">
+            <h2 class="text-[15px] font-bold tracking-tight text-ink">{t('detail.related')}</h2>
+
+            {relatedExtApps.length > 0 && (
+              <div id={extensions.length ? 'extensions' : 'consumers'} data-extensions-section>
+                <div class="flex items-center justify-between gap-2">
+                  <h3 class="text-sm font-bold tracking-tight text-ink">{relatedExtTitle}</h3>
+                  {relatedExtApps.length > 4 && (
+                    <button
+                      type="button"
+                      data-extensions-open
+                      class="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-brand hover:underline"
+                    >
+                      <span>{t('detail.related.view_all', { count: relatedExtApps.length })}</span>
+                      <Icon name="arrow-right" size={13} strokeWidth={2} />
+                    </button>
+                  )}
+                </div>
+                <p class="mt-1 text-xs leading-relaxed text-muted">
+                  {relatedExtBody}
+                </p>
+                <div class="mt-2 flex flex-col gap-0.5">
+                  {relatedExtApps.slice(0, 4).map((item) => <RelatedAppRow app={item} />)}
+                </div>
+
+                {relatedExtApps.length > 4 && (
+                  <div
+                    data-extensions-modal
+                    hidden
+                    tabindex="-1"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="extensions-modal-title"
+                    class="fixed inset-0 z-50 flex items-center justify-center p-4 outline-none sm:p-6"
+                  >
+                    <div
+                      data-extensions-backdrop
+                      class="fixed inset-0 bg-black/30 backdrop-blur-[4px] dark:bg-black/60"
+                      aria-hidden="true"
+                    ></div>
+
+                    <div
+                      data-extensions-sheet
+                      class="relative z-10 flex max-h-[84vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-line/80 bg-surface-elevated shadow-[0_24px_60px_-15px_rgba(0,0,0,0.2)] dark:shadow-2xl"
+                    >
+                      <div class="flex items-center gap-3.5 px-6 pt-5 pb-3 sm:px-7">
+                        {app.icon ? (
+                          <img
+                            src={app.iconThumb || app.icon}
+                            alt=""
+                            width="36"
+                            height="36"
+                            class="app-icon h-9 w-9 shrink-0 object-contain"
+                          />
+                        ) : (
+                          <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand/12 text-xs font-black text-brand" aria-hidden="true">
+                            {fallback}
+                          </span>
+                        )}
+                        <div class="min-w-0">
+                          <h3 id="extensions-modal-title" class="truncate text-base font-bold tracking-tight text-ink">
+                            {relatedExtTitle} ({relatedExtApps.length})
+                          </h3>
+                          <div class="truncate text-xs text-muted">{app.name}</div>
+                        </div>
+                        <button
+                          type="button"
+                          data-extensions-close
+                          aria-label="Close"
+                          class="ml-auto inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted/80 outline-none transition-colors hover:bg-surface hover:text-ink focus-visible:ring-2 focus-visible:ring-brand"
+                        >
+                          <Icon name="x" size={17} strokeWidth={2} />
+                        </button>
+                      </div>
+
+                      <div class="overflow-y-auto overscroll-contain px-4 pt-1 pb-5 sm:px-5">
+                        <div class="grid grid-cols-1 gap-1 sm:grid-cols-2">
+                          {relatedExtApps.map((item) => <RelatedAppRow app={item} />)}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {otherApps.length > 0 && (
+              <div>
+                <div class="flex items-center justify-between gap-2">
+                  <h3 class="text-sm font-bold tracking-tight text-ink">
+                    {t('detail.related.by', { name: relatedBy })}
+                  </h3>
+                  {otherApps.length > 4 && developerPageHref && (
+                    <a
+                      href={developerPageHref}
+                      class="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline"
+                    >
+                      <span>{t('detail.related.view_all', { count: otherApps.length })}</span>
+                      <Icon name="arrow-right" size={13} strokeWidth={2} />
+                    </a>
+                  )}
+                </div>
+                <div class="mt-2 flex flex-col gap-0.5">
+                  {otherApps.slice(0, 4).map((item) => <RelatedAppRow app={item} />)}
+                </div>
+              </div>
+            )}
+
+            {collections.length > 0 && (
+              <div>
+                <div class="flex items-center justify-between gap-2">
+                  <h3 class="text-sm font-bold tracking-tight text-ink">{t('detail.related.collections')}</h3>
+                  {collections.length > 4 && (
+                    <a
+                      href={localizePath('/collections/', lang)}
+                      class="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline"
+                    >
+                      <span>{t('detail.related.view_all', { count: collections.length })}</span>
+                      <Icon name="arrow-right" size={13} strokeWidth={2} />
+                    </a>
+                  )}
+                </div>
+                <div class="mt-2 flex flex-col gap-1">
+                  {collections.slice(0, 4).map((c) => (
+                    <a
+                      href={localizePath(`/collections/${c.slug}/`, lang)}
+                      class="group inline-flex items-center justify-between gap-2 rounded-xl px-2 py-2 text-xs font-medium text-brand hover:bg-surface hover:underline"
+                    >
+                      <span class="truncate">{t('collection.member', { name: c.name, count: c.apps.length })}</span>
+                      <Icon name="arrow-right" size={13} strokeWidth={2} class="transition-transform duration-150 group-hover:translate-x-0.5" />
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
 
         {(used.length > 0 || requiredNames) && (
           <div>
@@ -1034,164 +1207,7 @@ const heroStats = [
           </div>
         )}
 
-        {extensions.length > 0 ? (
-          <div id="extensions" data-extensions-section>
-            <div class="flex items-center justify-between gap-2 px-1">
-              <h2 class="text-base font-bold tracking-tight text-ink">{t('detail.extensions')}</h2>
-              {extensions.length > 4 && (
-                <button
-                  type="button"
-                  data-extensions-open
-                  class="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-brand hover:underline"
-                >
-                  <span>{t('detail.similar.more')} ({extensions.length})</span>
-                  <Icon name="arrow-right" size={13} strokeWidth={2} />
-                </button>
-              )}
-            </div>
-            <p class="mt-1 px-1 text-xs leading-relaxed text-muted">
-              {t('detail.extensions.body', { name: app.name })}
-            </p>
-            <div class="mt-3 flex flex-col gap-1">
-              {extensions.slice(0, 4).map((item) => {
-                const init = ((item.defaultName ?? item.name).match(/[A-Za-z0-9]/g) ?? []).slice(0, 2).join('').toUpperCase();
-                return (
-                  <a
-                    href={localizePath(`/apps/${item.id}/`, lang)}
-                    class="group flex items-center gap-3.5 rounded-xl px-2 py-2.5 transition hover:bg-surface"
-                  >
-                    {item.icon ? (
-                      <img
-                        src={item.iconThumb || item.icon}
-                        alt=""
-                        width="52"
-                        height="52"
-                        loading="lazy"
-                        decoding="async"
-                        class="app-icon h-[52px] w-[52px] shrink-0 object-contain"
-                      />
-                    ) : (
-                      <span class="grid h-[52px] w-[52px] shrink-0 place-items-center rounded-2xl bg-brand/12 text-sm font-black text-brand" aria-hidden="true">
-                        {init}
-                      </span>
-                    )}
-                    <div class="min-w-0 flex-1">
-                      <div class="truncate text-[14.5px] font-semibold text-ink transition group-hover:text-brand">
-                        {item.name}
-                      </div>
-                      <div class="mt-0.5 truncate text-xs text-muted">
-                        {item.summary || item.developer}
-                      </div>
-                      {(item.upstreamStars?.count > 0 || item.releases?.[0]?.version) && (
-                        <div class="mt-1 flex items-center gap-2 text-[11.5px] text-muted tabular-nums">
-                          {item.upstreamStars?.count > 0 ? (
-                            <span class="inline-flex items-center gap-0.5">
-                              <span>{formatCompact(item.upstreamStars.count)}</span>
-                              <Icon name="star" size={11} solid />
-                            </span>
-                          ) : (
-                            <span>v{item.releases[0].version}</span>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  </a>
-                );
-              })}
-            </div>
-
-            {extensions.length > 4 && (
-              <div
-                data-extensions-modal
-                hidden
-                tabindex="-1"
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="extensions-modal-title"
-                class="fixed inset-0 z-50 flex items-center justify-center p-4 outline-none sm:p-6"
-              >
-                <div
-                  data-extensions-backdrop
-                  class="fixed inset-0 bg-black/30 backdrop-blur-[4px] dark:bg-black/60"
-                  aria-hidden="true"
-                ></div>
-
-                <div
-                  data-extensions-sheet
-                  class="relative z-10 flex max-h-[84vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-line/80 bg-surface-elevated shadow-[0_24px_60px_-15px_rgba(0,0,0,0.2)] dark:shadow-2xl"
-                >
-                  <div class="flex items-center gap-3.5 px-6 pt-5 pb-3 sm:px-7">
-                    {app.icon ? (
-                      <img
-                        src={app.iconThumb || app.icon}
-                        alt=""
-                        width="36"
-                        height="36"
-                        class="app-icon h-9 w-9 shrink-0 object-contain"
-                      />
-                    ) : (
-                      <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand/12 text-xs font-black text-brand" aria-hidden="true">
-                        {fallback}
-                      </span>
-                    )}
-                    <div class="min-w-0">
-                      <h3 id="extensions-modal-title" class="truncate text-base font-bold tracking-tight text-ink">
-                        {t('detail.extensions')} ({extensions.length})
-                      </h3>
-                      <div class="truncate text-xs text-muted">{app.name}</div>
-                    </div>
-                    <button
-                      type="button"
-                      data-extensions-close
-                      aria-label="Close"
-                      class="ml-auto inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted/80 outline-none transition-colors hover:bg-surface hover:text-ink focus-visible:ring-2 focus-visible:ring-brand"
-                    >
-                      <Icon name="x" size={17} strokeWidth={2} />
-                    </button>
-                  </div>
-
-                  <div class="overflow-y-auto overscroll-contain px-4 pt-1 pb-5 sm:px-5">
-                    <div class="grid grid-cols-1 gap-1 sm:grid-cols-2">
-                      {extensions.map((item) => {
-                        const init = ((item.defaultName ?? item.name).match(/[A-Za-z0-9]/g) ?? []).slice(0, 2).join('').toUpperCase();
-                        return (
-                          <a
-                            href={localizePath(`/apps/${item.id}/`, lang)}
-                            class="group flex items-center gap-3.5 rounded-xl px-2.5 py-2.5 transition hover:bg-surface"
-                          >
-                            {item.icon ? (
-                              <img
-                                src={item.iconThumb || item.icon}
-                                alt=""
-                                width="48"
-                                height="48"
-                                loading="lazy"
-                                decoding="async"
-                                class="app-icon h-12 w-12 shrink-0 object-contain"
-                              />
-                            ) : (
-                              <span class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-brand/12 text-xs font-black text-brand" aria-hidden="true">
-                                {init}
-                              </span>
-                            )}
-                            <div class="min-w-0 flex-1">
-                              <div class="truncate text-[14px] font-semibold text-ink transition group-hover:text-brand">
-                                {item.name}
-                              </div>
-                              <div class="mt-0.5 truncate text-xs text-muted">
-                                {item.summary || item.developer}
-                              </div>
-                            </div>
-                          </a>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-        ) : similar.length > 0 && (
+        {similar.length > 0 && (
           <div>
             <div class="flex items-center justify-between gap-2 px-1">
               <h2 class="text-base font-bold tracking-tight text-ink">{t('detail.similar')}</h2>

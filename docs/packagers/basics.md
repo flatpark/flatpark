@@ -72,6 +72,11 @@ name: Example App             # required
 summary: One-line description # required
 website: https://example.com/
 source_url: https://github.com/example/app   # upstream source; or the build repository; closed: the vendor's download page
+developer:                    # who publishes the app (see below)
+  type: person                # person | organization | company
+  github: example             # person/organization: GitHub username; required
+  url: https://example.com/   # company: official site; required there, optional otherwise
+  name: Example Studio        # optional: overrides the metainfo developer name
 build:
   manifest: com.example.App.yml  # required, relative to this directory
   branch: stable              # default: stable
@@ -156,6 +161,22 @@ packaging:                    # anything beyond a plain launch
   stars. Stars are counted once a day, so a new listing or a changed
   `stars_repo` shows on the site the day after. The PR audit warns about a `source_url` that looks like a build or
   packaging repository and has no `stars_repo`.
+- `developer` says who publishes the app on the site. It is a separate identity
+  from the app id and the metainfo `<developer id>`, which are left exactly as
+  upstream ships them. `type: person` is an individual developer, `type:
+  organization` is a GitHub organization or team, and both require `github`, the
+  GitHub username the site groups by. Do not attach an organization's apps to
+  one member's personal account: use the organization's own GitHub username.
+  `type: company` is a vendor without a GitHub identity and requires `url`, its
+  official https website; the site links there and groups by the site's host
+  name (with `www.` dropped). `url` is optional for people and organizations;
+  when present it replaces the GitHub profile as the external link. Apps with
+  the same GitHub username (case-insensitive) or the same company host name
+  belong to the same developer. Every developer gets a page at
+  `/developers/<slug>/` listing their apps: the developer name under an app's
+  title opens it, and the app's details show the external link as "Developer
+  site". `name` is optional and overrides the `<developer><name>` shown on the
+  site.
 - `source_url` is where the app comes from: upstream's source if it is open, the
   [build repository](#build-repositories) if one makes the release, the
   contributor's packaging repository if the package came from one. A closed app

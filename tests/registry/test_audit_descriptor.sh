@@ -436,6 +436,58 @@ EOF
   rm -rf "$details"
 fi
 
+# Developer identity: person/organization need a GitHub username, company an
+# https site, any url must be https, and only the four keys are known.
+dv="$(mktemp -d)"
+cp "$F/good/flatpark.yml" "$F/good/manifest.yml" "$F/good/com.example.App.svg" "$dv/"
+dev_run() {
+  cp "$F/good/flatpark.yml" "$dv/flatpark.yml"
+  printf 'developer:\n%s\n' "$1" >> "$dv/flatpark.yml"
+  out="$($AUDIT "$dv/flatpark.yml" 2>&1)"; rc=$?
+}
+dev_run '  type: person
+  github: arabianq'
+assert_eq "$rc" "0"
+printf '%s' "$out" | grep -qF "developer" && { echo "FAIL: valid developer reported: $out"; exit 1; }
+dev_run '  type: person
+  github: arabianq
+  url: https://example.org/
+  name: Example Dev'
+assert_eq "$rc" "0"
+dev_run '  type: organization
+  github: flatpark'
+assert_eq "$rc" "0"
+dev_run '  type: company
+  url: https://www.wps.cn
+  name: Kingsoft Office'
+assert_eq "$rc" "0"
+dev_run '  type: person'
+assert_eq "$rc" "1"
+printf '%s' "$out" | grep -qF "developer.github is required" || { echo "FAIL: person without github not reported"; exit 1; }
+dev_run '  type: person
+  github: -bad-'
+assert_eq "$rc" "1"
+printf '%s' "$out" | grep -qF "developer.github must be a GitHub username" || { echo "FAIL: bad github not reported"; exit 1; }
+dev_run '  type: company
+  name: No Site'
+assert_eq "$rc" "1"
+printf '%s' "$out" | grep -qF "developer.url is required for a company" || { echo "FAIL: company without url not reported"; exit 1; }
+dev_run '  type: person
+  github: arabianq
+  url: http://example.org/'
+assert_eq "$rc" "1"
+printf '%s' "$out" | grep -qF "developer.url must be an https URL" || { echo "FAIL: non-https developer url not reported"; exit 1; }
+dev_run '  type: studio
+  github: arabianq'
+assert_eq "$rc" "1"
+printf '%s' "$out" | grep -qF "developer.type must be person, organization or company" || { echo "FAIL: bad developer type not reported"; exit 1; }
+dev_run '  type: person
+  github: arabianq
+  founder: someone'
+assert_eq "$rc" "1"
+printf '%s' "$out" | grep -qF "developer: unknown key founder" || { echo "FAIL: unknown developer key not reported"; exit 1; }
+rm -rf "$dv"
+
 # Regression: every shipping registry app must pass (no hard fail). pr-checks
 # sets FLATPARK_CATALOG_AUDITED after its own audit step has swept the catalog.
 # One node per app, as many at once as there are CPUs.
