@@ -22,4 +22,14 @@ upstream:
   manifest: build-aux/io.github.todevelopers.GseProfiler.yml
 policy:
   proprietary: false
-  dangerous_permissions: []
+  dangerous_permissions:
+    - permission: --filesystem=~/.local/share/gnome-shell/extensions:create
+      reason: >-
+        Installs its bridge extension and extensions fetched from GitHub in the
+        host GNOME Shell extension directory. Extensions run outside the
+        sandbox.
+    - permission: --talk-name=org.gnome.Shell
+      reason: >-
+        Lists, enables, disables and inspects GNOME Shell extensions. Host
+        extensions and any scripting interfaces permitted by the Shell run
+        outside the sandbox.

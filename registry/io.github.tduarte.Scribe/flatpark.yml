@@ -36,4 +36,13 @@ upstream:
     - silero-vad-model
 policy:
   proprietary: false
-  dangerous_permissions: []
+  dangerous_permissions:
+    - permission: --filesystem=xdg-data/gnome-shell/extensions/scribe-indicator@tduarte.github.io:create
+      reason: >-
+        Installs the Scribe indicator extension in the host user directory,
+        where GNOME Shell can load its code outside the sandbox.
+    - permission: --talk-name=org.gnome.Shell.Extensions
+      reason: >-
+        Manages its GNOME Shell indicator extension. The service can also
+        request installation or activation of extensions that execute outside
+        the sandbox, subject to Shell policy.

@@ -38,3 +38,13 @@ policy:
       reason: >-
         virt-meow keeps the passwords and key passphrases you ask it to remember
         in the system keyring (GNOME Keyring and other Secret Service keyrings).
+    - permission: --filesystem=/run/libvirt
+      reason: >-
+        Manages virtual machines using the system libvirt service. The service
+        can expose host resources and indirectly execute host code; unrestricted
+        system libvirt access can be root-equivalent, subject to authorization.
+    - permission: --filesystem=xdg-run/libvirt
+      reason: >-
+        Manages virtual machines using the user libvirt service. It can expose
+        host resources and indirectly run code with your user's access
+        outside the sandbox.

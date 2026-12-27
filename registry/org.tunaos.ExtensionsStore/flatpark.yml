@@ -33,3 +33,36 @@ policy:
         Desktop, reads their manifests and settings schemas under /usr/share.
         Flatpak has no narrower grant, so it can read the rest of the host's
         system files too.
+    - permission: --filesystem=xdg-data/gnome-shell/extensions:create
+      reason: >-
+        Installs and manages GNOME Shell extensions in the host user directory.
+        Extensions run in the host shell, outside the sandbox.
+    - permission: --filesystem=xdg-data/gnome-shell/extension-updates:create
+      reason: >-
+        Stages GNOME Shell extension updates in the host user directory. Updated
+        extensions can run in the host shell outside the sandbox.
+    - permission: --talk-name=org.gnome.Shell.Extensions
+      reason: >-
+        Manages GNOME Shell extensions. The service can request installation and
+        activation of extensions whose code runs outside the sandbox, subject to
+        Shell policy.
+    - permission: --talk-name=org.tuna.Shell.Extensions
+      reason: >-
+        Manages Tuna Shell extensions and requests that the Shell reload or
+        restart them. The Shell starts extension programs outside this app's
+        sandbox, subject to extension authorization.
+    - permission: --filesystem=xdg-data/tuna/extensions:create
+      reason: >-
+        Installs or updates Tuna extension manifests that name executable
+        programs. The host Shell may start these programs outside this app's
+        sandbox, subject to extension authorization.
+    - permission: --filesystem=xdg-run/dconf
+      reason: >-
+        Shares desktop extension settings with the host. Together with the dconf
+        service, it can change host configuration that may activate extensions
+        or commands outside the sandbox.
+    - permission: --talk-name=ca.desrt.dconf
+      reason: >-
+        Changes desktop extension settings in the host dconf database. Host
+        settings can also configure shortcuts and extensions that execute
+        outside the sandbox.

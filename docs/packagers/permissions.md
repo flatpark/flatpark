@@ -25,11 +25,16 @@ description, so each user decides. Permissions show on every app's page.
 - **The app's own `~/.something`:** Flatpak only redirects the XDG directories.
   An app that writes a dotdir in your home loses it on every restart unless the
   package grants it.
-- **High-risk permissions** (running commands outside the sandbox, devices,
-  direct PipeWire access, the whole home directory) are declared in `flatpark.yml`, argued for in the
+- **High-risk permissions** (running commands outside the sandbox, all devices,
+  direct PipeWire access) are declared in `flatpark.yml`, argued for in the
   PR and reviewed by a maintainer. They are granted when the app's main feature
   needs them, or when leaving them out would take more overrides than a user
   can be expected to manage. The app page marks them with a warning.
+  The whole home directory and writable access to the entire XDG configuration
+  or data directory are medium-risk but must also be declared.
+- **Printing and idle inhibition:** do not grant CUPS by default unless upstream
+  grants it or printing is core to the app. Use the Inhibit portal wherever
+  the app supports it. CUPS and ScreenSaver services are routine permissions.
 - **The developer decides for their own app.** When upstream says how they want
   the package to behave, we follow it, and declare what it needs.
 
@@ -153,16 +158,47 @@ instead.
 
 ### Declaring high-risk permissions
 
-Every permission the app page shows in red has to be declared under
-`policy.dangerous_permissions` in `flatpark.yml`, with a reason, and so does
-`--filesystem=home`. The red ones are the sandbox escapes below, the full session
-or system bus, `--device=all`, `--filesystem=host`, `host-os` and `host-etc`,
-the [PipeWire socket](#the-pipewire-socket), a path that holds keys, saved
-passwords or login sessions (`~/.ssh`, `~/.gnupg`, browser profiles, other apps'
-data under `~/.var/app`), and the keyring's bus names
-(`org.freedesktop.secrets`, `org.gnome.keyring`, `org.kde.kwalletd*`).
+Colours on the app page are review hints, not a safety rating:
+
+- **Red:** reaches outside the sandbox, directly or indirectly. Always declared.
+- **Amber:** broad access to files, devices or host services. The whole home
+  folder (`home` or `~`, read-only included) and writable access to the whole
+  `xdg-config` or `xdg-data` are declared too; other amber grants are not.
+- **Grey / green:** routine grants, CUPS and the ScreenSaver service among them.
+
 [`scripts/lib/permission-levels.mjs`](../../scripts/lib/permission-levels.mjs) is the
-list; the site and the descriptor audit both read it.
+exact list; the site and the descriptor audit both read it. Red covers:
+
+- **Host commands:** the sandbox escapes below, the full session or system bus,
+  container and virtualisation sockets (Docker, Podman, libvirt), and bus
+  services that run host code or install software (systemd, the desktop shell
+  and its extensions, the window manager, dconf, package managers). A `:ro`
+  mount of a socket doesn't make its API read-only, and a root-run daemon can
+  be root-equivalent.
+- **Code the host loads later:** write access to autostart entries, user
+  services, desktop launchers, shell extension directories and configuration
+  that names modules or commands to run (GTK, PKCS#11, office suite profiles).
+  Read-only access to these is not red.
+- **Other apps' permissions:** the portal permission store and writable Flatpak
+  override files.
+- **Credentials:** paths that hold keys, saved passwords or login sessions
+  (`~/.ssh`, `~/.gnupg`, browser profiles, other apps' data under `~/.var/app`
+  or `~/snap`), the keyring's bus names and online accounts. Reading is the
+  risk, so `:ro` still counts.
+- **The whole system:** `--device=all`, `--filesystem=host`, `/`, `host-os`,
+  `host-etc` and the [PipeWire socket](#the-pipewire-socket).
+
+How grants are matched:
+
+- Aliases are the same grant: `~` and `home`, `xdg-config` and `~/.config`,
+  `xdg-data` and `~/.local/share`, `/var/run` and `/run`.
+- A parent directory counts as the sensitive path inside it. The whole home
+  folder and the whole XDG directories are the exception: they stay amber,
+  declared as above, and a writable grant's reason says the app could change
+  startup files.
+- A bus-name wildcard covers its base name and every subname, and owning a name
+  also lets the app talk to it. `--own-name=org.kde.*` for a tray icon is
+  therefore red; say in the reason that it is for the tray.
 
 ```yaml
 policy:
@@ -173,16 +209,16 @@ policy:
         narrower grant for them.
 ```
 
-The page puts a **?** next to the permission, and the reason shows when it is
-hovered or tapped. Write it for a user deciding whether to install: one or two
+The app page shows the declared reason beside each permission. Write it for a
+user deciding whether to install: one or two
 sentences, in English, on what the app does with the permission, not that it
 "needs" it. A `:ro`, `:rw` or `:create` suffix doesn't matter: a declaration of
 `--filesystem=home` covers `--filesystem=home:ro`. Argue the permission in the
 PR as well.
 
-The descriptor audit fails a red permission that isn't declared, an entry
-without a `reason:` (or written as a bare string), and an entry the manifest
-doesn't grant.
+The descriptor audit fails a permission requiring a declaration that isn't
+declared, an entry without a `reason:` (or written as a bare string), and an
+entry the manifest doesn't grant.
 
 Reaching outside the sandbox (`--filesystem=host`, `--filesystem=/`,
 `--talk-name=org.freedesktop.Flatpak`, and write access to Flatpak's override

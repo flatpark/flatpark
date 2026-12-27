@@ -21,4 +21,9 @@ upstream:
   manifest: packaging/linux/flatpak/ai.storyteller.artcraft-launcher.bundle.yml
 policy:
   proprietary: false
-  dangerous_permissions: []
+  dangerous_permissions:
+    - permission: --filesystem=xdg-config/autostart:create
+      reason: >-
+        Can create or change desktop entries that run at login. The manifest
+        grants the host autostart directory; its specific use still needs
+        confirmation.
