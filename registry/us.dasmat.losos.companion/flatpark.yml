@@ -1,6 +1,6 @@
 id: us.dasmat.losos.companion
 name: LosOS
-summary: Desktop app for connecting to and syncing with a LosOS box
+summary: Desktop app for connecting to a LosOS box
 website: https://losos.dasmat.us/
 source_url: https://github.com/dasmatus/losos
 developer:
@@ -17,7 +17,6 @@ catalog:
   upstream_issues: https://github.com/dasmatus/losos/issues
   tags:
     - LosOS
-    - Sync
     - Cloud
     - Self-hosted
 update:
@@ -25,13 +24,8 @@ update:
 policy:
   proprietary: false
   dangerous_permissions:
-    - permission: --filesystem=home
-      reason: >-
-        "Sync files to this device" keeps a ~/LosOS folder in your home folder in
-        sync with LosOS Cloud, both ways. Read-write access to all of home, so
-        the app can read and change any file there, SSH keys and shell startup
-        files included.
     - permission: --talk-name=org.freedesktop.secrets
       reason: >-
-        The app keeps its sign-in in the desktop keychain (the system keyring),
-        so it can read and write items in an unlocked keyring.
+        The app runs secret-tool to look up saved LosOS box records and
+        certificate pins in the desktop Secret Service keyring, so it can read
+        items in an unlocked keyring.

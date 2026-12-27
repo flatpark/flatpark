@@ -4,8 +4,7 @@ id: us.dasmat.losos.companion
 # and brings glib, GTK 3, libsoup 3, WebKitGTK, WebKit's helper processes and
 # its fonts from its build machine; from the runtime it takes only libc,
 # X11/Wayland, fontconfig/freetype and the GPU drivers. The AppDir is kept whole
-# and started through its own AppRun, as upstream's own Flatpak does (build-
-# flatpak.sh in dasmatus/losos).
+# and started through its own AppRun.
 runtime: org.freedesktop.Platform
 runtime-version: "26.08"
 sdk: org.freedesktop.Sdk
@@ -28,14 +27,10 @@ finish-args:
   # WebKitGTK rendering through the GPU.
   - --device=dri
   # Connects to a LosOS box on the local network (mDNS discovery) or by
-  # address, and syncs with it.
+  # address, and loads its web UI.
   - --share=network
-  # "Sync files to this device" keeps a ~/LosOS folder in the user's home in
-  # sync with LosOS Cloud, both ways; another account gets a "LosOS (name)"
-  # folder. Declared under policy.dangerous_permissions.
-  - --filesystem=home
-  # The app uses the keychain (libsecret is bundled); the handbook says it
-  # reports when it cannot reach the keychain.
+  # The app invokes secret-tool to read saved box records and certificate pins
+  # from the desktop Secret Service. Declared under policy.dangerous_permissions.
   - --talk-name=org.freedesktop.secrets
 modules:
   - name: losos
@@ -43,6 +38,7 @@ modules:
     build-commands:
       - install -Dm755 apply_extra.sh /app/bin/apply_extra
       - install -Dm755 losos-wrapper /app/bin/losos-app
+      - install -Dm755 secret-tool-wrapper /app/bin/secret-tool
       - install -Dm644 us.dasmat.losos.companion.desktop /app/share/applications/us.dasmat.losos.companion.desktop
       - install -Dm644 us.dasmat.losos.companion.metainfo.xml /app/share/metainfo/us.dasmat.losos.companion.metainfo.xml
       - install -Dm644 us.dasmat.losos.companion.png /app/share/icons/hicolor/512x512/apps/us.dasmat.losos.companion.png
@@ -68,10 +64,23 @@ modules:
         sha256: a815c4d14654e8250f9a60ea17ad1b072e11d52cfc3cd2d211a2edcb2ce8ca18
         size: 126806520
       # END MANAGED EXTRA-DATA
+      # losos-app calls secret-tool to query the Secret Service during box
+      # discovery and connection. org.freedesktop.Platform 26.08 ships
+      # libsecret-1.so.0 but not the secret-tool CLI.
+      # BEGIN MANAGED DEBIAN trixie main
+      - type: extra-data
+        filename: libsecret-tools.deb
+        only-arches: [x86_64]
+        url: https://deb.debian.org/debian/pool/main/libs/libsecret/libsecret-tools_0.21.7-1_amd64.deb
+        sha256: 1b9a6f4c53cedaa796e9090f1e8d1916031d60262515c8c1a4eeb5245fc8233e
+        size: 13952
+      # END MANAGED DEBIAN
       - type: file
         path: apply_extra.sh
       - type: file
         path: losos-wrapper
+      - type: file
+        path: secret-tool-wrapper
       - type: file
         path: us.dasmat.losos.companion.desktop
       - type: file

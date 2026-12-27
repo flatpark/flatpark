@@ -14,13 +14,16 @@ set -eu
 #                          Mesa or fonts only where the machine lacks its own
 #   AppRun.wrapped         puts usr/lib on LD_LIBRARY_PATH, usr/bin on PATH,
 #                          changes into usr/ and runs the desktop entry's Exec=
-#   usr/bin/               the Launcher binary from the AppDir desktop entry
+#   usr/bin/               the launcher binary from the AppDir desktop entry
 #   usr/lib/               the bundled glib, GTK 3, libsoup 3 and WebKitGTK, plus
 #                          usr/lib/losos-lend and usr/lib/losos-mesa
 #   usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/
 #                          WebKitWebProcess and WebKitNetworkProcess, which the
 #                          bundled libwebkit2gtk finds relative to usr/
 #   usr/share/losos-fonts  the bundled fallback font and fontconfig file
+#
+# libsecret-tools.deb provides /app/extra/helpers/usr/bin/secret-tool, which
+# losos-app invokes during box discovery and connection.
 #
 # The desktop file, app icon and AppStream metainfo are shipped by the manifest
 # at *build* time — extra-data is fetched later on the user's machine, so
@@ -29,10 +32,10 @@ set -eu
 extra_root="${EXTRA_ROOT:-/app/extra}"
 cd "$extra_root"
 
-for f in losos.AppImage appimage-tools.tar.xz; do
+for f in losos.AppImage appimage-tools.tar.xz libsecret-tools.deb; do
     [ -f "$f" ] || { echo "missing extra-data: $f" >&2; exit 1; }
 done
-rm -rf losos squashfs-root appimage-tools
+rm -rf losos squashfs-root appimage-tools helpers
 
 # --no-same-owner: on a system-wide install Flatpak runs apply_extra as root
 # with every capability dropped, so restoring the archive's recorded uid/gid
@@ -73,8 +76,12 @@ launcher="$(basename "${exec_line%% *}")"
     && [ -x "$app/usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/WebKitNetworkProcess" ] \
     || { echo "bundled WebKit helper processes missing from the AppDir" >&2; exit 1; }
 
+mkdir helpers
+bsdtar -xOf libsecret-tools.deb 'data.tar*' | bsdtar --no-same-owner -xf - -C helpers
+[ -x helpers/usr/bin/secret-tool ] || { echo "secret-tool missing from libsecret-tools.deb" >&2; exit 1; }
+
 mv "$app" losos
 
-# Drop the 120 MiB AppImage and the extractor now that the tree is staged;
-# whatever is left in /app/extra stays on the user's disk.
-rm -rf losos.AppImage appimage-tools.tar.xz appimage-tools
+# Drop the 120 MiB AppImage, the Debian archive and the extractor now that the
+# tree is staged; whatever is left in /app/extra stays on the user's disk.
+rm -rf losos.AppImage appimage-tools.tar.xz appimage-tools libsecret-tools.deb
