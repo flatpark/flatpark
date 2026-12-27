@@ -1,0 +1,42 @@
+# FlatPark catalog descriptor for JupyterLab Desktop.
+#
+# This repackages Project Jupyter's official Linux .deb unmodified; the payload
+# is fetched as extra-data at install time. The id is the one Flathub used
+# before it marked org.jupyter.JupyterLab end-of-life, so its users can install
+# it again under the same id and keep their ~/.var/app data.
+id: org.jupyter.JupyterLab
+name: JupyterLab Desktop
+summary: Desktop application for JupyterLab notebooks
+website: https://jupyter.org/
+source_url: https://github.com/jupyterlab/jupyterlab-desktop
+developer:
+  type: organization
+  github: jupyterlab
+  name: Project Jupyter
+build:
+  manifest: org.jupyter.JupyterLab.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64]
+catalog:
+  category: Development
+  subcategories: [editors-ides]
+  tags:
+    - Jupyter
+    - Notebook
+    - IPython
+    - Python
+    - Data Science
+    - Conda
+    - ipynb
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --filesystem=home
+      reason: >-
+        Opens notebook folders at their real paths, so kernels read and write
+        data files by the same paths as on the system, and finds Python
+        environments you already have in your home folder (conda, venv). The
+        notebooks you run can read and change every file in your home folder.
