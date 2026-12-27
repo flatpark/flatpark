@@ -158,65 +158,47 @@ instead.
 
 ### Declaring high-risk permissions
 
-Permission colours are review hints, not a rating of whether the app is safe:
-red draws attention to direct or indirect host execution and other sensitive
-access; amber indicates broad access to files, devices or host services;
-grey and green indicate routine grants. Every red permission requires a
-reason in `policy.dangerous_permissions` in `flatpark.yml`. The whole home
-directory (`home` or `~`, including read-only) and writable access to the entire
-`xdg-config` or `xdg-data` directory are amber but also require a reason.
-Read-only access to the entire XDG directories is amber without mandatory
-declaration. Explicit grants to writable host code-loading locations or
-credential stores remain red. The red ones also include the sandbox escapes below, the full session
-or system bus, `--device=all`, `--filesystem=host`, `host-os` and `host-etc`,
-the [PipeWire socket](#the-pipewire-socket), a path that holds keys, saved
-passwords or login sessions (`~/.ssh`, `~/.gnupg`, browser profiles, other apps'
-data under `~/.var/app`), and the keyring's bus names
-(`org.freedesktop.secrets`, `org.gnome.keyring`, `org.kde.kwalletd*`).
-Also declared are host container and virtualization sockets, writable host
-startup files and module or extension directories, access to other Snap apps'
-data and Sequoia keys, and session bus grants to host execution services or
-online accounts. Owning a sensitive bus name also permits talking to it; a
-wildcard that includes such a name is flagged too (both the base name and
-its subnames). Equivalent paths and parent directories count, including
-read-only access where reading credentials or connecting to a socket is the
-risk. Writable access to individual Flatpak override files counts too.
+Colours on the app page are review hints, not a safety rating:
 
-Container and virtualization services can be an indirect equivalent of
-running host commands. A Docker or Podman API can run code with the service
-user's access to the host; unrestricted access to a root-run daemon, including
-system libvirt, can be equivalent to root. A read-only filesystem mount
-does not make the socket's API read-only. The service's own authorization
-still applies.
-
-Other indirect routes are writable autostart, user service, extension and
-module directories (host processes can load that code later), session bus
-access to services such as systemd and KWin that can run host code, and
-writable Flatpak overrides (an app can grant itself host command access).
-The full session bus also reaches services that can execute host commands.
-Broad writable home, XDG configuration and XDG data grants can similarly
-affect host startup files. They remain amber with a required declaration,
-while explicit grants to code-loading locations are red. Explain these
-consequences in the reason, even where an app only uses a narrower feature.
-
-Writable desktop launchers, GTK and LibreOffice configuration, Tuna extension
-manifests, and the SculptForge Blender bridge directory may also cause host
-processes to launch code. The GNOME Shell and extension services, direct
-dconf access, the system systemd service and host software management
-services are high-risk even where their operations require host authorization.
-Direct access to the portal permission store is also high-risk because it can
-change saved portal permissions for applications.
-Explicit X11 access, raw input devices, agent sockets, cryptographic tokens,
-identity broker access and read-only agent session logs are medium-risk;
-the existing declaration requirement for home still applies.
-Fallback X11 and PulseAudio remain informational.
-Direct Bluetooth, connected device and call control, session and power
-management, and host browser web app management are also medium-risk:
-apps can initiate operations or change host or connected device state.
-CUPS and ScreenSaver services are informational.
+- **Red:** reaches outside the sandbox, directly or indirectly. Always declared.
+- **Amber:** broad access to files, devices or host services. The whole home
+  folder (`home` or `~`, read-only included) and writable access to the whole
+  `xdg-config` or `xdg-data` are declared too; other amber grants are not.
+- **Grey / green:** routine grants, CUPS and the ScreenSaver service among them.
 
 [`scripts/lib/permission-levels.mjs`](../../scripts/lib/permission-levels.mjs) is the
-list; the site and the descriptor audit both read it.
+exact list; the site and the descriptor audit both read it. Red covers:
+
+- **Host commands:** the sandbox escapes below, the full session or system bus,
+  container and virtualisation sockets (Docker, Podman, libvirt), and bus
+  services that run host code or install software (systemd, the desktop shell
+  and its extensions, the window manager, dconf, package managers). A `:ro`
+  mount of a socket doesn't make its API read-only, and a root-run daemon can
+  be root-equivalent.
+- **Code the host loads later:** write access to autostart entries, user
+  services, desktop launchers, shell extension directories and configuration
+  that names modules or commands to run (GTK, PKCS#11, office suite profiles).
+  Read-only access to these is not red.
+- **Other apps' permissions:** the portal permission store and writable Flatpak
+  override files.
+- **Credentials:** paths that hold keys, saved passwords or login sessions
+  (`~/.ssh`, `~/.gnupg`, browser profiles, other apps' data under `~/.var/app`
+  or `~/snap`), the keyring's bus names and online accounts. Reading is the
+  risk, so `:ro` still counts.
+- **The whole system:** `--device=all`, `--filesystem=host`, `/`, `host-os`,
+  `host-etc` and the [PipeWire socket](#the-pipewire-socket).
+
+How grants are matched:
+
+- Aliases are the same grant: `~` and `home`, `xdg-config` and `~/.config`,
+  `xdg-data` and `~/.local/share`, `/var/run` and `/run`.
+- A parent directory counts as the sensitive path inside it. The whole home
+  folder and the whole XDG directories are the exception: they stay amber,
+  declared as above, and a writable grant's reason says the app could change
+  startup files.
+- A bus-name wildcard covers its base name and every subname, and owning a name
+  also lets the app talk to it. `--own-name=org.kde.*` for a tray icon is
+  therefore red; say in the reason that it is for the tray.
 
 ```yaml
 policy:

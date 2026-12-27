@@ -83,9 +83,16 @@ const HOST_CODE_PATHS = [
   'home/.local/share/applications',
   'home/.local/share/SculptForge/SculptForge/blender',
 ];
-const EXTRA_SECRET_PATHS = [
-  'home/snap', 'home/.local/share/sequoia/keystore',
-];
+const EXTRA_SECRET_PATHS = ['home/.local/share/sequoia/keystore'];
+
+// ~/snap/<app>/<revision|common|current>/ is a Snap app's home. The whole of
+// it is that app's data, browser profiles included, so a grant on it (or on
+// ~/snap) is red; a path inside it is judged like the same path in the real
+// home, so a Steam library under ~/snap/steam isn't taken for a keystore.
+function isSnapSecret(path) {
+  const m = path.match(/^home\/snap(?:\/[^/]+(?:\/[^/]+(?:\/(.+))?)?)?$/);
+  return !!m && (!m[1] || SECRET_PATHS.some((s) => coversPath(m[1], s)));
+}
 const HOST_CODE_NAMES = [
   'org.freedesktop.systemd1', 'org.kde.KWin', 'org.gnome.Shell',
   'org.gnome.Shell.Extensions', 'org.tuna.Shell.Extensions', 'ca.desrt.dconf',
@@ -199,7 +206,7 @@ export function describePermission(arg) {
         return base('filesystem.host_code', `Host startup or module files: ${value}`, 'warning', 'Filesystem',
           'Can indirectly execute host code by writing files that host applications or services load, including persistent startup code');
       }
-      if (covers(EXTRA_SECRET_PATHS) || covers(SECRET_PATHS.map((s) => 'home/' + s))) {
+      if (covers(EXTRA_SECRET_PATHS) || covers(SECRET_PATHS.map((s) => 'home/' + s)) || isSnapSecret(path)) {
         return base('filesystem.secrets', `Files: ${value}`, 'warning', 'Filesystem', 'Holds private keys, saved passwords or login sessions');
       }
       if (inside('xdg-run/p11-kit')) {
