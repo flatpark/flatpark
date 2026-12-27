@@ -10,7 +10,7 @@
 #     "sources": [ { "filename": "mailcraft.tar.gz", "arch": "...", "url": "..." }, ... ] }
 set -euo pipefail
 
-repo="UCS-Care-Group/mailcraft"
+repo="UCSLabs/mailcraft"
 
 need() { command -v "$1" >/dev/null 2>&1 || { echo "missing command: $1" >&2; exit 1; }; }
 need curl; need jq

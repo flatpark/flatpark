@@ -14,8 +14,8 @@
 #
 # Finish-args follow upstream's own manifest (co.hyprlab.Hylki.yml in
 # hyprlab/hylki), except grants that would let the app reach outside the
-# sandbox: writing into host integration folders, the GNOME Files bus name and
-# write access to ~/.gnupg. Those stay `flatpak override` lines in the metainfo.
+# sandbox: writing into host integration folders and the GNOME Files bus name.
+# Those stay `flatpak override` lines in the metainfo.
 id: co.hyprlab.Hylki
 runtime: org.gnome.Platform
 runtime-version: "51"
@@ -59,15 +59,14 @@ finish-args:
   - --filesystem=xdg-data/evolution:ro
   - --filesystem=xdg-cache/evolution:ro
   - --filesystem=xdg-config/evolution:ro
-  # OpenPGP (#133): the host's gpg-agent socket, and the keyring read-only.
+  # OpenPGP (#133): the host's gpg-agent socket and the keyring, read-write as
+  # in upstream's manifest. Read-only broke OpenPGP (upstream #792): gpg in the
+  # sandbox can't write trustdb or start its own agent when the host has none
+  # running, so secret keys went missing and imports failed. Write access lets
+  # the app set the host gpg-agent's pinentry-program, a way to run programs on
+  # the host; flatpark.yml declares it.
   - --filesystem=xdg-run/gnupg
-  # FLATPARK_DROP: Write access to ~/.gnupg lets the app set the host
-  # gpg-agent's pinentry-program, a way to run any program on the host. The
-  # metainfo documents the override for imports.
-  # - --filesystem=~/.gnupg
-  # FLATPARK_ADD: The keyring read-only, in place of upstream's read-write
-  # grant.
-  - --filesystem=~/.gnupg:ro
+  - --filesystem=~/.gnupg
   # With no gpg-agent on the host (Fedora starts one only on first use), gpg
   # starts its own in the sandbox, whose pinentry asks for the passphrase
   # through GNOME Shell's prompt (upstream #792). As upstream's manifest.
