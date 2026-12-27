@@ -3,7 +3,8 @@
 # The range is intentionally bounded; a changed archive layout fails closed.
 set -euo pipefail
 
-exec python3 - <<'PY'
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+exec python3 - "$here/../../scripts/update/download-resolver-metadata.mjs" <<'PY'
 import io
 import json
 import re
@@ -12,6 +13,8 @@ import sys
 import tarfile
 from email.utils import parsedate_to_datetime
 from html.parser import HTMLParser
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from urllib.parse import urljoin, urlsplit
 
 PAGE_URL = "https://www.eudic.net/v4/en/app/download"
@@ -37,8 +40,8 @@ class DownloadLinks(HTMLParser):
 
 def resolve():
     page = subprocess.run(
-        ["curl", "-fsSL", "--max-time", "30", PAGE_URL],
-        stdout=subprocess.PIPE, check=True,
+        ["node", sys.argv[1], PAGE_URL, "2097152"],
+        stdout=subprocess.PIPE, check=True, timeout=30,
     ).stdout.decode("utf-8")
     links = DownloadLinks()
     links.feed(page)
@@ -47,18 +50,15 @@ def resolve():
     if len(links.urls) != 1:
         raise ValueError("missing or ambiguous official Debian download link")
     url = links.urls.pop()
-    response = subprocess.run(
-        ["curl", "-fsSL", "--max-time", "30", "--max-filesize", str(LIMIT),
-         "-H", "Accept-Encoding: identity", "-r", f"0-{LIMIT - 1}",
-         "-w", "\n%{http_code} %header{content-range}\t%header{last-modified}\n", url],
-        stdout=subprocess.PIPE, check=True,
-    ).stdout
-    if len(response) <= LIMIT or response[LIMIT:LIMIT + 1] != b"\n":
-        raise ValueError("invalid response length")
-    data = response[:LIMIT]
-    metadata, _, modified = response[LIMIT + 1:].decode("ascii").strip().partition("\t")
-    match = re.fullmatch(r"206 bytes 0-(\d+)/(\d+)", metadata)
-    if not match:
+    with TemporaryDirectory() as work:
+        info = Path(work) / "response.json"
+        data = subprocess.run(
+            ["node", sys.argv[1], url, str(LIMIT), str(LIMIT), str(info)],
+            stdout=subprocess.PIPE, check=True, timeout=30,
+        ).stdout
+        response = json.loads(info.read_text())
+    match = re.fullmatch(r"bytes 0-(\d+)/(\d+)", response["headers"].get("content-range", ""))
+    if response["status"] != 206 or not match:
         raise ValueError("server did not return the requested byte range")
     end, total = map(int, match.groups())
     if end != LIMIT - 1 or total <= end:
@@ -108,14 +108,14 @@ def resolve():
     result = {"version": version, "sources": [{"filename": "eudic.deb", "url": url, "size": total}]}
     # Upstream publishes no release date; the rolling file's Last-Modified is the closest.
     try:
-        result["releaseDate"] = parsedate_to_datetime(modified).date().isoformat()
+        result["releaseDate"] = parsedate_to_datetime(response["headers"].get("last-modified")).date().isoformat()
     except (TypeError, ValueError):
         pass
     return result
 
 try:
     print(json.dumps(resolve(), ensure_ascii=True))
-except (OSError, ValueError, subprocess.CalledProcessError, tarfile.TarError) as exc:
+except (OSError, ValueError, subprocess.SubprocessError, tarfile.TarError) as exc:
     print(f"Eudic update resolution failed: {exc}", file=sys.stderr)
     sys.exit(1)
 PY

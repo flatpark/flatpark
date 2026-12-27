@@ -39,9 +39,11 @@ bytes="$(wc -c < "$index")"
 mkdir -p "$(dirname "$index")/by-hash/SHA256"
 mv "$index" "$(dirname "$index")/by-hash/SHA256/$sum"
 index="$(dirname "$index")/by-hash/SHA256/$sum"
+cp "$index" "$tmp/Packages.gz"
 cat > "$tmp/Release" <<EOF
 Suite: stable
 Codename: trixie
+Date: $(date -u -R)
 Valid-Until: $(date -u -R -d tomorrow)
 Acquire-By-Hash: yes
 SHA256:
@@ -82,9 +84,31 @@ if run; then echo 'FAIL: expected index size limit to stop the download'; exit 1
 assert_contains "$tmp/log" 'Debian metadata exceeds'
 cmp "$tmp/before" "$manifest"
 
-sed -i "s/^Valid-Until:.*/Valid-Until: $(date -u -R -d yesterday)/" "$tmp/Release"
+sed -i "s/^Valid-Until:.*/valid-until: $(date -u -R -d yesterday)/" "$tmp/Release"
 gpg --batch --yes --output "$dist/InRelease" --clearsign "$tmp/Release"
 if run; then echo 'FAIL: expected expired metadata to be rejected'; exit 1; fi
 assert_contains "$tmp/log" 'expired Debian trixie InRelease'
 cmp "$tmp/before" "$manifest"
+
+# Stable's signed release can be weeks old and have no Valid-Until.
+cp "$tmp/Packages.gz" "$index"
+sed -i "/^valid-until:/d; s/^Date:.*/date: $(date -u -R -d '70 days ago')/" "$tmp/Release"
+gpg --batch --yes --output "$dist/InRelease" --clearsign "$tmp/Release"
+assert_ok run
+assert_contains "$manifest" "sha256: $hash"
+
+cp "$tmp/before" "$manifest"
+sed -i "s/^date:.*/date: $(date -u -R -d '91 days ago')/" "$tmp/Release"
+gpg --batch --yes --output "$dist/InRelease" --clearsign "$tmp/Release"
+if run; then echo 'FAIL: expected old metadata without Valid-Until to be rejected'; exit 1; fi
+assert_contains "$tmp/log" 'expired Debian trixie InRelease'
+cmp "$tmp/before" "$manifest"
+
+for release_date in '' 'invalid-date' "$(date -u -R -d tomorrow)"; do
+    sed -i "s/^date:.*/date: $release_date/" "$tmp/Release"
+    gpg --batch --yes --output "$dist/InRelease" --clearsign "$tmp/Release"
+    if run; then echo 'FAIL: expected an invalid Release date to be rejected'; exit 1; fi
+    assert_contains "$tmp/log" 'invalid Date in Debian trixie InRelease'
+    cmp "$tmp/before" "$manifest"
+done
 echo 'test_update_debian_pins: PASS'

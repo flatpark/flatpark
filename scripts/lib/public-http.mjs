@@ -52,15 +52,20 @@ function publicLookup(host, options, callback) {
 
 // For unauthenticated GET/HEAD requests to URLs from upstream. Check each
 // redirect separately and keep the original deadline through the response body.
-export async function fetchPublic(input, { method = 'GET', signal, httpsOnly = false } = {}) {
+export async function fetchPublic(input, { method = 'GET', signal, httpsOnly = false, rangeEnd } = {}) {
   let url = publicUrl(input, { httpsOnly });
+  const headers = { 'user-agent': 'FlatPark', 'accept-encoding': 'identity' };
+  if (rangeEnd !== undefined) {
+    if (!Number.isSafeInteger(rangeEnd) || rangeEnd < 0) throw new RangeError('invalid range end');
+    headers.range = `bytes=0-${rangeEnd}`;
+  }
   for (let hop = 0; hop <= 20; hop++) {
     const response = await new Promise((resolve, reject) => {
       const request = url.protocol === 'https:' ? httpsRequest : httpRequest;
       // Use a direct connection and never let callers forward credentials.
       const req = request(url, {
         method, signal, lookup: publicLookup, agent: false,
-        headers: { 'user-agent': 'FlatPark', 'accept-encoding': 'identity' },
+        headers,
       }, resolve);
       req.once('error', reject);
       req.end();

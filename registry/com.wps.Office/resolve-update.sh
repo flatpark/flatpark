@@ -20,14 +20,13 @@ need() { command -v "$1" >/dev/null 2>&1 || { echo "missing command: $1" >&2; ex
 need curl; need jq; need python3
 
 config="https://global.wps.com/activity/seo-api/v1/seo-engine-api/channel_config?domain=www.wps.com"
-url="$(curl -fsSL "$config" | jq -r '.downloadUrl.linux.debUrl // empty')"
-case "$url" in
-    https://*.wpscdn.com/*.deb) ;;
-    *) echo "unexpected Linux .deb URL from $config: '$url'" >&2; exit 1 ;;
-esac
+url="$(curl -fsSL --max-redirs 0 "$config" | jq -r '.downloadUrl.linux.debUrl // empty')"
+[[ "$url" =~ ^https://[a-zA-Z0-9.-]+\.wpscdn\.com/[^[:space:]\?#]*\.deb$ ]] ||
+    { echo "unexpected Linux .deb URL from $config: '$url'" >&2; exit 1; }
 
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
-curl -fsSL -r 0-262143 -D "$tmp/headers" -o "$tmp/head.bin" "$url"
+# The feed's CDN allowlist applies before this request. Reject a second hop.
+curl -fsSL --max-redirs 0 --globoff -r 0-262143 -D "$tmp/headers" -o "$tmp/head.bin" "$url"
 
 raw="$(python3 -I - "$tmp/head.bin" <<'PY'
 import io, sys, tarfile

@@ -7,7 +7,7 @@ use_tmp
 data="$tmp/data"; mkdir -p "$data/apps"
 
 # Exercise the production DNS and redirect checks with a simulated transport.
-node --input-type=module - "$ROOT/scripts/lib/public-http.mjs" <<'JS'
+node --input-type=module - "$ROOT/scripts/lib/public-http.mjs" "$ROOT/scripts/update/download-resolver-metadata.mjs" <<'JS'
 import assert from 'node:assert/strict';
 import dns from 'node:dns';
 import http from 'node:http';
@@ -17,11 +17,13 @@ import { syncBuiltinESMExports } from 'node:module';
 import { Readable } from 'node:stream';
 
 const connected = [];
+let rebindLookups = 0;
 dns.lookup = (host, options, done) => {
   assert.equal(options.all, true);
   const internal = { address: '127.0.0.1', family: 4 };
   const publicAddress = { address: '93.184.216.34', family: 4 };
-  done(null, host === 'internal.example' ? [internal] : [internal, publicAddress]);
+  const privateOnly = host === 'internal.example' || (host === 'rebind.example' && ++rebindLookups > 1);
+  done(null, privateOnly ? [internal] : [internal, publicAddress]);
 };
 http.request = (url, options, receive) => {
   const request = new EventEmitter();
@@ -29,10 +31,14 @@ http.request = (url, options, receive) => {
     if (error) return request.emit('error', error);
     assert.deepEqual(addresses.map(({ address }) => address), ['93.184.216.34']);
     connected.push(url.pathname);
+    if (url.pathname.startsWith('/range')) assert.equal(options.headers.range, 'bytes=0-127');
     const location = {
       '/redirect': '/ok',
       '/internal': 'http://internal.example/',
       '/downgrade': 'http://upstream.example/ok',
+      '/range-redirect': '/range-ok',
+      '/range-internal': 'https://internal.example/',
+      '/rebind': '/ok',
     }[url.pathname];
     const response = Readable.from([Buffer.from('ok')]);
     response.statusCode = location ? 302 : 200;
@@ -53,7 +59,15 @@ assert.equal(result.url, 'http://upstream.example/ok');
 assert.equal(await result.text(), 'ok');
 await assert.rejects(fetchPublic('http://upstream.example/internal'), { code: 'ERR_NON_PUBLIC_URL' });
 await assert.rejects(fetchPublic('https://upstream.example/downgrade', { httpsOnly: true }), { code: 'ERR_NON_PUBLIC_URL' });
-assert.deepEqual(connected, ['/redirect', '/ok', '/internal', '/downgrade']);
+const range = { httpsOnly: true, rangeEnd: 127 };
+assert.equal(await (await fetchPublic('https://upstream.example/range-redirect', range)).text(), 'ok');
+await assert.rejects(fetchPublic('https://upstream.example/range-internal', range), { code: 'ERR_NON_PUBLIC_URL' });
+await assert.rejects(fetchPublic('https://upstream.example/range-ok', { rangeEnd: -1 }), RangeError);
+await assert.rejects(fetchPublic('https://rebind.example/rebind', range), { code: 'ERR_NON_PUBLIC_URL' });
+assert.deepEqual(connected, ['/redirect', '/ok', '/internal', '/downgrade', '/range-redirect', '/range-ok', '/range-internal', '/rebind']);
+const metadataCli = process.argv[3];
+process.argv.splice(2, 2, 'https://upstream.example/range-ok', '1', '128');
+await assert.rejects(import(metadataCli), /resolver metadata exceeds 1 bytes/);
 JS
 
 # App with no external URLs -> nothing to check.

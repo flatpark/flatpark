@@ -35,7 +35,7 @@ echo "resolved imladris $version ($date): x86_64=$url_x64 aarch64=$url_arm64" >&
 # details link. Notes are never worth failing an update over.
 notes=""
 meta_url="https://raw.githubusercontent.com/$repo/$tag/data/io.github.Antux912012.Imladris.metainfo.xml"
-if meta="$(curl -fsSL ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} "$meta_url")"; then
+if meta="$(curl -fsSL "$meta_url")"; then
     notes="$(printf '%s\n' "$meta" | awk -v v="$version" '
         index($0, "<release version=\"" v "\"") { rel = 1; next }
         rel && /<description>/  { desc = 1; next }

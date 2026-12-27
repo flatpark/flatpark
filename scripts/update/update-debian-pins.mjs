@@ -45,12 +45,14 @@ const REGISTRY = process.env.REGISTRY_DIR || fileURLToPath(new URL('../../regist
 const MIRROR = (process.env.DEBIAN_MIRROR || 'https://deb.debian.org/debian').replace(/\/$/, '');
 const KEYRING = resolve(process.env.DEBIAN_KEYRING || '/usr/share/keyrings/debian-archive-keyring.gpg');
 const MAX_RELEASE_SIZE = 1024 * 1024;
+// Stable main can omit Valid-Until and keep the same Release until a point release.
+const MAX_AGE_WITHOUT_EXPIRY = 90 * 24 * 60 * 60 * 1000;
 const BEGIN = /^(\s*)#\s*BEGIN MANAGED DEBIAN\s+(\S+)\s+(\S+)\s*$/;
 const END = /^\s*#\s*END MANAGED DEBIAN\s*$/;
 
 async function download(path, limit) {
   const url = `${MIRROR}/${path}`;
-  const res = await fetchPublic(url, { httpsOnly: url.startsWith('https:'), signal: AbortSignal.timeout(120_000) });
+  const res = await fetchPublic(url, { httpsOnly: new URL(url).protocol === 'https:', signal: AbortSignal.timeout(120_000) });
   if (!res.ok || !res.body) {
     await res.body?.cancel();
     throw new Error(`HTTP ${res.status} for ${url}`);
@@ -75,8 +77,14 @@ async function release(suite) {
   if (signed.error || signed.status !== 0) {
     throw new Error(`could not verify Debian ${suite} InRelease`, { cause: signed.error || signed.stderr });
   }
-  const expires = /^Valid-Until: (.+)$/m.exec(signed.stdout);
-  if (expires && !(Date.parse(expires[1]) > Date.now())) throw new Error(`expired Debian ${suite} InRelease`);
+  const now = Date.now();
+  const date = Date.parse(/^Date:[ \t]*(.*)$/mi.exec(signed.stdout)?.[1]);
+  if (!Number.isFinite(date) || date > now + 60_000) {
+    throw new Error(`invalid Date in Debian ${suite} InRelease`);
+  }
+  const validUntil = /^Valid-Until:[ \t]*(.*)$/mi.exec(signed.stdout);
+  const expires = validUntil ? Date.parse(validUntil[1]) : date + MAX_AGE_WITHOUT_EXPIRY;
+  if (!(expires > now)) throw new Error(`expired Debian ${suite} InRelease`);
   const releaseSuite = /^(?:Suite|Codename): (.+)$/gm;
   if (![...signed.stdout.matchAll(releaseSuite)].some((m) => m[1] === suite)) {
     throw new Error(`Debian InRelease does not match ${suite}`);

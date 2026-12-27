@@ -10,15 +10,16 @@ from urllib.request import Request, urlopen
 repo = "oop7/YTSage"
 
 
-def get_json(url, headers=None):
-    with urlopen(Request(url, headers=headers or {}), timeout=30) as response:
+def get_json(url, headers=None, token=None):
+    request = Request(url, headers=headers or {})
+    if token:
+        request.add_unredirected_header("Authorization", f"Bearer {token}")
+    with urlopen(request, timeout=30) as response:
         return json.load(response)
 
 
 headers = {"Accept": "application/vnd.github+json"}
-if token := os.environ.get("GITHUB_TOKEN"):
-    headers["Authorization"] = f"Bearer {token}"
-release = get_json(f"https://api.github.com/repos/{repo}/releases/latest", headers)
+release = get_json(f"https://api.github.com/repos/{repo}/releases/latest", headers, os.environ.get("GITHUB_TOKEN"))
 tag = release["tag_name"]
 if release["draft"] or release["prerelease"] or not re.fullmatch(r"v\d+\.\d+\.\d+", tag):
     raise SystemExit(f"expected a stable YTSage release, got {tag}")
