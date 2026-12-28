@@ -9,6 +9,6 @@ jq -e '
     if length == 1 then .[0].browser_download_url else error("expected one tarball for " + $arch) end;
   if ($version | test("^[0-9]+\\.[0-9]+(\\.[0-9]+)?$")) then
     {version: $version, releaseDate: (.published_at | split("T")[0]),
-     sources: [{filename: "globe.tar.xz", url: asset("x86_64"), arch: "x86_64"}]}
+     sources: [("x86_64", "aarch64") as $arch | {filename: "globe.tar.xz", url: asset($arch), arch: $arch}]}
   else error("unexpected version " + $version) end
 ' <<< "$release"
