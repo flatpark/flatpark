@@ -1,0 +1,229 @@
+id: io.github.epsylon.XSSer
+# GTK 3, PyGObject, pycairo and the Python 3.14 runtime come from
+# org.gnome.Platform//51. The upstream .deb is Architecture: all; its Python
+# dependencies missing from the runtime are CPython 3.14 wheels resolved by
+# resolve-update.sh (managed below).
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: xsser
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Core function: scanning web applications, dorking and the update check.
+  - --share=network
+  # GTK 3 interface on Wayland with X11 fallback.
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # Wheels unpacked by apply_extra into /app/extra/site-packages.
+  - --env=PYTHONPATH=/app/extra/site-packages
+  - --env=PYTHONDONTWRITEBYTECODE=1
+modules:
+  - name: xsser
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 xsser-wrapper /app/bin/xsser
+      - install -Dm644 io.github.epsylon.XSSer.desktop /app/share/applications/io.github.epsylon.XSSer.desktop
+      - install -Dm644 io.github.epsylon.XSSer.metainfo.xml /app/share/metainfo/io.github.epsylon.XSSer.metainfo.xml
+      - install -Dm644 io.github.epsylon.XSSer.png /app/share/icons/hicolor/256x256/apps/io.github.epsylon.XSSer.png
+    sources:
+      # Upstream's Architecture: all .deb (sources and GTK data under
+      # usr/share/xsser), followed by the CPython 3.14 wheels for XSSer's
+      # requirements and their transitive dependencies. The resolver emits all
+      # of them, so they live in the managed block.
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: xsser.deb
+        only-arches: [x86_64]
+        url: https://github.com/epsylon/xsser/releases/download/xsser-v1.9/xsser_1.9_all.deb
+        sha256: 7e011b5eb43dac64e062bd00e590c86c4149e4cf71160635a2da235ebacbb91a
+        size: 13257564
+      - type: extra-data
+        filename: PySocks-1.7.1-py3-none-any.whl
+        only-arches: [x86_64]
+        url: https://files.pythonhosted.org/packages/8d/59/b4572118e098ac8e46e399a1dd0f2d85403ce8bbaad9ec79373ed6badaf9/PySocks-1.7.1-py3-none-any.whl
+        sha256: 2725bd0a9925919b9b51739eea5f9e2bae91e83288108a9ad338b2e3a4435ee5
+        size: 16725
+      - type: extra-data
+        filename: attrs-26.1.0-py3-none-any.whl
+        only-arches: [x86_64]
+        url: https://files.pythonhosted.org/packages/64/b4/17d4b0b2a2dc85a6df63d1157e028ed19f90d4cd97c36717afef2bc2f395/attrs-26.1.0-py3-none-any.whl
+        sha256: c647aa4a12dfbad9333ca4e71fe62ddc36f4e63b2d260a37a8b83d2f043ac309
+        size: 67548
+      - type: extra-data
+        filename: beautifulsoup4-4.15.0-py3-none-any.whl
+        only-arches: [x86_64]
+        url: https://files.pythonhosted.org/packages/88/c6/92fcd42f1ba33e1184263f25bfabf3d27c383410470f169e4b8163bf9c17/beautifulsoup4-4.15.0-py3-none-any.whl
+        sha256: d6f88de62e1d4e38ecb1077eb9724cd0eff29d2a08ca16a401e9b9e93f117cf9
+        size: 109924
+      - type: extra-data
+        filename: certifi-2026.11.20-py3-none-any.whl
+        only-arches: [x86_64]
+        url: https://files.pythonhosted.org/packages/6d/39/5eec3296860b94ac20bb8ed807725b88f6adfab3f343df592afd975f5f86/certifi-2026.11.20-py3-none-any.whl
+        sha256: 7422df25243767b9877031a2248cb14d09ddac9beee846f4cef3d5c9191d488f
+        size: 127913
+      - type: extra-data
+        filename: cffi-2.1.1-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.whl
+        only-arches: [x86_64]
+        url: https://files.pythonhosted.org/packages/e9/02/4e7d553a7ac4b4238b38b3c1b80d486e9d4436f8d2acbf87a0997fe3f402/cffi-2.1.1-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.whl
+        sha256: b0431303acaea1089ad4b3e9ce4e6518193def1118d4073ca848635ee4ea2e96
+        size: 221525
+      - type: extra-data
+        filename: click-8.5.1-py3-none-any.whl
+        only-arches: [x86_64]
+        url: https://files.pythonhosted.org/packages/31/7d/164b7ffc8624fe9efb4221bf9af485d5c1e41b9ae118045d2b6dc5457d8b/click-8.5.1-py3-none-any.whl
+        sha256: 8bb5376d2006950386f8c6427613334a2acadc5f559cb80e638d00b4df957e37
+        size: 126163
+      - type: extra-data
+        filename: ddgs-9.16.1-py3-none-any.whl
+        only-arches: [x86_64]
+        url: https://files.pythonhosted.org/packages/60/5f/9388344fe821102459a73d2d49ab5e6769b3bab3f17ecf79fb1f736cf1d6/ddgs-9.16.1-py3-none-any.whl
+        sha256: 9ac0b3c19d865a9bfbf7bc7cc8090bd43d1e7adfb083a017bbece360a22e21b6
+        size: 47695
+      - type: extra-data
+        filename: fonttools-4.69.1-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.whl
+        only-arches: [x86_64]
+        url: https://files.pythonhosted.org/packages/1b/d2/c1833090bc2598fd907bd30ead74d40460542232e4962a416590880262ca/fonttools-4.69.1-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.whl
+        sha256: b8049f31d648732458a4b1c7b2e68b5ce90c7f033961990bf3dbfecfe688343c
+        size: 6634523
+      - type: extra-data
+        filename: fpdf2-2.9.0-py3-none-any.whl
+        only-arches: [x86_64]
+        url: https://files.pythonhosted.org/packages/2f/b0/f0e770163d0e635c81e8ba117686e31c6b172715e1185ff00ea2eb0b2f3d/fpdf2-2.9.0-py3-none-any.whl
+        sha256: e57f9eb183a61bbfc1a16ccb3eb68654f9ef3de0d9a78e37015a0df2eb29ab89
+        size: 360586
+      - type: extra-data
+        filename: h11-0.16.0-py3-none-any.whl
+        only-arches: [x86_64]
+        url: https://files.pythonhosted.org/packages/04/4b/29cac41a4d98d144bf5f6d33995617b185d14b22401f75ca86f384e87ff1/h11-0.16.0-py3-none-any.whl
+        sha256: 63cf8bbe7522de3bf65932fda1d9c2772064ffb3dae62d55932da54b31cb6c86
+        size: 37515
+      - type: extra-data
+        filename: idna-3.22-py3-none-any.whl
+        only-arches: [x86_64]
+        url: https://files.pythonhosted.org/packages/30/a7/caf58945e4b58d65a2e1600a58874c054186ed409c4ea39de423a0862dcb/idna-3.22-py3-none-any.whl
+        sha256: 31a31af1332d71003834bba75d6ace36b5c68932a27e803d745d3fb0e78988e4
+        size: 70668
+      - type: extra-data
+        filename: lxml-6.2.1-cp314-cp314-manylinux_2_26_x86_64.manylinux_2_28_x86_64.whl
+        only-arches: [x86_64]
+        url: https://files.pythonhosted.org/packages/b0/56/255202d03d5fa53d26c5ddf7e9b867d309a464558ccc04719b346a6886dd/lxml-6.2.1-cp314-cp314-manylinux_2_26_x86_64.manylinux_2_28_x86_64.whl
+        sha256: 2f42f649a9d5939a73f2a09da4fce97f18f4017a7c54e07f14dcda3e710550a8
+        size: 5273521
+      - type: extra-data
+        filename: outcome-1.3.0.post0-py2.py3-none-any.whl
+        only-arches: [x86_64]
+        url: https://files.pythonhosted.org/packages/55/8b/5ab7257531a5d830fc8000c476e63c935488d74609b50f9384a643ec0a62/outcome-1.3.0.post0-py2.py3-none-any.whl
+        sha256: e771c5ce06d1415e356078d3bdd68523f284b4ce5419828922b6871e65eda82b
+        size: 10692
+      - type: extra-data
+        filename: packaging-26.4-py3-none-any.whl
+        only-arches: [x86_64]
+        url: https://files.pythonhosted.org/packages/ba/7b/5504f91c9c2733f693d7759e50ede5d27119d4da7e5836c46d3b5ff81d56/packaging-26.4-py3-none-any.whl
+        sha256: 81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2
+        size: 140049
+      - type: extra-data
+        filename: pillow-13.0.0-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl
+        only-arches: [x86_64]
+        url: https://files.pythonhosted.org/packages/1d/f2/1371707ce438ba9a43f9d24089828494ec6f9396e28cd7903aa704dd6306/pillow-13.0.0-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl
+        sha256: e91c2b1cbeae768c98752e67e717e283d68dae45717b41f2d91eaee648e37b7d
+        size: 7142574
+      - type: extra-data
+        filename: primp-2.0.3-cp310-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl
+        only-arches: [x86_64]
+        url: https://files.pythonhosted.org/packages/c3/9b/9bbe51380c5c63e5e9457c250bdfff4f89dc6821b5c2d3e3e96f00219906/primp-2.0.3-cp310-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl
+        sha256: a3213d141339b5fe8c3a774b77ecde1c67078db5539efa11ea5e04db4aa313f7
+        size: 6554158
+      - type: extra-data
+        filename: pycparser-3.12-py3-none-any.whl
+        only-arches: [x86_64]
+        url: https://files.pythonhosted.org/packages/b6/ae/315bbeee126a769cbde43cf4908acb4b40408d8bf8bbf334dd7368d8dadf/pycparser-3.12-py3-none-any.whl
+        sha256: a076f3f489b39b43ed13563a1dafe42447445bec2e294154ec5c57fcdda4c85e
+        size: 62600
+      - type: extra-data
+        filename: pycurl-7.49.1-cp314-cp314-manylinux_2_28_x86_64.whl
+        only-arches: [x86_64]
+        url: https://files.pythonhosted.org/packages/bf/ef/20e6573febcfa3b1367889d63b4e5372fe53b10dffdb1d6a854530ecbc2e/pycurl-7.49.1-cp314-cp314-manylinux_2_28_x86_64.whl
+        sha256: fe3f369163718c226ba42fb4c494bf2ab0bb55dc6060d8b17f29ce94a6b85d1c
+        size: 6349384
+      - type: extra-data
+        filename: pygeoip-0.3.2-py2.py3-none-any.whl
+        only-arches: [x86_64]
+        url: https://files.pythonhosted.org/packages/f2/48/a3ce59694fa05605fee44273fe2d8b7e9df0d808cdf3914de1771b8986c4/pygeoip-0.3.2-py2.py3-none-any.whl
+        sha256: 1938b9dac7b00d77f94d040b9465ea52c938f3fcdcd318b5537994f3c16aef96
+        size: 20296
+      - type: extra-data
+        filename: selenium-4.55.0-py3-none-any.whl
+        only-arches: [x86_64]
+        url: https://files.pythonhosted.org/packages/0e/b1/690672069f95cc0d3114adc4ee0da87a97a310236f583b7ece3412c61e9e/selenium-4.55.0-py3-none-any.whl
+        sha256: 3fe8cd8ecf5412335ae3947d01f8dd304a1697871af2f09d0387ea614deb1844
+        size: 12253209
+      - type: extra-data
+        filename: sniffio-1.3.1-py3-none-any.whl
+        only-arches: [x86_64]
+        url: https://files.pythonhosted.org/packages/e9/44/75a9c9421471a6c4805dbf2356f7c181a29c1879239abab1ea2cc8f38b40/sniffio-1.3.1-py3-none-any.whl
+        sha256: 2f6da418d1f1e0fddd844478f41680e794e6051915791a034ff65e5f100525a2
+        size: 10235
+      - type: extra-data
+        filename: sortedcontainers-2.4.0-py2.py3-none-any.whl
+        only-arches: [x86_64]
+        url: https://files.pythonhosted.org/packages/32/46/9cb0e58b2deb7f82b84065f37f3bffeb12413f947f9388e4cac22c4621ce/sortedcontainers-2.4.0-py2.py3-none-any.whl
+        sha256: a163dcaede0f1c021485e957a39245190e74249897e2ae4b2aa38595db237ee0
+        size: 29575
+      - type: extra-data
+        filename: soupsieve-4.1.6-py3-none-any.whl
+        only-arches: [x86_64]
+        url: https://files.pythonhosted.org/packages/68/61/738a07f9d9db838bb0b81d3c99f3e0c812cbff141863174fcd6d5dea5517/soupsieve-4.1.6-py3-none-any.whl
+        sha256: 85558f511c7d71e6695637939f3ff5997d54100abeca44df0d02903fe9368808
+        size: 66010
+      - type: extra-data
+        filename: trio-0.35.0-py3-none-any.whl
+        only-arches: [x86_64]
+        url: https://files.pythonhosted.org/packages/0a/c6/77f116686de6b1bb4159ef70d476ef75576ad7819d4eeb783f6efb40f380/trio-0.35.0-py3-none-any.whl
+        sha256: 9a062a029487c1bdbcc1b2543b729a0bde857ce478b1512c84f391f628e0c5c9
+        size: 513178
+      - type: extra-data
+        filename: trio_websocket-0.12.2-py3-none-any.whl
+        only-arches: [x86_64]
+        url: https://files.pythonhosted.org/packages/c7/19/eb640a397bba49ba49ef9dbe2e7e5c04202ba045b6ce2ec36e9cadc51e04/trio_websocket-0.12.2-py3-none-any.whl
+        sha256: df605665f1db533f4a386c94525870851096a223adcb97f72a07e8b4beba45b6
+        size: 21221
+      - type: extra-data
+        filename: typing_extensions-4.16.0-py3-none-any.whl
+        only-arches: [x86_64]
+        url: https://files.pythonhosted.org/packages/49/d3/b8441a820a491ddfc024b0b0cf0393375b75ea13866d9c66727e54c2fc80/typing_extensions-4.16.0-py3-none-any.whl
+        sha256: 481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8
+        size: 45571
+      - type: extra-data
+        filename: urllib3-2.8.1-py3-none-any.whl
+        only-arches: [x86_64]
+        url: https://files.pythonhosted.org/packages/2a/6c/4df62db7d535c9b55abf7dfc92f86f15234eb82f7f45ce9ffc2be9f70743/urllib3-2.8.1-py3-none-any.whl
+        sha256: 12e17a1ecf5a4b92c85b50e43c624b039033bf0ffadb98f77cd8e53fa57b0435
+        size: 137362
+      - type: extra-data
+        filename: websocket_client-1.9.2-py3-none-any.whl
+        only-arches: [x86_64]
+        url: https://files.pythonhosted.org/packages/d5/d2/cc4dc1271e464942db7ee278baae2daa99ee77cb2af744025c04da585a3e/websocket_client-1.9.2-py3-none-any.whl
+        sha256: e1a673830a9c7bfa47b1cd3d5e4178f4c9651d80a4eab02c9c23a1c3ec6250ce
+        size: 95786
+      - type: extra-data
+        filename: wsproto-1.3.2-py3-none-any.whl
+        only-arches: [x86_64]
+        url: https://files.pythonhosted.org/packages/a4/f5/10b68b7b1544245097b2a1b8238f66f2fc6dcaeb24ba5d917f52bd2eed4f/wsproto-1.3.2-py3-none-any.whl
+        sha256: 61eea322cdf56e8cc904bd3ad7573359a242ba65688716b0710a5eb12beab584
+        size: 24405
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: xsser-wrapper
+      - type: file
+        path: io.github.epsylon.XSSer.desktop
+      - type: file
+        path: io.github.epsylon.XSSer.metainfo.xml
+      - type: file
+        path: io.github.epsylon.XSSer.png
