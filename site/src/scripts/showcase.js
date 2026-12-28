@@ -238,7 +238,7 @@ export function initShowcase(root) {
   };
   const scheduleEagerize = () => {
     // Defer offscreen slide preloading until after View Transition & idle so
-    // returning to Discover never triggers a synchronous multi-slide decode burst.
+    // returning to the home page never triggers a synchronous multi-slide decode burst.
     if ('requestIdleCallback' in window) {
       eagerUsesIdle = true;
       eagerTimer = requestIdleCallback(eagerize, { timeout: 1200 });

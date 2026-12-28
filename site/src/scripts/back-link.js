@@ -2,7 +2,7 @@
 // Records the actual in-site origin page on ClientRouter `push` navigations
 // (keyed by Astro's `history.state.index`, persisted in sessionStorage across
 // reloads) so clicking "← ..." returns to whichever page the user came from
-// (Discover, Apps, a filtered category, a Collection, or another App) with
+// (Home, Apps, a filtered category, a Collection, or another App) with
 // scroll position restored via `history.back()`, while gracefully falling back
 // to the SSR href on direct/external visits.
 
@@ -94,7 +94,7 @@ export function bindBackLinks({ signal } = {}) {
     origin = null;
   }
 
-  // Fallback for non-SPA in-site navigation (e.g. full-page load from Discover).
+  // Fallback for non-SPA in-site navigation (e.g. full-page load from the home page).
   if (!origin && document.referrer) {
     try {
       const ref = new URL(document.referrer);
