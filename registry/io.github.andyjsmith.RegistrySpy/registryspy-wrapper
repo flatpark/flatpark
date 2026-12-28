@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+
+# Registry Spy is a PyInstaller bundle unpacked by apply_extra to
+# /app/extra/registryspy. It locates its own Python, Qt and libraries relative
+# to the launcher, so it is exec'd directly. QSettings writes to the XDG config
+# directory, which Flatpak redirects under ~/.var/app/io.github.andyjsmith.RegistrySpy.
+exec /app/extra/registryspy/registryspy "$@"
