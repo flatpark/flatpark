@@ -84,7 +84,7 @@ const fixtures = [
   { name: 'Available', section: 'office', summary: 'Available editor', proprietary: true, license: { label: 'Proprietary' }, sourcePublic: true },
   { name: 'Eta', section: 'office', summary: 'Spreadsheet', arches: ['aarch64'], license: { label: 'MIT' } },
   { name: 'AyuGram', section: 'communication', summary: 'Messenger', license: { label: 'GPL-3.0-with-OpenSSL-exception' } },
-  { name: 'PyMOL GTK', section: 'science', summary: 'Molecular visualization', license: { label: 'LicenseRef-PyMOL-Open-Source AND BSD-3-Clause' } },
+  { name: 'PyMOL GTK', section: 'science', summary: 'Molecular visualization', license: { label: 'LicenseRef-PyMOL-Open-Source AND BSD-3-Clause' }, sourcePublic: true },
 ];
 for (const app of fixtures) {
   writeFileSync(process.env.FLATPARK_DATA_DIR + '/apps/' + app.name + '.json', JSON.stringify({
@@ -93,9 +93,9 @@ for (const app of fixtures) {
 }
 const docs = [{ slug: 'setup', title: 'Installation', headings: ['Install FlatPark'] }];
 const index = buildIndex(await GET().json(), {}, docs);
-for (const name of ['AyuGram', 'PyMOL GTK']) {
-  assert.equal(index.apps.find((app) => app.name === name).license, 'open-source');
-}
+assert.equal(index.apps.find((app) => app.name === 'AyuGram').license, 'open-source');
+// A custom licence is not assumed to be open source, even when its name says so.
+assert.equal(index.apps.find((app) => app.name === 'PyMOL GTK').license, 'source-available');
 const hits = runQuery(index, 'editor').apps;
 const selections = (choices) =>
   Object.fromEntries(Object.entries(choices).map(([group, values]) => [group, new Set(values)]));

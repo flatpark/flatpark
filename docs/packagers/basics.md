@@ -138,7 +138,9 @@ packaging:                    # anything beyond a plain launch
   the same line; the audit fails without one. A release-only or packaging
   repository does not show that the application source is public. When an
   upstream licence becomes open source, fix `project_license` and
-  `policy.proprietary` instead. An app whose licence is unknown and that has
+  `policy.proprietary` instead. When in doubt whether a licence is open
+  source (a custom licence, or one with extra conditions), treat it as not
+  open source: Source Available is safer than a wrong Open Source label. An app whose licence is unknown and that has
   no proprietary marker gets no label.
 - `catalog.subcategories` files the app under the finer filters inside a
   section, such as Development › Database clients or AI › Coding agents. Pick
