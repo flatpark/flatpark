@@ -1,0 +1,45 @@
+id: dev.muimi.cherry
+name: Cherry
+summary: Unofficial YouTube Music client
+website: https://cherry.muimi.dev
+source_url: https://github.com/muimidev/cherry
+build:
+  manifest: dev.muimi.cherry.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64]
+developer:
+  type: person
+  github: muimidev
+catalog:
+  category: AudioVideo
+  subcategories: [music]
+  upstream_approved: true
+  upstream_issues: https://github.com/muimidev/cherry/issues
+  tags:
+    - Music
+    - YouTube
+    - YouTube Music
+    - Lyrics
+    - Music Streaming
+    - Last.fm
+    - GPUI
+update:
+  command: ./resolve-update.sh
+  # The same repository releases Cherry 2 (Electron), which is the package
+  # tools.inane.cherry.electron.
+  stale_ignore: '^v2\.'
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        Cherry keeps your YouTube sign-in encrypted, with the key in the system
+        keyring (GNOME Keyring, KWallet and other Secret Service keyrings). It
+        never saves the sign-in in plain text, so without the keyring every
+        restart signs you out.
+    - permission: --filesystem=~/.var/app/tools.inane.cherry.electron/config/cherry-electron:ro
+      reason: >-
+        Reads the settings, pins, folders and recent playlists of Cherry 2, the
+        earlier Electron app, when you choose Import. Read-only, and only that
+        app's own settings folder.

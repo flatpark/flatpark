@@ -1,0 +1,68 @@
+id: dev.muimi.cherry
+# WebKitGTK 4.1 for the sign-in window, and GStreamer for music videos and some
+# songs, both from the runtime. Runtime as the developer's own Flatpak bundle.
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: cherry
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # A native GPUI window, drawn with Vulkan.
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # YouTube Music: browsing, sign-in and streaming.
+  - --share=network
+  - --socket=pulseaudio
+  # Screen readers: GPUI's AccessKit asks this name for the accessibility bus.
+  - --talk-name=org.a11y.Bus
+  # The key that encrypts the saved sign-in. Declared in flatpark.yml.
+  - --talk-name=org.freedesktop.secrets
+  # Media keys and the desktop's media controls (MPRIS).
+  - --own-name=org.mpris.MediaPlayer2.cherry
+  # The tray icon. Cherry's tray library (tray-icon with ksni) registers under
+  # the connection's unique name when sandboxed, so it needs no --own-name.
+  - --talk-name=org.kde.StatusNotifierWatcher
+  # On KDE, the window's own title bar follows Plasma's buttons and colours.
+  - --filesystem=xdg-config/kdeglobals:ro
+  - --filesystem=xdg-config/kwinrc:ro
+  - --filesystem=xdg-config/kdedefaults:ro
+  # Importing from Cherry 2 (the Electron app), installed natively or from
+  # FlatPark. Read-only; the second is declared in flatpark.yml.
+  - --filesystem=xdg-config/cherry-electron:ro
+  - --filesystem=~/.var/app/tools.inane.cherry.electron/config/cherry-electron:ro
+  # Not granted by default; the metainfo gives the override:
+  #   --filesystem=xdg-run/discord-ipc-0 and
+  #   --filesystem=xdg-run/app/com.discordapp.Discord:ro -> Discord status
+modules:
+  - name: cherry
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 cherry-wrapper /app/bin/cherry
+      - install -Dm644 dev.muimi.cherry.desktop /app/share/applications/dev.muimi.cherry.desktop
+      - install -Dm644 dev.muimi.cherry.metainfo.xml /app/share/metainfo/dev.muimi.cherry.metainfo.xml
+      - install -Dm644 dev.muimi.cherry.png /app/share/icons/hicolor/512x512/apps/dev.muimi.cherry.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: cherry.tar.gz
+        only-arches:
+          - x86_64
+        url: https://github.com/muimidev/cherry/releases/download/v3.0.0/Cherry-3.0.0-linux-x86_64.tar.gz
+        sha256: 1ae63e71f6b7e39a42dd808d0423d8419f47fa9ff308b5ee3defa5d164c7fce1
+        size: 42208025
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: cherry-wrapper
+      - type: file
+        path: dev.muimi.cherry.desktop
+      - type: file
+        path: dev.muimi.cherry.metainfo.xml
+      - type: file
+        path: dev.muimi.cherry.png
