@@ -12,14 +12,14 @@ set -eu
 (set -o pipefail) 2> /dev/null && set -o pipefail || true
 
 # Runs offline at install time inside org.freedesktop.Platform. Upstream ships
-# Netcatty as a plain FHS .deb: the whole Electron application tree lives under
-# /opt/Netcatty (Chromium, the React/xterm.js app resources and the `netcatty`
-# launcher), plus desktop entries, icons and docs. Keep the application
-# directory at /app/extra/netcatty, the stable path the wrapper execs.
+# Netcatty as a plain FHS .deb: the application directory lives under
+# /usr/lib/netcatty (the native `netcatty` binary and its resources/ with et,
+# mosh-client and ffmpeg; /opt/Netcatty and an Electron tree before 2.0.0),
+# plus a desktop entry and icon. Keep the application directory at
+# /app/extra/netcatty, the stable path the wrapper execs.
 #
-# Not staged: the MIME cache, icon cache, update-alternatives, AppArmor and
-# chrome-sandbox setuid bits from the .deb's maintainer scripts, none of which
-# apply inside Flatpak. The desktop file, icon and AppStream metainfo are
+# Not staged: the /usr/bin symlinks, MIME cache and icon cache from the .deb's
+# maintainer scripts, none of which apply inside Flatpak. The desktop file, icon and AppStream metainfo are
 # shipped by the manifest at *build* time, because extra-data is fetched later
 # on the user's machine and anything Flatpak must export cannot come from here.
 
@@ -57,20 +57,36 @@ case "$exec_line" in
     app_path="$(printf '%s\n' "$exec_line" | awk '{print $1}')"
     ;;
 esac
-app_dir="$(dirname "$app_path")"
 launcher="$(basename "$app_path")"
+case "$app_path" in
+  /*)
+    app_dir="$(dirname "$app_path")"
+    ;;
+  *)
+    # A bare command name (2.0.0: Exec=netcatty) resolves through a /usr/bin
+    # symlink that the .deb's postinst creates, so it is not in the payload.
+    # Find the application directory holding that executable instead; exactly
+    # one candidate, or the layout changed in a way worth a look.
+    app_dir=""
+    for d in stage/opt/* stage/usr/lib/*; do
+      [ -f "$d/$launcher" ] && [ -x "$d/$launcher" ] || continue
+      [ -z "$app_dir" ] || { echo "several directories hold $launcher in .deb" >&2; exit 1; }
+      app_dir="${d#stage}"
+    done
+    app_path="$app_dir/$launcher"
+    ;;
+esac
 
 [ -n "$app_path" ] && [ -x "stage$app_dir/$launcher" ] || { echo "netcatty binary not found in .deb: $app_path" >&2; exit 1; }
-# The Electron app resolves its resources next to the executable, so the whole
+# The app resolves its resources next to the executable, so the whole
 # application directory moves as one.
 mv "stage$app_dir" netcatty
 rm -rf stage "$deb"
 [ -x "netcatty/$launcher" ] || { echo "netcatty binary missing after stage" >&2; exit 1; }
 
-# The .deb records chrome-sandbox setuid. Chromium goes through zypak here, so
-# that helper is never used, and a system-wide install would otherwise write a
-# setuid-root binary into the deploy tree. Clear the bits explicitly rather than
-# via a tar option, which would put every mode at the mercy of the umask
+# 1.x recorded chrome-sandbox setuid, and a system-wide install would write any
+# setuid-root binary as-is into the deploy tree; nothing here needs one. Clear
+# the bits explicitly rather than via a tar option, which would put every mode at the mercy of the umask
 # apply_extra happens to run under.
 chmod -R a-s netcatty
 

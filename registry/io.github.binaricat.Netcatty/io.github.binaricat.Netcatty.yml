@@ -2,49 +2,43 @@ id: io.github.binaricat.Netcatty
 runtime: org.freedesktop.Platform
 runtime-version: "26.08"
 sdk: org.freedesktop.Sdk
-# Electron app: use the Electron base app, which ships zypak. zypak redirects
-# Chromium's SUID sandbox onto the Flatpak sandbox, so Netcatty keeps Chromium's
-# internal sandbox instead of launching with --no-sandbox. The base is a
-# prebuilt ref merged in at build time; the official upstream application tree
-# is fetched as extra-data and left unmodified.
-base: org.electronjs.Electron2.BaseApp
-base-version: "26.08"
+# Netcatty 2.x is a native Rust app (GPUI); 1.x was Electron and used the
+# Electron base app and zypak, which 2.x no longer needs. The official upstream
+# application tree is fetched as extra-data and left unmodified.
 command: netcatty
 separate-locales: false
 build-options:
   no-debuginfo: true
 finish-args:
-  # Electron (Chromium) client. The prebuilt tree bundles Chromium, its ffmpeg
-  # and swiftshader libraries and every xterm/SFTP dependency; the GTK3, NSS,
-  # ATK, CUPS, DRM/GBM, ALSA and X11 stacks it links come from
+  # GPUI window. The tree bundles its own et, mosh-client and ffmpeg/ffplay;
+  # Vulkan, xcb/xkbcommon, Wayland and fontconfig come from
   # org.freedesktop.Platform 26.08.
   - --share=ipc
-  # SSH, SFTP, Telnet, Mosh and update-check traffic.
+  # SSH, SFTP, Telnet, Mosh, ET, RDP/VNC and update-check traffic.
   - --share=network
   - --socket=wayland
   - --socket=fallback-x11
-  # Chromium compositing for the terminal panes and SFTP browser.
+  # GPUI renders through Vulkan.
   - --device=dri
-  # The terminal bell and the accessibility signals of the terminal workspace.
+  # Remote audio of RDP sessions and playback of session recordings (the
+  # bundled ffplay).
   - --socket=pulseaudio
-  # Desktop notifications.
+  # Terminal notifications (OSC 9/777), sent with notify-send.
   - --talk-name=org.freedesktop.Notifications
-  # Stored credentials are encrypted via the Secret Service (Electron
-  # safeStorage); without this the keychain cannot unlock across launches.
+  # Stored credentials live in the Secret Service keyring; without this the
+  # vault cannot be unlocked across launches.
   - --talk-name=org.freedesktop.secrets
-  # Strip a leaked ELECTRON_RUN_AS_NODE from the sandbox env so the app, and
-  # zypak's spawned child/zygote processes, which the wrapper's own `unset`
-  # cannot reach, never start as plain Node.
-  - --unset-env=ELECTRON_RUN_AS_NODE
   # Deliberately NOT granted by default (the app works without them; users opt
   # in per the metainfo notes via `flatpak override`):
-  #   --filesystem=~/.ssh:ro   -> reuse host SSH keys/config
+  #   --filesystem=~/.ssh:ro   -> reuse host SSH keys and known_hosts
+  #   --socket=ssh-auth        -> authenticate through the host ssh-agent
   #   --device=all             -> serial-port connections
   #   --filesystem=home        -> browse the whole home tree in the SFTP browser
-  # File open/save otherwise goes through the portal; the app's own vault and
-  # settings follow XDG_CONFIG_HOME into the per-app config dir
-  # (~/.var/app/<id>/config/): Flatpak redirects the XDG dirs, not $HOME itself,
-  # which is why host keys still need the ~/.ssh:ro override above.
+  # File open/save otherwise goes through the portal; the app's vault and
+  # settings follow XDG_DATA_HOME/XDG_CONFIG_HOME into the per-app dirs
+  # (~/.var/app/<id>/), where 2.x also finds and imports the 1.x Electron data
+  # on first run. Flatpak redirects the XDG dirs, not $HOME itself, which is
+  # why host keys still need the ~/.ssh:ro override above.
 modules:
   - name: netcatty
     buildsystem: simple
@@ -60,16 +54,16 @@ modules:
         filename: netcatty.deb
         only-arches:
           - x86_64
-        url: https://github.com/binaricat/Netcatty/releases/download/v1.2.4/Netcatty-1.2.4-linux-amd64.deb
-        sha256: 8aae00c109bb6c4dee1fd10d791aec4cd17ecea7022456187dab5f498bd4c2b4
-        size: 164339572
+        url: https://github.com/binaricat/Netcatty/releases/download/v2.0.0/Netcatty-2.0.0-linux-amd64.deb
+        sha256: 89cbdbc00d1635792e94517c43869e435f7bbcc04be8aade5582908a8b317f50
+        size: 76019964
       - type: extra-data
         filename: netcatty.deb
         only-arches:
           - aarch64
-        url: https://github.com/binaricat/Netcatty/releases/download/v1.2.4/Netcatty-1.2.4-linux-arm64.deb
-        sha256: 4ee780b36ad83011051c8d9d86b13e1b7a2f36fb382d976a23acccec4ace0818
-        size: 163854228
+        url: https://github.com/binaricat/Netcatty/releases/download/v2.0.0/Netcatty-2.0.0-linux-arm64.deb
+        sha256: dc6565a6b0aaa7059fc073a225f6328317d2bc70a3bfb9c855a1d0c449e3839b
+        size: 73926644
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh
