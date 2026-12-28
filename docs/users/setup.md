@@ -37,9 +37,17 @@ system-wide too. If Flathub is already set up, the second command does nothing.
 
 ## Installing from an app's page
 
-Every app page shows its id and an **Install** button that copies the install
-command. Its menu also offers a `.flatpakref` file, which opens in your software
-centre (GNOME Software, KDE Discover).
+The app's page lists its id. Click **Install** to copy the command and open a
+dialog.
+Choose **Current user only** there if you added the remotes with `--user`.
+The dialog copies the command again when you switch and remembers your choice
+for next time. If you haven't added the remotes yet, expand the **First time?**
+section and run the setup commands first. Paste the install command into a
+terminal and run it.
+
+The Install menu also offers a `.flatpakref` file, which opens in your software
+centre (GNOME Software, KDE Discover). If the app page lists **Required host
+setup**, follow those steps too.
 
 The remote is signed with one key, and your client checks every download
 against it. [Trust & safety](../project/trust.md) explains what that covers.

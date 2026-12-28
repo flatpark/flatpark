@@ -24,15 +24,16 @@ When you install or update an app, two servers are involved:
 FlatPark doesn't collect IP addresses or other personal information itself,
 and sells nothing.
 
-To show how many people install each app, FlatPark counts installs and updates
-as they happen. Flatpak itself tells the server which app it is fetching (the
-`Flatpak-Ref` header), which version of it, and whether it is an update;
-FlatPark records only that, plus the country Cloudflare's edge reports, as an
-anonymous tally. No IP
-address, user agent or anything else that could identify you or your machine
-is stored. Pulls from cloud data centers, nearly all of them build machines
-preinstalling apps into OS images, are left out of the public numbers, so they
-count people. The daily totals are public at
+To show how many people install each app, FlatPark counts repository downloads.
+The count is taken on Cloudflare, where the repository is hosted on R2: a
+Cloudflare Worker in front of the repository records one row per download in
+Cloudflare's Analytics Engine as the request passes through. FlatPark doesn't
+capture or store IP addresses. Each row holds only the Flatpak ref, commit and
+previous commit if this is an update, along with client and distribution
+versions, architecture, country, network provider and response status. It
+stores no raw user agent, and nothing finer than the country for location.
+The public counts exclude downloads from known cloud and CI networks using the
+network's autonomous system number (ASN). The daily totals are public at
 [dl.flatpark.org/stats/](https://dl.flatpark.org/stats/totals.json).
 
 ## Terms

@@ -54,7 +54,8 @@ A project's `mise.toml` (or `.tool-versions`) works inside the app as it does
 on your system, with three differences that come from the sandbox:
 
 - **The app has to see the folder.** Most IDEs see your Documents folder;
-  give access to another place with
+  coding agents get access to your home folder by default. If the project is
+  outside the app's granted folders, give it access with
   `flatpak override --user --filesystem=/path/to/projects <app-id>`
   ([flatpak override](override.md)).
 - **Trust it again inside the app.** mise asks before it uses a project's

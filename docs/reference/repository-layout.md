@@ -45,5 +45,14 @@ bash tests/run-tests.sh update       # only tests/update/
 bash tests/run-tests.sh -v test_alert  # one test, with its output
 ```
 
-A pull request that only changes `registry/<id>/` directories skips the suite
-in `pr-checks`; any other change runs it.
+The `lint-and-test` job in `pr-checks` scopes its checks to the changes:
+
+- `none`: additions or edits only to files the checks don't read, such as
+  workflows or root Markdown files. Deleting or renaming one of these files
+  still triggers the docs link check.
+- `docs`: documentation-only changes run the approvals check and the site
+  build tests, which check relative docs links.
+- `app`: changes confined to individual `registry/<id>/` directories validate
+  and audit the affected apps without running the shell suite.
+- `full`: changes outside those scopes run the catalog-wide descriptor checks
+  and the shell suite.

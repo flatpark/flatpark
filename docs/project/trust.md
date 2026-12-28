@@ -25,17 +25,15 @@ A few apps that people want have no usable official Linux release. For those,
 a public [build repository](../packagers/basics.md#build-repositories) builds or bundles the app
 the way upstream does, without changes and within upstream's licence, and the
 package downloads that release at install time like any other. The app's page
-links to that repository for source and support, because upstream does not
-know about it.
+links to that repository for source.
 
-Open-source apps get nothing injected into their process. Upstream doesn't
-know about a package it never approved, so the "Report an issue" link, on the
-site and in the software centre alike, goes to FlatPark's bug form, and a bug
-that turns out to be the app's is passed on to upstream from there. A
-closed-source app occasionally needs an adaptation for a
+Open-source apps get nothing injected into their process. For every package,
+the **Report an issue** link on the site and in the software centre opens
+FlatPark's bug form with the app id filled in. We pass bugs in the app on to
+its developer. A closed-source app occasionally needs an adaptation for a
 feature to work in the sandbox (an `LD_PRELOAD` shim, for example). It is
-reviewed, the app's page shows it, and the description says exactly what it is
-and why.
+reviewed, the app's page shows it, and the description says exactly what it
+is and why.
 
 ## Pinned and signed
 
@@ -58,8 +56,10 @@ FlatPark prefers the minimum `finish-args` that still let an app work. A broad
 grant like `--filesystem=home` or running host commands is the default only
 after review, when the app's main feature needs it or leaving it out would take
 more overrides than a user can be expected to manage. Every app page lists its
-exact permissions with a plain-language risk label, and marks the risky ones in
-colour, so you can see what an app can reach before installing it.
+exact permissions so you can see what an app can reach before installing it.
+Red flags sensitive access to the host, other apps or credentials. Amber flags
+broad access to files, devices or services. The colours are review hints for
+individual permissions. The page shows the package's reasons where declared.
 
 Capabilities an app doesn't strictly need are **left off by default**. Where an
 app can do more with a broader permission, its page documents the `flatpak

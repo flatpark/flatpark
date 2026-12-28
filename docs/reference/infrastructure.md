@@ -95,7 +95,8 @@ header comment in its source explains why it sits on `delta-indexes/*` and
 what it stores (no IP, no raw user agent). `site-stats.yml` rolls the rows
 up daily at 01:30 UTC into `dl.flatpark.org/stats/daily/*.json` and
 `stats/totals.json`. Analytics Engine keeps three months, so the daily files
-are the only long-term record.
+are the only long-term record. To recompute daily files from a given date,
+run `site-stats.yml` with its `rebuild_from` input.
 
 The same run counts each app's upstream GitHub stars into `stats/stars.json`
 (`site/tools/fetch-stars.mjs`). The site reads both files on its next publish

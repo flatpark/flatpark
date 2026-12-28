@@ -37,8 +37,10 @@ order: 7
 
 ## Reporting a problem
 
-Open an issue with the **App problem** form at
-[github.com/flatpark/flatpark/issues/new/choose](https://github.com/flatpark/flatpark/issues/new/choose).
+Click **Report an issue** on the app's page to open FlatPark's **App problem**
+form with its id filled in. For a problem with installing or updating in
+general, open the [App problem form](https://github.com/flatpark/flatpark/issues/new?template=1-bug.yml)
+directly and enter `none` for the app id.
 It asks for two outputs:
 
 - `rpak doctor <app-id>`: your distribution, desktop, flatpak setup,
