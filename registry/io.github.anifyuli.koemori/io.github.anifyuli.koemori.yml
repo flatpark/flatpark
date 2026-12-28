@@ -1,0 +1,61 @@
+id: io.github.anifyuli.koemori
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+command: koemori
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  # The effects themselves: a virtual microphone through the host's sound server.
+  - --socket=pulseaudio
+  # Moving recording apps onto the virtual source. pipewire-pulse only lets a
+  # sandboxed client do that when it was granted all devices (it then counts as
+  # a "Manager"); tested without it on Suzune: streams stay put and the effects
+  # have no effect. Also covers the GPU.
+  - --device=all
+  # The tray icon, for switching presets with the window closed.
+  - --talk-name=org.kde.StatusNotifierWatcher
+modules:
+  - name: koemori
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 koemori-wrapper /app/bin/koemori
+      - install -Dm644 io.github.anifyuli.koemori.desktop /app/share/applications/io.github.anifyuli.koemori.desktop
+      - install -Dm644 io.github.anifyuli.koemori.metainfo.xml /app/share/metainfo/io.github.anifyuli.koemori.metainfo.xml
+      - install -Dm644 io.github.anifyuli.koemori.svg /app/share/icons/hicolor/scalable/apps/io.github.anifyuli.koemori.svg
+      # The tray icon, by name: the panel gives it its own colour.
+      - install -Dm644 io.github.anifyuli.koemori-symbolic.svg /app/share/icons/hicolor/symbolic/apps/io.github.anifyuli.koemori-symbolic.svg
+    sources:
+      # Opens the AppImage offline, without running it. Outside the managed
+      # block, which the updater rewrites.
+      - type: extra-data
+        filename: appimage-tools.tar.xz
+        only-arches: [x86_64]
+        url: https://github.com/flatpark/prebuilt/releases/download/appimage-tools-v3/appimage-tools-appimage-tools-v3-fd-26.08-x86_64.tar.xz
+        sha256: 2ad7847e871c2f7f24506ecf202ea971ab684aaa457e2f6a594f6bfac96f1297
+        size: 57508
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: koemori.AppImage
+        only-arches: [x86_64]
+        url: https://github.com/Anifyuli/koemori/releases/download/v0.1.0/Koemori_Purevoice-0.1.0-x86_64.AppImage
+        sha256: 3e0b14bba06609a8b4cc6321a4b2e89958172d024652e17a3c315ed543c8e316
+        size: 47684088
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: koemori-wrapper
+      - type: file
+        path: io.github.anifyuli.koemori.desktop
+      - type: file
+        path: io.github.anifyuli.koemori.metainfo.xml
+      - type: file
+        path: io.github.anifyuli.koemori.svg
+      - type: file
+        path: io.github.anifyuli.koemori-symbolic.svg
