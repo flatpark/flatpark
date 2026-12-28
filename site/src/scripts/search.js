@@ -665,9 +665,9 @@ export function initSearch(strings, { signal } = {}) {
     const options = {
       categories,
       license: [
-        ['open-source', strings.searchFilterOpenSource],
-        ['source-available', strings.searchFilterSourceAvailable],
-        ['proprietary', strings.searchFilterProprietary],
+        ['open-source', strings.searchFilterOpenSource, strings.searchFilterOpenSourceTitle],
+        ['source-available', strings.searchFilterSourceAvailable, strings.searchFilterSourceAvailableTitle],
+        ['proprietary', strings.searchFilterProprietary, strings.searchFilterProprietaryTitle],
       ],
       arches: [['aarch64', 'aarch64'], ['x86_64', 'x86_64']],
     };
@@ -680,8 +680,8 @@ export function initSearch(strings, { signal } = {}) {
       <details name="search-filter-group" class="min-w-0 rounded-lg bg-surface">
         <summary data-filter-group="${group}" class="cursor-pointer rounded-lg px-2 py-1.5 font-medium text-ink hover:bg-surface-hover data-[selected=true]:text-brand">${escapeHtml(labels[group])} <span class="tabular-nums"></span></summary>
         <div role="group" aria-label="${escapeHtml(labels[group])}" class="grid max-h-[min(26vh,10rem)] grid-cols-2 overflow-y-auto overscroll-contain px-1 pb-1 sm:grid-cols-1 [@media(max-height:400px)]:max-h-none">
-          ${options[group].map(([value, label]) => `
-            <label class="flex cursor-pointer items-start gap-1.5 rounded px-1 py-1 text-ink hover:bg-surface-hover">
+          ${options[group].map(([value, label, title]) => `
+            <label${title ? ` title="${escapeHtml(title)}"` : ''} class="flex cursor-pointer items-start gap-1.5 rounded px-1 py-1 text-ink hover:bg-surface-hover">
               <input type="checkbox" name="${group}" value="${escapeHtml(value)}" class="mt-0.5 shrink-0 accent-brand">
               <span class="min-w-0 wrap-break-word">${escapeHtml(label)} <span class="text-muted tabular-nums">(0)</span></span>
             </label>`).join('')}

@@ -56,7 +56,7 @@ developer:
   github: FlatParkDev
 catalog:
   category: Utility
-  classification: source-available
+  source_public: true # https://example.org/source
   optional_overrides:
     - id: read-and-write-home
       detail: {en: Access project files by path.}
@@ -159,9 +159,11 @@ assert_contains "$detail" ">Classification<"
 assert_contains "$detail" ">Source Available<"
 assert_contains "$detail" 'href="https://example.org/terms"'
 assert_contains "$detail" ">Proprietary<"
-assert_contains "$site_out/zh-Hans/apps/io.flatpark.TestOne/index.html" ">源码可用<"
+assert_contains "$site_out/zh-Hans/apps/io.flatpark.TestOne/index.html" ">源码公开<"
 assert_contains "$site_out/search-index.json" '"license":"source-available"'
 assert_contains "$index" '"searchFilterSourceAvailable":"Source Available"'
+assert_contains "$detail" "title=\"The source code is public, but the license isn't open source\""
+assert_contains "$index" '"searchFilterSourceAvailableTitle":"The source code is public, but the license'
 # Install counts and upstream stars on detail pages, install/star sorting on the
 # browse page, and the metric toggle beside Popular on the home page.
 assert_contains "$detail" "Home folder (read and write)"

@@ -98,14 +98,18 @@ printf '#!/bin/sh\nexport LD_PRELOAD=/app/lib/shim.so\nexec /app/extra/app "$@"\
 out="$($AUDIT "$pk/flatpark.yml" 2>&1)"; rc=$?
 assert_eq "$rc" "1"
 printf '%s' "$out" | grep -qF '"injected-code"' || { echo "FAIL: undeclared LD_PRELOAD not reported"; exit 1; }
-printf 'catalog:\n  classification: "source-available" # upstream licence\npackaging:\n  - kind: injected-code\n    detail: Reports a fixed PID to the tray code.\n' >> "$pk/flatpark.yml"
+printf 'catalog:\n  source_public: true # https://example.org/LICENSE\npackaging:\n  - kind: injected-code\n    detail: Reports a fixed PID to the tray code.\n' >> "$pk/flatpark.yml"
 $AUDIT "$pk/flatpark.yml" >/dev/null 2>&1
 assert_eq "$?" "0"
-sed -i 's/"source-available"/"public"/' "$pk/flatpark.yml"
+sed -i 's|source_public: true # https://example.org/LICENSE|source_public: false|' "$pk/flatpark.yml"
 out="$($AUDIT "$pk/flatpark.yml" 2>&1)"; rc=$?
 assert_eq "$rc" "1"
-printf '%s' "$out" | grep -qF "catalog.classification must be one of" || { echo "FAIL: invalid classification not reported"; exit 1; }
-sed -i 's/"public"/"source-available"/' "$pk/flatpark.yml"
+printf '%s' "$out" | grep -qF "catalog.source_public must be true" || { echo "FAIL: source_public: false not rejected"; exit 1; }
+sed -i 's|source_public: false|source_public: true # upstream licence|' "$pk/flatpark.yml"
+out="$($AUDIT "$pk/flatpark.yml" 2>&1)"; rc=$?
+assert_eq "$rc" "1"
+printf '%s' "$out" | grep -qF "needs a comment linking the evidence" || { echo "FAIL: source_public without evidence not rejected"; exit 1; }
+sed -i 's|source_public: true # upstream licence|source_public: true # https://example.org/LICENSE|' "$pk/flatpark.yml"
 sed -i 's/proprietary: true/proprietary: false/' "$pk/flatpark.yml"
 out="$($AUDIT "$pk/flatpark.yml" 2>&1)"; rc=$?
 assert_eq "$rc" "1"

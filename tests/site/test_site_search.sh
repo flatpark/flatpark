@@ -81,7 +81,7 @@ const fixtures = [
   { name: 'Delta', section: 'ai', arches: ['x86_64'], license: { label: 'NOASSERTION' } },
   { name: 'Epsilon', section: 'development', proprietary: false, license: null },
   { name: 'Zeta', section: 'office', license: { label: 'MIT AND LicenseRef-Custom' } },
-  { name: 'Available', section: 'office', summary: 'Available editor', proprietary: true, license: { label: 'Proprietary' }, classification: 'source-available' },
+  { name: 'Available', section: 'office', summary: 'Available editor', proprietary: true, license: { label: 'Proprietary' }, sourcePublic: true },
   { name: 'Eta', section: 'office', summary: 'Spreadsheet', arches: ['aarch64'], license: { label: 'MIT' } },
   { name: 'AyuGram', section: 'communication', summary: 'Messenger', license: { label: 'GPL-3.0-with-OpenSSL-exception' } },
   { name: 'PyMOL GTK', section: 'science', summary: 'Molecular visualization', license: { label: 'LicenseRef-PyMOL-Open-Source AND BSD-3-Clause' } },

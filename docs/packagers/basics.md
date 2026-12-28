@@ -86,7 +86,7 @@ catalog:
   category: Office
   subcategories: [documents] # optional, slugs from categories.md
   tags: [Example, Demo]
-  classification: source-available  # optional, see below
+  source_public: true         # only when the licence isn't open source; cite evidence
   upstream_approved: true     # only with a row in upstream-approvals.md
   stars_repo: owner/name      # only when source_url is not upstream's repo; or none
   interface: cli              # gui (default) | cli | web; required for Terminal=true
@@ -122,17 +122,24 @@ packaging:                    # anything beyond a plain launch
   map in `scripts/lib/catalog-sections.mjs`. Flathub's "Productivity" is its label
   for `Office`. Whether an app is a
   command-line tool isn't a category: its category stays what the tool is for.
-- `catalog.classification` sets the label on the app page and in search.
-  Use `open-source` for software distributed under an open-source licence,
-  `source-available` for public application source with unclear or restrictive
-  terms, and `proprietary` for closed-source software. Check the source and
-  terms for the release FlatPark packages and cite the upstream evidence in
-  the descriptor. A release-only or packaging repository does not establish
-  that the application source is public.
-  When the field is omitted, the site uses recognized open-source licences
-  and existing proprietary markers. It leaves unresolved cases unlabeled.
-  Keep the actual licence in `project_license` and set `policy.proprietary`
-  according to the existing packaging rules.
+- `catalog.source_public` says the application's source code is public. The
+  app page and search label every app with one of three tiers, each with a
+  hover tooltip:
+  - **Open Source**: every licence in `project_license` is open source. This
+    comes from the licence alone and needs no field.
+  - **Source Available** (源码公开): the licence is not open source (custom,
+    non-commercial, Commons Clause and the like), but `source_public: true`
+    says the source is public.
+  - **Proprietary**: the licence is not open source and the source is not
+    public.
+
+  Set `source_public: true` only after checking the source and terms of the
+  release FlatPark packages, and put a link to that evidence in a comment on
+  the same line; the audit fails without one. A release-only or packaging
+  repository does not show that the application source is public. When an
+  upstream licence becomes open source, fix `project_license` and
+  `policy.proprietary` instead. An app whose licence is unknown and that has
+  no proprietary marker gets no label.
 - `catalog.subcategories` files the app under the finer filters inside a
   section, such as Development › Database clients or AI › Coding agents. Pick
   from the fixed list in [categories](categories.md), which gives examples of
