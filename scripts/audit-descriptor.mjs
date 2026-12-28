@@ -162,6 +162,13 @@ const UPSTREAM_LISTS = {
     else if (section === 'build' && k === 'branch') buildBranch = unquote(v);
     else if (section === 'catalog' && k === 'stars_repo') starsRepo = unquote(v);
     else if (section === 'catalog' && k === 'upstream_issues') upstreamIssues = unquote(v);
+    else if (section === 'catalog' && k === 'source_public') {
+      if (unquote(v.replace(/\s+#.*$/, '')) !== 'true') {
+        fail('catalog.source_public must be true when set; leave it out otherwise');
+      } else if (!/#.*https?:\/\//.test(v)) {
+        fail('catalog.source_public needs a comment linking the evidence that the source is public');
+      }
+    }
     else if (section === 'catalog' && k === 'category') category = unquote(v);
     else if (section === 'catalog' && k === 'interface') iface = unquote(v);
     else if (section === 'update' && k === 'command') updateCommand = unquote(v);
