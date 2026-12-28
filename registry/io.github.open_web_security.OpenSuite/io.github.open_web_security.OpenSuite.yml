@@ -1,0 +1,72 @@
+id: io.github.open_web_security.OpenSuite
+# Java Swing application; the official AppImage carries its own Java 25 runtime,
+# the ZAP scan engine and the Chromium testing browser. The GTK3, NSS, CUPS,
+# ATK, ALSA and X11 stacks they link come from org.freedesktop.Platform 26.08.
+runtime: org.freedesktop.Platform
+runtime-version: '26.08'
+sdk: org.freedesktop.Sdk
+command: opensuite
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # The proxy, scanner, bundled browser and update check use the network.
+  - --share=network
+  # Java AWT draws through X11 (XWayland on Wayland desktops); shared memory
+  # for the X11 connection.
+  - --share=ipc
+  - --socket=x11
+  # GPU rendering for the bundled Chromium and Java.
+  - --device=dri
+  # Without home access, $HOME is a throwaway overlay. Persist the whole
+  # sandbox home under ~/.var/app/io.github.open_web_security.OpenSuite, so
+  # the app's .opensuite state, Java preferences and default project files
+  # survive restarts without exposing the host home folder.
+  - --persist=.
+  # Java's Swing file chooser does not use the desktop portal; Documents is
+  # visible for choosing projects and exports. More folders are opt-in in the
+  # metainfo.
+  - --filesystem=xdg-documents
+modules:
+  - name: opensuite
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 opensuite-wrapper /app/bin/opensuite
+      - install -Dm644 SeedPrefs.java /app/share/opensuite/SeedPrefs.java
+      - install -Dm644 io.github.open_web_security.OpenSuite.desktop /app/share/applications/io.github.open_web_security.OpenSuite.desktop
+      - install -Dm644 io.github.open_web_security.OpenSuite.metainfo.xml /app/share/metainfo/io.github.open_web_security.OpenSuite.metainfo.xml
+      - install -Dm644 io.github.open_web_security.OpenSuite.png /app/share/icons/hicolor/256x256/apps/io.github.open_web_security.OpenSuite.png
+    sources:
+      # The two-tool stack that lets apply_extra open the AppImage offline with
+      # no libfuse: appimage-offset prints the appended-SquashFS byte offset and
+      # unsquashfs unpacks from it. Kept OUTSIDE the managed block: update-pins
+      # rebuilds that block from the resolver output.
+      - type: extra-data
+        filename: appimage-tools.tar.xz
+        only-arches:
+          - x86_64
+        url: https://github.com/flatpark/prebuilt/releases/download/appimage-tools-v3/appimage-tools-appimage-tools-v3-fd-26.08-x86_64.tar.xz
+        sha256: 2ad7847e871c2f7f24506ecf202ea971ab684aaa457e2f6a594f6bfac96f1297
+        size: 57508
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: opensuite.appimage
+        only-arches:
+          - x86_64
+        url: https://github.com/open-web-security/open-suite/releases/download/20261227-200245/opensuite-linux-x64.appimage
+        sha256: 9b2654ee747a7ff41136ea51e4632137e1889c38de9f717b0ba810f69e9f4530
+        size: 458852856
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: opensuite-wrapper
+      - type: file
+        path: SeedPrefs.java
+      - type: file
+        path: io.github.open_web_security.OpenSuite.desktop
+      - type: file
+        path: io.github.open_web_security.OpenSuite.metainfo.xml
+      - type: file
+        path: io.github.open_web_security.OpenSuite.png
