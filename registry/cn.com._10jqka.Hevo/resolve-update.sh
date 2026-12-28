@@ -17,9 +17,9 @@ need curl; need jq
 # connections from GitHub's runners now and then (#883), hence the retries.
 entry="https://download.10jqka.com.cn/index/download/id/275/"
 url="$(curl -fsS --retry 3 --retry-all-errors -A 'Mozilla/5.0' -o /dev/null -w '%{redirect_url}' "$entry")"
-[[ "$url" =~ ^https://[^/]+\.thsi\.cn/.*/THS_hevo_gc_([0-9]+(\.[0-9]+)+)\.exe$ ]] || { echo "unexpected download link: ${url:-none}" >&2; exit 1; }
+[[ "$url" =~ ^https://[a-zA-Z0-9.-]+\.thsi\.cn/[^[:space:]\?#]*/THS_hevo_gc_([0-9]+(\.[0-9]+)+)\.exe$ ]] || { echo "unexpected download link: ${url:-none}" >&2; exit 1; }
 version="${BASH_REMATCH[1]}"
-last_modified="$(curl -fsSI --retry 3 --retry-all-errors "$url" | sed -n 's/^[Ll]ast-[Mm]odified:[[:space:]]*//p' | tr -d '\r')"
+last_modified="$(curl -fsSI --globoff --retry 3 --retry-all-errors "$url" | sed -n 's/^[Ll]ast-[Mm]odified:[[:space:]]*//p' | tr -d '\r')"
 date="$(date -u -d "$last_modified" +%Y-%m-%d 2>/dev/null || date -u +%Y-%m-%d)"
 echo "resolved THS Hevo $version ($date): $url" >&2
 

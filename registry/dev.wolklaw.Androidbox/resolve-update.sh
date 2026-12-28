@@ -9,15 +9,15 @@ import urllib.request
 
 repo = "Wolklaw/AndroidBox"
 
-def fetch(url, headers=None):
+def fetch(url, headers=None, token=None):
     request = urllib.request.Request(url, headers=headers or {})
+    if token:
+        request.add_unredirected_header("Authorization", f"Bearer {token}")
     with urllib.request.urlopen(request, timeout=30) as response:
         return response.read()
 
 api_headers = {"Accept": "application/vnd.github+json"}
-if token := os.environ.get("GITHUB_TOKEN"):
-    api_headers["Authorization"] = f"Bearer {token}"
-release = json.loads(fetch(f"https://api.github.com/repos/{repo}/releases/latest", api_headers))
+release = json.loads(fetch(f"https://api.github.com/repos/{repo}/releases/latest", api_headers, os.environ.get("GITHUB_TOKEN")))
 tag = release["tag_name"]
 if not re.fullmatch(r"v\d+\.\d+\.\d+", tag):
     raise SystemExit(f"unexpected Androidbox release tag: {tag}")

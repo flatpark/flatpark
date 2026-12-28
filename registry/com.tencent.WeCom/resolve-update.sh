@@ -14,8 +14,9 @@ need curl; need jq
 
 entry="https://work.weixin.qq.com/wework_admin/commdownload?platform=win&from=wwindex"
 url="$(curl -fsS -o /dev/null -w '%{redirect_url}' "$entry")"
-[[ "$url" =~ /WeCom_([0-9][0-9.]*[0-9])\.exe$ ]] || { echo "unexpected download link: ${url:-none}" >&2; exit 1; }
-version="${BASH_REMATCH[1]}"
+# Check the authority before probing the redirect target.
+[[ "$url" =~ ^https://dldir1\.qq\.com(/[^[:space:]\?#]*)?/WeCom_([0-9][0-9.]*[0-9])\.exe$ ]] || { echo "unexpected download link: ${url:-none}" >&2; exit 1; }
+version="${BASH_REMATCH[2]}"
 last_modified="$(curl -fsSI "$url" | sed -n 's/^[Ll]ast-[Mm]odified:[[:space:]]*//p' | tr -d '\r')"
 date="$(date -u -d "$last_modified" +%Y-%m-%d 2>/dev/null || date -u +%Y-%m-%d)"
 echo "resolved WeCom $version ($date): $url" >&2

@@ -46,7 +46,7 @@ FEED=https://www.workbuddy.ai/v2/update
 
 # Content-Length of a bucket object, or nothing when it does not exist.
 size_of() {
-  curl -fsSIL "$1" 2>/dev/null | tr -d '\r' |
+  curl -fsSIL --max-redirs 0 "$1" | tr -d '\r' |
     awk 'tolower($1)=="content-length:" {n=$2} END {print n}'
 }
 
@@ -56,8 +56,8 @@ size_of() {
 # ever starts pointing elsewhere must fail loudly instead of re-pinning the app
 # at another host.
 candidate() {
-  local platform="$1" dir="${1#workbuddy-}" json feed_url build
-  json="$(curl -fsSL "$FEED?platform=$platform")"
+  local platform="$1" dir="${1#workbuddy-}" json feed_url build ts
+  json="$(curl -fsSL --max-redirs 0 "$FEED?platform=$platform")"
   feed_url="$(jq -r '.url // empty' <<<"$json")"
   [ -n "$feed_url" ] || { echo "$platform feed did not return a url" >&2; return 1; }
   case "$feed_url" in
@@ -68,8 +68,9 @@ candidate() {
   build="${feed_url##*/}"; build="${build%.*}"; build="${build#WorkBuddy-"$dir"-}"
   [[ "$build" =~ ^[0-9]+(\.[0-9]+)+-[0-9a-f]+$ ]] || {
     echo "unexpected version shape in $feed_url" >&2; return 1; }
-  printf '%s %s %s\n' "$build" "$(jq -r '.timestamp // empty' <<<"$json")" \
-    "$BUCKET/linux-x64/WorkBuddy-linux-x64-$build.deb"
+  ts="$(jq -r '.timestamp // empty' <<<"$json")"
+  [[ "$ts" =~ ^[0-9]+([.][0-9]+)?$ ]] || ts="$(date +%s)"
+  printf '%s %s %s\n' "$build" "$ts" "$BUCKET/linux-x64/WorkBuddy-linux-x64-$build.deb"
 }
 
 read -r version ts url < <(candidate workbuddy-linux-x64-deb)

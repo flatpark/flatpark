@@ -3,7 +3,7 @@ set -euo pipefail
 
 # The vendor's public website signs the summary endpoint with md5(path + rand).
 # The stable download URL redirects to a freshly signed CDN URL at request time.
-for command in curl python3 md5sum; do
+for command in curl python3 md5sum node; do
   command -v "$command" >/dev/null 2>&1 || { echo "Missing command: $command" >&2; exit 1; }
 done
 work="$(mktemp -d)"
@@ -11,12 +11,12 @@ trap 'rm -rf "$work"' EXIT
 rand=5
 token="$(printf '/bin/version/summary%s' "$rand" | md5sum)"
 token="${token%% *}"
-curl -fsSL --max-time 30 -H "x-rand: $rand" -H "x-token: $token" \
+curl -fsSL --max-redirs 0 --max-time 30 -H "x-rand: $rand" -H "x-token: $token" \
   https://xz.wps.cn/bin/version/summary -o "$work/summary.json"
 url=https://woa.wps.cn/download/deb-X64
-# Limit the transfer if the server stops honouring Range requests.
-curl -fsSL --max-time 60 --range 0-1048575 --max-filesize 2097152 \
-  "$url" -o "$work/head.deb"
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+node "$here/../../scripts/update/download-resolver-metadata.mjs" \
+  "$url" 2097152 1048576 > "$work/head.deb"
 python3 - "$work/summary.json" "$work/head.deb" "$url" <<'PY'
 import io
 import json

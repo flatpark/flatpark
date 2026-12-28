@@ -16,7 +16,7 @@ need curl; need jq
 
 # The same endpoint the download page reads ("Version x.y.z"). It serves the
 # stable channel only.
-rel="$(curl -fsSL "$api/releases/latest")"
+rel="$(curl -fsSL --max-redirs 0 "$api/releases/latest")"
 version="$(jq -r '.version // empty' <<<"$rel")"
 jq -e '.targets[] | select(.platform == "linux" and .arch == "x64") | .formats | index("appimage")' \
     <<<"$rel" >/dev/null || { echo "no linux/x64 AppImage in the latest Photon release" >&2; exit 1; }
@@ -28,13 +28,13 @@ jq -e '.targets[] | select(.platform == "linux" and .arch == "x64") | .formats |
 url="$(curl -fsS -o /dev/null -w '%{redirect_url}' \
         "$api/download?platform=linux&arch=x64&kind=appimage")"
 case "$url" in
-    https://*/"$version"/*.AppImage) ;;
+    https://downloads.tenzen.studio/*/"$version"/*.AppImage) ;;
     *) echo "unexpected Photon download URL for $version: '$url'" >&2; exit 1 ;;
 esac
 
 # The API carries no release date; the file's Last-Modified is when it was
 # published.
-lm="$(curl -fsSI "$url" | sed -n 's/^[Ll]ast-[Mm]odified: *//p' | tr -d '\r')"
+lm="$(curl -fsSI --globoff "$url" | sed -n 's/^[Ll]ast-[Mm]odified: *//p' | tr -d '\r')"
 date="$(date -u -d "$lm" +%Y-%m-%d)"
 
 [ -n "$version" ] && [ -n "$date" ] || { echo "failed to resolve photon release" >&2; exit 1; }
