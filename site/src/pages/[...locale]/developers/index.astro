@@ -1,0 +1,186 @@
+---
+import Base from '../../../layouts/Base.astro';
+import Topbar from '../../../components/Topbar.astro';
+import { loadApps, loadCatalog } from '../../../lib/data.mjs';
+import { developerInitials, indexedDevelopers } from '../../../lib/developers.mjs';
+import { localeOnlyPaths } from '../../../i18n/paths.mjs';
+import { getLangFromUrl, localizePath, useTranslations } from '../../../i18n';
+
+// Same page in every locale; the chrome around it is what differs.
+export const getStaticPaths = localeOnlyPaths;
+
+const lang = getLangFromUrl(Astro.url);
+const t = useTranslations(lang);
+const { repo } = loadCatalog();
+const apps = loadApps(lang);
+
+// Only developers with more than one app: a single app already has its own
+// page, so listing it again here adds nothing. Install counts are optional
+// (the build reads them best-effort); without them the page orders by app
+// count and offers no switch.
+const hasStats = apps.some((a) => a.stats);
+const developers = indexedDevelopers(apps);
+const byInstalls = (a, b) => b.installs - a.installs || b.count - a.count || a.name.localeCompare(b.name, lang);
+const byCount = (a, b) => b.count - a.count || b.installs - a.installs || a.name.localeCompare(b.name, lang);
+const ordered = [...developers].sort(hasStats ? byInstalls : byCount);
+
+const ICON_SLOTS = 6;
+const formatCompact = (n) =>
+  n >= 10000
+    ? new Intl.NumberFormat(lang, { notation: 'compact', maximumFractionDigits: 1 }).format(n)
+    : n.toLocaleString(lang);
+---
+
+<Base
+  title={t('developers.title', { repo: repo.title })}
+  description={t('developers.meta', { repo: repo.title })}
+>
+  <Topbar repo={repo} />
+  <main class="mx-auto max-w-6xl px-5 py-8">
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div class="max-w-2xl">
+        <h1 class="text-3xl font-extrabold tracking-tight md:text-4xl">{t('developers.heading')}</h1>
+        <p class="mt-2 text-[15px] leading-relaxed text-muted">
+          {t('developers.lead', { repo: repo.title })}
+        </p>
+      </div>
+      {hasStats && (
+        <div
+          role="radiogroup"
+          aria-label={t('apps.sort.label')}
+          data-seg-group
+          data-dev-sort-group
+          class="inline-flex shrink-0 items-center gap-0.5 self-start rounded-xl bg-surface p-1 text-sm sm:self-auto"
+        >
+          <button type="button" role="radio" class="seg is-active" aria-checked="true" data-dev-sort="installs">
+            {t('developers.sort.installs')}
+          </button>
+          <button type="button" role="radio" class="seg" aria-checked="false" data-dev-sort="count">
+            {t('developers.sort.apps')}
+          </button>
+        </div>
+      )}
+    </div>
+
+    <ol class="mt-8 grid grid-cols-1 gap-4 md:grid-cols-2" data-dev-list>
+      {ordered.map((d, i) => {
+        const shown = d.listed.length > ICON_SLOTS ? d.listed.slice(0, ICON_SLOTS - 1) : d.listed;
+        const extra = d.listed.length - shown.length;
+        return (
+          <li data-dev-card data-installs={d.installs} data-count={d.count} data-name={d.name}>
+            <a
+              href={localizePath(`/developers/${d.slug}/`, lang)}
+              class="bento-card flex h-full flex-col gap-5 rounded-2xl p-5 sm:p-6"
+            >
+              <div class="flex items-center gap-4">
+                <span class="w-6 shrink-0 text-right font-mono text-sm font-bold text-muted tabular-nums" data-dev-rank>{i + 1}</span>
+                {d.avatar ? (
+                  <img
+                    src={d.avatar}
+                    alt=""
+                    width="56"
+                    height="56"
+                    loading="lazy"
+                    decoding="async"
+                    class="h-14 w-14 shrink-0 rounded-full object-cover shadow-sm"
+                  />
+                ) : (
+                  <span class="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-brand/12 text-base font-black text-brand" aria-hidden="true">
+                    {developerInitials(d.name)}
+                  </span>
+                )}
+                <div class="min-w-0 flex-1">
+                  <h2 class="truncate text-lg font-extrabold tracking-tight text-ink">{d.name}</h2>
+                  <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
+                    <span class="inline-flex items-center rounded-full bg-brand/10 px-2 py-0.5 font-semibold text-brand">
+                      {t(`developer.type.${d.type}`)}
+                    </span>
+                    <span class="font-semibold">{t('developer.count', { count: d.count })}</span>
+                    {hasStats && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span title={t('apps.metric.installs.title')}>
+                          {t('developers.installs', { count: formatCompact(d.installs) })}
+                        </span>
+                      </>
+                    )}
+                  </div>
+                </div>
+              </div>
+              <div class="flex flex-wrap gap-2.5 pl-10" aria-hidden="true">
+                {shown.map((app) =>
+                  app.icon ? (
+                    <img
+                      src={app.iconThumb || app.icon}
+                      alt=""
+                      title={app.name}
+                      width="44"
+                      height="44"
+                      loading="lazy"
+                      decoding="async"
+                      class="app-icon h-11 w-11 shrink-0 object-contain"
+                    />
+                  ) : (
+                    <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-brand/12 text-xs font-black text-brand">
+                      {developerInitials(app.defaultName ?? app.name)}
+                    </span>
+                  ),
+                )}
+                {extra > 0 && (
+                  <span class="app-icon grid h-11 w-11 shrink-0 place-items-center bg-black/[0.06] font-mono text-xs font-bold text-muted dark:bg-white/10">
+                    +{extra}
+                  </span>
+                )}
+              </div>
+            </a>
+          </li>
+        );
+      })}
+    </ol>
+  </main>
+</Base>
+
+<script>
+  // The cards come in install order; the switch re-sorts them in place and
+  // renumbers the ranks. Ties fall back to the other measure, then the name.
+  let devSortAC: AbortController | null = null;
+
+  function initDeveloperSort() {
+    devSortAC?.abort();
+    devSortAC = new AbortController();
+    const { signal } = devSortAC;
+
+    const list = document.querySelector<HTMLElement>('[data-dev-list]');
+    const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-dev-sort]'));
+    if (!list || !buttons.length) return;
+
+    const num = (el: HTMLElement, key: string) => Number(el.dataset[key]) || 0;
+    const apply = (mode: string) => {
+      const [first, second] = mode === 'count' ? ['count', 'installs'] : ['installs', 'count'];
+      const cards = Array.from(list.querySelectorAll<HTMLElement>('[data-dev-card]'));
+      cards.sort(
+        (a, b) =>
+          num(b, first) - num(a, first) ||
+          num(b, second) - num(a, second) ||
+          (a.dataset.name || '').localeCompare(b.dataset.name || ''),
+      );
+      cards.forEach((card, i) => {
+        list.appendChild(card);
+        const rank = card.querySelector('[data-dev-rank]');
+        if (rank) rank.textContent = String(i + 1);
+      });
+      for (const b of buttons) {
+        const on = b.dataset.devSort === mode;
+        b.classList.toggle('is-active', on);
+        b.setAttribute('aria-checked', String(on));
+      }
+    };
+
+    for (const b of buttons) {
+      b.addEventListener('click', () => apply(b.dataset.devSort || 'installs'), { signal });
+    }
+  }
+
+  document.addEventListener('astro:page-load', initDeveloperSort);
+  document.addEventListener('astro:before-swap', () => devSortAC?.abort());
+</script>

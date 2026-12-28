@@ -8,6 +8,7 @@ import Icon from '../../components/Icon.astro';
 import type { ICONS } from '../../lib/icons.mjs';
 import { isExtension, loadApps, loadCatalog } from '../../lib/data.mjs';
 import { loadCollections } from '../../lib/collections.mjs';
+import { indexedDevelopers } from '../../lib/developers.mjs';
 import { jsonForScript } from '../../lib/json-script.mjs';
 import { localeOnlyPaths } from '../../i18n/paths.mjs';
 import { getLangFromUrl, languages, localizePath, sectionLabel, useTranslations } from '../../i18n';
@@ -23,6 +24,8 @@ const allApps = loadApps(lang);
 const collections = loadCollections(allApps);
 const apps = allApps.filter((a) => !isExtension(a));
 const HOME_COLLECTIONS = 5;
+// Developers with several distinct apps (/developers/), most installed first.
+const studios = indexedDevelopers(allApps).sort((a, b) => b.installs - a.installs || b.count - a.count);
 
 const hasStats = apps.some((a) => a.stats);
 const hasStars = apps.some((a) => a.upstreamStars);
@@ -74,9 +77,15 @@ const tabs = [
 // so the mosaic showcases diverse app suites instead of one single suite.
 // Both banners are tiled edge to edge with a faded icon wall behind the text;
 // a wall shorter than the grid repeats.
-const WALL_CELLS = 36; // 9 columns x 4 rows, enough to cover the tilted banner
+// The Collections and Studios banners share the top-right slot side by side.
+const WALL_CELLS = 30; // 5 columns x 6 rows, enough to cover a tilted half-width banner
 const fillWall = <T,>(list: T[]): T[] =>
   list.length ? Array.from({ length: WALL_CELLS }, (_, i) => list[i % list.length]) : [];
+// The Studios wall: each developer's avatar, or their most installed app's
+// icon for a company (no GitHub avatar).
+const studioWall = studios
+  .map((d) => (d.avatar ? { src: d.avatar, round: true } : { src: d.listed[0]?.iconThumb || d.listed[0]?.icon, round: false }))
+  .filter((item) => item.src);
 const seenIcons = new Set<string>();
 const collectionWallIcons: { id: string; icon: string; name: string }[] = [];
 const maxCollectionLen = Math.max(0, ...collections.map((c) => c.apps.length));
@@ -169,13 +178,14 @@ const categoryRows = categoryChips.length
         <!-- Right (5 cols): Collections banner over the Browse-all banner -->
         <div class="flex min-w-0 flex-col gap-4 lg:col-span-5">
           <!-- Top-right: Curated Collections Banner with Tilted App Icon Wall -->
+          <div class:list={['grid min-h-[8.5rem] flex-1 gap-4', studios.length > 0 ? 'grid-cols-2' : 'grid-cols-1']}>
           <a
             href={localizePath('/collections/', lang)}
-            class="group relative flex min-h-[8.5rem] flex-1 items-end overflow-hidden rounded-2xl home-banner p-5"
+            class="group relative flex items-end overflow-hidden rounded-2xl home-banner p-5"
           >
             {collectionWallIcons.length > 0 && (
               <div
-                class="pointer-events-none absolute -inset-x-6 -top-8 grid -rotate-6 grid-cols-9 gap-2.5 opacity-45 transition duration-500 group-hover:-rotate-3 group-hover:scale-[1.03]"
+                class="pointer-events-none absolute -inset-x-6 -top-8 grid -rotate-6 grid-cols-5 gap-2.5 opacity-45 transition duration-500 group-hover:-rotate-3 group-hover:scale-[1.03]"
                 aria-hidden="true"
               >
                 {fillWall(collectionWallIcons).map((item) => (
@@ -191,7 +201,7 @@ const categoryRows = categoryChips.length
               </div>
             )}
             <div class="banner-text-scrim pointer-events-none absolute inset-0" aria-hidden="true"></div>
-            <div class="banner-text relative z-10 max-w-[65%]">
+            <div class="banner-text relative z-10">
               <h2 class="text-lg font-extrabold tracking-tight">
                 {t('home.bento.collections.title')}
               </h2>
@@ -200,6 +210,38 @@ const categoryRows = categoryChips.length
               </p>
             </div>
           </a>
+
+          <!-- Top-right, beside Collections: Studios, developers with several apps -->
+          {studios.length > 0 && (
+            <a
+              href={localizePath('/developers/', lang)}
+              class="group relative flex items-end overflow-hidden rounded-2xl home-banner p-5"
+            >
+              <div
+                class="pointer-events-none absolute -inset-x-6 -top-8 grid rotate-6 grid-cols-5 gap-2.5 opacity-45 transition duration-500 group-hover:rotate-3 group-hover:scale-[1.03]"
+                aria-hidden="true"
+              >
+                {fillWall(studioWall).map((item) => (
+                  <img
+                    src={item.src}
+                    alt=""
+                    width="48"
+                    height="48"
+                    loading="lazy"
+                    class:list={['aspect-square w-full', item.round ? 'rounded-full object-cover' : 'app-icon object-contain']}
+                  />
+                ))}
+              </div>
+              <div class="banner-text-scrim pointer-events-none absolute inset-0" aria-hidden="true"></div>
+              <div class="banner-text relative z-10">
+                <h2 class="text-lg font-extrabold tracking-tight">{t('developers.heading')}</h2>
+                <p class="home-banner-muted mt-1 text-xs font-medium">
+                  {t('home.bento.studios.cta', { count: studios.length })}
+                </p>
+              </div>
+            </a>
+          )}
+          </div>
 
           <!-- Bottom-right: Browse-all banner, the same treatment as Collections: a tilted,
                faded wall of category chips (decoration only) behind the text. -->
