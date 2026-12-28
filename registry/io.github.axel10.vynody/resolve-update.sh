@@ -18,8 +18,11 @@ date="$(jq -er '.published_at | split("T")[0]' <<<"$release")"
 # (vynody-linux-3.4.0-1.tar.gz); match that exact shape so a new artifact
 # flavour can never be picked up by a loose suffix match, and keep the revision
 # in the version so a re-upload under the same tag still counts as an update.
-asset="$(jq -er --arg tag "$tag" \
-  '[.assets[].name | select(startswith("vynody-linux-" + $tag + "-") and test("^vynody-linux-[0-9.]+-[0-9]+\\.tar\\.gz$"))] | if length == 1 then .[0] else error("expected exactly one Linux tarball") end' \
+# The tarball's version is not tied to the tag: a release can rebuild only
+# some platforms (3.12.2 shipped Windows 3.12.2 beside Linux 3.12.0-1), so the
+# version comes from the asset name.
+asset="$(jq -er \
+  '[.assets[].name | select(test("^vynody-linux-[0-9]+\\.[0-9]+\\.[0-9]+-[0-9]+\\.tar\\.gz$"))] | if length == 1 then .[0] else error("expected exactly one Linux tarball") end' \
   <<<"$release")"
 version="${asset#vynody-linux-}"
 version="${version%.tar.gz}"
