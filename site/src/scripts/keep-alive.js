@@ -1,9 +1,9 @@
 // In-memory live DOM Keep-Alive cache for FlatPark's heavy listing/hub pages
-// (Discover `/`, Apps `/apps/`, Collections `/collections/` in any locale).
+// (Home `/`, Apps `/apps/`, Collections `/collections/` in any locale).
 //
 // When leaving a keep-alive page via ClientRouter, its live `<body>` is parked
 // inside an offscreen HTMLDocument instead of being discarded. Returning via
-// Topbar, "← Discover", or browser Back skips network fetch, SSR/HTML parsing,
+// Topbar, a "← ..." back link, or browser Back skips network fetch, SSR/HTML parsing,
 // and DOM construction completely, swapping the live DOM back in < 1ms.
 import { classifyRoute } from '../lib/skeleton-markup.mjs';
 

@@ -1,6 +1,6 @@
-// On-demand chunked rendering for Discover's catalog section (`/`).
+// On-demand chunked rendering for the home page catalog section (`/`).
 // SSR emits only the first 15 cards (5 desktop rows) instead of 400+ hidden
-// <AppCard> DOM trees, cutting Discover's initial HTML & live DOM node count
+// <AppCard> DOM trees, cutting the home page's initial HTML & live DOM node count
 // by ~85% so both cold loads and Keep-Alive returns stay instant.
 import { renderCardHtml } from './apps-browse.js';
 

@@ -16,7 +16,7 @@ import { buildSkeletonMarkup, classifyRoute, escapeHtml } from '../lib/skeleton-
 const NAV_DELAY_MS = 100;
 const ASSET_TIMEOUT_MS = 3500;
 // Track image URLs already loaded & decoded in this session so returning to
-// visited pages (especially Discover's 27 first-screen icons) skips redundant
+// visited pages (especially the home page's 27 first-screen icons) skips redundant
 // Image allocations and parallel decode() bursts before the View Transition.
 const decodedUrls = new Set();
 
