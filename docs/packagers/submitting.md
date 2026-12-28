@@ -141,6 +141,18 @@ Check at least:
 - **PR title:** the commit subject.
 - **PR body:**
   - **What:** the app and its id.
+  - **AI assistance (required):** every PR prepared by a person or agent,
+    including documentation and infrastructure changes, lists each agent or
+    tool, its exact LLM model and thinking (reasoning effort) level in the
+    draft shown for approval and the final PR body. List every
+    agent/model/level combination actually used. For example:
+    `Claude Code / Claude Opus 5.6 (high)`,
+    `Claude Code / Claude Sonnet 5.6 (medium)`, `Codex / GPT-6.2 Sol (medium)`.
+    If no AI was used, explicitly state `AI assistance: None`. If the tool
+    does not expose a thinking level, say so; use `N/A` if not applicable.
+    A generated-by footer alone is not enough. Missing disclosure blocks
+    merging, including for maintainer PRs. Routine CI-generated updates
+    without AI assistance are exempt.
   - **Packaging:** the download used, the runtime, anything around the vendor's
     build (wrapper settings, prebuilt stacks, extra downloads).
   - **Sandbox:** the permissions granted and why; the ones left out, with the

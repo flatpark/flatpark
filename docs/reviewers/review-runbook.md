@@ -10,7 +10,8 @@ package, sent by a contributor or an app's developer. An AI agent runs this top
 to bottom; a human merges.
 
 It is not run on a maintainer's own PRs, where the PR's account of what was
-tested and the CI checks are the record, and not on upstream version bumps,
+tested, the required [AI assistance disclosure](../packagers/submitting.md#open-the-pr)
+and the CI checks are the record, and not on upstream version bumps,
 which CI merges after the unpack check.
 
 **How to run it:** for "review PR #N", copy the [template](#review-template) into
@@ -97,6 +98,11 @@ needed to decide → escalate to a human.
 
 ### Phase 1 — Scope & classification
 Classify: new app (`registry/<id>/`) / existing-app change / infrastructure.
+Check the mandatory [AI assistance disclosure](../packagers/submitting.md#open-the-pr):
+the PR body lists the agents, exact LLM models and thinking levels used, or
+explicitly states no AI was used. Do not assume no AI was used if the disclosure
+is absent. Missing or incomplete disclosure is blocking → NEEDS-HUMAN; request
+changes and do not recommend merging until it is complete.
 **High-scrutiny surface (STOP if anyone but a maintainer touches it):** `.github/`,
 `scripts/`, `config/` (except `config/collections.yml`), signing config, and — for an app that **already exists on
 the base commit** — its `resolve-update.sh` or `update.command` (defined in the
@@ -364,7 +370,8 @@ purpose (evidence comes from 5.6).
 
 ### Phase 7 — Verdict & report
 Decide per the rubric. Produce the filled template and a drafted PR comment.
-Reviewer recommends only — a human merges.
+Reviewer recommends only — a human merges. The drafted review comment also
+discloses the reviewing agent, model and thinking level used.
 
 The posted comment is the record the submitter and maintainer act on, so it
 carries everything checked: the per-check table with its evidence, what was
@@ -420,9 +427,11 @@ artifact before filing it, not from a reading of the diff.
 bundled runtimes that can't be matched to upstream · novel permission
 needing justification · borderline provenance · unknown source type · shell
 installer that can't be statically reviewed · required failure-scenario tests
-failed or not yet confirmed (fix and retest, or wait for testers).
+failed or not yet confirmed (fix and retest, or wait for testers) · missing or
+incomplete AI assistance disclosure (blocking until supplied).
 
-**PASS:** clean + trusted + provenance verified for its tier.
+**PASS:** clean + trusted + provenance verified for its tier, with no unresolved
+blocking checks.
 
 ## Review template
 
@@ -436,6 +445,7 @@ open source · 2 = closed source · ★ = all.
 | 1.1 | Scope | Classified: new app / app change / infra | ★ | | |
 | 1.2 | Scope | Touches high-scrutiny surface (`.github/`·`scripts/`·`config/` except `collections.yml`·signing, or an **existing** app's `resolve-update.sh`/`update.command`)? not a maintainer → STOP. A resolver in a brand-new app dir is routine | ★ | | |
 | 1.3 | Scope | New app not in [de-listed apps](../reference/delisted.md), or the PR meets its section's condition (developer's public yes linked / what changed) | ★ | | |
+| 1.4 | Scope | Mandatory AI assistance disclosure: agents, exact LLM models and thinking levels, or explicit no AI ([PR body](../packagers/submitting.md#open-the-pr)); missing or incomplete → blocking (NEEDS-HUMAN) | ★ | | |
 | 2.1 | Provenance | Submitter account age / history / graph / other repos | ★ | | |
 | 2.2 | Provenance | Source repo age, corroboration | ★ | | |
 | 2.3 | Provenance | Commit identity sane (no malformed email) | ★ | | |

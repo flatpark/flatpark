@@ -36,6 +36,8 @@ and the infrastructure ask for more.
 | [Principles](principles.md), the security floor, signing, infrastructure | A second maintainer's agreement, once there is more than one |
 | A release found to steal data or damage systems | Pulled at once by any maintainer; see [security](security.md) |
 
+- Missing [AI assistance disclosure](../packagers/submitting.md#open-the-pr)
+  blocks merging, including on a maintainer's own PR.
 - An app whose main feature can't be tested (an account, a login, hardware we
   don't have) isn't listed until its developer, or someone who can test it,
   confirms it works.

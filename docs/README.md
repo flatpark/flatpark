@@ -20,6 +20,9 @@ combined documentation at [llms-full.txt](https://flatpark.org/llms-full.txt).
 
 ## For agents
 
+- Preparing a PR: include the mandatory
+  [AI assistance disclosure](packagers/submitting.md#open-the-pr) in the draft
+  and final PR body, even if no AI was used.
 - Packaging an app: follow the [packaging playbook](packagers/playbook.md); each
   step links to the page that holds its rules.
 - Finding apps to package: [finding apps](packagers/finding-apps.md).

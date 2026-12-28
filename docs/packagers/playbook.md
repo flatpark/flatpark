@@ -95,7 +95,9 @@ its data in place**: don't uninstall, delete data or remove the remote yet.
 
 Then hand it to the person:
 
-1. Prepare the commit and the PR draft, show the draft, and stop.
+1. Prepare the commit and the PR draft, including the mandatory
+   [AI assistance disclosure](submitting.md#open-the-pr), show the draft,
+   and stop.
 2. Ask them to use the app themselves, especially what you couldn't test or
    tested poorly: sign-in, hardware, audio and video, notifications, tray,
    drag and drop, file dialogs, their own desktop. Name those points.
@@ -111,8 +113,9 @@ Branch, commit and PR body as in [submitting an app](submitting.md#open-the-pr).
 One app per PR. When packaging several apps in one run, open each app's PR as
 soon as that app is tested, then start the next; a run can end before the batch
 does, and unpushed work is lost.
-Add the trailer and footer your tool uses for AI-assisted work. Open the PR only
-on approval (rule 2).
+Keep the AI assistance disclosure in the final PR body, and add the trailer
+and footer your tool uses for AI-assisted work. Open the PR only on approval
+(rule 2).
 
 Once the PR is open, ask whether to clean up what this run left on the machine,
 and list it: the local branch and worktree, the test install, its data and

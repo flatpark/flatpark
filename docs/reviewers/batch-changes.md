@@ -121,8 +121,10 @@ fails every install and update with "Wrong size for extra data". See
 6. A failure in a sample: find the cause, list every app of that stack that
    shares it (from manifests and upstream config, such as `transparent` in
    `tauri.conf.json`), test and fix them in the same batch.
-7. Record what was sampled and what was found in the PR; add any new problem to
-   the [incident list](../reference/incidents.md).
+7. Record what was sampled and what was found in the PR; include the
+   mandatory [AI assistance disclosure](../packagers/submitting.md#open-the-pr),
+   and add any new problem to the
+   [incident list](../reference/incidents.md).
 8. Merge the batch in stages as described above: leave file sync and backup
    apps and crypto wallets for the final group of PRs.
 

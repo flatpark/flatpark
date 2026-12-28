@@ -88,7 +88,10 @@ which tools were used to write it.
 We openly use these tools ourselves. We encourage the use of AI agents for
 rigorous testing, thorough documentation and automated maintenance. FlatPark
 already uses AI in its own review and update pipeline. The same quality
-standards apply regardless of who or what did the work.
+standards apply regardless of who or what did the work. The draft and final
+PR body must disclose the agents, LLM models and thinking levels used, or
+state that no AI was used. Missing disclosure blocks merging
+([PR body](../packagers/submitting.md#open-the-pr)).
 
 ## Review
 
