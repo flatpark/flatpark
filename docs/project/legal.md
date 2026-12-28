@@ -25,11 +25,15 @@ FlatPark doesn't collect IP addresses or other personal information itself,
 and sells nothing.
 
 To show how many people install each app, FlatPark counts repository downloads.
-The tally records the Flatpak ref, commit and previous commit if this is an
-update, along with client and distribution versions, architecture, country,
-network provider and response status. It stores no IP address or raw user
-agent. The public counts exclude downloads from known cloud and CI networks
-using the network's autonomous system number (ASN). The daily totals are public at
+The count is taken on Cloudflare, where the repository is hosted on R2: a
+Cloudflare Worker in front of the repository records one row per download in
+Cloudflare's Analytics Engine as the request passes through. FlatPark doesn't
+capture or store IP addresses. Each row holds only the Flatpak ref, commit and
+previous commit if this is an update, along with client and distribution
+versions, architecture, country, network provider and response status. It
+stores no raw user agent, and nothing finer than the country for location.
+The public counts exclude downloads from known cloud and CI networks using the
+network's autonomous system number (ASN). The daily totals are public at
 [dl.flatpark.org/stats/](https://dl.flatpark.org/stats/totals.json).
 
 ## Terms

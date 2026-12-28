@@ -18,7 +18,7 @@ FlatPark 网站是静态站点。它**不设置 cookie**、**不运行分析工�
 
 FlatPark 自己不收集 IP 地址或其他个人信息，也不出售任何信息。
 
-为了展示每个应用的安装量，FlatPark 会统计软件仓库的下载。记录包括 Flatpak ref、提交版本、更新前的提交版本（如果是更新），以及客户端和发行版版本、架构、国家或地区、网络运营商和响应状态。不会保存 IP 地址或原始 User-Agent。公开统计按网络运营商的自治系统编号（ASN）排除来自已知云服务和 CI 网络的下载。每日汇总公开在 [dl.flatpark.org/stats/](https://dl.flatpark.org/stats/totals.json)。
+为了展示每个应用的安装量，FlatPark 会统计软件仓库的下载。统计在 Cloudflare 上完成：软件仓库托管在 R2 上，仓库前面的 Cloudflare Worker 在请求经过时为每次下载往 Cloudflare 的 Analytics Engine 写一行记录。FlatPark 不抓取、也不保存 IP 地址。每行记录只有 Flatpak ref、提交版本、更新前的提交版本（如果是更新），以及客户端和发行版版本、架构、国家或地区、网络运营商和响应状态；不保存原始 User-Agent，位置信息最细只到国家或地区。公开统计按网络运营商的自治系统编号（ASN）排除来自已知云服务和 CI 网络的下载。每日汇总公开在 [dl.flatpark.org/stats/](https://dl.flatpark.org/stats/totals.json)。
 
 ## 条款
 
