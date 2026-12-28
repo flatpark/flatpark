@@ -1,0 +1,19 @@
+#!/bin/sh
+# Starts the unmodified Binary Ninja Free executable unpacked into
+# /app/extra/binaryninja. Its RUNPATH ($ORIGIN, $ORIGIN/plugins and
+# $ORIGIN/plugins/lldb/lib) finds the bundled Qt 6, ICU and LLDB libraries, and
+# the qt.conf beside it points Qt at the bundled platform plugins, so no
+# library path is set here.
+
+# Pick the Qt platform from the sockets Flatpak exposes, unless the user set
+# QT_QPA_PLATFORM. This depends on the session, so it can't be a fixed value
+# in the manifest.
+if [ -z "${QT_QPA_PLATFORM:-}" ]; then
+    if [ -n "${WAYLAND_DISPLAY:-}" ]; then
+        export QT_QPA_PLATFORM="wayland;xcb"
+    elif [ -n "${DISPLAY:-}" ]; then
+        export QT_QPA_PLATFORM="xcb"
+    fi
+fi
+
+exec /app/extra/binaryninja/binaryninja "$@"
