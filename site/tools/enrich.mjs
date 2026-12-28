@@ -692,8 +692,8 @@ function parseLicense(raw) {
 }
 
 // Packaging transparency: what the package does around (or to) the vendor's
-// build, shown as a level badge and a per-item list. Each kind has a fixed
-// level; `support-files` is derived from the manifest, the rest are declared
+// build and whether isolation is reduced. A null level marks an isolation
+// disclosure. `support-files` is derived from the manifest, the rest are declared
 // under `packaging:` in flatpark.yml (scripts/audit-descriptor.mjs fails a
 // descriptor whose scripts show a kind it does not declare).
 export const PACKAGING_KINDS = {
@@ -702,10 +702,10 @@ export const PACKAGING_KINDS = {
   'injected-code': 'modified',
   'file-change': 'modified',
   'runtime-install': 'modified',
-  'host-command': 'reduced',
-  'sandbox-off': 'reduced',
+  'host-command': null,
+  'sandbox-off': null,
 };
-const PACKAGING_LEVELS = ['unmodified', 'adapted', 'modified', 'reduced'];
+const PACKAGING_LEVELS = ['modified', 'adapted'];
 
 // The extra-data/archive sources of every module, flattened.
 function manifestSources(m) {
@@ -762,12 +762,12 @@ export function supportFiles(m, rawText = '') {
   return [...names].sort();
 }
 
-// Declared entries + the derived support-files entry -> { level, items }.
+// Declared entries + the derived support-files entry -> { level, reducedIsolation, items }.
 // `detail` may be a string (English) or a { en, zh-Hans } map.
 export function packagingOf(declared, derivedSupport) {
   const items = [];
   for (const e of toArray(declared)) {
-    if (!e || typeof e !== 'object' || !PACKAGING_KINDS[e.kind]) {
+    if (!e || typeof e !== 'object' || !Object.hasOwn(PACKAGING_KINDS, e.kind)) {
       console.warn(`[enrich] unknown packaging entry: ${JSON.stringify(e)}`);
       continue;
     }
@@ -778,9 +778,11 @@ export function packagingOf(declared, derivedSupport) {
     items.push({ kind: 'support-files', level: 'adapted', detail: null, value: derivedSupport.join(', ') });
   }
   const rank = (l) => PACKAGING_LEVELS.indexOf(l);
-  items.sort((a, b) => rank(b.level) - rank(a.level));
-  const level = items.reduce((acc, i) => (rank(i.level) > rank(acc) ? i.level : acc), 'unmodified');
-  return { level, items };
+  // Keep isolation disclosures first, then packaging changes by level.
+  items.sort((a, b) => rank(a.level) - rank(b.level));
+  const level = items.find((i) => i.level !== null)?.level ?? 'unmodified';
+  const reducedIsolation = items.some((i) => i.level === null);
+  return { level, reducedIsolation, items };
 }
 
 async function enrichOne(file) {

@@ -60,6 +60,11 @@ catalog:
     - id: read-and-write-home
       detail: {en: Access project files by path.}
       args: ["--filesystem=home"]
+packaging:
+  - kind: seeded-config
+    detail: {en: Presets window settings., zh-Hans: 预设窗口设置。}
+  - kind: sandbox-off
+    detail: {en: Turns off the preview sandbox., zh-Hans: 关闭预览沙箱。}
 EOF
 cat > "$two_dir/flatpark.yml" <<'EOF'
 id: io.flatpark.TestTwo
@@ -165,6 +170,15 @@ assert_contains "$detail" ">4,321</span>"
 assert_contains "$detail" 'href="https://github.com/example/test-one"'
 detail_two="$site_out/apps/io.flatpark.TestTwo/index.html"
 assert_contains "$detail_two" ">99</span>"
+# The card and the details panel each show both packaging attributes.
+detail_zh="$site_out/zh-Hans/apps/io.flatpark.TestOne/index.html"
+assert_eq "$(grep -oF '>Adapted</span>' "$detail" | wc -l)" 2
+assert_eq "$(grep -oF '>Reduced isolation</' "$detail" | wc -l)" 2
+assert_contains "$detail" "Turns off the preview sandbox."
+assert_eq "$(grep -oF '>有适配</span>' "$detail_zh" | wc -l)" 2
+assert_eq "$(grep -oF '>隔离降低</' "$detail_zh" | wc -l)" 2
+assert_contains "$detail_zh" "关闭预览沙箱。"
+! grep -qF '>Reduced isolation</' "$detail_two" || { echo "FAIL: app without reduced isolation is flagged"; exit 1; }
 # A build repo's app counts upstream's stars but never links users there.
 if grep -q 'href="https://github.com/example/two-upstream"' "$detail_two"; then
     echo "FAIL: build-repo app links its stars to upstream"; exit 1

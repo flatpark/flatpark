@@ -156,7 +156,35 @@ globalThis.fetch = async (url, opts) => {
   return Response.json({ number, title: `Test issue ${number}`, state: number === 10 ? 'open' : 'closed' });
 };
 EOF
-FLATPARK_DATA_DIR="$data" node --import "$tmp/issues.mjs" "$ROOT/site/tools/enrich.mjs"
+FLATPARK_DATA_DIR="$data" node --import "$tmp/issues.mjs" --input-type=module - "$ROOT/site/tools/enrich.mjs" <<'EOF'
+import assert from 'node:assert/strict';
+import { pathToFileURL } from 'node:url';
+const { packagingOf } = await import(pathToFileURL(process.argv[2]));
+
+const host = { kind: 'host-command', detail: { en: 'Runs a host tool.', 'zh-Hans': '运行主机工具。' } };
+const sandbox = { kind: 'sandbox-off', detail: { en: 'Turns off the internal sandbox.' } };
+const modified = { kind: 'injected-code', detail: { en: 'Loads a shim.' } };
+
+for (const [declared, support, level] of [
+  [[], [], 'unmodified'],
+  [[], ['helper'], 'adapted'],
+  [[modified], ['helper'], 'modified'],
+]) {
+  const normal = packagingOf(declared, support);
+  assert.equal(normal.level, level);
+  assert.equal(normal.reducedIsolation, false);
+
+  for (const disclosures of [[host], [sandbox], [host, sandbox]]) {
+    const reduced = packagingOf([...declared, ...disclosures], support);
+    assert.equal(reduced.level, level);
+    assert.equal(reduced.reducedIsolation, true);
+    assert.deepEqual(reduced.items, [
+      ...disclosures.map((item) => ({ ...item, level: null })),
+      ...normal.items,
+    ]);
+  }
+}
+EOF
 
 out="$data/apps/io.flatpark.TestOne.json"
 assert_file "$out"

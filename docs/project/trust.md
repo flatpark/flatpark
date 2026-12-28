@@ -74,8 +74,8 @@ Every app page shows a packaging level under **Packaging**, next to its
 permissions. It describes what the package adds to or changes in the vendor's
 build, separately from the permissions it is granted:
 
-- **Unmodified**: the vendor's build runs as shipped. The launcher may set an
-  environment variable or a command-line flag, nothing more.
+- **Unmodified**: the vendor's build runs as shipped. The launcher can still
+  set environment variables or pass command-line flags.
 - **Adapted**: the package adds something next to the app without changing it:
   a library or tool the Flatpak runtime lacks, fonts, or preset settings such as
   turning off an in-app updater that cannot work inside Flatpak.
@@ -85,9 +85,11 @@ build, separately from the permissions it is granted:
   of it stood in for or its result changed. Only
   closed-source apps may be modified; open-source apps that would need it are
   not listed, because the fix belongs upstream.
-- **Reduced isolation**: the app can run commands on your system outside the
-  sandbox, or runs with its own internal sandbox (such as Chromium's) turned
-  off. The app page says what and why.
+
+Any packaging level can also show **Reduced isolation**. This means the app can
+run commands on your system outside the Flatpak sandbox or runs with its own
+internal sandbox (such as Chromium's) turned off. The app page says what and
+why.
 
 Leaving out parts of a vendor package that cannot work inside Flatpak at all
 (such as a setuid sandbox helper, a `pkexec` updater or a file-manager extension)

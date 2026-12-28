@@ -27,15 +27,16 @@ by them.
 
 ## Disclosure: facts, not verdicts
 
-4. **Every page says it plainly.** Permissions, packaging level, open or closed
-   source, whether it needs an account, shows ads or has paid features, how
-   often it is released and how many install it: all shown as facts, with no
-   score.
-5. **Every package says what it does.** Each one declares its packaging level
-   (Unmodified, Adapted, Modified, Reduced isolation), and CI checks the
-   declaration against what the package actually does. A closed-source app may
-   need a change to work in the sandbox; the change is reviewed, and the app's
-   page says exactly what it is and why.
+4. **Every page says it plainly.** Permissions, packaging level, reduced
+   isolation, open or closed source, whether it needs an account, shows ads or
+   has paid features, how often it is released and how many install it are all
+   shown as facts, with no score.
+5. **Every package says what it does.** Each one declares its packaging changes
+   and any reduced isolation, and CI checks the declarations against what the
+   package actually does. The app page shows the packaging level (Unmodified,
+   Adapted or Modified) and flags reduced isolation separately. A closed-source
+   app may need a change to work in the sandbox. The change is reviewed, and the
+   app's page says exactly what it is and why.
 
 ## Exposure: helping good apps be seen
 
