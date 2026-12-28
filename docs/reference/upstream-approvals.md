@@ -183,5 +183,5 @@ Developers who said no to a listing are recorded in
 | PyMOL-GTK | `io.github.antux912012.PyMOLGTK` | Approved by construction — submitted and maintained by its own developer (resubmission of [flatpark#2262](https://github.com/flatpark/flatpark/pull/2262)) | 2026-12-23 |
 | ViTE | `io.github.fastrizwaan.ViTE` | Approved by construction — submitted and maintained by its own developer ([flatpark#2424](https://github.com/flatpark/flatpark/pull/2424)) | 2026-12-23 |
 | Ichigo | `io.github.FragolaTeam.Ichigo` | Approved by construction — submitted and maintained by its own upstream developer ([flatpark#2547](https://github.com/flatpark/flatpark/pull/2547)) | 2026-12-26 |
-| GoBird | `io.github.fastrizwaan.GoBird` | Approved by construction — submitted and maintained by its own developer ([flatpark#2564](https://github.com/flatpark/flatpark/pull/2564)) | 2026-12-27 |
 | Diction | `io.github.fastrizwaan.diction` | Approved by construction — submitted and maintained by its own developer ([flatpark#2570](https://github.com/flatpark/flatpark/pull/2570)) | 2026-12-27 |
+| Globe | `io.github.fastrizwaan.Globe` | Approved by construction — submitted and maintained by its own developer ([flatpark#2608](https://github.com/flatpark/flatpark/issues/2608)); listed before as GoBird ([flatpark#2564](https://github.com/flatpark/flatpark/pull/2564)) | 2026-12-28 |

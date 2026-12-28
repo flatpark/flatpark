@@ -1,0 +1,50 @@
+id: io.github.fastrizwaan.Globe
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: globe
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # The same grants as Globe's own Flatpak manifest.
+  - --share=network
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --socket=pulseaudio
+  - --device=dri
+  # Downloads are saved here without a dialog; anywhere else goes through the
+  # file chooser. :create makes the folder if it is missing.
+  - --filesystem=xdg-download:create
+modules:
+  - name: globe
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 globe-wrapper /app/bin/globe
+      - install -Dm644 io.github.fastrizwaan.Globe.desktop /app/share/applications/io.github.fastrizwaan.Globe.desktop
+      - install -Dm644 io.github.fastrizwaan.Globe.metainfo.xml /app/share/metainfo/io.github.fastrizwaan.Globe.metainfo.xml
+      - install -Dm644 io.github.fastrizwaan.Globe.png /app/share/icons/hicolor/512x512/apps/io.github.fastrizwaan.Globe.png
+    sources:
+      # The /app tree of Globe's own Flatpak build. It carries the Ladybird
+      # engine as Ladybird's own Flatpak ships it, without the Qt interface.
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: globe.tar.xz
+        only-arches:
+          - x86_64
+        url: https://github.com/fastrizwaan/Globe/releases/download/v0.3.0/globe-0.3.0-x86_64.tar.xz
+        sha256: d837ef92b1a7f93c07e7a5d386bf8d828c40603d788b6707e7172572a720011e
+        size: 69687952
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: globe-wrapper
+      - type: file
+        path: io.github.fastrizwaan.Globe.desktop
+      - type: file
+        path: io.github.fastrizwaan.Globe.metainfo.xml
+      - type: file
+        path: io.github.fastrizwaan.Globe.png
