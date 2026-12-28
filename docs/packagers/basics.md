@@ -196,7 +196,13 @@ packaging:                    # anything beyond a plain launch
   belong to the same developer. Every developer gets a page at
   `/developers/<slug>/` listing their apps: the developer name under an app's
   title opens it, and the app's details show the external link as "Developer
-  site" ("Company site" for a company). `name` is optional and overrides the `<developer><name>` shown on the
+  site" ("Company site" for a company). A developer with more than one
+  distinct app is also listed at `/developers/` (Developers on the home page),
+  ranked by the combined 30-day installs of their apps or by app count.
+  Extensions do not count, and builds of one app count once: names that match
+  once the parenthesized flavour and a channel or edition word (Nightly, CN,
+  GUI…) are dropped, or the same `source_url` with one name extending the
+  other. `name` is optional and overrides the `<developer><name>` shown on the
   site.
 - `source_url` is where the app comes from: upstream's source if it is open, the
   [build repository](#build-repositories) if one makes the release, the

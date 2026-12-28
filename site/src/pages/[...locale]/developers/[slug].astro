@@ -5,7 +5,7 @@ import AppCard from '../../../components/AppCard.astro';
 import Icon from '../../../components/Icon.astro';
 import InstallDoneModal from '../../../components/InstallDoneModal.astro';
 import { loadApps, loadCatalog } from '../../../lib/data.mjs';
-import { loadDevelopers } from '../../../lib/developers.mjs';
+import { developerInitials, loadDevelopers } from '../../../lib/developers.mjs';
 import { installAllCmd } from '../../../lib/collections.mjs';
 import { pathsForLocales } from '../../../i18n/paths.mjs';
 import { getLangFromUrl, localizePath, useTranslations } from '../../../i18n';
@@ -27,11 +27,7 @@ const installCmd = installAllCmd(developer, repo.remoteName);
 const count = developer.apps.length;
 // One app reads in the singular.
 const one = count === 1;
-// Initials come from Latin letters when there are any; a name in another
-// script falls back to its first character.
-const initials =
-  (developer.name.match(/[A-Za-z0-9]/g) ?? []).slice(0, 2).join('').toUpperCase() ||
-  developer.name.slice(0, 2).toUpperCase();
+const initials = developerInitials(developer.name);
 const typeLabel = t(`developer.type.${developer.type}`);
 // A company's page is headed "Company" rather than "Developer"; the type badge
 // would then only repeat it, so a company shows none.
