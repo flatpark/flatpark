@@ -24,6 +24,13 @@ update:
 policy:
   proprietary: false
   dangerous_permissions:
+    - permission: --filesystem=home
+      reason: >-
+        The app keeps the person's LosOS Cloud files in sync in a LosOS
+        folder in their home folder, and sets up the losos terminal client
+        by downloading it into ~/.local/bin and running it from there, so
+        the CLI also works in their own terminal. Both need the real home
+        folder, not the sandbox's, so it can read and change files there.
     - permission: --talk-name=org.freedesktop.secrets
       reason: >-
         The app runs secret-tool to look up saved LosOS box records and
