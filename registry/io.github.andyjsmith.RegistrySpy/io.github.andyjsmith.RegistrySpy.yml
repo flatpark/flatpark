@@ -1,0 +1,58 @@
+id: io.github.andyjsmith.RegistrySpy
+# Upstream's Linux tarball is a self-contained PyInstaller build carrying
+# Python 3.10, PySide6 (Qt 6) and the libraries they need, so only the display,
+# graphics and base system libraries come from the freedesktop runtime.
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+command: registryspy
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # PyInstaller bundle of a PySide6 (Qt 6) app. It carries its own Qt with both
+  # the Wayland and xcb platform plugins and the xdg-desktop-portal platform
+  # theme.
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  # Qt 6 picks Wayland when it is there and falls back to xcb on its own; a
+  # QT_QPA_PLATFORM=wayland leaked from the host session would take that
+  # fallback away, so the choice is left to Qt.
+  - --unset-env=QT_QPA_PLATFORM
+  # In a Flatpak Qt selects the bundle's xdg-desktop-portal platform theme
+  # automatically, so the Open Hive dialog goes through the desktop file
+  # chooser portal and can read hive files anywhere without a filesystem grant.
+  # Hardware-accelerated Qt rendering.
+  - --device=dri
+  # Offline app: hives are local files, and nothing in Registry Spy uses the
+  # network.
+modules:
+  - name: registryspy
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 registryspy-wrapper /app/bin/registryspy
+      - install -Dm644 io.github.andyjsmith.RegistrySpy.desktop /app/share/applications/io.github.andyjsmith.RegistrySpy.desktop
+      - install -Dm644 io.github.andyjsmith.RegistrySpy.metainfo.xml /app/share/metainfo/io.github.andyjsmith.RegistrySpy.metainfo.xml
+      - install -Dm644 io.github.andyjsmith.RegistrySpy.png /app/share/icons/hicolor/512x512/apps/io.github.andyjsmith.RegistrySpy.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: registryspy.tar.gz
+        only-arches:
+          - x86_64
+        url: https://github.com/andyjsmith/Registry-Spy/releases/download/v1.1.0/registryspy_1.1.0_linux.tar.gz
+        sha256: 82b14310fa64e609baa899b8f2a564ba9a12cf2c70c9d0c7034fbb4060691a00
+        size: 61021894
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: registryspy-wrapper
+      - type: file
+        path: io.github.andyjsmith.RegistrySpy.desktop
+      - type: file
+        path: io.github.andyjsmith.RegistrySpy.metainfo.xml
+      - type: file
+        path: io.github.andyjsmith.RegistrySpy.png
