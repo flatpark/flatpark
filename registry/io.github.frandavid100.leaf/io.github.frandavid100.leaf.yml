@@ -24,9 +24,10 @@ finish-args:
   - --socket=fallback-x11
   # GTK renders through GL.
   - --device=dri
-  # No --share=network: Leaf edits local DOCX and ODT files and checks spelling
-  # against Hunspell dictionaries it ships; the About links open through the
-  # OpenURI portal, which needs no network inside the sandbox.
+  # Network, the same as upstream's own bundle: when a document asks for a font
+  # that is not installed, a button downloads it from a pinned revision of the
+  # Google Fonts repository. The system font viewer installs it, not Leaf.
+  - --share=network
   #
   # Read-only Templates, the same as upstream's own bundle: the Start sidebar
   # lists the documents in that folder and opens them as untitled copies.
