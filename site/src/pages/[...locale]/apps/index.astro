@@ -168,9 +168,12 @@ const browseCatalog = ordered.map((a) => ({
       <div>
         <div class="flex flex-wrap items-center justify-between gap-3">
           <h1 class="text-xl font-extrabold tracking-tight" data-apps-heading data-all={t('apps.all')}>{t('apps.all')}</h1>
-          <!-- Filters and order, side by side: two menus in the same dress. -->
-          <div class="flex items-center gap-2">
-            <div class="relative" data-dd>
+          <!-- Filters and order, side by side: two menus in the same dress.
+               Below sm the row takes the full width and the panels anchor to it
+               (the menus drop `relative`), so they open as a full-width sheet
+               under the buttons instead of spilling off the left edge. -->
+          <div class="relative flex items-center gap-2 max-sm:w-full">
+            <div class="sm:relative max-sm:flex-1" data-dd>
               <button
                 type="button"
                 data-dd-toggle
@@ -183,7 +186,7 @@ const browseCatalog = ordered.map((a) => ({
                 <b class="dd-badge" data-filter-count hidden></b>
                 <Icon name="chevron-down" size={14} strokeWidth={2.2} class="dd-chev text-muted" />
               </button>
-              <div data-dd-panel aria-hidden="true" inert class="fp-popover dd-panel min-w-60">
+              <div data-dd-panel aria-hidden="true" inert class="fp-popover dd-panel sm:min-w-60">
                 <div class="fp-popover-clip">
                   <div class="fp-popover-body p-1.5">
                     <p class="dd-heading">
@@ -217,7 +220,7 @@ const browseCatalog = ordered.map((a) => ({
               </div>
             </div>
 
-            <div class="relative" data-dd data-dd-autoclose>
+            <div class="sm:relative max-sm:flex-1" data-dd data-dd-autoclose>
               <button
                 type="button"
                 data-dd-toggle
@@ -227,7 +230,7 @@ const browseCatalog = ordered.map((a) => ({
                 class="dd-btn"
               >
                 <Icon name="arrow-down-wide-narrow" size={15} strokeWidth={2} class="text-muted" />
-                <span data-sort-label>{sortOptions.find((o) => o.value === defaultSort)?.label}</span>
+                <span class="min-w-0 truncate" data-sort-label>{sortOptions.find((o) => o.value === defaultSort)?.label}</span>
                 <Icon name="chevron-down" size={14} strokeWidth={2.2} class="dd-chev text-muted" />
               </button>
               <div
@@ -237,7 +240,7 @@ const browseCatalog = ordered.map((a) => ({
                 role="menu"
                 aria-hidden="true"
                 inert
-                class="fp-popover dd-panel min-w-56"
+                class="fp-popover dd-panel sm:min-w-56"
               >
                 <div class="fp-popover-clip">
                   <div class="fp-popover-body flex flex-col gap-0.5 p-1.5">
