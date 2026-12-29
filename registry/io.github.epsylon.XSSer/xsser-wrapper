@@ -1,0 +1,20 @@
+#!/bin/sh
+set -eu
+
+# XSSer opens core/fuzzing/* and gtk/images/world.png relative to its working
+# directory and writes reports/ next to it, while /app/extra is read-only at
+# run time. Run it from a private writable work directory that links the
+# vendor's trees in place; it lives under the app's XDG data directory.
+src=/app/extra/xsser
+work="${XDG_DATA_HOME:-$HOME/.local/share}/xsser/work"
+mkdir -p "$work"
+for name in core gtk doc; do
+    ln -sfn "$src/$name" "$work/$name"
+done
+cd "$work"
+
+# The desktop entry passes --gtk --silent; a bare launch opens the GUI too.
+if [ "$#" -eq 0 ]; then
+    set -- --gtk --silent
+fi
+exec python3 "$src/xsser" "$@"
