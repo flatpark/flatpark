@@ -1,0 +1,53 @@
+# FlatPark catalog descriptor for Kryu: SDK Manager for Android.
+#
+# FlatPark (https://flatpark.org/) repackages official vendor downloads as
+# extra-data. This package unpacks upstream's x86_64 AppImage from GitHub
+# Releases; io.github.anifyuli.kryu_android_sdk_manager.yml is the manifest.
+# The id is upstream's own AppStream component id
+# (resources/desktop/io.github.anifyuli.kryu_android_sdk_manager.metainfo.xml).
+#
+# read-descriptor.mjs is a line scanner, not a YAML parser: keep this plain
+# two-space block style.
+id: io.github.anifyuli.kryu_android_sdk_manager
+name: "Kryu: SDK Manager for Android"
+summary: Manage the Android SDK, emulators and devices without Android Studio
+website: https://github.com/Anifyuli/kryu-android-sdk-manager
+source_url: https://github.com/Anifyuli/kryu-android-sdk-manager
+developer:
+  type: person
+  github: Anifyuli
+build:
+  manifest: io.github.anifyuli.kryu_android_sdk_manager.yml
+  branch: stable
+  mode: extra-data
+catalog:
+  category: Development
+  tags:
+    - Android
+    - Android SDK
+    - adb
+    - Emulator
+    - AVD
+    - Screen Mirroring
+  upstream_approved: true
+  upstream_issues: https://github.com/Anifyuli/kryu-android-sdk-manager/issues
+  known_limitations:
+    - en: "Only a JDK in your home folder is found (mise, SDKMAN, ~/.jdks, Android Studio's jbr there), or one set as Java Home in Settings; a system JDK in /usr/lib/jvm is outside the sandbox."
+      zh-Hans: "只能找到主目录中的 JDK（mise、SDKMAN、~/.jdks 或其中 Android Studio 的 jbr），或在设置中指定的 Java Home；/usr/lib/jvm 中的系统 JDK 在沙盒之外。"
+    - en: "Host tools are not visible: use the SDK's own adb (the default Tools source), and device sound, which needs a host scrcpy, does not play."
+      zh-Hans: "看不到宿主机上的工具：请使用 SDK 自带的 adb（默认的工具来源）；设备声音需要宿主机的 scrcpy，因此不会播放。"
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --device=all
+      reason: >-
+        adb talks to USB Android devices over /dev/bus/usb and the emulator
+        needs /dev/kvm, which no narrower grant exposes on every Flatpak
+        version. It also reaches every other device, such as webcams.
+    - permission: --filesystem=home
+      reason: >-
+        The Android SDK, AVDs and JDKs live in the home folder (~/Android/Sdk,
+        ~/.android), and the Environment page writes ANDROID_HOME, JAVA_HOME
+        and PATH into shell startup files there.

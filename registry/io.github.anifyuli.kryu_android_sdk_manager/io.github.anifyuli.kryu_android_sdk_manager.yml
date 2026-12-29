@@ -1,0 +1,77 @@
+id: io.github.anifyuli.kryu_android_sdk_manager
+# Upstream's AppImage (linuxdeploy) carries its own Qt 6.8 with the wayland,
+# xcb and xdg-desktop-portal plugins, FFmpeg and the libraries those link. It
+# needs nothing Qt from the runtime, so this is the freedesktop base; the only
+# module below installs our launchers, desktop entry, icon and AppStream data.
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+command: kryu-android-sdk-manager
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  - --share=ipc
+  # SDK packages, system images and release checks come from Google and GitHub;
+  # adb over Wi-Fi and the emulator console are network too.
+  - --share=network
+  # The bundled Qt has the Wayland plugin, so X11 only as a fallback.
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # adb reaches USB Android devices over /dev/bus/usb, and the emulator needs
+  # /dev/kvm; only --device=all exposes both on every Flatpak version.
+  # Declared in policy.dangerous_permissions.
+  - --device=all
+  # The SDK, AVDs and JDKs live in the home folder (~/Android/Sdk, ~/.android,
+  # mise/SDKMAN JDKs), the Environment page writes ANDROID_HOME, JAVA_HOME and
+  # PATH into shell profiles there, and projects are picked from it.
+  # Declared in policy.dangerous_permissions.
+  - --filesystem=home
+  # Tray icon with download progress, and its notifications.
+  - --talk-name=org.kde.StatusNotifierWatcher
+  - --talk-name=org.freedesktop.Notifications
+modules:
+  - name: kryu-android-sdk-manager
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 kryu-android-sdk-manager-wrapper /app/bin/kryu-android-sdk-manager
+      - install -Dm755 kryu-cli-wrapper /app/bin/kryu
+      - install -Dm644 io.github.anifyuli.kryu_android_sdk_manager.desktop /app/share/applications/io.github.anifyuli.kryu_android_sdk_manager.desktop
+      - install -Dm644 io.github.anifyuli.kryu_android_sdk_manager.metainfo.xml /app/share/metainfo/io.github.anifyuli.kryu_android_sdk_manager.metainfo.xml
+      - install -Dm644 io.github.anifyuli.kryu_android_sdk_manager.png /app/share/icons/hicolor/256x256/apps/io.github.anifyuli.kryu_android_sdk_manager.png
+    sources:
+      # appimage-offset + unsquashfs, so apply_extra can open the AppImage
+      # offline with no FUSE. Extra-data rather than /app/bin because a
+      # system-wide install runs apply_extra with only the runtime /usr and
+      # /app/extra visible. Kept OUTSIDE the managed block, which the updater
+      # rebuilds from the resolver output.
+      - type: extra-data
+        filename: appimage-tools.tar.xz
+        only-arches:
+          - x86_64
+        url: https://github.com/flatpark/prebuilt/releases/download/appimage-tools-v3/appimage-tools-appimage-tools-v3-fd-26.08-x86_64.tar.xz
+        sha256: 2ad7847e871c2f7f24506ecf202ea971ab684aaa457e2f6a594f6bfac96f1297
+        size: 57508
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: kryu.AppImage
+        only-arches:
+          - x86_64
+        url: https://github.com/Anifyuli/kryu-android-sdk-manager/releases/download/v1.2.1/kryu-android-sdk-manager-1.2.1-x86_64.AppImage
+        sha256: 0cceaf9a84ab82ed4bdb54d430ca8a8fff6613297536b98fc3e9590d36cce642
+        size: 50035192
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: kryu-android-sdk-manager-wrapper
+      - type: file
+        path: kryu-cli-wrapper
+      - type: file
+        path: io.github.anifyuli.kryu_android_sdk_manager.desktop
+      - type: file
+        path: io.github.anifyuli.kryu_android_sdk_manager.metainfo.xml
+      - type: file
+        path: io.github.anifyuli.kryu_android_sdk_manager.png
