@@ -25,6 +25,7 @@ before users do.
 | [Nothing new in the home folder](#nothing-new-in-the-home-folder) | Folders created where they shouldn't be, files leaking to the host desktop |
 | [Window class](#window-class) | Windows not grouped under the app's icon |
 | [Bus names: tray, media, second launch](#bus-names-tray-media-second-launch) | No tray icon, dead media controls, a second instance |
+| [Notifications through the portal](#notifications-through-the-portal) | Unneeded direct access, missing notices or actions |
 | [The main feature](#the-main-feature) | Everything the others miss |
 
 If the main feature can't be tested here (it needs an account, a login or
@@ -100,6 +101,39 @@ flatpak kill <app-id>; kill %1
   (`cat /proc/<pid>/task/*/children`).
 - Close the display as soon as the test ends; an idle rootful Xwayland shows as
   a black window on the user's desktop.
+
+### Notifications through the portal
+
+For an app that sends desktop notifications, start on a session with a working
+[Notification portal](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.Notification.html).
+With the app stopped, run it without direct access for this launch:
+
+```sh
+flatpak run --no-talk-name=org.freedesktop.Notifications <app-id>
+```
+
+Trigger a notification from the app. Check the desktop's notification history
+if the banner is hidden, and try any required click or button action. To see
+which API the app uses, start this monitor before triggering the event:
+
+```sh
+dbus-monitor --session --profile \
+  "type='method_call',interface='org.freedesktop.portal.Notification',member='AddNotification'" \
+  "type='method_call',interface='org.freedesktop.Notifications',member='Notify'"
+```
+
+`--profile` prints one line per call with its sender and member, enough to see
+the route; drop it to see the title and body and match the call to the event.
+A portal backend calls `Notify` itself after receiving `AddNotification`, so a
+`Notify` right after the portal call is the backend, not the app. A call alone
+establishes the route; verify delivery and actions separately. If the app
+should open from a notification after it was closed, try that too: whether the
+portal launches it depends on the backend. If the event fails, repeat it with
+the original grant and record what changed. If the portal backend is
+unavailable, the event needs an account you lack, or delivery or actions can't
+be checked, record that limitation and leave an existing grant in place.
+Once the test passes, remove the grant and repeat the event on a local build
+without it.
 
 ### Data survives a restart
 

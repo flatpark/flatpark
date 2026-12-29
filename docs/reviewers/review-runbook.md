@@ -214,6 +214,10 @@ artifact provenance tier (1/2/3).
   For USB and input devices, check the actual device nodes and compatibility
   justification, and whether an applicable narrower override is documented
   ([USB and input devices](../packagers/permissions.md#usb-and-input-devices)).
+- **Notifications:** look for [notification test results](testing-playbook.md#notifications-through-the-portal)
+  when a package adds or removes `--talk-name=org.freedesktop.Notifications`.
+  For a retained grant, record why direct access is needed or what prevented
+  verification.
 - **Development tools on the Sdk:** an IDE, editor or coding agent whose
   features run git or a toolchain should be on the Sdk matching its Platform,
   with read-only git config and `--socket=ssh-auth`, not bundling git and not
