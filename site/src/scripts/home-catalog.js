@@ -127,12 +127,11 @@ export function initHomeCatalog({ signal } = {}) {
     }
   };
 
-  // Point "More apps" / "Browse all" at /apps/ in the order matching the
-  // active tab, so the apps page continues what the reader was looking at.
+  // Carry the active tab's sort or approval filter into the apps page.
   const appsLinks = Array.from(document.querySelectorAll('[data-apps-link]'));
   const appsSort = () => {
     if (state.tabMode === 'popular') return state.metric;
-    if (state.tabMode === 'approved' || state.tabMode === 'updated') return state.tabMode;
+    if (state.tabMode === 'updated') return state.tabMode;
     return ''; // New (and Collections) use the apps page default: newest first
   };
   const syncAppsLinks = () => {
@@ -142,6 +141,8 @@ export function initHomeCatalog({ signal } = {}) {
       const url = new URL(link.dataset.appsLink || link.href, location.href);
       if (sort) url.searchParams.set('sort', sort);
       else url.searchParams.delete('sort');
+      if (state.approvedOnly) url.searchParams.set('approved', '1');
+      else url.searchParams.delete('approved');
       link.href = url.pathname + url.search;
     }
   };
