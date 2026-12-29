@@ -838,6 +838,74 @@ html.dark [data-fcarousel][data-active-light] .fcarousel-dot[aria-selected="true
   @apply cursor-default opacity-50 hover:bg-transparent;
 }
 
+/* /apps/ Filter and Sort menus: pill buttons over .fp-popover panels. */
+.dd-btn {
+  @apply inline-flex h-9 cursor-pointer items-center gap-2 rounded-full border border-line bg-surface-elevated px-3.5 text-sm font-semibold text-ink transition-colors duration-150 hover:border-ink/20 hover:bg-surface focus-visible:border-brand focus-visible:outline-none;
+}
+[data-dd].is-open .dd-btn {
+  @apply border-brand/50 bg-surface;
+}
+.dd-chev {
+  transition: transform 200ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+[data-dd].is-open .dd-chev {
+  transform: rotate(180deg);
+}
+.dd-badge {
+  @apply grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1.5 text-[11px] leading-none font-bold text-white;
+}
+.dd-badge[hidden] {
+  display: none;
+}
+.dd-panel {
+  @apply absolute right-0 top-full z-30 mt-2 rounded-2xl border border-line/90 bg-surface-elevated shadow-[0_0_0_0.5px_rgba(0,0,0,0.05),0_8px_24px_-4px_rgba(0,0,0,0.08),0_20px_48px_-12px_rgba(0,0,0,0.14)];
+}
+.dd-heading {
+  @apply flex items-center gap-1.5 px-3 pt-1.5 pb-1 text-[11px] font-bold tracking-wider text-muted uppercase;
+}
+.dd-item {
+  @apply flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13.5px] font-medium whitespace-nowrap text-ink/85 transition-colors duration-150 hover:bg-surface;
+}
+.dd-item input {
+  @apply sr-only;
+}
+.dd-box {
+  @apply grid h-[18px] w-[18px] shrink-0 place-items-center rounded-md border-[1.5px] border-line text-white transition-colors duration-150;
+}
+.dd-box svg {
+  opacity: 0;
+  transform: scale(0.6);
+  transition: opacity 120ms ease-out, transform 160ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+.dd-item:hover .dd-box {
+  @apply border-ink/30;
+}
+.dd-item input:checked ~ .dd-box {
+  @apply border-brand bg-brand;
+}
+.dd-item input:checked ~ .dd-box svg {
+  opacity: 1;
+  transform: scale(1);
+}
+.dd-item input:focus-visible ~ .dd-box {
+  @apply ring-2 ring-brand/40;
+}
+.dd-radio[aria-checked='true'] {
+  @apply font-semibold text-brand;
+}
+.dd-tick {
+  visibility: hidden;
+}
+.dd-radio[aria-checked='true'] .dd-tick {
+  visibility: visible;
+}
+.dd-sep {
+  @apply mx-2 my-1.5 border-line;
+}
+.dd-clear {
+  @apply w-full cursor-pointer rounded-xl px-3 py-2 text-left text-[13px] font-semibold text-brand transition-colors duration-150 hover:bg-surface disabled:cursor-default disabled:text-muted/60 disabled:hover:bg-transparent;
+}
+
 /* Mobile collapsible category picker on /apps/ (always open on lg+). */
 .apps-cat-collapse {
   display: grid;

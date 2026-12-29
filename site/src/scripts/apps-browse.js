@@ -92,14 +92,18 @@ export function initBrowseCatalog({ signal } = {}) {
     if (open && !open.hidden) revealInSide(open);
     if (btn?.closest('[data-apps-sections]')) revealInSide(btn);
   };
-  const sortSel = document.querySelector('[data-sort]');
+  // The Sort menu: its items carry the orders; the button shows the picked one.
+  const sortMenu = document.querySelector('[data-sort]');
+  const sortItems = Array.from(document.querySelectorAll('[data-sort-option]'));
+  const sortLabel = document.querySelector('[data-sort-label]');
   const armToggle = document.querySelector('[data-browse-arm]');
-  const licenseSel = document.querySelector('[data-browse-license]');
+  const licenseBoxes = Array.from(document.querySelectorAll('[data-browse-license]'));
   const approvedToggle = document.querySelector('[data-browse-approved]');
-  const licenseOptions = Array.from(licenseSel.options, (option) => option.value);
+  const filterCount = document.querySelector('[data-filter-count]');
+  const clearBtn = document.querySelector('[data-filter-clear]');
   const baseHref = grid.dataset.appBase || '/apps/';
   const approvedLabel = grid.dataset.approvedLabel || 'Approved';
-  const defaultSort = (sortSel instanceof HTMLSelectElement && sortSel.dataset.defaultSort) || 'added';
+  const defaultSort = (sortMenu instanceof HTMLElement && sortMenu.dataset.defaultSort) || 'added';
 
   let state = stateByGrid.get(grid);
   if (!state) {
@@ -114,7 +118,7 @@ export function initBrowseCatalog({ signal } = {}) {
       allApps,
       matchingApps: allApps,
       arm: false,
-      license: '',
+      licenses: [],
       approved: false,
       section: '',
       sub: '',
@@ -215,14 +219,38 @@ export function initBrowseCatalog({ signal } = {}) {
     }
   };
 
-  const applyFilters = (arm, license, approved) => {
-    if (arm === state.arm && license === state.license && approved === state.approved) return false;
-    Object.assign(state, { arm, license, approved });
+  // Licenses are a multi-select: an app passes when it carries any ticked one.
+  const syncFilterBadge = () => {
+    const n = state.licenses.length + (state.arm ? 1 : 0) + (state.approved ? 1 : 0);
+    if (filterCount instanceof HTMLElement) {
+      filterCount.textContent = String(n);
+      filterCount.hidden = n === 0;
+    }
+    if (clearBtn instanceof HTMLButtonElement) clearBtn.disabled = n === 0;
+  };
+  const readFilters = () => ({
+    arm: armToggle.checked,
+    licenses: licenseBoxes.filter((box) => box.checked).map((box) => box.value),
+    approved: approvedToggle.checked,
+  });
+  const applyFilters = ({ arm, licenses, approved }) => {
+    const same = arm === state.arm && approved === state.approved && licenses.join() === state.licenses.join();
+    if (same) return false;
+    Object.assign(state, { arm, licenses, approved });
     state.matchingApps = state.allApps.filter(
-      (app) => (!arm || app.arm) && (!license || app.l === license) && (!approved || app.a),
+      (app) => (!arm || app.arm) && (!licenses.length || licenses.includes(app.l)) && (!approved || app.a),
     );
     syncCounts();
+    syncFilterBadge();
     return true;
+  };
+
+  const syncSortMenu = () => {
+    for (const item of sortItems) {
+      const on = item.value === state.sort;
+      item.setAttribute('aria-checked', String(on));
+      if (on && sortLabel) sortLabel.textContent = item.textContent.trim();
+    }
   };
 
   const highlightSection = (slug) => {
@@ -280,7 +308,7 @@ export function initBrowseCatalog({ signal } = {}) {
       section: state.section,
       sub: state.sub,
       arch: state.arm ? 'aarch64' : '',
-      license: state.license,
+      license: state.licenses.join(','),
       approved: state.approved ? '1' : '',
       sort: state.sort === defaultSort ? '' : state.sort,
     };
@@ -297,21 +325,22 @@ export function initBrowseCatalog({ signal } = {}) {
     }
   };
 
-  const sortOptions = sortSel instanceof HTMLSelectElement ? Array.from(sortSel.options, (o) => o.value) : [];
+  const sortOptions = sortItems.map((item) => item.value);
   const syncFromUrl = () => {
     const params = new URLSearchParams(location.search);
     const sort = params.get('sort');
     const wantedSort = sortOptions.includes(sort) ? sort : defaultSort;
     const sortChanged = wantedSort !== state.sort;
     state.sort = wantedSort;
-    if (sortSel instanceof HTMLSelectElement) sortSel.value = wantedSort;
+    syncSortMenu();
 
     armToggle.checked = params.get('arch') === 'aarch64';
-    const license = params.get('license');
-    licenseSel.value = licenseOptions.includes(license) ? license : '';
+    const licenses = (params.get('license') || '').split(',');
+    for (const box of licenseBoxes) box.checked = licenses.includes(box.value);
     // Older home-page links used `sort=approved`.
     approvedToggle.checked = params.has('approved') ? params.get('approved') === '1' : sort === 'approved';
-    const filtersChanged = applyFilters(armToggle.checked, licenseSel.value, approvedToggle.checked);
+    const filtersChanged = applyFilters(readFilters());
+    syncFilterBadge();
 
     const wanted = params.get('section') || '';
     const sub = params.get('sub') || '';
@@ -358,22 +387,31 @@ export function initBrowseCatalog({ signal } = {}) {
 
   window.addEventListener('popstate', syncFromUrl, { signal });
 
-  for (const control of [armToggle, licenseSel, approvedToggle]) {
-    control.addEventListener('change', () => {
-      if (!applyFilters(armToggle.checked, licenseSel.value, approvedToggle.checked)) return;
-      renderFresh();
-      updateUrl();
-      revealPick(control);
-    }, { signal });
+  const onFiltersChanged = () => {
+    if (!applyFilters(readFilters())) return;
+    renderFresh();
+    updateUrl();
+    if (window.scrollY > 120) window.scrollTo({ top: 0, behavior: 'instant' });
+  };
+  for (const control of [armToggle, approvedToggle, ...licenseBoxes]) {
+    control.addEventListener('change', onFiltersChanged, { signal });
   }
+  clearBtn?.addEventListener(
+    'click',
+    () => {
+      for (const box of [armToggle, approvedToggle, ...licenseBoxes]) box.checked = false;
+      onFiltersChanged();
+    },
+    { signal },
+  );
 
-  if (sortSel instanceof HTMLSelectElement) {
-    sortSel.value = state.sort;
-    sortSel.addEventListener(
-      'change',
+  for (const item of sortItems) {
+    item.addEventListener(
+      'click',
       () => {
-        if (sortSel.value === state.sort) return;
-        state.sort = sortSel.value;
+        if (item.value === state.sort) return;
+        state.sort = item.value;
+        syncSortMenu();
         renderFresh();
         updateUrl({ replace: true });
         if (window.scrollY > 120) window.scrollTo({ top: 0, behavior: 'instant' });

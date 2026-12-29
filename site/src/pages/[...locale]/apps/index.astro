@@ -27,6 +27,13 @@ const apps = loadApps(lang);
 const hasStats = apps.some((a) => a.stats);
 const hasStars = apps.some((a) => a.upstreamStars);
 const defaultSort = hasStats ? 'installs' : hasStars ? 'stars' : 'added';
+const sortOptions = [
+  ...(hasStats ? [{ value: 'installs', label: t('apps.sort.installs') }] : []),
+  ...(hasStars ? [{ value: 'stars', label: t('apps.sort.stars') }] : []),
+  { value: 'updated', label: t('apps.sort.recent') },
+  { value: 'added', label: t('apps.sort.added') },
+  { value: 'name', label: t('apps.sort.name') },
+];
 // The cards and the payload come in the default order, which the client keeps
 // as is; it sorts only for the other orders. Same tie-break as apps-browse.js.
 const count = (v) => (typeof v === 'number' ? v : -1);
@@ -161,37 +168,97 @@ const browseCatalog = ordered.map((a) => ({
       <div>
         <div class="flex flex-wrap items-center justify-between gap-3">
           <h1 class="text-xl font-extrabold tracking-tight" data-apps-heading data-all={t('apps.all')}>{t('apps.all')}</h1>
-          <select
-            data-sort
-            data-default-sort={defaultSort}
-            aria-label={t('apps.sort.label')}
-            class="h-9 rounded-lg border border-line bg-surface px-3 text-sm font-semibold outline-none focus:border-brand"
-          >
-            {hasStats && <option value="installs" selected={defaultSort === 'installs'}>{t('apps.sort.installs')}</option>}
-            {hasStars && <option value="stars" selected={defaultSort === 'stars'}>{t('apps.sort.stars')}</option>}
-            <option value="updated">{t('apps.sort.recent')}</option>
-            <option value="added" selected={defaultSort === 'added'}>{t('apps.sort.added')}</option>
-            <option value="name">{t('apps.sort.name')}</option>
-          </select>
-        </div>
+          <!-- Filters and order, side by side: two menus in the same dress. -->
+          <div class="flex items-center gap-2">
+            <div class="relative" data-dd>
+              <button
+                type="button"
+                data-dd-toggle
+                aria-haspopup="true"
+                aria-expanded="false"
+                class="dd-btn"
+              >
+                <Icon name="funnel" size={15} strokeWidth={2} class="text-muted" />
+                <span>{t('apps.filter.label')}</span>
+                <b class="dd-badge" data-filter-count hidden></b>
+                <Icon name="chevron-down" size={14} strokeWidth={2.2} class="dd-chev text-muted" />
+              </button>
+              <div data-dd-panel aria-hidden="true" inert class="fp-popover dd-panel min-w-60">
+                <div class="fp-popover-clip">
+                  <div class="fp-popover-body p-1.5">
+                    <p class="dd-heading">
+                      <Icon name="scale" size={13} strokeWidth={2} />
+                      {t('detail.row.license')}
+                    </p>
+                    {appClassifications.map((slug) => (
+                      <label class="dd-item">
+                        <input type="checkbox" data-browse-license value={slug} />
+                        <span class="flex-1">{t(`classification.${slug}`)}</span>
+                        <span class="dd-box"><Icon name="check" size={12} strokeWidth={3} /></span>
+                      </label>
+                    ))}
+                    <hr class="dd-sep" />
+                    <label class="dd-item">
+                      <input type="checkbox" data-browse-approved />
+                      <Icon name="shield" size={15} strokeWidth={2} class="text-muted" />
+                      <span class="flex-1">{t('apps.filter.approved')}</span>
+                      <span class="dd-box"><Icon name="check" size={12} strokeWidth={3} /></span>
+                    </label>
+                    <label class="dd-item">
+                      <input type="checkbox" data-browse-arm />
+                      <Icon name="cpu" size={15} strokeWidth={2} class="text-muted" />
+                      <span class="flex-1">{t('apps.filter.arm')}</span>
+                      <span class="dd-box"><Icon name="check" size={12} strokeWidth={3} /></span>
+                    </label>
+                    <hr class="dd-sep" />
+                    <button type="button" data-filter-clear class="dd-clear">{t('apps.filter.clear')}</button>
+                  </div>
+                </div>
+              </div>
+            </div>
 
-        <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-ink">
-          <label class="inline-flex cursor-pointer items-center gap-2">
-            <input type="checkbox" data-browse-arm class="accent-brand" />
-            {t('apps.filter.arm')}
-          </label>
-          <select
-            data-browse-license
-            aria-label={t('detail.row.license')}
-            class="h-9 max-w-full rounded-lg border border-line bg-surface px-3 outline-none focus:border-brand"
-          >
-            <option value="">{t('apps.filter.allLicenses')}</option>
-            {appClassifications.map((slug) => <option value={slug}>{t(`classification.${slug}`)}</option>)}
-          </select>
-          <label class="inline-flex cursor-pointer items-center gap-2">
-            <input type="checkbox" data-browse-approved class="accent-brand" />
-            {t('apps.filter.approved')}
-          </label>
+            <div class="relative" data-dd data-dd-autoclose>
+              <button
+                type="button"
+                data-dd-toggle
+                aria-haspopup="menu"
+                aria-expanded="false"
+                aria-label={t('apps.sort.label')}
+                class="dd-btn"
+              >
+                <Icon name="arrow-down-wide-narrow" size={15} strokeWidth={2} class="text-muted" />
+                <span data-sort-label>{sortOptions.find((o) => o.value === defaultSort)?.label}</span>
+                <Icon name="chevron-down" size={14} strokeWidth={2.2} class="dd-chev text-muted" />
+              </button>
+              <div
+                data-dd-panel
+                data-sort
+                data-default-sort={defaultSort}
+                role="menu"
+                aria-hidden="true"
+                inert
+                class="fp-popover dd-panel min-w-56"
+              >
+                <div class="fp-popover-clip">
+                  <div class="fp-popover-body flex flex-col gap-0.5 p-1.5">
+                    {sortOptions.map((o) => (
+                      <button
+                        type="button"
+                        role="menuitemradio"
+                        data-sort-option
+                        value={o.value}
+                        aria-checked={o.value === defaultSort ? 'true' : 'false'}
+                        class="dd-item dd-radio"
+                      >
+                        <span class="flex-1">{o.label}</span>
+                        <Icon name="check" size={14} strokeWidth={2.4} class="dd-tick text-brand" />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
 
         <!-- Subcategories of the picked section; hidden until one is picked. -->
@@ -264,6 +331,82 @@ const browseCatalog = ordered.map((a) => ({
     }
   }
 
+  // The Filter and Sort menus: one open at a time; a click outside or Escape
+  // closes it. The Sort menu (data-dd-autoclose) also closes on a pick, the
+  // Filter menu stays open so several boxes can be ticked in one go.
+  let appsMenusAC: AbortController | null = null;
+
+  function initAppsMenus() {
+    appsMenusAC?.abort();
+    appsMenusAC = new AbortController();
+    const { signal } = appsMenusAC;
+
+    const menus = Array.from(document.querySelectorAll<HTMLElement>('[data-dd]'));
+    const parts = (menu: HTMLElement) => ({
+      toggle: menu.querySelector<HTMLButtonElement>('[data-dd-toggle]'),
+      panel: menu.querySelector<HTMLElement>('[data-dd-panel]'),
+    });
+    const setOpen = (menu: HTMLElement, open: boolean) => {
+      const { toggle, panel } = parts(menu);
+      if (!toggle || !panel) return;
+      menu.classList.toggle('is-open', open);
+      panel.classList.toggle('is-open', open);
+      panel.inert = !open;
+      panel.setAttribute('aria-hidden', String(!open));
+      toggle.setAttribute('aria-expanded', String(open));
+    };
+    const closeAll = (except?: HTMLElement) => {
+      for (const m of menus) if (m !== except && m.classList.contains('is-open')) setOpen(m, false);
+    };
+
+    for (const menu of menus) {
+      const { toggle, panel } = parts(menu);
+      toggle?.addEventListener(
+        'click',
+        () => {
+          const open = !menu.classList.contains('is-open');
+          closeAll(menu);
+          setOpen(menu, open);
+        },
+        { signal },
+      );
+      if ('ddAutoclose' in menu.dataset) {
+        panel?.addEventListener(
+          'click',
+          (ev) => {
+            if ((ev.target as Element).closest('[data-sort-option]')) {
+              setOpen(menu, false);
+              toggle?.focus();
+            }
+          },
+          { signal },
+        );
+      }
+    }
+    document.addEventListener(
+      'click',
+      (ev) => {
+        if (!(ev.target as Element).closest?.('[data-dd]')) closeAll();
+      },
+      { signal },
+    );
+    document.addEventListener(
+      'keydown',
+      (ev) => {
+        if (ev.key !== 'Escape') return;
+        const open = menus.find((m) => m.classList.contains('is-open'));
+        if (!open) return;
+        setOpen(open, false);
+        parts(open).toggle?.focus();
+      },
+      { signal },
+    );
+  }
+
   document.addEventListener('astro:page-load', initAppsCatDrawer);
-  document.addEventListener('astro:before-swap', () => appsCatAC?.abort());
+  document.addEventListener('astro:page-load', initAppsMenus);
+  document.addEventListener('astro:before-swap', () => {
+    appsCatAC?.abort();
+    appsMenusAC?.abort();
+  });
 </script>
