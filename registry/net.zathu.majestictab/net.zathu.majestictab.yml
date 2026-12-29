@@ -1,0 +1,65 @@
+id: net.zathu.majestictab
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: majestictab
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  - --share=ipc
+  # Song details and artwork, the one-time stem model download, user-requested downloads, casting and Jam.
+  - --share=network
+  - --socket=wayland
+  - --socket=fallback-x11
+  # Playback, and the microphone for the tuner.
+  - --socket=pulseaudio
+  # WebKit rendering and on-device stem splitting.
+  - --device=dri
+  # Game controllers and foot pedals for turning pages (Flatpak 1.16 or later).
+  - --device=input
+  - --require-version=1.16.0
+  # The library is kept in the Music folder by default (MajesticTab Library); without this it is lost on restart.
+  - --filesystem=xdg-music
+  # After a tab search in the system browser, the app offers the file that arrives in Downloads. It asks before
+  # it starts watching, and reads only.
+  - --filesystem=xdg-download:ro
+modules:
+  - name: majestictab
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 majestictab-wrapper /app/bin/majestictab
+      - install -Dm644 net.zathu.majestictab.desktop /app/share/applications/net.zathu.majestictab.desktop
+      - install -Dm644 net.zathu.majestictab.metainfo.xml /app/share/metainfo/net.zathu.majestictab.metainfo.xml
+      - install -Dm644 net.zathu.majestictab.mime.xml /app/share/mime/packages/net.zathu.majestictab.xml
+      - install -Dm644 net.zathu.majestictab.png /app/share/icons/hicolor/512x512/apps/net.zathu.majestictab.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: majestictab.tar.gz
+        only-arches:
+          - x86_64
+        url: https://github.com/cgarst/MajesticTab/releases/download/v1.3.12/MajesticTab-1.3.12-linux-x86_64.tar.gz
+        sha256: 232bc91b0309a44116a235a3919ab1737d75984fa2fa24755915a3c5bd903d69
+        size: 35353777
+      - type: extra-data
+        filename: majestictab.tar.gz
+        only-arches:
+          - aarch64
+        url: https://github.com/cgarst/MajesticTab/releases/download/v1.3.12/MajesticTab-1.3.12-linux-aarch64.tar.gz
+        sha256: ccaa708896f48b73887142339c951ef9eb879fbfd58d43543d953ba62b5d02b5
+        size: 26628009
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: majestictab-wrapper
+      - type: file
+        path: net.zathu.majestictab.desktop
+      - type: file
+        path: net.zathu.majestictab.metainfo.xml
+      - type: file
+        path: net.zathu.majestictab.mime.xml
+      - type: file
+        path: net.zathu.majestictab.png
