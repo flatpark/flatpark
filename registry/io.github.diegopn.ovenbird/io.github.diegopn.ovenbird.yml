@@ -1,5 +1,5 @@
 id: io.github.diegopn.ovenbird
-runtime: org.gnome.Sdk
+runtime: org.gnome.Platform
 runtime-version: "51"
 sdk: org.gnome.Sdk
 command: ovenbird
@@ -13,6 +13,24 @@ finish-args:
   - --socket=fallback-x11
   - --device=dri
 modules:
+  - name: poppler
+    buildsystem: cmake-ninja
+    config-opts:
+      - -DBUILD_CPP_TESTS=OFF
+      - -DBUILD_GTK_TESTS=OFF
+      - -DBUILD_MANUAL_TESTS=OFF
+      - -DENABLE_BOOST=OFF
+      - -DENABLE_CPP=OFF
+      - -DENABLE_GLIB=ON
+      - -DENABLE_GOBJECT_INTROSPECTION=OFF
+      - -DENABLE_GTK_DOC=OFF
+      - -DENABLE_QT5=OFF
+      - -DENABLE_QT6=OFF
+      - -DENABLE_UTILS=OFF
+    sources:
+      - type: archive
+        url: https://poppler.freedesktop.org/poppler-26.10.0.tar.xz
+        sha256: 6792cb7c69205007ad87d2e936cecc5b3a31fac29ab54ffc3175fdb6b2a6ce35
   - name: ovenbird
     buildsystem: simple
     build-commands:
@@ -54,7 +72,7 @@ modules:
         filename: tectonic-resources.tar.xz
         url: https://raw.githubusercontent.com/diegopn/ovenbird/v0.7.0/flatpak/tectonic/tectonic-resources.tar.xz
         sha256: f46a02db6ee007105cef8434ad652a79091c56d8a3de6283844ca741dc95b11d
-        size: 9274200
+        size: 9270420
       - type: file
         path: apply_extra.sh
       - type: file
