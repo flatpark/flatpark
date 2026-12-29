@@ -138,7 +138,7 @@ jobs:
           # the middle of a sentence is someone talking about it.
           # On a scan issue the rest of that line names the row: its app
           # (`/claim <App>`) or its number (`/claim 2`).
-          first() { printf '%s\n' "$1" | head -n1 | tr -d '\r' | tr '[:upper:]' '[:lower:]' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//; s/[[:space:]][[:space:]]*/ /g'; }
+          first() { printf '%s\n' "${1%%$'\n'*}" | tr -d '\r' | tr '[:upper:]' '[:lower:]' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//; s/[[:space:]][[:space:]]*/ /g'; }
           line="$(first "$BODY")"
           cmd="${line%% *}"
           app=""
@@ -296,7 +296,7 @@ jobs:
           set -euo pipefail
           # The command is the comment's first line on its own; "/approve-ci"
           # in the middle of a sentence is someone talking about it.
-          cmd="$(printf '%s\n' "$BODY" | head -n1 | tr -d '\r' | tr '[:upper:]' '[:lower:]' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
+          cmd="$(printf '%s\n' "${BODY%%$'\n'*}" | tr -d '\r' | tr '[:upper:]' '[:lower:]' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
           [ "$cmd" = /approve-ci ] || exit 0
 
           react() {
