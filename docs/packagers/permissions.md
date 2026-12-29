@@ -38,9 +38,13 @@ description, so each user decides. Permissions show on every app's page.
   saying what fails. For existing packages,
   remove the grant individually after verifying delivery and any required
   actions with the [notification test](../reviewers/testing-playbook.md#notifications-through-the-portal).
-- **Printing and idle inhibition:** do not grant CUPS by default unless upstream
-  grants it or printing is core to the app. Use the Inhibit portal wherever
-  the app supports it. CUPS and ScreenSaver services are routine permissions.
+- **Printing:** do not grant CUPS by default unless upstream grants it or
+  printing is core to the app. CUPS is a routine permission.
+- **Idle inhibition, Show in Folder and global shortcuts:** try the Inhibit,
+  OpenURI (`OpenDirectory`) and GlobalShortcuts portals before granting direct
+  access. Use the [desktop portal tests](../reviewers/testing-playbook.md#desktop-portal-tests)
+  before removing an existing grant. If direct access is needed, say what
+  fails in a manifest comment. ScreenSaver services are routine permissions.
 - **The developer decides for their own app.** When upstream says how they want
   the package to behave, we follow it, and declare what it needs.
 
