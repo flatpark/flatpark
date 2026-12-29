@@ -122,13 +122,18 @@ dbus-monitor --session --profile \
   "type='method_call',interface='org.freedesktop.Notifications',member='Notify'"
 ```
 
-Match the portal call to the app and event. A backend can call `Notify` after
-receiving a portal request. A call alone establishes the route; verify delivery
-and actions separately. If the event fails, repeat it with the original grant
-and record what changed. If the portal backend is unavailable, the event needs
-an account you lack, or delivery or actions can't be checked, record that
-limitation and leave an existing grant in place. Remove a grant only after
-verification, then repeat the event on a local build with the grant removed.
+`--profile` prints one line per call with its sender and member, enough to see
+the route; drop it to see the title and body and match the call to the event.
+A portal backend calls `Notify` itself after receiving `AddNotification`, so a
+`Notify` right after the portal call is the backend, not the app. A call alone
+establishes the route; verify delivery and actions separately. If the app
+should open from a notification after it was closed, try that too: whether the
+portal launches it depends on the backend. If the event fails, repeat it with
+the original grant and record what changed. If the portal backend is
+unavailable, the event needs an account you lack, or delivery or actions can't
+be checked, record that limitation and leave an existing grant in place.
+Once the test passes, remove the grant and repeat the event on a local build
+without it.
 
 ### Data survives a restart
 

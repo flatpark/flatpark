@@ -33,8 +33,9 @@ description, so each user decides. Permissions show on every app's page.
   The whole home directory and writable access to the entire XDG configuration
   or data directory are medium-risk but must also be declared.
 - **Notifications:** try the Notification portal before granting direct access
-  to `org.freedesktop.Notifications`. Keep and explain the direct grant when a
-  notification the app needs fails through the portal. For existing packages,
+  to `org.freedesktop.Notifications`. Keep the direct grant when a notification
+  the app needs fails through the portal, with a manifest comment above it
+  saying what fails. For existing packages,
   remove the grant individually after verifying delivery and any required
   actions with the [notification test](../reviewers/testing-playbook.md#notifications-through-the-portal).
 - **Printing and idle inhibition:** do not grant CUPS by default unless upstream
