@@ -31,6 +31,14 @@ order: 7
   working until you uninstall it, but gets no more updates. A renamed app is a
   new id: install it under the new id from its page, then uninstall the old
   one. Your settings don't move over by themselves.
+- **No tray icon, media controls or saved sign-in, and `flatpak run` prints
+  `Invalid message header read`:** your distribution's `xdg-dbus-proxy`
+  (check with `xdg-dbus-proxy --version`) is older than 0.1.6 and drops apps
+  that talk D-Bus the way libsystemd does. Ubuntu 24.04 and distributions
+  built on it ship 0.1.5. A newer package fixes it; until then
+  `flatpak override --user --socket=session-bus <app-id>` makes the app skip
+  the proxy, at the cost of letting it talk to every service on your session
+  bus ([flatpak override](override.md)).
 - **Settings are gone after a restart:** check you haven't turned off one of
   its folders ([flatpak override](override.md#common-cases)). If you
   haven't, it is a packaging bug; please report it.
