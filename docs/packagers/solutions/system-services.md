@@ -100,7 +100,8 @@ Any `--system-talk-name` mounts the socket, so there are two fixes:
 
 - **Grant the service** the app asks
   (`--system-talk-name=org.freedesktop.NetworkManager`), when its answer drives
-  a feature. Say in the comment what the app gets: NetworkManager exposes every
+  a feature that the NetworkMonitor portal cannot provide. Say in the comment
+  what the app gets: NetworkManager exposes every
   connection's name, Wi-Fi SSIDs and VPN profiles.
 - **Grant a name nobody owns** (`--system-talk-name=org.flatpark.Placeholder`),
   when the app only reads a hint and has a fallback. The proxy mounts the
@@ -118,5 +119,5 @@ the build tools, take the Sdk runtime ([development
 tools](../formats/README.md#development-tools)). For what only the host has, see
 [running commands on the host](../permissions.md#running-commands-on-the-host).
 
-Launching at login through the app's own autostart file doesn't work from a
-Flatpak, whatever is granted.
+For launch at login, test the Background portal. It can register an
+autostart entry that launches the Flatpak from the host.

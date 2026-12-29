@@ -135,6 +135,44 @@ be checked, record that limitation and leave an existing grant in place.
 Once the test passes, remove the grant and repeat the event on a local build
 without it.
 
+### App portal tests
+
+Stop the app before launching with the direct grant denied. Start this monitor
+on the desktop session before launch:
+
+```sh
+dbus-monitor --session --profile \
+  "interface='org.freedesktop.portal.Camera'" \
+  "interface='org.freedesktop.portal.NetworkMonitor'" \
+  "interface='org.freedesktop.portal.Settings'" \
+  "interface='org.freedesktop.portal.Background'"
+```
+
+- **Camera:** deny raw camera access, for example with `--nodevice=all --device=dri`
+  if the app grants all devices. Deny a direct PipeWire socket grant if one is
+  present. Approve access on the desktop and confirm a
+  live preview from a real or portal-visible test camera. Look for
+  `AccessCamera` and `OpenPipeWireRemote`. A fake browser source doesn't test
+  the Camera portal.
+- **NetworkMonitor:** launch with `--system-no-talk-name=org.freedesktop.NetworkManager`
+  and keep `--share=network`. Look for `GetStatus` or individual
+  status reads. Check that the app reports the right state and, if it reacts
+  to network changes, test `changed` on a disposable connection.
+- **Settings:** deny the relevant host settings grant, such as a dconf or
+  settings-file grant. Set the app to follow the desktop, then check the
+  setting it uses and its reaction to a change. Look for `Read`, `ReadOne` or
+  `ReadAll` and, for live updates, `SettingChanged`.
+- **Background:** deny direct access to `xdg-config/autostart`. Use the app's
+  background or launch-at-login option and check the `RequestBackground`
+  response. Close the window and check that background work continues.
+  For autostart, check the portal-created entry and launch on the next login
+  in a test session. Disable the option afterwards.
+
+Match a call to the app and check the result separately. If a feature fails,
+compare with its original grant. Record missing hardware, backend or consent
+as a test limitation. Keep existing grants where the replacement or another
+use of the grant still needs verification.
+
 ### Data survives a restart
 
 1. Start the app and change something it keeps: a setting, a note, a login.
@@ -217,11 +255,7 @@ would use:
   host file chooser can't find.
 - **Sound, cameras and screen capture:** play and record through the
   PulseAudio socket (with no audio device, load the null sink above).
-  Cameras and screen sharing go through portals whose dialogs open on the real
-  desktop. A camera can be tested without the dialog by granting it first,
-  `flatpak permission-set devices camera <app-id> yes`, and removing it
-  afterwards (`flatpak permission-remove devices camera <app-id>`); for
-  Chromium-based apps, add `--use-fake-ui-for-media-stream`. A screen share
+  See [Camera testing](#app-portal-tests) for camera access. A screen share
   needs someone at the desktop to pick a screen; if nobody did, say so in the
   PR. A package that grants `xdg-run/pipewire-0` runs the feature that needs
   it again with `--nofilesystem=xdg-run/pipewire-0`, and the PR says what

@@ -218,6 +218,9 @@ artifact provenance tier (1/2/3).
   when a package adds or removes `--talk-name=org.freedesktop.Notifications`.
   For a retained grant, record why direct access is needed or what prevented
   verification.
+- **Camera, network status, desktop preferences and autostart:** check the
+  [app portal tests](testing-playbook.md#app-portal-tests) when a direct device,
+  service or filesystem grant for one of these features changes.
 - **Development tools on the Sdk:** an IDE, editor or coding agent whose
   features run git or a toolchain should be on the Sdk matching its Platform,
   with read-only git config and `--socket=ssh-auth`, not bundling git and not

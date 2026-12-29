@@ -41,6 +41,11 @@ description, so each user decides. Permissions show on every app's page.
 - **Printing and idle inhibition:** do not grant CUPS by default unless upstream
   grants it or printing is core to the app. Use the Inhibit portal wherever
   the app supports it. CUPS and ScreenSaver services are routine permissions.
+- **Camera, network status, desktop preferences and autostart:** try the
+  Camera, NetworkMonitor, Settings and Background portals before granting
+  direct access. Use the [app portal tests](../reviewers/testing-playbook.md#app-portal-tests)
+  before removing an existing grant. If direct access is needed, say what
+  fails in a manifest comment.
 - **The developer decides for their own app.** When upstream says how they want
   the package to behave, we follow it, and declare what it needs.
 
