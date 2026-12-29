@@ -1,0 +1,42 @@
+id: io.github.anifyuli.koemori
+name: Koemori Purevoice
+summary: Voice effects for the microphone
+website: https://github.com/Anifyuli/koemori
+source_url: https://github.com/Anifyuli/koemori
+build:
+  manifest: io.github.anifyuli.koemori.yml
+  branch: stable
+  mode: extra-data
+developer:
+  type: person
+  github: Anifyuli
+catalog:
+  upstream_issues: https://github.com/Anifyuli/koemori/issues
+  category: AudioVideo
+  subcategories:
+    - audio-production
+  upstream_approved: true
+  tags:
+    - Microphone
+    - Voice
+    - Noise Reduction
+    - Noise Suppression
+    - Virtual Microphone
+    - Noise Gate
+    - De-esser
+    - Compressor
+    - AGC
+    - PipeWire
+    - PulseAudio
+    - Podcast
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --device=all
+      reason: >-
+        Moves recording apps onto the virtual microphone and reads your mic.
+        pipewire-pulse only lets a sandboxed client manage other apps' streams
+        when it has access to all devices; without it the effects have no
+        effect. Koemori opens no camera or USB device itself.
