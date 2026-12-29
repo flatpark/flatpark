@@ -1,0 +1,70 @@
+id: io.github.diegopn.ovenbird
+runtime: org.gnome.Sdk
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: ovenbird
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # GTK desktop integration and accelerated rendering.
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+modules:
+  - name: ovenbird
+    buildsystem: simple
+    build-commands:
+      - mkdir -p /app/share/licenses/io.github.diegopn.ovenbird/latex-resources && cp -a licenses/. /app/share/licenses/io.github.diegopn.ovenbird/latex-resources/
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 ovenbird-wrapper /app/bin/ovenbird
+      - install -Dm644 io.github.diegopn.ovenbird.desktop /app/share/applications/io.github.diegopn.ovenbird.desktop
+      - install -Dm644 io.github.diegopn.ovenbird.metainfo.xml /app/share/metainfo/io.github.diegopn.ovenbird.metainfo.xml
+      - install -Dm644 io.github.diegopn.ovenbird.svg /app/share/icons/hicolor/scalable/apps/io.github.diegopn.ovenbird.svg
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: ovenbird.deb
+        only-arches: [x86_64]
+        url: https://github.com/diegopn/ovenbird/releases/download/v0.7.0/ovenbird_0.7.0_amd64-751818c.deb
+        sha256: 8fd29a407ce0d0c4fec0098ba1702461a0e53bcc3458037fa0bfacd8c3aaa4d1
+        size: 19729400
+      - type: extra-data
+        filename: ovenbird.deb
+        only-arches: [aarch64]
+        url: https://github.com/diegopn/ovenbird/releases/download/v0.7.0/ovenbird_0.7.0_arm64-751818c.deb
+        sha256: cd7eecb8a6962a726f55bc79c7adc844bde968f7fb1e9a5191651b599d59c1c0
+        size: 19600108
+      # END MANAGED EXTRA-DATA
+      # Upstream uses Tectonic 0.17.0 for its offline LaTeX workflow.
+      - type: extra-data
+        filename: tectonic.tar.gz
+        only-arches: [x86_64]
+        url: https://github.com/tectonic-typesetting/tectonic/releases/download/tectonic%400.17.0/tectonic-0.17.0-x86_64-unknown-linux-musl.tar.gz
+        sha256: 8533d07f9ccbd7a65824b9e0459041bca34af1eb33daba48f59215593753a3b7
+        size: 10151914
+      - type: extra-data
+        filename: tectonic.tar.gz
+        only-arches: [aarch64]
+        url: https://github.com/tectonic-typesetting/tectonic/releases/download/tectonic%400.17.0/tectonic-0.17.0-aarch64-unknown-linux-musl.tar.gz
+        sha256: b10954a95404f3ab2328d2fa59a5ebab8e657f893fab096f98be8db7c0c979b8
+        size: 9926834
+      - type: extra-data
+        filename: tectonic-resources.tar.xz
+        url: https://raw.githubusercontent.com/diegopn/ovenbird/v0.7.0/flatpak/tectonic/tectonic-resources.tar.xz
+        sha256: f46a02db6ee007105cef8434ad652a79091c56d8a3de6283844ca741dc95b11d
+        size: 9274200
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: ovenbird-wrapper
+      - type: file
+        path: io.github.diegopn.ovenbird.desktop
+      - type: file
+        path: io.github.diegopn.ovenbird.metainfo.xml
+      - type: file
+        path: io.github.diegopn.ovenbird.svg
+      - type: dir
+        path: licenses
+        dest: licenses
