@@ -55,19 +55,30 @@ and nobody re-pitches it in the meantime.
 | Dorion | `dev.spikehd.Dorion` | SpikeHD/Dorion#243, the listing thread, deleted without a reply | [#844](https://github.com/flatpark/flatpark/pull/844), 2026-10-25 |
 | Termix | `com.karmaa.termix` | [Termix-SSH/Termix#1574](https://github.com/Termix-SSH/Termix/issues/1574) closed without a reply | [#844](https://github.com/flatpark/flatpark/pull/844), 2026-10-25 |
 | Mockoon | `com.mockoon.app` | [mockoon/mockoon#2378](https://github.com/mockoon/mockoon/issues/2378): doesn't mind the listing but can't endorse a distribution they don't control | [#844](https://github.com/flatpark/flatpark/pull/844), 2026-10-25 |
+| Gale | `com.kesomannen.gale` | [Kesomannen/gale#763](https://github.com/Kesomannen/gale/issues/763): open to community packages in general, but with an official Flatpak already there saw little benefit in a second one, and didn't trust a heavily AI-made listing; asked, if kept, for an "unofficial" notice and a link to the official install instructions. Withdrawn on our side | [#392](https://github.com/flatpark/flatpark/pull/392), 2026-09-21 |
+| novelWriter | `io.novelwriter.novelwriter` | [saga-soft/novelWriter#3049](https://github.com/saga-soft/novelWriter/issues/3049): fine with redistribution, but the project objects to AI-driven work and wants official distribution managed by its maintainers only | [#511](https://github.com/flatpark/flatpark/pull/511), 2026-10-03 |
 
-## Upstream ships it itself
+## Upstream ships it on Flathub
 
-Upstream publishes the app on Flathub or runs its own Flatpak, or has said it
-will. It comes back only if that channel goes away and upstream doesn't object.
+Upstream publishes the app on Flathub itself, and the FlatPark listing never
+had the developer's approval. A listing the developer
+approved stays when they later go to Flathub, unless they ask
+([de-listing](../project/policies.md#de-listing)). It comes back only if the
+Flathub listing goes away and upstream doesn't object.
+
+Upstream's own Flatpak outside Flathub is no reason to de-list or skip an app.
+An app whose upstream runs its own Flatpak repository, or attaches `.flatpak`
+bundles to its releases, is worth listing, and upstream is asked what they
+think ([finding apps](../packagers/finding-apps.md#per-candidate)). Against a
+bundle, FlatPark gives users automatic updates. Against upstream's own
+repository, it means one remote fewer for users to add, and less for upstream
+to maintain.
 
 | App | ID | Upstream's channel | De-listed |
 |-----|----|--------------------|-----------|
 | Frame | `io.github._66HEX.Frame` | Flathub, same id | [#151](https://github.com/flatpark/flatpark/pull/151), 2026-07-27 |
 | Legcord | `app.legcord.Legcord` | Flathub, same id | [#165](https://github.com/flatpark/flatpark/pull/165), 2026-08-01 |
-| Motrix | `app.motrix.native` | Upstream's own Flatpak ([agalwood/Motrix#2171](https://github.com/agalwood/Motrix/issues/2171)) | [#392](https://github.com/flatpark/flatpark/pull/392), 2026-09-21 |
-| Gale | `com.kesomannen.gale` | Upstream's own Flatpak; [Kesomannen/gale#763](https://github.com/Kesomannen/gale/issues/763) calls a second listing unnecessary | [#392](https://github.com/flatpark/flatpark/pull/392), 2026-09-21 |
-| novelWriter | `io.novelwriter.novelwriter` | The project will ship its own Flatpak ([saga-soft/novelWriter#3049](https://github.com/saga-soft/novelWriter/issues/3049)) | [#511](https://github.com/flatpark/flatpark/pull/511), 2026-10-03 |
+| Motrix | `app.motrix.native` | Upstream builds its own Flatpak and will look after the Flathub listing itself ([agalwood/Motrix#2171](https://github.com/agalwood/Motrix/issues/2171)) | [#392](https://github.com/flatpark/flatpark/pull/392), 2026-09-21 |
 | materialgram | `io.github.kukuruzka165.materialgram` | Flathub | [#604](https://github.com/flatpark/flatpark/pull/604), 2026-10-10 |
 | Bottles | `com.usebottles.bottles` | Flathub, same id | [#606](https://github.com/flatpark/flatpark/pull/606), 2026-10-10 |
 | CodeBurn | `org.agentseal.CodeBurn` | Flathub ([getagentseal/codeburn#1011](https://github.com/getagentseal/codeburn/issues/1011)) | [#985](https://github.com/flatpark/flatpark/pull/985), 2026-11-05 |

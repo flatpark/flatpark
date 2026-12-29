@@ -46,8 +46,12 @@ what it does, not by whether someone calls it AI-made
   The reason goes in the PR and in
   [apps also on Flathub](../reference/flathub-overlap.md), and the app's
   description says how our package differs from the Flathub one.
-- **An app already on FlatPark whose developer later publishes it on Flathub**
-  stays, unless the developer asks for it to be removed.
+- **An app already on FlatPark that later appears on Flathub** stays if its
+  developer approved the FlatPark listing, unless the developer asks for it to
+  be removed. If we packaged it without the developer's approval and the
+  developer publishes it on Flathub, we de-list it; a credible third-party
+  package there is weighed case by case
+  ([de-listing](../project/policies.md#de-listing)).
 
 ## For agents
 

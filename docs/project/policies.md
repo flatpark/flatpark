@@ -146,8 +146,22 @@ An app leaves FlatPark when:
   what doesn't work (a proxy client without TUN mode, for example).
 
 An app is **never** de-listed for how it was written, what toolkit it uses, or
-because someone on the internet called it slop. It isn't removed because its
-developer later publishes it on Flathub either, unless the developer asks.
+because someone on the internet called it slop.
+
+When an app on FlatPark later appears on Flathub, what happens depends on who
+stands behind each listing:
+
+- **The developer approved the FlatPark listing:** it stays, unless the
+  developer asks for it to be removed.
+- **We packaged it without the developer's approval** (we didn't ask, or
+  couldn't reach them), **and the developer then publishes it on Flathub:** we
+  de-list it ([de-listed apps](../reference/delisted.md#upstream-ships-it-on-flathub)).
+- **A credible third party publishes it on Flathub**, someone who isn't the
+  developer but can speak for the app (a project member, for example): we
+  weigh it case by case, by what our package still offers next to theirs.
+
+Upstream's own Flatpak outside Flathub, a repository or `.flatpak` bundles, is
+not a reason to de-list an app.
 
 To remove an app, a PR deletes its directory from the registry, says why,
 linking the request or issue, and adds the app's row to
