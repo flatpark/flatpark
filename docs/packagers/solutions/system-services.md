@@ -119,5 +119,9 @@ the build tools, take the Sdk runtime ([development
 tools](../formats/README.md#development-tools)). For what only the host has, see
 [running commands on the host](../permissions.md#running-commands-on-the-host).
 
-For launch at login, test the Background portal. It can register an
-autostart entry that launches the Flatpak from the host.
+Launching at login through the app's own autostart file doesn't work from a
+Flatpak, whatever is granted. The app must request autostart itself through
+the Background portal, for example with libportal's
+`xdp_portal_request_background`. Check the source or binary for
+`org.freedesktop.portal.Background`, or watch for `RequestBackground` when
+the app's launch-at-login option is toggled.

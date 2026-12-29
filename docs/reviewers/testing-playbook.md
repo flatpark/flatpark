@@ -142,18 +142,11 @@ on the desktop session before launch:
 
 ```sh
 dbus-monitor --session --profile \
-  "interface='org.freedesktop.portal.Camera'" \
   "interface='org.freedesktop.portal.NetworkMonitor'" \
   "interface='org.freedesktop.portal.Settings'" \
   "interface='org.freedesktop.portal.Background'"
 ```
 
-- **Camera:** deny raw camera access, for example with `--nodevice=all --device=dri`
-  if the app grants all devices. Deny a direct PipeWire socket grant if one is
-  present. Approve access on the desktop and confirm a
-  live preview from a real or portal-visible test camera. Look for
-  `AccessCamera` and `OpenPipeWireRemote`. A fake browser source doesn't test
-  the Camera portal.
 - **NetworkMonitor:** launch with `--system-no-talk-name=org.freedesktop.NetworkManager`
   and keep `--share=network`. Look for `GetStatus` or individual
   status reads. Check that the app reports the right state and, if it reacts
@@ -162,11 +155,15 @@ dbus-monitor --session --profile \
   settings-file grant. Set the app to follow the desktop, then check the
   setting it uses and its reaction to a change. Look for `Read`, `ReadOne` or
   `ReadAll` and, for live updates, `SettingChanged`.
-- **Background:** deny direct access to `xdg-config/autostart`. Use the app's
-  background or launch-at-login option and check the `RequestBackground`
-  response. Close the window and check that background work continues.
-  For autostart, check the portal-created entry and launch on the next login
-  in a test session. Disable the option afterwards.
+- **Background:** first check whether the app calls `RequestBackground` when
+  you turn on its background or launch-at-login option. For launch at login,
+  check that the request sets `autostart`. If the app writes to
+  `~/.config/autostart` directly, block that write with
+  `--nofilesystem=xdg-config/autostart` where needed and skip the portal test.
+  For apps that call the portal, deny direct autostart directory access and
+  check the portal response. Close the window and check that background work
+  continues. For autostart, check the entry the portal creates and launch on
+  the next login in a test session. Disable the option afterwards.
 
 Match a call to the app and check the result separately. If a feature fails,
 compare with its original grant. Record missing hardware, backend or consent
@@ -255,7 +252,7 @@ would use:
   host file chooser can't find.
 - **Sound, cameras and screen capture:** play and record through the
   PulseAudio socket (with no audio device, load the null sink above).
-  See [Camera testing](#app-portal-tests) for camera access. A screen share
+  See [Camera testing](#camera-testing) for camera access. A screen share
   needs someone at the desktop to pick a screen; if nobody did, say so in the
   PR. A package that grants `xdg-run/pipewire-0` runs the feature that needs
   it again with `--nofilesystem=xdg-run/pipewire-0`, and the PR says what
@@ -289,6 +286,24 @@ would use:
   Don't hand a tester a `.flatpak` bundle: installing an extra-data app from a
   bundle always fails with "Extra data missing in detached metadata", because
   only a repository pull fetches extra-data.
+
+### Camera testing
+
+A person at the real desktop must approve the camera access dialog and
+confirm a live preview from a real or portal-visible test camera. Deny raw
+camera access and any direct PipeWire socket grant. For example, use
+`--nodevice=all --device=dri` if the package grants all devices.
+
+The tester can use this monitor to check for `AccessCamera` and
+`OpenPipeWireRemote`:
+
+```sh
+dbus-monitor --session --profile "interface='org.freedesktop.portal.Camera'"
+```
+
+The test passes only when the tester sees a live preview. If nobody verified
+it, say so in the PR and add `needs-testers` as described under **Can't test
+it** in [The main feature](#the-main-feature).
 
 ### Applications with irreversible failure consequences
 
