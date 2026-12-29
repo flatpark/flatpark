@@ -1,0 +1,22 @@
+#!/bin/sh
+set -eu
+
+app=/app/extra/opensuite
+
+# Java AWT draws through X11; drop a Wayland display name that may leak in so
+# the bundled Chromium also stays on X11.
+unset WAYLAND_DISPLAY || true
+
+# Chromium's namespace sandbox cannot start inside Flatpak. Seed Open Suite's
+# own supported browser setting on first launch so the testing browser uses
+# --no-sandbox; the setting stays changeable under Settings > Tools > Browser.
+marker="$HOME/.opensuite/.browser-nosandbox-seeded"
+if [ ! -e "$marker" ]; then
+    mkdir -p "$HOME/.opensuite"
+    if "$app/usr/lib/runtime/bin/java" -Djava.awt.headless=true \
+            /app/share/opensuite/SeedPrefs.java >/dev/null 2>&1; then
+        touch "$marker"
+    fi
+fi
+
+exec "$app/AppRun" "$@"
