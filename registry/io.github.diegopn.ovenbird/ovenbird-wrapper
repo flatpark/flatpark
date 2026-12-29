@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+root=/app/extra/app
+export PATH="$root/bin:$PATH"
+# The prebuilt Poppler stack is unpacked outside the runtime library path.
+export LD_LIBRARY_PATH="/app/extra/poppler-glib/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export OVENBIRD_TEMPLATE_DIR="$root/usr/share/io.github.diegopn.ovenbird/templates"
+export OVENBIRD_LOCALEDIR="$root/usr/share/locale"
+export OVENBIRD_TECTONIC_CACHE_SEED="$root/tectonic-cache"
+export XDG_DATA_DIRS="$root/usr/share:${XDG_DATA_DIRS:-/app/share:/usr/share}"
+exec "$root/usr/bin/ovenbird" "$@"
