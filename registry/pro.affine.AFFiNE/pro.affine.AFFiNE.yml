@@ -29,9 +29,13 @@ finish-args:
   - --socket=pulseaudio
   # Desktop notifications.
   - --talk-name=org.freedesktop.Notifications
-  # Encrypt the stored account token (Electron safeStorage) via the Secret
-  # Service when a keyring is present.
+  # Encrypt the stored account token (Electron safeStorage) via the system
+  # keyring: the Secret Service, or KWallet on KDE Plasma, where Chromium talks
+  # to kwalletd directly. Upstream's own Flatpak added the same names to fix
+  # sign-ins not persisting (toeverything/AFFiNE#15732, #15751).
   - --talk-name=org.freedesktop.secrets
+  - --talk-name=org.kde.kwalletd5
+  - --talk-name=org.kde.kwalletd6
   # Strip a leaked ELECTRON_RUN_AS_NODE from the sandbox env so the binary — and
   # zypak's spawned child/zygote processes, which the wrapper's own `unset`
   # can't reach — always start as the GUI app rather than as plain Node.
