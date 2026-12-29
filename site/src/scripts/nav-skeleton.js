@@ -393,6 +393,7 @@ export function initNavSkeleton() {
       let succeeded = false;
       try {
         await inner();
+        if (ev.newDocument === document) return; // The catalog updated in place.
         // Gate on the incoming page's critical first-screen images so the
         // page transitions cleanly once primary UI assets are decoded.
         // Keep-alive restores already hold live decoded <img> nodes in memory.

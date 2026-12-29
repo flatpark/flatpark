@@ -8,6 +8,7 @@ import { jsonForScript } from '../../../lib/json-script.mjs';
 import { localeOnlyPaths } from '../../../i18n/paths.mjs';
 import { getLangFromUrl, localizePath, useTranslations, sectionLabel, subsectionLabel } from '../../../i18n';
 import { SUBSECTIONS } from '../../../../../scripts/lib/catalog-sections.mjs';
+import { appClassification, appClassifications } from '../../../../../scripts/lib/app-classification.mjs';
 
 // Same page in every locale; the chrome around it is what differs.
 export const getStaticPaths = localeOnlyPaths;
@@ -81,6 +82,8 @@ const browseCatalog = ordered.map((a) => ({
   ...(a.subcategories?.length ? { b: a.subcategories } : {}),
   i: a.iconThumb || a.icon || '',
   a: a.upstreamApproved ? 1 : 0,
+  ...(a.arches?.includes('aarch64') ? { arm: 1 } : {}),
+  l: appClassification(a),
   u: a.updated || '',
   d: a.added || '',
   in: a.stats?.installs30 ?? '',
@@ -168,9 +171,27 @@ const browseCatalog = ordered.map((a) => ({
             {hasStars && <option value="stars" selected={defaultSort === 'stars'}>{t('apps.sort.stars')}</option>}
             <option value="updated">{t('apps.sort.recent')}</option>
             <option value="added" selected={defaultSort === 'added'}>{t('apps.sort.added')}</option>
-            <option value="approved">{t('apps.sort.approved')}</option>
             <option value="name">{t('apps.sort.name')}</option>
           </select>
+        </div>
+
+        <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-ink">
+          <label class="inline-flex cursor-pointer items-center gap-2">
+            <input type="checkbox" data-browse-arm class="accent-brand" />
+            {t('apps.filter.arm')}
+          </label>
+          <select
+            data-browse-license
+            aria-label={t('detail.row.license')}
+            class="h-9 max-w-full rounded-lg border border-line bg-surface px-3 outline-none focus:border-brand"
+          >
+            <option value="">{t('apps.filter.allLicenses')}</option>
+            {appClassifications.map((slug) => <option value={slug}>{t(`classification.${slug}`)}</option>)}
+          </select>
+          <label class="inline-flex cursor-pointer items-center gap-2">
+            <input type="checkbox" data-browse-approved class="accent-brand" />
+            {t('apps.filter.approved')}
+          </label>
         </div>
 
         <!-- Subcategories of the picked section; hidden until one is picked. -->
@@ -222,11 +243,10 @@ const browseCatalog = ordered.map((a) => ({
     const root = document.querySelector<HTMLElement>('[data-apps-sections]');
     const toggle = root?.querySelector<HTMLButtonElement>('[data-apps-cat-toggle]');
     const panel = root?.querySelector<HTMLElement>('[data-apps-cat-panel]');
-    const labelEl = root?.querySelector<HTMLElement>('[data-apps-cat-label]');
     const chev = root?.querySelector<SVGElement>('[data-apps-cat-chev]');
     if (!root || !toggle || !panel) return;
 
-    let open = false;
+    let open = panel.classList.contains('is-open');
     const setOpen = (next: boolean) => {
       open = next;
       panel.classList.toggle('is-open', open);
@@ -234,28 +254,14 @@ const browseCatalog = ordered.map((a) => ({
       if (chev) chev.style.transform = open ? 'rotate(180deg)' : '';
     };
 
-    const syncLabel = () => {
-      if (!labelEl) return;
-      const active = root.querySelector<HTMLElement>('[data-section-filter].is-active');
-      const name = active?.querySelector('span')?.textContent?.trim();
-      if (name) labelEl.textContent = name;
-    };
-
     toggle.addEventListener('click', () => setOpen(!open), { signal });
     for (const btn of root.querySelectorAll<HTMLElement>('[data-section-filter]')) {
       btn.addEventListener(
         'click',
-        () => {
-          // Run after apps-browse updates .is-active
-          queueMicrotask(() => {
-            syncLabel();
-            setOpen(false);
-          });
-        },
+        () => setOpen(false),
         { signal },
       );
     }
-    requestAnimationFrame(syncLabel);
   }
 
   document.addEventListener('astro:page-load', initAppsCatDrawer);

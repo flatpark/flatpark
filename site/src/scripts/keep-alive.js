@@ -91,6 +91,12 @@ export function initKeepAlive() {
   // (zero fetch, zero DOMParser, zero skeleton flash).
   document.addEventListener('astro:before-preparation', (ev) => {
     if (ev.formData) return;
+    // The catalog already has the data to render query changes on this page.
+    // Let ClientRouter own the history entry while keeping the live DOM.
+    if (ev.from.pathname === ev.to.pathname && classifyRoute(ev.to.pathname) === 'apps') {
+      ev.loader = async () => { ev.newDocument = document; };
+      return;
+    }
     const toKey = keepAliveKey(ev.to.pathname);
     if (!toKey) return;
     const entry = kept.get(toKey);
@@ -110,6 +116,10 @@ export function initKeepAlive() {
   // listeners (inline in <head>), so dark mode, vtDir, and the live green
   // indicator position are already stamped onto ev.newDocument.
   document.addEventListener('astro:before-swap', (ev) => {
+    if (ev.newDocument === document) {
+      ev.swap = () => {};
+      return;
+    }
     const rawFromKey = keepAliveKey(ev.from.pathname);
     const rawToKey = keepAliveKey(ev.to.pathname);
     const fromKey = rawFromKey && rawFromKey !== rawToKey ? rawFromKey : null;

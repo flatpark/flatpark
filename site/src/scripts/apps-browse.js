@@ -4,6 +4,7 @@
 // IntersectionObserver as the reader scrolls, keeping initial DOM size tiny
 // while preserving natural document scrolling, sticky sidebar, and Keep-Alive.
 
+import { navigate } from 'astro:transitions/client';
 import { ICON_SHIELD } from '../lib/icons.mjs';
 
 const INITIAL_RENDER = 24;
@@ -55,8 +56,7 @@ function filterAndSort(allApps, section, mode, sub = '', presorted = 'added') {
       const d = n(b) - n(a);
       return d || (a.n || '').localeCompare(b.n || '');
     }
-    const f = (b.a ? 1 : 0) - (a.a ? 1 : 0);
-    return f || (a.n || '').localeCompare(b.n || '');
+    return 0;
   });
 }
 
@@ -73,6 +73,7 @@ export function initBrowseCatalog({ signal } = {}) {
   const subRows = Array.from(document.querySelectorAll('[data-subs], [data-side-subs]'));
   const rowSection = (row) => row.dataset.subs ?? row.dataset.sideSubs;
   const heading = document.querySelector('[data-apps-heading]');
+  const categoryLabel = document.querySelector('[data-apps-cat-label]');
   const side = document.querySelector('[data-apps-sections]');
 
   // After a pick: bring the grid's top back into view if the page has been
@@ -92,6 +93,10 @@ export function initBrowseCatalog({ signal } = {}) {
     if (btn?.closest('[data-apps-sections]')) revealInSide(btn);
   };
   const sortSel = document.querySelector('[data-sort]');
+  const armToggle = document.querySelector('[data-browse-arm]');
+  const licenseSel = document.querySelector('[data-browse-license]');
+  const approvedToggle = document.querySelector('[data-browse-approved]');
+  const licenseOptions = Array.from(licenseSel.options, (option) => option.value);
   const baseHref = grid.dataset.appBase || '/apps/';
   const approvedLabel = grid.dataset.approvedLabel || 'Approved';
   const defaultSort = (sortSel instanceof HTMLSelectElement && sortSel.dataset.defaultSort) || 'added';
@@ -107,6 +112,10 @@ export function initBrowseCatalog({ signal } = {}) {
     const defaultFiltered = filterAndSort(allApps, '', defaultSort, '', defaultSort);
     state = {
       allApps,
+      matchingApps: allApps,
+      arm: false,
+      license: '',
+      approved: false,
       section: '',
       sub: '',
       subsFolded: false,
@@ -169,7 +178,7 @@ export function initBrowseCatalog({ signal } = {}) {
   };
 
   const renderFresh = () => {
-    state.filtered = filterAndSort(state.allApps, state.section, state.sort, state.sub, defaultSort);
+    state.filtered = filterAndSort(state.matchingApps, state.section, state.sort, state.sub, defaultSort);
     const count = Math.min(INITIAL_RENDER, state.filtered.length);
     let html = '';
     for (let i = 0; i < count; i++) {
@@ -180,6 +189,40 @@ export function initBrowseCatalog({ signal } = {}) {
     if (empty instanceof HTMLElement) empty.hidden = state.filtered.length !== 0;
     syncSentinel();
     scheduleIdleBuffer();
+  };
+
+  const syncCounts = () => {
+    const sections = new Map();
+    const subs = new Map();
+    for (const app of state.matchingApps) {
+      if (app.c !== 'extensions') sections.set('', (sections.get('') ?? 0) + 1);
+      for (const slug of [app.c, ...(app.x ?? [])]) sections.set(slug, (sections.get(slug) ?? 0) + 1);
+      for (const slug of app.b ?? []) subs.set(slug, (subs.get(slug) ?? 0) + 1);
+    }
+    for (const btn of sectionButtons) {
+      const slug = btn.dataset.sectionFilter;
+      const count = sections.get(slug) ?? 0;
+      btn.querySelector('b').textContent = count;
+      btn.disabled = !!slug && count === 0;
+    }
+    for (const row of subRows) {
+      for (const btn of row.querySelectorAll('[data-sub-filter]')) {
+        const slug = btn.dataset.subFilter;
+        const count = (slug ? subs.get(slug) : sections.get(rowSection(row))) ?? 0;
+        btn.querySelector('b').textContent = count;
+        btn.disabled = !!slug && count === 0;
+      }
+    }
+  };
+
+  const applyFilters = (arm, license, approved) => {
+    if (arm === state.arm && license === state.license && approved === state.approved) return false;
+    Object.assign(state, { arm, license, approved });
+    state.matchingApps = state.allApps.filter(
+      (app) => (!arm || app.arm) && (!license || app.l === license) && (!approved || app.a),
+    );
+    syncCounts();
+    return true;
   };
 
   const highlightSection = (slug) => {
@@ -209,17 +252,18 @@ export function initBrowseCatalog({ signal } = {}) {
   const syncHeading = (section, sub) => {
     if (!(heading instanceof HTMLElement)) return;
     const sec = labelOf(sectionButtons.find((b) => (b.dataset.sectionFilter || '') === section));
+    if (categoryLabel && sec) categoryLabel.textContent = sec;
     const subBtn = sub ? document.querySelector(`[data-side-subs] [data-sub-filter="${CSS.escape(sub)}"]`) : null;
     const text = section ? [sec, labelOf(subBtn)].filter(Boolean).join(' › ') : '';
     heading.textContent = text || heading.dataset.all || heading.textContent;
   };
 
-  const applySection = (slug, sub = '') => {
+  const applySection = (slug, sub = '', refresh = false) => {
     sub = validSub(slug, sub) ? sub : '';
     highlightSection(slug);
     highlightSub(slug, sub);
     syncHeading(slug, sub);
-    if (slug === state.section && sub === state.sub && state.rendered > 0) {
+    if (!refresh && slug === state.section && sub === state.sub && state.rendered > 0) {
       if (empty instanceof HTMLElement) empty.hidden = state.filtered.length !== 0;
       syncSentinel();
       return;
@@ -229,35 +273,51 @@ export function initBrowseCatalog({ signal } = {}) {
     renderFresh();
   };
 
-  const pushUrl = () => {
+  let pendingUrl;
+  const updateUrl = async ({ replace = false } = {}) => {
     const url = new URL(location.href);
-    if (state.section) url.searchParams.set('section', state.section);
-    else url.searchParams.delete('section');
-    if (state.sub) url.searchParams.set('sub', state.sub);
-    else url.searchParams.delete('sub');
-    if (url.href !== location.href) history.pushState({ section: state.section, sub: state.sub }, '', url);
+    const params = {
+      section: state.section,
+      sub: state.sub,
+      arch: state.arm ? 'aarch64' : '',
+      license: state.license,
+      approved: state.approved ? '1' : '',
+      sort: state.sort === defaultSort ? '' : state.sort,
+    };
+    for (const [key, value] of Object.entries(params)) {
+      if (value) url.searchParams.set(key, value);
+      else url.searchParams.delete(key);
+    }
+    if (url.href === (pendingUrl?.href ?? location.href)) return;
+    pendingUrl = url;
+    try {
+      await navigate(url.href, { history: replace ? 'replace' : 'push' });
+    } finally {
+      if (pendingUrl === url) pendingUrl = undefined;
+    }
   };
 
-  const urlSection = () => new URLSearchParams(location.search).get('section') || '';
-  const urlSub = () => new URLSearchParams(location.search).get('sub') || '';
-  // `?sort=` mirrors the sort dropdown so links from the home page tabs
-  // (Popular / Approved / New / Updated) land on the matching order.
   const sortOptions = sortSel instanceof HTMLSelectElement ? Array.from(sortSel.options, (o) => o.value) : [];
-  const urlSort = () => {
-    const wanted = new URLSearchParams(location.search).get('sort') || '';
-    return sortOptions.includes(wanted) ? wanted : defaultSort;
-  };
   const syncFromUrl = () => {
-    const wantedSort = urlSort();
-    if (wantedSort !== state.sort) {
-      state.sort = wantedSort;
-      if (sortSel instanceof HTMLSelectElement) sortSel.value = wantedSort;
-      state.rendered = 0; // force applySection to re-render in the new order
-    }
-    const wanted = urlSection();
+    const params = new URLSearchParams(location.search);
+    const sort = params.get('sort');
+    const wantedSort = sortOptions.includes(sort) ? sort : defaultSort;
+    const sortChanged = wantedSort !== state.sort;
+    state.sort = wantedSort;
+    if (sortSel instanceof HTMLSelectElement) sortSel.value = wantedSort;
+
+    armToggle.checked = params.get('arch') === 'aarch64';
+    const license = params.get('license');
+    licenseSel.value = licenseOptions.includes(license) ? license : '';
+    // Older home-page links used `sort=approved`.
+    approvedToggle.checked = params.has('approved') ? params.get('approved') === '1' : sort === 'approved';
+    const filtersChanged = applyFilters(armToggle.checked, licenseSel.value, approvedToggle.checked);
+
+    const wanted = params.get('section') || '';
+    const sub = params.get('sub') || '';
     const match = sectionButtons.find((b) => (b.dataset.sectionFilter || '') === wanted);
-    if (wanted !== state.section || urlSub()) state.subsFolded = false;
-    applySection(match ? wanted : '', match ? urlSub() : '');
+    if (wanted !== state.section || sub) state.subsFolded = false;
+    applySection(match ? wanted : '', match ? sub : '', sortChanged || filtersChanged);
     const open = document.querySelector(`[data-side-subs="${CSS.escape(state.section)}"]`);
     if (open && !open.hidden) revealInSide(open);
     revealInSide(match);
@@ -274,7 +334,7 @@ export function initBrowseCatalog({ signal } = {}) {
         state.subsFolded = slug === state.section ? !state.subsFolded : false;
         applySection(slug);
         if (changed) revealPick(btn);
-        pushUrl();
+        updateUrl();
       },
       { signal },
     );
@@ -289,7 +349,7 @@ export function initBrowseCatalog({ signal } = {}) {
           const changed = sub !== state.sub;
           applySection(state.section, sub);
           if (changed) revealPick(btn);
-          pushUrl();
+          updateUrl();
         },
         { signal },
       );
@@ -297,6 +357,15 @@ export function initBrowseCatalog({ signal } = {}) {
   }
 
   window.addEventListener('popstate', syncFromUrl, { signal });
+
+  for (const control of [armToggle, licenseSel, approvedToggle]) {
+    control.addEventListener('change', () => {
+      if (!applyFilters(armToggle.checked, licenseSel.value, approvedToggle.checked)) return;
+      renderFresh();
+      updateUrl();
+      revealPick(control);
+    }, { signal });
+  }
 
   if (sortSel instanceof HTMLSelectElement) {
     sortSel.value = state.sort;
@@ -306,10 +375,7 @@ export function initBrowseCatalog({ signal } = {}) {
         if (sortSel.value === state.sort) return;
         state.sort = sortSel.value;
         renderFresh();
-        const url = new URL(location.href);
-        if (state.sort === defaultSort) url.searchParams.delete('sort');
-        else url.searchParams.set('sort', state.sort);
-        if (url.href !== location.href) history.replaceState(history.state, '', url);
+        updateUrl({ replace: true });
         if (window.scrollY > 120) window.scrollTo({ top: 0, behavior: 'instant' });
       },
       { signal },
