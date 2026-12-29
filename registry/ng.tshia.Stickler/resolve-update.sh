@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Update resolver for Stickler.
 #
-# Prints the newest release and its download as JSON on stdout: the release's archive
-# Stickler-<n>-x86_64-cp314.tar.gz (releases are numbered 1, 2, 3 …; the tag is v<n>). cp314 is
+# Prints the newest release and its downloads as JSON on stdout, one source per architecture under
+# the same filename: the release's archives Stickler-<n>-x86_64-cp314.tar.gz and
+# Stickler-<n>-aarch64-cp314.tar.gz (releases are numbered 1, 2, 3 …; the tag is v<n>). cp314 is
 # the Python of org.gnome.Platform//51; when the runtime moves on, a release carries an archive
 # for each Python for a while, and this name and the manifest's runtime change together.
 # Logs go to stderr.
@@ -22,9 +23,13 @@ rel="$(curl -fsSL ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} \
 tag="$(jq -r '.tag_name' <<<"$rel")"
 version="${tag#v}"
 date="$(jq -r '.published_at' <<<"$rel" | cut -c1-10)"
-url="$(jq -r --arg n "Stickler-${version}-x86_64-cp314.tar.gz" \
-        '.assets[] | select(.name == $n) | .browser_download_url' <<<"$rel")"
-[[ "$tag" =~ ^v[0-9]+$ ]] && [ -n "$url" ] || { echo "failed to resolve Stickler's release" >&2; exit 1; }
+asset() {
+  jq -r --arg n "Stickler-${version}-$1-cp314.tar.gz" \
+        '.assets[] | select(.name == $n) | .browser_download_url' <<<"$rel"
+}
+x86_64="$(asset x86_64)"
+aarch64="$(asset aarch64)"
+[[ "$tag" =~ ^v[0-9]+$ ]] && [ -n "$x86_64" ] && [ -n "$aarch64" ] || { echo "failed to resolve Stickler's release" >&2; exit 1; }
 
 metainfo="$(curl -fsSL --retry 2 ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} \
         -H "Accept: application/vnd.github.raw+json" \
@@ -38,12 +43,14 @@ notes="$(awk -v version="version=\"$version\"" '
 ' <<<"$metainfo")"
 [ -n "$notes" ] || echo "no release notes for Stickler $version in its MetaInfo" >&2
 
-echo "resolved Stickler $version ($date): $url" >&2
-jq -n --arg v "$version" --arg d "$date" --arg u "$url" --arg notes "$notes" '{
+echo "resolved Stickler $version ($date): $x86_64 $aarch64" >&2
+jq -n --arg v "$version" --arg d "$date" --arg x "$x86_64" --arg a "$aarch64" \
+        --arg notes "$notes" '{
   version: $v,
   releaseDate: $d,
   releaseUrl: ("https://github.com/niklastshiang/stickler/releases/tag/v" + $v),
   sources: [
-    {filename: "stickler.tar.gz", url: $u}
+    {filename: "stickler.tar.gz", arch: "x86_64", url: $x},
+    {filename: "stickler.tar.gz", arch: "aarch64", url: $a}
   ]
 } + (if $notes == "" then {} else {releaseNotes: $notes} end)'
