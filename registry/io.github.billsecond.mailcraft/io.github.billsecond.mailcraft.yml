@@ -22,6 +22,11 @@ finish-args:
   # Passwords and refresh tokens go to the desktop keyring, not a file.
   - --talk-name=org.freedesktop.secrets
   - --talk-name=org.freedesktop.Notifications
+  # Close to system tray: the icon registers with the desktop's StatusNotifier
+  # watcher, as upstream's manifest (UCSLabs/mailcraft#1443). Releases after
+  # 0.19.0 stop asking for a bus name of their own inside the sandbox, which
+  # this one name is enough for.
+  - --talk-name=org.kde.StatusNotifierWatcher
   # Import of accounts linked in GNOME Online Accounts, which hands over their
   # mail credentials on D-Bus; as upstream's manifest (UCSLabs/mailcraft#989).
   - --talk-name=org.gnome.OnlineAccounts
