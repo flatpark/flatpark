@@ -198,15 +198,16 @@ decides whether it stays.
   doesn't rule the app out: as long as it isn't on Flathub, it can be listed,
   provided the release also has a file FlatPark can pin as extra-data (the
   OSTree repository itself can't be pinned).
-  Ask upstream first and list it with their agreement. One FlatPark remote
-  instead of a remote per app means fewer remotes for users to add. A `.flatpak`
+  List it, then ask upstream what they think, as for every listing
+  ([tell upstream](playbook.md#6-tell-upstream)). One
+  FlatPark remote instead of a remote per app means fewer remotes for users to
+  add, and less for upstream to maintain. A `.flatpak`
   bundle attached to releases with no repository behind it, next to a build
   FlatPark can pin, is the best opening there is, because FlatPark supplies the
   missing updates. A bundle alone isn't enough: it can't be pinned either.
-- **The developer's own plans:** an open Flathub PR by the maintainer, or a
-  statement that they're working on an official Flatpak, means skip it. A
-  manifest prepared in their repository but never submitted, or a "we'd take it
-  if someone did the work", means ask them first.
+- **The developer's own plans:** a manifest prepared in their repository but
+  never submitted, or a "we'd take it if someone did the work", means package
+  it, then ask them.
 - **Licence:** GitHub reports many licences as `NOASSERTION`; read the file
   (`gh api repos/<repo>/license`).
 - **Testing:** flag apps with
@@ -304,7 +305,7 @@ asks for nothing else on purpose. Fill in the rest yourself:
 
    ## Next step
 
-   <Package it / Ask upstream first / Prototype X first>
+   <Package it, then ask upstream / Prototype X first>
    ```
 
    Anything the requester wrote (what they use it for, the download, a Flathub
