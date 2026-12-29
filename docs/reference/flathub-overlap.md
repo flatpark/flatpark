@@ -46,6 +46,7 @@ falls short.
 | [thinkorswim](https://flathub.org/apps/com.tdameritrade.ThinkOrSwim) | Packaged here without knowing Flathub had it, and kept. Flathub's package still carries the TD Ameritrade name and id | fad2a009, 2026-06-22 |
 | [TradingView](https://flathub.org/apps/com.tradingview.tradingview) | FlatPark's maintainer used to maintain the Flathub package, left the Flathub organisation, and now maintains it only here; Flathub's has since fallen behind (3.3.0 vs 3.5.1) | 400b09e2, 2026-07-04 |
 | [Longbridge](https://flathub.org/apps/com.longbridgeapp.LongbridgePro) | FlatPark's maintainer used to maintain the Flathub package (the old id, renamed here in [#1121](https://github.com/flatpark/flatpark/pull/1121)), left the Flathub organisation, and now maintains it only here | [#1121](https://github.com/flatpark/flatpark/pull/1121), 2026-11-10 |
+| [Registry Spy](https://flathub.org/apps/org.ajsmith.RegistrySpy) | Flathub's third-party package (not verified) is built on the KDE runtime with the PySide BaseApp and hasn't been rebuilt since 2026-08-17; it now fails to start with `libshiboken: could not import module 'PySide6.QtCore'`, the runtime mismatch of [flathub/io.qt.PySide.BaseApp#44](https://github.com/flathub/io.qt.PySide.BaseApp/issues/44) ([report](https://github.com/flatpark/flatpark/pull/2640#issuecomment-8170107916)). Ours ships upstream's self-contained Linux build on the freedesktop runtime | [#2640](https://github.com/flatpark/flatpark/pull/2640), 2026-12-28 |
 
 ## Listed at the developer's request
 
