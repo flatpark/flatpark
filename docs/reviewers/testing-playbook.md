@@ -26,6 +26,7 @@ before users do.
 | [Window class](#window-class) | Windows not grouped under the app's icon |
 | [Bus names: tray, media, second launch](#bus-names-tray-media-second-launch) | No tray icon, dead media controls, a second instance |
 | [Notifications through the portal](#notifications-through-the-portal) | Unneeded direct access, missing notices or actions |
+| [Desktop portal tests](#desktop-portal-tests) | Broken idle inhibition, Show in Folder or global shortcuts |
 | [The main feature](#the-main-feature) | Everything the others miss |
 
 If the main feature can't be tested here (it needs an account, a login or
@@ -134,6 +135,39 @@ unavailable, the event needs an account you lack, or delivery or actions can't
 be checked, record that limitation and leave an existing grant in place.
 Once the test passes, remove the grant and repeat the event on a local build
 without it.
+
+### Desktop portal tests
+
+Use a desktop session with the relevant portal available. Stop the app and
+start it with `flatpak run --no-talk-name=SERVICE <app-id>` to deny a direct
+session-bus grant for that launch. For a system-bus grant use
+`--no-system-talk-name=SERVICE`. Deny only the grants under test.
+
+```sh
+dbus-monitor --session --profile \
+  "type='method_call',interface='org.freedesktop.portal.Inhibit',member='Inhibit'" \
+  "type='method_call',interface='org.freedesktop.portal.OpenURI',member='OpenDirectory'" \
+  "interface='org.freedesktop.portal.GlobalShortcuts'"
+```
+
+- **Inhibit:** deny the relevant ScreenSaver or session manager grant.
+  Start and stop the feature that keeps the session awake. Check that the
+  desktop takes and releases the requested inhibitor. On GNOME, compare
+  `org.gnome.SessionManager.GetInhibitors` before, during and after the action.
+- **Open Directory:** deny `org.freedesktop.FileManager1` and use the app's
+  Show in Folder action on a real file. Check that the host file manager opens
+  the right folder and selects the file where supported. The portal can call
+  `FileManager1.ShowItems` itself.
+- **Global shortcuts:** deny the direct shortcut service if one is granted.
+  On Wayland, approve or configure the binding on the real desktop as the
+  backend requires. Focus another app and press the shortcut. Look for
+  `CreateSession`, `BindShortcuts` and `Activated`, and check that the app
+  performs the bound action.
+
+A portal call establishes the route. Check the result too. If the feature
+fails, compare with the original grant. Record any missing backend or consent
+you could not test, and keep an existing grant when the replacement is
+unverified. Check any other uses of the same grant before removing it.
 
 ### Data survives a restart
 

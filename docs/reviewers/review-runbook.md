@@ -205,7 +205,7 @@ artifact provenance tier (1/2/3).
   justification**. Declared sandbox escapes go to a maintainer (NEEDS-HUMAN),
   who grants them when the app's feature needs them. Warn on `--device=all`,
   `--filesystem=home`, needless `--share=network`. Grant CUPS only if upstream
-  grants it or printing is core to the app; prefer the Inhibit portal where supported.
+  grants it or printing is core to the app.
   For CUDA-only packages, flag `--device=all` unless a separate device or
   compatibility need is justified; CUDA compute itself uses `--device=dri`.
   Check the metainfo for the opt-in fallback. ROCm and mixed CUDA/ROCm
@@ -218,6 +218,10 @@ artifact provenance tier (1/2/3).
   when a package adds or removes `--talk-name=org.freedesktop.Notifications`.
   For a retained grant, record why direct access is needed or what prevented
   verification.
+- **Inhibition, Show in Folder and global shortcuts:** look for
+  [desktop portal test results](testing-playbook.md#desktop-portal-tests)
+  when the package adds or removes a grant for one of these features.
+  Check what needs any retained grant.
 - **Development tools on the Sdk:** an IDE, editor or coding agent whose
   features run git or a toolchain should be on the Sdk matching its Platform,
   with read-only git config and `--socket=ssh-auth`, not bundling git and not
