@@ -1,0 +1,36 @@
+id: md.kova.app
+name: Kova
+summary: Markdown presentation editor
+website: https://kova.md
+source_url: https://github.com/KovaMD/Kova
+developer:
+  type: organization
+  github: KovaMD
+build:
+  manifest: md.kova.app.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64]
+catalog:
+  category: Office
+  subcategories: [documents]
+  upstream_approved: false
+  tags:
+    - Markdown
+    - Presentation
+    - Slides
+    - Tauri
+update:
+  command: ./resolve-update.sh
+upstream:
+  manifest: packaging/flatpak/md.kova.app.yml
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --filesystem=home
+      reason: >-
+        Kova opens and saves decks, and loads the images and media they
+        reference, from wherever they are in your home folder; in a Flatpak it
+        refuses paths outside home, including files passed through the file
+        chooser portal. It can read and change any file there. Kova's own
+        Flatpak grants the same.

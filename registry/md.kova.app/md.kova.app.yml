@@ -1,0 +1,56 @@
+id: md.kova.app
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: kova
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Tauri/WebKitGTK app. The .deb's binary links only libwebkit2gtk-4.1,
+  # libsoup-3.0, gtk-3 and their deps, all shipped by org.gnome.Platform.
+  # These finish-args match Kova's own Flatpak manifest
+  # (packaging/flatpak/md.kova.app.yml, tracked via upstream.manifest).
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  - --share=ipc
+  # Theme library downloads and the opt-in update check.
+  - --share=network
+  # Kova refuses any path outside $HOME when FLATPAK_ID is set
+  # (src-tauri/src/file_io.rs), so document-portal paths under /run/user are
+  # rejected; decks also load images relative to the .md file. Upstream grants
+  # home in its own Flatpak; declared in flatpark.yml.
+  - --filesystem=home
+  # WebKitGTK's DMABUF renderer gives a blank or crashing window under some
+  # drivers in the sandbox; upstream's Flatpak sets the same variable.
+  - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
+modules:
+  - name: kova
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 kova-wrapper /app/bin/kova
+      - install -Dm644 md.kova.app.desktop /app/share/applications/md.kova.app.desktop
+      - install -Dm644 md.kova.app.metainfo.xml /app/share/metainfo/md.kova.app.metainfo.xml
+      - install -Dm644 md.kova.app.png /app/share/icons/hicolor/256x256/apps/md.kova.app.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: kova.deb
+        only-arches:
+          - x86_64
+        url: https://github.com/KovaMD/Kova/releases/download/v0.8.5/Kova_0.8.5_amd64.deb
+        sha256: c52c905125c4e870eaee9987d0bb2a15e3e0cee07bbeb6cb77c983b957d37055
+        size: 29438630
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: kova-wrapper
+      - type: file
+        path: md.kova.app.desktop
+      - type: file
+        path: md.kova.app.metainfo.xml
+      - type: file
+        path: md.kova.app.png
