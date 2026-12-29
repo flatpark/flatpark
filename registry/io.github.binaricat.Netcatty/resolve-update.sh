@@ -35,6 +35,16 @@ date="$(jq -r '.published_at' <<<"$rel" | cut -c1-10)"
   exit 1
 }
 
+# This package runs the Electron 1.x tree through zypak. Netcatty 2.x is a
+# native GPUI app with another layout and launcher: its first stable release
+# (2.0.0) was withdrawn upstream, and packaging it means re-applying
+# flatpark#2622 (no Electron base, no zypak). Fail here rather than pin it into
+# the Electron packaging, which would not start.
+case "$version" in
+  1.*) ;;
+  *) echo "Netcatty $version is no longer the Electron app; re-apply flatpark#2622 to package it" >&2; exit 1 ;;
+esac
+
 # Version-pinned deb URLs on GitHub's release download host. A tag that has no
 # published deb yet must fail loudly instead of shipping a dead URL.
 url_amd="$(jq -r --arg v "$version" '[.assets[] | select(.name == "Netcatty-\($v)-linux-amd64.deb") | .browser_download_url]

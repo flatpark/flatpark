@@ -2,43 +2,54 @@ id: io.github.binaricat.Netcatty
 runtime: org.freedesktop.Platform
 runtime-version: "26.08"
 sdk: org.freedesktop.Sdk
-# Netcatty 2.x is a native Rust app (GPUI); 1.x was Electron and used the
-# Electron base app and zypak, which 2.x no longer needs. The official upstream
-# application tree is fetched as extra-data and left unmodified.
+# Electron app: use the Electron base app, which ships zypak. zypak redirects
+# Chromium's SUID sandbox onto the Flatpak sandbox, so Netcatty keeps Chromium's
+# internal sandbox instead of launching with --no-sandbox. The base is a
+# prebuilt ref merged in at build time; the official upstream application tree
+# is fetched as extra-data and left unmodified.
+#
+# Back on 1.x on purpose: upstream withdrew the 2.0.0 release (a native GPUI
+# app, packaged in flatpark#2622) and its stable channel is Electron 1.2.4
+# again, with 2.x shipped only as manual-download release candidates. The
+# resolver refuses a 2.x stable release; when one lands, re-apply #2622.
+base: org.electronjs.Electron2.BaseApp
+base-version: "26.08"
 command: netcatty
 separate-locales: false
 build-options:
   no-debuginfo: true
 finish-args:
-  # GPUI window. The tree bundles its own et, mosh-client and ffmpeg/ffplay;
-  # Vulkan, xcb/xkbcommon, Wayland and fontconfig come from
+  # Electron (Chromium) client. The prebuilt tree bundles Chromium, its ffmpeg
+  # and swiftshader libraries and every xterm/SFTP dependency; the GTK3, NSS,
+  # ATK, CUPS, DRM/GBM, ALSA and X11 stacks it links come from
   # org.freedesktop.Platform 26.08.
   - --share=ipc
-  # SSH, SFTP, Telnet, Mosh, ET, RDP/VNC and update-check traffic.
+  # SSH, SFTP, Telnet, Mosh and update-check traffic.
   - --share=network
   - --socket=wayland
   - --socket=fallback-x11
-  # GPUI renders through Vulkan.
+  # Chromium compositing for the terminal panes and SFTP browser.
   - --device=dri
-  # Remote audio of RDP sessions and playback of session recordings (the
-  # bundled ffplay).
+  # The terminal bell and the accessibility signals of the terminal workspace.
   - --socket=pulseaudio
-  # Terminal notifications (OSC 9/777), sent with notify-send.
+  # Desktop notifications.
   - --talk-name=org.freedesktop.Notifications
-  # Stored credentials live in the Secret Service keyring; without this the
-  # vault cannot be unlocked across launches.
+  # Stored credentials are encrypted via the Secret Service (Electron
+  # safeStorage); without this the keychain cannot unlock across launches.
   - --talk-name=org.freedesktop.secrets
+  # Strip a leaked ELECTRON_RUN_AS_NODE from the sandbox env so the app, and
+  # zypak's spawned child/zygote processes, which the wrapper's own `unset`
+  # cannot reach, never start as plain Node.
+  - --unset-env=ELECTRON_RUN_AS_NODE
   # Deliberately NOT granted by default (the app works without them; users opt
   # in per the metainfo notes via `flatpak override`):
-  #   --filesystem=~/.ssh:ro   -> reuse host SSH keys and known_hosts
-  #   --socket=ssh-auth        -> authenticate through the host ssh-agent
+  #   --filesystem=~/.ssh:ro   -> reuse host SSH keys/config
   #   --device=all             -> serial-port connections
   #   --filesystem=home        -> browse the whole home tree in the SFTP browser
-  # File open/save otherwise goes through the portal; the app's vault and
-  # settings follow XDG_DATA_HOME/XDG_CONFIG_HOME into the per-app dirs
-  # (~/.var/app/<id>/), where 2.x also finds and imports the 1.x Electron data
-  # on first run. Flatpak redirects the XDG dirs, not $HOME itself, which is
-  # why host keys still need the ~/.ssh:ro override above.
+  # File open/save otherwise goes through the portal; the app's own vault and
+  # settings follow XDG_CONFIG_HOME into the per-app config dir
+  # (~/.var/app/<id>/config/): Flatpak redirects the XDG dirs, not $HOME itself,
+  # which is why host keys still need the ~/.ssh:ro override above.
 modules:
   - name: netcatty
     buildsystem: simple
