@@ -6,10 +6,11 @@ command: greycard-ui
 separate-locales: false
 build-options:
   no-debuginfo: true
-# Slint draws with the GPU through Dawn, which loads Vulkan, EGL and
-# GL itself. The binaries need fontconfig, libstdc++ and glibc from
-# the runtime. ONNX Runtime and Dawn sit beside the binaries; they
-# look for each other there and nowhere else.
+# Slint draws with the GPU through Dawn on x86_64 and through wgpu,
+# linked into the binary, on aarch64; both load Vulkan, EGL and GL
+# themselves. The binaries need fontconfig, libstdc++ and glibc from
+# the runtime. ONNX Runtime (and Dawn on x86_64) sit beside the
+# binaries; they look for each other there and nowhere else.
 finish-args:
   - --share=ipc
   - --socket=wayland
@@ -48,6 +49,13 @@ modules:
         url: https://github.com/jessolmstead/greycard/releases/download/v0.15.0/greycard-0.15.0-x86_64-linux.tar.gz
         sha256: 5bf1c110538818451bb6125b6f5a182be4349fdadea3d6262a3307fa7f5d4765
         size: 85469803
+      - type: extra-data
+        filename: greycard.tar.gz
+        only-arches:
+          - aarch64
+        url: https://github.com/jessolmstead/greycard/releases/download/v0.15.0/greycard-0.15.0-aarch64-linux.tar.gz
+        sha256: 7ab46120344dde0694e2cbc250c85839f3510cfff68ec1592ee778fe1ae2f3a3
+        size: 76353237
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh
