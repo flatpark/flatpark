@@ -50,12 +50,12 @@ while IFS= read -r ref; do
     id="${ref#runtime/}"; id="${id%%/*}"
     [ ! -f "$REGISTRY_DIR/$id/flatpark.yml" ] || continue
     meta="$(ostree --repo="$repo" cat "$ref" /metadata 2>/dev/null)" || continue
-    parent="$(printf '%s\n' "$meta" | awk -F'[=/]' '/^\[/ { s = ($0 == "[ExtensionOf]") } s && $1 == "ref" && $2 == "app" { print $3; exit }')"
+    parent="$(awk -F'[=/]' '/^\[/ { s = ($0 == "[ExtensionOf]") } s && $1 == "ref" && $2 == "app" { print $3; exit }' <<<"$meta")"
     [ -n "$parent" ] || continue
     if [ -f "$REGISTRY_DIR/$parent/flatpark.yml" ]; then
         # A parent whose manifest can't be read keeps the ref: never delete on a guess.
         bundled="$(node "$ROOT/scripts/lib/read-extension-points.mjs" --bundled "$(manifest_of "$parent")")" || continue
-        ! printf '%s\n' "$bundled" | grep -qxF "$id" || continue
+        ! grep -qxF "$id" <<<"$bundled" || continue
     fi
     log "delist: removing extension ref $ref (no registry entry for $id)"
     ostree --repo="$repo" refs --delete "$ref"
@@ -90,7 +90,10 @@ while IFS= read -r ref; do
     ostree --repo="$repo" rev-parse "$app_ref" >/dev/null 2>&1 || continue
     meta="$(ostree --repo="$repo" cat "$app_ref" /metadata 2>/dev/null)" || continue
     [ -n "$meta" ] || continue
-    if printf '%s\n' "$meta" | grep -qF "[Extension $ext_name]"; then continue; fi
+    # A here-string, not printf | grep -q: bash's printf writes line by line, and
+    # with pipefail grep closing the pipe on its match makes the pipeline fail
+    # (SIGPIPE), which would read as "not exported" and delete a live ref.
+    if grep -qF "[Extension $ext_name]" <<<"$meta"; then continue; fi
     log "orphan: removing ref $ref ($ext_id no longer exports [Extension $ext_name])"
     ostree --repo="$repo" refs --delete "$ref"
     refs_n=$((refs_n + 1))

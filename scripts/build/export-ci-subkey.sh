@@ -23,5 +23,5 @@ fpr="$(gpg --list-keys --with-colons "$KEY_EMAIL" | awk -F: '/^fpr:/{print $10; 
 # (no `!`, which would force just the stubbed primary and drop the subkey).
 out="$(gpg --batch --pinentry-mode loopback --passphrase "${KEY_PASSPHRASE:-}" \
         --armor --export-secret-subkeys "$fpr")"
-printf '%s' "$out" | grep -q "PGP PRIVATE KEY" || die "subkey export produced no secret material"
+[[ "$out" == *"PGP PRIVATE KEY"* ]] || die "subkey export produced no secret material"
 printf '%s\n' "$out"
