@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- AppStream metadata: what software centres (GNOME Software, Discover)
+     show. Check it with "appstreamcli validate" on this file. The release
+     list is updated by the release bump. -->
+<component type="desktop-application">
+  <id>io.github.anifyuli.kryu_android_sdk_manager</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>Kryu: SDK Manager for Android</name>
+  <summary>Manage the Android SDK, emulators and devices without Android Studio</summary>
+  <developer id="io.github.anifyuli">
+    <name>Anifyuli</name>
+  </developer>
+  <description>
+    <p>
+      Kryu installs and manages the Android SDK, system images, emulators
+      and connected devices. It is made for people who write Android apps in
+      Kotlin or Java, Flutter or React Native and want the SDK without the
+      full IDE. It works next to Android Studio: it uses the same SDK folder
+      and emulators and never changes Studio's own settings.
+    </p>
+    <ul>
+      <li>Install, update and remove SDK packages, grouped like Android Studio, with the licenses accepted for you</li>
+      <li>Create and edit emulators with a wizard, start and stop them, and use extended controls: location with a map, phone calls, SMS, sensors, battery and snapshots</li>
+      <li>Connect devices over USB or Wi-Fi and mirror their screen with touch, keys and sound</li>
+      <li>Set ANDROID_HOME, JAVA_HOME and PATH for bash, zsh, fish and PowerShell</li>
+      <li>Detect Java, Gradle, Flutter, Node and other tools, and install what is missing</li>
+      <li>Clean up old SDK versions and system images no emulator uses</li>
+    </ul>
+    <p>This is Kryu's own FlatPark package, published by its developer: it unpacks the official AppImage unmodified, and follows new releases automatically.</p>
+    <p>Why it asks for access to your home folder and to all devices: the Android SDK and AVDs live in ~/Android/Sdk and ~/.android, adb talks to USB devices, the emulator needs /dev/kvm, Kryu can write ANDROID_HOME, JAVA_HOME and PATH into your shell startup files, and the Tools page can install mise, SDKMAN, asdf or a JDK there with their own installers. To narrow device access on Flatpak 1.16+: <code>flatpak override --user --nodevice=all --device=usb --device=kvm --device=dri io.github.anifyuli.kryu_android_sdk_manager</code>. To undo all overrides: <code>flatpak override --user --reset io.github.anifyuli.kryu_android_sdk_manager</code>.</p>
+    <p>Inside the sandbox Kryu finds only a JDK in your home folder (mise, SDKMAN, ~/.jdks) or the one set as Java Home in Settings, uses the SDK's own adb, and cannot play device sound, which needs scrcpy on the host.</p>
+  </description>
+  <launchable type="desktop-id">io.github.anifyuli.kryu_android_sdk_manager.desktop</launchable>
+  <icon type="stock">io.github.anifyuli.kryu_android_sdk_manager</icon>
+  <url type="homepage">https://github.com/Anifyuli/kryu-android-sdk-manager</url>
+  <url type="bugtracker">https://github.com/flatpark/flatpark/issues/new?template=1-bug.yml&amp;title=%5BBug%5D+io.github.anifyuli.kryu_android_sdk_manager%3A+&amp;app=io.github.anifyuli.kryu_android_sdk_manager</url>
+  <url type="help">https://github.com/Anifyuli/kryu-android-sdk-manager/blob/master/docs/howto.md</url>
+  <url type="vcs-browser">https://github.com/Anifyuli/kryu-android-sdk-manager</url>
+  <url type="translate">https://github.com/Anifyuli/kryu-android-sdk-manager/tree/master/i18n</url>
+  <update_contact>anifyuliansyah@gmail.com</update_contact>
+  <categories>
+    <category>Development</category>
+  </categories>
+  <keywords>
+    <keyword>android</keyword>
+    <keyword>sdk</keyword>
+    <keyword>emulator</keyword>
+    <keyword>avd</keyword>
+    <keyword>adb</keyword>
+    <keyword>scrcpy</keyword>
+  </keywords>
+  <provides>
+    <binary>kryu-android-sdk-manager</binary>
+    <binary>kryu</binary>
+  </provides>
+  <requires>
+    <display_length compare="ge">768</display_length>
+  </requires>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </supports>
+  <branding>
+    <color type="primary" scheme_preference="light">#a8d1f0</color>
+    <color type="primary" scheme_preference="dark">#1f4f73</color>
+  </branding>
+  <content_rating type="oars-1.1"/>
+  <screenshots>
+    <screenshot type="default">
+      <caption>The dashboard: SDK, emulators, devices and tools at a glance</caption>
+      <image type="source" width="1280" height="800">https://raw.githubusercontent.com/Anifyuli/kryu-android-sdk-manager/master/docs/images/dashboard.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>SDK packages grouped like Android Studio</caption>
+      <image type="source" width="1280" height="800">https://raw.githubusercontent.com/Anifyuli/kryu-android-sdk-manager/master/docs/images/sdk.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Emulators with start, stop and edit</caption>
+      <image type="source" width="1280" height="800">https://raw.githubusercontent.com/Anifyuli/kryu-android-sdk-manager/master/docs/images/emulators.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>The Create Virtual Device wizard</caption>
+      <image type="source" width="1280" height="800">https://raw.githubusercontent.com/Anifyuli/kryu-android-sdk-manager/master/docs/images/avd-wizard.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Connected devices with screen mirroring</caption>
+      <image type="source" width="1280" height="800">https://raw.githubusercontent.com/Anifyuli/kryu-android-sdk-manager/master/docs/images/devices.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Android variables for your shells</caption>
+      <image type="source" width="1280" height="800">https://raw.githubusercontent.com/Anifyuli/kryu-android-sdk-manager/master/docs/images/environment.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Detected toolchain, with installers for what is missing</caption>
+      <image type="source" width="1280" height="800">https://raw.githubusercontent.com/Anifyuli/kryu-android-sdk-manager/master/docs/images/tools.png</image>
+    </screenshot>
+  </screenshots>
+  <releases>
+    <release version="1.2.2" date="2026-12-29">
+      <url type="details">https://github.com/Anifyuli/kryu-android-sdk-manager/releases/tag/v1.2.2</url>
+      <description><p>The AppImage and the Flatpak show their window on Wayland again.</p></description>
+    </release>
+    <release version="1.2.1" date="2026-12-29">
+      <url type="details">https://github.com/Anifyuli/kryu-android-sdk-manager/releases/tag/v1.2.1</url>
+      <description><p>Flatpak via FlatPark, and the Windows and macOS builds build again from the tagged source.</p></description>
+    </release>
+    <release version="1.2.0" date="2026-12-26">
+      <url type="details">https://github.com/Anifyuli/kryu-android-sdk-manager/releases/tag/v1.2.0</url>
+      <description><p>Nix support and AppStream metadata: install Kryu with Nix or NixOS, and find it in software centres.</p></description>
+    </release>
+    <release version="1.1.3" date="2026-12-25">
+      <url type="details">https://github.com/Anifyuli/kryu-android-sdk-manager/releases/tag/v1.1.3</url>
+      <description><p>Livelier buttons and pages, button colours that follow how much an action matters, and a faster Emulators page.</p></description>
+    </release>
+    <release version="1.1.2" date="2026-12-25">
+      <url type="details">https://github.com/Anifyuli/kryu-android-sdk-manager/releases/tag/v1.1.2</url>
+      <description><p>A map to pick the emulator's location, Extended controls from a popped-out device window, and a clearer Extended controls sidebar.</p></description>
+    </release>
+    <release version="1.1.1" date="2026-12-25">
+      <url type="details">https://github.com/Anifyuli/kryu-android-sdk-manager/releases/tag/v1.1.1</url>
+      <description><p>An SDK cleaner that finds system images no emulator uses and older Build-Tools, NDK and CMake versions, plus a fix for the SDK Packages page.</p></description>
+    </release>
+    <release version="1.0.0" date="2026-12-25">
+      <url type="details">https://github.com/Anifyuli/kryu-android-sdk-manager/releases/tag/v1.0.0</url>
+      <description><p>Kryu 1.0: extended controls for emulators, as in the emulator's own panel, on top of the SDK, emulator and device tools of the 0.x releases.</p></description>
+    </release>
+    <release version="0.9.0" date="2026-12-25">
+      <url type="details">https://github.com/Anifyuli/kryu-android-sdk-manager/releases/tag/v0.9.0</url>
+      <description><p>Downloads that keep going in the background, with a queue and desktop notifications, plus fixes for the command-line tools download and NixOS.</p></description>
+    </release>
+    <release version="0.8.0" date="2026-12-25">
+      <url type="details">https://github.com/Anifyuli/kryu-android-sdk-manager/releases/tag/v0.8.0</url>
+      <description><p>Wi-Fi pairing by QR code, a Logcat viewer and drag &amp; drop onto device screens, plus an AppImage for Linux.</p></description>
+    </release>
+    <release version="0.7.0" date="2026-12-24">
+      <url type="details">https://github.com/Anifyuli/kryu-android-sdk-manager/releases/tag/v0.7.0</url>
+      <description><p>The MCP server from 0.6.1 made this a feature release; 0.7.0 adds these.</p></description>
+    </release>
+    <release version="0.6.1" date="2026-12-24">
+      <url type="details">https://github.com/Anifyuli/kryu-android-sdk-manager/releases/tag/v0.6.1</url>
+    </release>
+    <release version="0.6.0" date="2026-12-24">
+      <url type="details">https://github.com/Anifyuli/kryu-android-sdk-manager/releases/tag/v0.6.0</url>
+    </release>
+    <release version="0.5.1" date="2026-12-24">
+      <url type="details">https://github.com/Anifyuli/kryu-android-sdk-manager/releases/tag/v0.5.1</url>
+    </release>
+    <release version="0.5.0" date="2026-12-24">
+      <url type="details">https://github.com/Anifyuli/kryu-android-sdk-manager/releases/tag/v0.5.0</url>
+    </release>
+    <release version="0.4.1" date="2026-12-23">
+      <url type="details">https://github.com/Anifyuli/kryu-android-sdk-manager/releases/tag/v0.4.1</url>
+    </release>
+    <release version="0.4.0" date="2026-12-23">
+      <url type="details">https://github.com/Anifyuli/kryu-android-sdk-manager/releases/tag/v0.4.0</url>
+    </release>
+    <release version="0.3.2" date="2026-12-23">
+      <url type="details">https://github.com/Anifyuli/kryu-android-sdk-manager/releases/tag/v0.3.2</url>
+    </release>
+    <release version="0.3.1" date="2026-12-23">
+      <url type="details">https://github.com/Anifyuli/kryu-android-sdk-manager/releases/tag/v0.3.1</url>
+    </release>
+    <release version="0.3.0" date="2026-12-23">
+      <url type="details">https://github.com/Anifyuli/kryu-android-sdk-manager/releases/tag/v0.3.0</url>
+    </release>
+    <release version="0.2.1" date="2026-12-23">
+      <url type="details">https://github.com/Anifyuli/kryu-android-sdk-manager/releases/tag/v0.2.1</url>
+    </release>
+    <release version="0.2.0" date="2026-12-22">
+      <url type="details">https://github.com/Anifyuli/kryu-android-sdk-manager/releases/tag/v0.2.0</url>
+    </release>
+    <release version="0.1.0" date="2026-12-22">
+      <url type="details">https://github.com/Anifyuli/kryu-android-sdk-manager/releases/tag/v0.1.0</url>
+      <description><p>First public release.</p></description>
+    </release>
+  </releases>
+</component>
