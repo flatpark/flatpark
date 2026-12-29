@@ -6,6 +6,10 @@
 # the Python of org.gnome.Platform//51; when the runtime moves on, a release carries an archive
 # for each Python for a while, and this name and the manifest's runtime change together.
 # Logs go to stderr.
+#
+# releaseNotes is the body of this release's <description> in Stickler's own MetaInfo at the tag:
+# without it FlatPark's page and the Software app show the version with no word on what is new.
+# Notes that cannot be read never hold an update back.
 set -euo pipefail
 
 repo="niklastshiang/stickler"
@@ -22,12 +26,24 @@ url="$(jq -r --arg n "Stickler-${version}-x86_64-cp314.tar.gz" \
         '.assets[] | select(.name == $n) | .browser_download_url' <<<"$rel")"
 [[ "$tag" =~ ^v[0-9]+$ ]] && [ -n "$url" ] || { echo "failed to resolve Stickler's release" >&2; exit 1; }
 
+metainfo="$(curl -fsSL --retry 2 ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} \
+        -H "Accept: application/vnd.github.raw+json" \
+        "https://api.github.com/repos/$repo/contents/packaging/ng.tshia.Stickler.metainfo.xml?ref=$tag")" \
+        || metainfo=""
+notes="$(awk -v version="version=\"$version\"" '
+  /<release / { ours = index($0, version) > 0 }
+  /<\/description>/ { inside = 0 }
+  inside { print }
+  ours && /<description>/ { inside = 1 }
+' <<<"$metainfo")"
+[ -n "$notes" ] || echo "no release notes for Stickler $version in its MetaInfo" >&2
+
 echo "resolved Stickler $version ($date): $url" >&2
-jq -n --arg v "$version" --arg d "$date" --arg u "$url" '{
+jq -n --arg v "$version" --arg d "$date" --arg u "$url" --arg notes "$notes" '{
   version: $v,
   releaseDate: $d,
   releaseUrl: ("https://github.com/niklastshiang/stickler/releases/tag/v" + $v),
   sources: [
     {filename: "stickler.tar.gz", url: $u}
   ]
-}'
+} + (if $notes == "" then {} else {releaseNotes: $notes} end)'
