@@ -10,6 +10,8 @@
   </developer>
   <description>
     <p>Install Ventoy on a USB drive, then copy ISO, WIM, IMG, VHD or EFI files to the drive. Ventoy shows a menu at boot so you can choose which image to start.</p>
+    <p>If Ventoy does not open at all on Hyprland, Sway or another compositor whose Xwayland only lets your own user connect, the window is being refused, not the installation. Ventoy's launcher restarts the GUI as root under X11, and that Xwayland turns root away. This package checks for that before starting and shows a notification instead of asking for your password. Allow root to connect for the current session with <code>xhost +SI:localuser:root</code>, start Ventoy, and take the permission back afterwards with <code>xhost -SI:localuser:root</code>.</p>
+    <p>If the window looks tiny, or its text does not fit, on a scaled display (for example Hyprland with xwayland:force_zero_scaling), Xwayland is drawing it at 1x. GTK can scale it, and halve the font size back: <code>flatpak override --user --env=GDK_SCALE=2 --env=GDK_DPI_SCALE=0.5 io.github.ventoy.Ventoy</code>. Use your display's scale instead of 2. To go back: <code>flatpak override --user --reset io.github.ventoy.Ventoy</code>.</p>
     <p>This package starts the official Ventoy GUI outside the Flatpak sandbox. The host needs PolicyKit with an authentication agent and a supported GTK or Qt desktop toolkit. Ventoy requests administrator authorization to partition and write the selected drive. A fresh installation can erase its existing data.</p>
   </description>
   <launchable type="desktop-id">io.github.ventoy.Ventoy.desktop</launchable>
