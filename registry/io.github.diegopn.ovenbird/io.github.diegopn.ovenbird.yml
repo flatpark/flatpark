@@ -13,24 +13,6 @@ finish-args:
   - --socket=fallback-x11
   - --device=dri
 modules:
-  - name: poppler
-    buildsystem: cmake-ninja
-    config-opts:
-      - -DBUILD_CPP_TESTS=OFF
-      - -DBUILD_GTK_TESTS=OFF
-      - -DBUILD_MANUAL_TESTS=OFF
-      - -DENABLE_BOOST=OFF
-      - -DENABLE_CPP=OFF
-      - -DENABLE_GLIB=ON
-      - -DENABLE_GOBJECT_INTROSPECTION=OFF
-      - -DENABLE_GTK_DOC=OFF
-      - -DENABLE_QT5=OFF
-      - -DENABLE_QT6=OFF
-      - -DENABLE_UTILS=OFF
-    sources:
-      - type: archive
-        url: https://poppler.freedesktop.org/poppler-26.10.0.tar.xz
-        sha256: 6792cb7c69205007ad87d2e936cecc5b3a31fac29ab54ffc3175fdb6b2a6ce35
   - name: ovenbird
     buildsystem: simple
     build-commands:
@@ -41,6 +23,20 @@ modules:
       - install -Dm644 io.github.diegopn.ovenbird.metainfo.xml /app/share/metainfo/io.github.diegopn.ovenbird.metainfo.xml
       - install -Dm644 io.github.diegopn.ovenbird.svg /app/share/icons/hicolor/scalable/apps/io.github.diegopn.ovenbird.svg
     sources:
+      # The GNOME 51 runtime lacks libpoppler-glib.so.8. Keep the shared
+      # prebuilt stack outside the managed block so the resolver preserves it.
+      - type: extra-data
+        filename: poppler-glib.tar.xz
+        only-arches: [x86_64]
+        url: https://github.com/flatpark/prebuilt/releases/download/poppler-glib-v2/poppler-glib-poppler-glib-v2-gnome-51-x86_64.tar.xz
+        sha256: c29f452aaa0170ee84a4458819e1575e47e5e05e1a047c84c01dae1a5bf8259d
+        size: 1561208
+      - type: extra-data
+        filename: poppler-glib.tar.xz
+        only-arches: [aarch64]
+        url: https://github.com/flatpark/prebuilt/releases/download/poppler-glib-v2/poppler-glib-poppler-glib-v2-gnome-51-aarch64.tar.xz
+        sha256: 708e0e46c204668aa32349c1e60bfbc533c09a9d34a36398ac394fa20f9fc143
+        size: 1295588
       # BEGIN MANAGED EXTRA-DATA
       - type: extra-data
         filename: ovenbird.deb
@@ -55,7 +51,8 @@ modules:
         sha256: cd7eecb8a6962a726f55bc79c7adc844bde968f7fb1e9a5191651b599d59c1c0
         size: 19600108
       # END MANAGED EXTRA-DATA
-      # Upstream uses Tectonic 0.17.0 for its offline LaTeX workflow.
+      # Tectonic and its cache are pinned separately from the .deb resolver.
+      # Update these pins and SEED_VERSION in apply_extra.sh when changing them.
       - type: extra-data
         filename: tectonic.tar.gz
         only-arches: [x86_64]
