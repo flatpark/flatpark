@@ -124,6 +124,31 @@ it" app needs the developer's own public yes, linked in the PR (a PR from the
 developer is that yes); a stopped or broken one needs the PR to say what
 changed. Without that, request changes.
 
+A new app that Flathub already carries is checked against
+[apps already on Flathub](../packagers/can-it-be-packaged.md#apps-already-on-flathub),
+whatever the PR body says about it. Search
+[flathub.org](https://flathub.org) by the app's **name**, not only its id: the
+ids often differ (`org.ajsmith.RegistrySpy` on Flathub, `io.github.andyjsmith.RegistrySpy`
+here). For a hit, read the verification status
+(`https://flathub.org/api/v2/verification/<id>/status`), who commits to its
+manifest repository, and its version against upstream's latest. Then:
+
+- **The developer publishes it there** (verified, or upstream's maintainers
+  commit to the manifest): request changes, unless the developer asked for the
+  FlatPark listing (linked in the PR, or the PR is from the developer).
+- **A third party publishes it there:** the PR must name a concrete reason
+  ours is worth listing too, normally how that package falls short (a missing
+  or broken feature, far behind upstream, not working at all). The reviewer
+  reports the reason and what Flathub's package actually offers, but doesn't
+  judge whether it is enough: the verdict is **NEEDS-HUMAN**, and a maintainer
+  confirms the reason before merge. The PR also
+  adds the app's row to [apps also on Flathub](../reference/flathub-overlap.md)
+  with that reason, and the metainfo description says how this package differs
+  from Flathub's. A missing reason, row or description → request changes.
+
+Put the Flathub finding in the review's summary at the top, not only in its
+row: it decides whether the app is listed at all.
+
 ### Phase 2 — Submitter & provenance
 Account age, history, social graph, other repos, prior contributions. Source-repo
 age and corroboration; commit identity (watch for malformed emails); timeline
@@ -420,7 +445,10 @@ artifact before filing it, not from a reading of the diff.
 bundled runtimes that can't be matched to upstream · novel permission
 needing justification · borderline provenance · unknown source type · shell
 installer that can't be statically reviewed · required failure-scenario tests
-failed or not yet confirmed (fix and retest, or wait for testers).
+failed or not yet confirmed (fix and retest, or wait for testers) · a new app
+that a third party already publishes on Flathub (a maintainer confirms the
+reason it falls short, and the PR records it in
+[apps also on Flathub](../reference/flathub-overlap.md)).
 
 **PASS:** clean + trusted + provenance verified for its tier.
 
@@ -436,6 +464,7 @@ open source · 2 = closed source · ★ = all.
 | 1.1 | Scope | Classified: new app / app change / infra | ★ | | |
 | 1.2 | Scope | Touches high-scrutiny surface (`.github/`·`scripts/`·`config/` except `collections.yml`·signing, or an **existing** app's `resolve-update.sh`/`update.command`)? not a maintainer → STOP. A resolver in a brand-new app dir is routine | ★ | | |
 | 1.3 | Scope | New app not in [de-listed apps](../reference/delisted.md), or the PR meets its section's condition (developer's public yes linked / what changed) | ★ | | |
+| 1.4 | Scope | Flathub searched by name and id. Developer's own Flathub app → request changes unless the developer asked. Third party's → the PR names how it falls short, adds the [apps also on Flathub](../reference/flathub-overlap.md) row and a metainfo difference note; verdict NEEDS-HUMAN for a maintainer to confirm the reason | ★ | | |
 | 2.1 | Provenance | Submitter account age / history / graph / other repos | ★ | | |
 | 2.2 | Provenance | Source repo age, corroboration | ★ | | |
 | 2.3 | Provenance | Commit identity sane (no malformed email) | ★ | | |

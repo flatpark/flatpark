@@ -11,8 +11,10 @@ lists a third party's Flathub app only when that package falls short
 records each listed app that Flathub carries too, and the reason it stays here.
 
 A PR that lists an app Flathub already has adds its row here, with the reason
-from the PR. When an app turns up on Flathub after it was listed here, it goes
-under [arrived on Flathub later](#arrived-on-flathub-later). When a reason stops
+from the PR. The review flags the overlap and a maintainer confirms the reason
+before merge ([review runbook](../reviewers/review-runbook.md#phase-1--scope--classification)).
+When an app turns up on Flathub after it was listed here, it goes under
+[arrived on Flathub later](#arrived-on-flathub-later). When a reason stops
 holding (the Flathub package catches up, or gains the missing feature), the row
 is reviewed: either a new reason is found or the app is de-listed
 ([de-listed apps](delisted.md)).
