@@ -40,6 +40,46 @@ modules:
       - install -Dm644 org.comfy.ComfyDesktop.metainfo.xml /app/share/metainfo/org.comfy.ComfyDesktop.metainfo.xml
       - install -Dm644 org.comfy.ComfyDesktop.png /app/share/icons/hicolor/512x512/apps/org.comfy.ComfyDesktop.png
     sources:
+      # Upstream omits bootstrap-python (python3 + pygit2 + uv) on Linux ARM64;
+      # its README.txt states "Bootstrap Python is not available for Linux ARM64."
+      # Mirror upstream scripts/build-bootstrap-python.mjs versions here as
+      # extra-data so apply_extra.sh can assemble bootstrap-python offline.
+      # Deliberately OUTSIDE the managed block below.
+      - type: extra-data
+        filename: bootstrap-python.tar.gz
+        only-arches:
+          - aarch64
+        url: https://github.com/astral-sh/python-build-standalone/releases/download/20260211/cpython-3.13.12%2B20260211-aarch64-unknown-linux-gnu-install_only_stripped.tar.gz
+        sha256: 180918f7fe5384bc09cf836103a5318a94a15725fa64df2005caedd56c36d64c
+        size: 29365501
+      - type: extra-data
+        filename: uv.tar.gz
+        only-arches:
+          - aarch64
+        url: https://github.com/astral-sh/uv/releases/download/0.11.18/uv-aarch64-unknown-linux-gnu.tar.gz
+        sha256: 0f03c6648df1c159557f4222c0f37250f84733fb88d6fc3c16770e17c177a8c9
+        size: 22592314
+      - type: extra-data
+        filename: pygit2.whl
+        only-arches:
+          - aarch64
+        url: https://files.pythonhosted.org/packages/e5/91/505618d97f7b8531a92e41b12318b6153e2720d1fc55ce0e1192110d3016/pygit2-1.21.1-cp313-cp313-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl
+        sha256: a0ff2fd0caccb208738b1f7218eb6862438e4d7c9b1fad96c13a32c88aab0871
+        size: 5210024
+      - type: extra-data
+        filename: cffi.whl
+        only-arches:
+          - aarch64
+        url: https://files.pythonhosted.org/packages/37/6f/3b5ce4c3b2192d250f04908f2bfd91ef34552ec8f7716a5d4abdb8d67bb2/cffi-2.1.1-cp313-cp313-manylinux2014_aarch64.manylinux_2_17_aarch64.whl
+        sha256: f16c709686a78c727bbbf059f92b0bf41c6fc60deec706d2dc19f529175a6125
+        size: 222369
+      - type: extra-data
+        filename: pycparser.whl
+        only-arches:
+          - aarch64
+        url: https://files.pythonhosted.org/packages/b6/ae/315bbeee126a769cbde43cf4908acb4b40408d8bf8bbf334dd7368d8dadf/pycparser-3.12-py3-none-any.whl
+        sha256: a076f3f489b39b43ed13563a1dafe42447445bec2e294154ec5c57fcdda4c85e
+        size: 62600
       # BEGIN MANAGED EXTRA-DATA
       - type: extra-data
         filename: app.deb
@@ -48,6 +88,13 @@ modules:
         url: https://download.todesktop.com/241130tqe9q3y/comfyui-desktop-2-1.4.0-build-2612235e8f4sqz4-amd64.deb
         sha256: 6833cd1555f4d9799821d71ac67a6866ee0ce7ee52a0c95832906d9154e6ef11
         size: 162896910
+      - type: extra-data
+        filename: app.deb
+        only-arches:
+          - aarch64
+        url: https://download.todesktop.com/241130tqe9q3y/comfyui-desktop-2-1.4.0-build-2612235e8f4sqz4-arm64.deb
+        sha256: a77a2e46fbbddc285045938fda2602b2ec10f811438720a2414a1524acb66eea
+        size: 122021610
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh
