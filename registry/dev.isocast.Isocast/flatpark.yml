@@ -1,0 +1,36 @@
+id: dev.isocast.Isocast
+name: Isocast
+summary: Screen and camera recorder that records every source as its own file
+website: https://isocast.com
+source_url: https://github.com/anomalyco/isocast
+developer:
+  type: organization
+  github: anomalyco
+build:
+  manifest: dev.isocast.Isocast.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64, aarch64]
+catalog:
+  category: AudioVideo
+  subcategories: [video-editing]
+  tags: [Screen Recorder, Recording, Streaming, Camera, OBS]
+  known_limitations:
+    - en: "The virtual camera needs a v4l2loopback device set up on the host."
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --filesystem=xdg-run/pipewire-0
+      reason: >-
+        Records the microphone and desktop or application audio through
+        PipeWire's own client library. It also lets the app see cameras,
+        screen shares and streams of other apps.
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        Stores stream and pairing keys in the desktop keyring, which also lets
+        it read other saved secrets.
+    - permission: --device=all
+      reason: >-
+        Opens cameras and v4l2loopback virtual cameras directly over V4L2.
