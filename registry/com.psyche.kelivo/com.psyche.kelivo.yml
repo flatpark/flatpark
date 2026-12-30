@@ -37,8 +37,15 @@ modules:
       - cp -a ./. /app/
     sources:
       - type: archive
+        only-arches:
+          - x86_64
         url: https://github.com/flatpark/prebuilt/releases/download/ayatana-v3/ayatana-stack-ayatana-v3-gnome-51-x86_64.tar.xz
         sha256: 21b02738793af6cd8d3355a1c5008697096b3000c9d2a4d7dfdbc43375a70056
+      - type: archive
+        only-arches:
+          - aarch64
+        url: https://github.com/flatpark/prebuilt/releases/download/ayatana-v3/ayatana-stack-ayatana-v3-gnome-51-aarch64.tar.xz
+        sha256: b9f9cb632dc4456dd3711059df72e4fc92b30f59b688e411ab7c6df9a2bb7c27
   - name: kelivo
     buildsystem: simple
     build-commands:
@@ -62,6 +69,13 @@ modules:
         url: https://deb.debian.org/debian/pool/main/k/keybinder-3.0/libkeybinder-3.0-0_0.3.2-1.1+b4_amd64.deb
         sha256: 1f5f986792dc2001917b9b9e74bd850b6b2f0b79ca4ce470a04593c6138ac5bf
         size: 9128
+      - type: extra-data
+        filename: libkeybinder-3.0-0.deb
+        only-arches:
+          - aarch64
+        url: https://deb.debian.org/debian/pool/main/k/keybinder-3.0/libkeybinder-3.0-0_0.3.2-1.1+b4_arm64.deb
+        sha256: 2252bb7da8b60d458f5373a8233bc9a9a2fb1c1024849c17f9502fa291abfd7c
+        size: 9184
       # END MANAGED DEBIAN
       # BEGIN MANAGED EXTRA-DATA
       - type: extra-data
@@ -71,6 +85,13 @@ modules:
         url: https://github.com/Chevey339/kelivo/releases/download/v1.3.11/Kelivo_linux_1.3.11%2B96_amd64.deb
         sha256: 37f31da1d97646a7ac7db173287e7b40792e76dbfc96456b83a7706a866b1e35
         size: 36597012
+      - type: extra-data
+        filename: app.deb
+        only-arches:
+          - aarch64
+        url: https://github.com/Chevey339/kelivo/releases/download/v1.3.11/Kelivo_linux_1.3.11%2B96_arm64.deb
+        sha256: 3c28e9818e285ed1a110cddd8c18322516287d97b6f9e2adb81ca4e91f38448a
+        size: 35345632
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh
