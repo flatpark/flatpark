@@ -28,8 +28,13 @@ modules:
       - cp -a ./. /app/
     sources:
       - type: archive
+        only-arches: [x86_64]
         url: https://github.com/flatpark/prebuilt/releases/download/ayatana-v3/ayatana-stack-ayatana-v3-gnome-51-x86_64.tar.xz
         sha256: 21b02738793af6cd8d3355a1c5008697096b3000c9d2a4d7dfdbc43375a70056
+      - type: archive
+        only-arches: [aarch64]
+        url: https://github.com/flatpark/prebuilt/releases/download/ayatana-v3/ayatana-stack-ayatana-v3-gnome-51-aarch64.tar.xz
+        sha256: b9f9cb632dc4456dd3711059df72e4fc92b30f59b688e411ab7c6df9a2bb7c27
   - name: handy
     buildsystem: simple
     build-commands:
@@ -47,6 +52,13 @@ modules:
         url: https://github.com/cjpais/Handy/releases/download/v0.10.3/Handy_0.10.3_amd64.deb
         sha256: 13e50de3a4dd43b91742659d332f3797bf365169444826bc7c0e7fc192c3550e
         size: 34923886
+      - type: extra-data
+        filename: handy.deb
+        only-arches:
+          - aarch64
+        url: https://github.com/cjpais/Handy/releases/download/v0.10.3/Handy_0.10.3_arm64.deb
+        sha256: acc32c72541e4f7647b08ff3558bf4710f23e101f34b48819f3adbc6e8eafb5d
+        size: 30051446
       # END MANAGED EXTRA-DATA
       # GNOME 51 lacks GTK layer shell; OpenBLAS is part of Handy's CPU
       # transcription backend. Both are Debian trixie runtime libraries.
@@ -58,11 +70,23 @@ modules:
         sha256: de8f0e98a4f48cea3bee516f76b5c314e5e6e7e684fff91fc26a87e970f5edbf
         size: 56592
       - type: extra-data
+        filename: libgtk-layer-shell0.deb
+        only-arches: [aarch64]
+        url: https://deb.debian.org/debian/pool/main/g/gtk-layer-shell/libgtk-layer-shell0_0.9.0-2_arm64.deb
+        sha256: 3bef0679bba2a99431b881cfe2792d9f2759d3f8d113e7fa702929bddcd9e62c
+        size: 51736
+      - type: extra-data
         filename: libopenblas0-pthread.deb
         only-arches: [x86_64]
         url: https://deb.debian.org/debian/pool/main/o/openblas/libopenblas0-pthread_0.3.29+ds-3_amd64.deb
         sha256: e3541ee2c956c64383054ba116fb6ef86bbaf40035d64e1795185029fdcf0807
         size: 6740184
+      - type: extra-data
+        filename: libopenblas0-pthread.deb
+        only-arches: [aarch64]
+        url: https://deb.debian.org/debian/pool/main/o/openblas/libopenblas0-pthread_0.3.29+ds-3_arm64.deb
+        sha256: aa224d7ec5feed97f14e251586782052be4ad3719ac33915dc17ee0cedf7bb89
+        size: 3556716
       # END MANAGED DEBIAN
       - type: file
         path: apply_extra.sh
