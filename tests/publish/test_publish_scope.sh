@@ -113,6 +113,12 @@ printf '\n# touched\n' >> "$tmp/config/flatpark.conf"
 snap conf-edit
 assert_eq "$(scope)" "full"
 
+# 8b. an end-of-life notice -> apply-eol.sh re-commits the app's refs
+reset
+printf 'end-of-life:\n  - id: io.flatpark.Gone\n    date: 2026-12-30\n    reason: x\n' > "$tmp/config/end-of-life.yml"
+snap eol-edit
+assert_eq "$(scope)" "full"
+
 # 9. new app -> needs a built ref and an uploaded .flatpakref
 reset
 two="$tmp/registry/io.flatpark.TestTwo"; mkdir -p "$two"

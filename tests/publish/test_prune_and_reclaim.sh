@@ -88,4 +88,44 @@ assert_ok test ! -e "$repo/objects/${gone_commit:0:2}/${gone_commit:2}.commit"
 keep="$(ostree --repo="$repo" rev-parse app/keep.App/x86_64/stable)"
 assert_file "$repo/objects/${keep:0:2}/${keep:2}.commit"
 
+# --- end-of-life retention ---------------------------------------------------
+# Three apps left the registry with an end-of-life entry: one within retention
+# keeps its refs (and its .Debug), one past it and one with `retain: none`
+# lose them. All three lose their .flatpakref: nobody installs them new.
+cat > "$tmp/eol.yml" <<'YML'
+end-of-life:
+  - id: org.eol.Kept
+    date: 2026-12-20
+    reason: Renamed.
+  - id: org.eol.Expired
+    date: 2026-01-01
+    reason: Gone.
+  - id: org.eol.Now
+    date: 2026-12-29
+    retain: none
+    reason: Withdrawn.
+YML
+for id in org.eol.Kept org.eol.Expired org.eol.Now; do
+    commit_branch "app/$id/x86_64/stable" "$id"
+    commit_branch "runtime/$id.Debug/x86_64/stable" "$id-debug"
+    echo ref > "$repo/$id.flatpakref"
+done
+env OUT_DIR="$tmp/out" REGISTRY_DIR="$registry" EOL_FILE="$tmp/eol.yml" EOL_NOW=2026-12-30 \
+    "$ROOT/scripts/publish/prune-and-reclaim.sh" "$repo" >/dev/null 2>"$tmp/eol.log"
+ostree --repo="$repo" refs > "$refs"
+assert_contains "$refs" "app/org.eol.Kept/x86_64/stable"
+assert_contains "$refs" "runtime/org.eol.Kept.Debug/x86_64/stable"
+grep -qE "eol\.(Expired|Now)" "$refs" && { echo "FAIL: expired or retain: none refs survived"; exit 1; }
+for id in org.eol.Kept org.eol.Expired org.eol.Now; do assert_ok test ! -e "$repo/$id.flatpakref"; done
+assert_contains "$tmp/eol.log" "keeping refs of 1 id(s) within retention"
+
+# An end-of-life file that doesn't parse stops the cleanup before it deletes.
+commit_branch app/org.eol.Later/x86_64/stable later
+printf 'end-of-life:\n  - id: broken\n' > "$tmp/bad.yml"
+if env OUT_DIR="$tmp/out" REGISTRY_DIR="$registry" EOL_FILE="$tmp/bad.yml" \
+       "$ROOT/scripts/publish/prune-and-reclaim.sh" "$repo" >/dev/null 2>&1; then
+    echo "FAIL: cleanup ran with an invalid end-of-life file"; exit 1
+fi
+assert_contains <(ostree --repo="$repo" refs) "app/org.eol.Later/x86_64/stable"
+
 echo "test_prune_and_reclaim: PASS"

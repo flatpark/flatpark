@@ -1,0 +1,48 @@
+id: io.github.diegopn.Bellbird
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: bellbird
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # GTK desktop integration. File dialogs use the desktop portal.
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+modules:
+  - name: bellbird
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 bellbird-wrapper /app/bin/bellbird
+      - install -Dm644 io.github.diegopn.Bellbird.desktop /app/share/applications/io.github.diegopn.Bellbird.desktop
+      - install -Dm644 io.github.diegopn.Bellbird.metainfo.xml /app/share/metainfo/io.github.diegopn.Bellbird.metainfo.xml
+      - install -Dm644 io.github.diegopn.Bellbird.svg /app/share/icons/hicolor/scalable/apps/io.github.diegopn.Bellbird.svg
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: bellbird.deb
+        only-arches: [x86_64]
+        url: https://github.com/diegopn/bellbird/releases/download/v0.6.0/Bellbird-0.6.0-amd64.deb
+        sha256: 7994e4e727da1d11c4a96d7b9e9560ba766b22abdfac19567d90f4f66e431cd8
+        size: 4905784
+      - type: extra-data
+        filename: bellbird.deb
+        only-arches: [aarch64]
+        url: https://github.com/diegopn/bellbird/releases/download/v0.6.0/Bellbird-0.6.0-arm64.deb
+        sha256: 5d034ad73842e4e76eebf8ff4b8a72941462cc12aebd2d22dcd1f7ba04e69fb2
+        size: 4750028
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: bellbird-wrapper
+      - type: file
+        path: io.github.diegopn.Bellbird.desktop
+      - type: file
+        path: io.github.diegopn.Bellbird.metainfo.xml
+      - type: file
+        path: io.github.diegopn.Bellbird.svg

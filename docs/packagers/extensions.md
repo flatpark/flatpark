@@ -339,9 +339,10 @@ unpack check again.
 Nothing about the apps that use it rebuilds it: `changed-apps.sh` and
 `extensions_of` list only `build.extends`, and the stand-in is one of the
 extension's own files, so a change to it rebuilds the extension like any
-other. A delisted shared extension is dropped by `prune-and-reclaim.sh` like
-any other extension, since its `[ExtensionOf]` names the stand-in, which is
-never in the registry.
+other. A delisted shared extension gets an end-of-life entry and is dropped by
+`prune-and-reclaim.sh` like any other extension once its
+[retention](../reference/infrastructure.md#end-of-life) has passed, since its
+`[ExtensionOf]` names the stand-in, which is never in the registry.
 
 ### When the parent changes
 

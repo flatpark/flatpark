@@ -136,12 +136,15 @@ description says what doesn't work.
   upstream one are the same application, not two rival ones.
 - Otherwise reverse-DNS of the project's home: `io.github.<owner>.<App>` for a
   GitHub project, the vendor's domain for a company.
-- **A rename is a new package.** A Flatpak ref is keyed on the id, so users don't
-  move to a new id by themselves. Add the new id as its own directory and keep
-  the old one until the new one is out, then de-list it. There is no automatic
-  migration yet: users of the old id install the new one themselves, so say so
-  in the old app's last release note or the de-listing PR. An approval
-  carries over; cite the original link in the new
+- **A rename is a new package.** A Flatpak ref is keyed on the id. Add the new
+  id as its own directory; the PR that removes the old one (the same PR is
+  fine, since a publish builds the new app before it marks the old one) gives
+  it an end-of-life entry with `rebase: <new id>`
+  ([end of life](../reference/infrastructure.md#end-of-life)). Users of the old
+  id are then moved to the new one, data included, on their next
+  `flatpak update`. A different app that replaces this one is not a rename: it
+  gets no `rebase`, and its install command goes in the entry's `reason`. An
+  approval carries over; cite the original link in the new
   [approvals](../reference/upstream-approvals.md) row.
 - An id containing someone else's trademark (`com.youtube.…`) is avoided even if
   upstream uses it; pick a neutral one.

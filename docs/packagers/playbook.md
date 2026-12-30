@@ -30,8 +30,9 @@ their own yet. Where this page and a linked page disagree, the linked page wins.
    decide; don't keep adding them. The same goes for upkeep you can see
    before starting ([maintenance cost](can-it-be-packaged.md#maintenance-cost)).
 6. **De-list on request, no argument.** If upstream says "please don't," remove
-   it right away, record it in [de-listed apps](../reference/delisted.md), and
-   don't re-post.
+   it right away, record it in [de-listed apps](../reference/delisted.md) and
+   `config/end-of-life.yml` ([de-listing](../project/policies.md#de-listing)),
+   and don't re-post.
 
 ---
 

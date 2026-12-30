@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Install stats end to end, minus Cloudflare: the Worker's counting rule, the
 # daily rollup (backfill, registry filter, idempotence, 30-day window,
-# per-commit pulls next to pre-commit rows), and enrich carrying the totals
+# per-commit pulls next to pre-commit rows, renamed ids), and enrich carrying the totals
 # into the app JSON.
 set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/../lib/setup.sh"
@@ -153,6 +153,55 @@ mv "$stats/daily/2026-10-01.json.keep" "$stats/daily/2026-10-01.json"
 if rollup STATS_REBUILD_FROM=2026-07-01 2>/dev/null; then echo "FAIL rebuilt past retention"; exit 1; fi
 rollup
 assert_ok check_totals
+
+# --- Rollup: a renamed app keeps its history under the new id ---------------
+# io.flatpark.TestOlder -> TestOld -> TestNew (a rename of a rename); only
+# TestNew is in the registry. io.flatpark.Gone left without a rebase.
+rregistry="$tmp/rregistry"; mkdir -p "$rregistry/io.flatpark.TestNew"
+echo "id: io.flatpark.TestNew" > "$rregistry/io.flatpark.TestNew/flatpark.yml"
+cat > "$tmp/eol.yml" <<'EOF'
+end-of-life:
+  - id: io.flatpark.TestOlder
+    date: 2026-08-15
+    rebase: io.flatpark.TestOld
+    reason: "renamed"
+  - id: io.flatpark.TestOld
+    date: 2026-10-01
+    rebase: io.flatpark.TestNew
+    reason: "renamed again"
+  - id: io.flatpark.Gone
+    date: 2026-09-01
+    reason: "gone"
+EOF
+rfixture="$tmp/rsql"; mkdir -p "$rfixture"
+# 10-02: a copy not yet moved over still updates the old ref, four move over
+# (each a fresh install of the new id), and the de-listed app is still pulled.
+cat > "$rfixture/2026-10-02.json" <<EOF
+{"data":[{"id":"io.flatpark.TestOld","kind":"update","arch":"x86_64","commit":"$A","n":1},
+         {"id":"io.flatpark.TestNew","kind":"install","arch":"x86_64","commit":"$B","n":4},
+         {"id":"io.flatpark.Gone","kind":"update","arch":"x86_64","commit":"$C","n":9}]}
+EOF
+rstats="$tmp/rstats"; mkdir -p "$rstats/daily"
+echo '{"date":"2026-08-01","apps":{"io.flatpark.TestOlder":{"installs":5,"updates":0}}}' > "$rstats/daily/2026-08-01.json"
+echo "{\"date\":\"2026-09-01\",\"apps\":{\"io.flatpark.TestOld\":{\"installs\":3,\"updates\":2,\"commits\":{\"x86_64\":{\"$A\":5}}},\"io.flatpark.Gone\":{\"installs\":8,\"updates\":0}}}" > "$rstats/daily/2026-09-01.json"
+STATS_DIR="$rstats" REGISTRY_DIR="$rregistry" EOL_FILE="$tmp/eol.yml" STATS_SQL_FIXTURE="$rfixture" STATS_TODAY=2026-10-04 \
+    node "$ROOT/scripts/catalog/rollup-install-stats.mjs" >/dev/null
+# daily files record the id that was pulled
+assert_contains "$rstats/daily/2026-10-02.json" "\"io.flatpark.TestOld\":{\"installs\":0,\"updates\":1,\"commits\":{\"x86_64\":{\"$A\":1}}}"
+if grep -q Gone "$rstats/daily/2026-10-02.json"; then echo "FAIL kept a de-listed id"; exit 1; fi
+check_renamed() {
+    node -e '
+      const t = require(process.argv[1]);
+      const a = require("node:assert/strict");
+      a.equal(t.since, "2026-08-01");
+      // 5 + 3 + 4 installs (the four moves count again), 2 + 1 updates;
+      // active: old commit A has 5 + 1 pulls, more than new B so far
+      a.deepEqual(t.apps["io.flatpark.TestNew"],
+        { installs: 12, updates: 3, installs30: 4, updates30: 1, downloads: 15, active: 6 });
+      a.deepEqual(Object.keys(t.apps), ["io.flatpark.TestNew"]);
+    ' "$rstats/totals.json"
+}
+assert_ok check_renamed
 
 # --- enrich carries the totals into the app JSON ---------------------------
 if [ -d "$ROOT/site/node_modules/yaml" ] && [ -d "$ROOT/site/node_modules/sharp" ]; then

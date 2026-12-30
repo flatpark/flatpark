@@ -170,6 +170,11 @@ jobs:
       - name: Check shield flags against the approvals doc
         if: steps.scope.outputs.scope != 'none'
         run: ./scripts/registry/check-approvals.sh
+      # A removed registry/<id>/ needs an end-of-life entry, and every entry
+      # must name a gone id and a live rebase target.
+      - name: Check end-of-life entries
+        if: steps.scope.outputs.scope != 'none'
+        run: ./scripts/registry/check-end-of-life.sh "$(git rev-parse HEAD^1)" HEAD
       # FLATPARK_CATALOG_AUDITED: the audit step above already swept the
       # catalog, so test_audit_descriptor.sh skips its own copy of that sweep.
       - name: Shell test suite (build steps self-skip without flatpak-builder)

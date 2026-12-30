@@ -7,7 +7,11 @@ separate-locales: false
 build-options:
   no-debuginfo: true
 finish-args:
-  # X11 handles global shortcuts and inserts text into focused X11 clients.
+  # The window, clipboard and paste on a Wayland desktop.
+  - --socket=wayland
+  # X11 desktops (shortcuts and paste); on GNOME Wayland, which has no
+  # layer-shell, Hex also draws its recording indicator through XWayland. Not
+  # fallback-x11, which would withhold X11 there.
   - --share=ipc
   - --socket=x11
   # Accelerated window rendering and local inference where supported.
@@ -45,6 +49,39 @@ modules:
         sha256: 45e67e84c66a3ac6edbd8a421025f16b08745d559b974fcf6925d5fea8de7bd2
         size: 54899076
       # END MANAGED EXTRA-DATA
+      # Every Wayland copy and paste runs wl-copy/wl-paste; wtype sends the paste
+      # keys where the compositor offers sandboxed apps a virtual keyboard
+      # (elsewhere Hex uses the RemoteDesktop portal). Neither is in the runtime.
+      # BEGIN MANAGED DEBIAN trixie main
+      - type: extra-data
+        filename: wl-clipboard.deb
+        only-arches:
+          - x86_64
+        url: https://deb.debian.org/debian/pool/main/w/wl-clipboard/wl-clipboard_2.2.1-2_amd64.deb
+        sha256: 9c655956ef2139fdfb0479b02e09ee92de811f88d1f67c2482091b80b5842792
+        size: 32244
+      - type: extra-data
+        filename: wl-clipboard.deb
+        only-arches:
+          - aarch64
+        url: https://deb.debian.org/debian/pool/main/w/wl-clipboard/wl-clipboard_2.2.1-2_arm64.deb
+        sha256: b7ebeea502ff1d34188ce1ddb15cbe138a3478d5919c495d6a0303b738315d9e
+        size: 31068
+      - type: extra-data
+        filename: wtype.deb
+        only-arches:
+          - x86_64
+        url: https://deb.debian.org/debian/pool/main/w/wtype/wtype_0.4-3_amd64.deb
+        sha256: 242f187a2da3a910fcbf28d4f13d4f6905b1eb2c3c666597dd1e45c4d3258c32
+        size: 9700
+      - type: extra-data
+        filename: wtype.deb
+        only-arches:
+          - aarch64
+        url: https://deb.debian.org/debian/pool/main/w/wtype/wtype_0.4-3+b1_arm64.deb
+        sha256: e2b329dcffdbefebfd9128b4abff9c7965421bf5e4e62e144355816583257705
+        size: 9816
+      # END MANAGED DEBIAN
       - type: file
         path: apply_extra.sh
       - type: file

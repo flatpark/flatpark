@@ -1,0 +1,74 @@
+id: io.github.frandavid100.stem
+# Stem is a GTK 4 / libadwaita spreadsheet app, by the developer of Leaf
+# (io.github.frandavid100.leaf) and packaged the same way. The extra-data here
+# is the /app tree out of upstream's own .flatpak bundle: the stem binary and
+# its action icons. No GTK, no glib, no cairo: those come from this runtime, as
+# they do in that bundle.
+#
+# Upstream's 0.1.0-alpha.7 x86_64 bundle declares org.gnome.Platform//49 (the
+# aarch64 one and every later bundle, //51); this package is on //51, the
+# current major, for both arches. The binary links only GTK 4, libadwaita, pango, cairo,
+# graphene and glib, all present in //51.
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: stem
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  # GTK renders through GL.
+  - --device=dri
+  # Read-only Templates, the same as upstream's own bundle: the start page
+  # lists the spreadsheets in that folder and opens them as untitled copies.
+  - --filesystem=xdg-templates:ro
+  # No network: Stem never connects to anything.
+  # No other --filesystem=: Open, Save As and PDF export go through the
+  # file-chooser portal, which grants exactly the file the user picks, and a
+  # workbook handed over by a file manager arrives through flatpak's own file
+  # forwarding of the desktop entry's %U. Printing goes through the print
+  # portal. Settings and recovery copies stay under
+  # ~/.var/app/io.github.frandavid100.stem. The opt-in override for a static
+  # grant is documented in the metainfo.
+modules:
+  - name: stem
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 stem-wrapper /app/bin/stem
+      - install -Dm644 io.github.frandavid100.stem.desktop /app/share/applications/io.github.frandavid100.stem.desktop
+      - install -Dm644 io.github.frandavid100.stem.metainfo.xml /app/share/metainfo/io.github.frandavid100.stem.metainfo.xml
+      - install -Dm644 io.github.frandavid100.stem.svg /app/share/icons/hicolor/scalable/apps/io.github.frandavid100.stem.svg
+      - install -Dm644 io.github.frandavid100.stem-symbolic.svg /app/share/icons/hicolor/symbolic/apps/io.github.frandavid100.stem-symbolic.svg
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: stem-app.tar.xz
+        only-arches:
+          - x86_64
+        url: https://github.com/frandavid100/stem/releases/download/v0.1.0-alpha.7/Stem-0.1.0-alpha.7-flatpark-x86_64.tar.xz
+        sha256: 49db35c78c2f13a1df45079d8ba181751f81a9b058846752f13b1def48c5e730
+        size: 9260944
+      - type: extra-data
+        filename: stem-app.tar.xz
+        only-arches:
+          - aarch64
+        url: https://github.com/frandavid100/stem/releases/download/v0.1.0-alpha.7/Stem-0.1.0-alpha.7-flatpark-aarch64.tar.xz
+        sha256: 56f832a484ae175998532022cef2409d869d6994d88ffe947def76902a4664f7
+        size: 7860292
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: stem-wrapper
+      - type: file
+        path: io.github.frandavid100.stem.desktop
+      - type: file
+        path: io.github.frandavid100.stem.metainfo.xml
+      - type: file
+        path: io.github.frandavid100.stem.svg
+      - type: file
+        path: io.github.frandavid100.stem-symbolic.svg

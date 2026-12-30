@@ -1,0 +1,70 @@
+id: dev.isocast.Isocast
+runtime: org.gnome.Platform
+runtime-version: '51'
+sdk: org.gnome.Sdk
+command: isocast-ui
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # The window: native Wayland, X11 only in an X11 session.
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --share=ipc
+  # Cameras and v4l2loopback are opened directly over V4L2; includes the GPU.
+  - --device=all
+  # Audio monitoring and playback.
+  - --socket=pulseaudio
+  # Microphone and desktop/application audio capture use PipeWire's client
+  # library on the daemon socket; screen capture goes through the portal.
+  - --filesystem=xdg-run/pipewire-0
+  # Streaming, remote control, and the user-triggered OpenH264 download.
+  - --share=network
+  # Recordings land in ~/Videos/Isocast.
+  - --filesystem=xdg-videos
+  # The engine's socket, so the isocast CLI and MCP server reach the app.
+  - --filesystem=xdg-run/isocast:create
+  # Stream and pairing keys in the desktop keyring.
+  - --talk-name=org.freedesktop.secrets
+  # Cisco's OpenH264, which upstream's install.sh downloads to ~/.local/lib/isocast when the
+  # user asks; the runtime has no suitable copy.
+  - --persist=.local/lib/isocast
+modules:
+  - name: isocast
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 isocast-ui-wrapper /app/bin/isocast-ui
+      - install -Dm755 isocast-wrapper /app/bin/isocast
+      - install -Dm644 dev.isocast.Isocast.desktop /app/share/applications/dev.isocast.Isocast.desktop
+      - install -Dm644 dev.isocast.Isocast.metainfo.xml /app/share/metainfo/dev.isocast.Isocast.metainfo.xml
+      - install -Dm644 dev.isocast.Isocast.svg /app/share/icons/hicolor/scalable/apps/dev.isocast.Isocast.svg
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: isocast.tar.gz
+        only-arches:
+          - x86_64
+        url: https://github.com/anomalyco/isocast/releases/download/v0.0.18/isocast-linux-x86_64.tar.gz
+        sha256: 4ffdb3e215e17f20e015f00ce054d6d78819004727662b74084d91c23833cb9a
+        size: 81460202
+      - type: extra-data
+        filename: isocast.tar.gz
+        only-arches:
+          - aarch64
+        url: https://github.com/anomalyco/isocast/releases/download/v0.0.18/isocast-linux-aarch64.tar.gz
+        sha256: 5e4a361c0b94d8a7a0955ac502ece574adf19a354eabbcffc2edf0272e11f8e6
+        size: 74016050
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: isocast-ui-wrapper
+      - type: file
+        path: isocast-wrapper
+      - type: file
+        path: dev.isocast.Isocast.desktop
+      - type: file
+        path: dev.isocast.Isocast.metainfo.xml
+      - type: file
+        path: dev.isocast.Isocast.svg

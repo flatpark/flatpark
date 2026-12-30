@@ -1,0 +1,12 @@
+#!/bin/sh
+set -eu
+
+# apply_extra stages upstream's /app tree, contents untouched, at
+# /app/extra/petal. Petal looks up its action icons (share/icons) relative to
+# its own executable; its interface translations are inside the binary. The
+# bundled fonts and dictionaries are reached through the two variables set in
+# the manifest.
+#
+# apply_extra read the launcher's name out of the tree's own desktop entry, so
+# an upstream rename cannot break an automated pin refresh.
+exec "/app/extra/petal/bin/$(cat /app/extra/launcher)" "$@"
