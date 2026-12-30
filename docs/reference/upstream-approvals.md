@@ -197,3 +197,4 @@ Developers who said no to a listing are recorded in
 | Globe | `io.github.fastrizwaan.Globe` | Approved by construction — submitted and maintained by its own developer ([flatpark#2608](https://github.com/flatpark/flatpark/issues/2608)); listed before as GoBird ([flatpark#2564](https://github.com/flatpark/flatpark/pull/2564)) | 2026-12-28 |
 | Ovenbird | `io.github.diegopn.ovenbird` | Approved by construction — submitted by its developer ([ovenbird#87](https://github.com/diegopn/ovenbird/issues/87)) | 2026-12-28 |
 | Stem | `io.github.frandavid100.stem` | Approved by construction — submitted and maintained by its own developer ([flatpark#2746](https://github.com/flatpark/flatpark/pull/2746)) | 2026-12-30 |
+| Petal | `io.github.frandavid100.petal` | Approved by construction — submitted and maintained by its own developer ([flatpark#2736](https://github.com/flatpark/flatpark/pull/2736)) | 2026-12-29 |
