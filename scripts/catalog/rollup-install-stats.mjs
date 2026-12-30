@@ -48,14 +48,33 @@
 // client-sent header, so anything else is noise (or someone typing curl), and
 // a de-listed app drops out of the totals with its directory.
 //
-// Env: STATS_DIR (local stats/ mirror), REGISTRY_DIR, CF_ACCOUNT_ID,
+// A renamed app is the exception: an end-of-life entry with `rebase`
+// (config/end-of-life.yml) says the old id is the same app under a new name.
+// Its rows are still kept, under the old id, as long as the id it was renamed
+// to (following renames of renames) is in the registry. Daily files record
+// what was pulled, so they keep the old id; totals.json folds it into the
+// new one, so the app keeps its history and the pulls of copies not yet
+// moved over. `active` needs nothing special: the old id's commits stop being
+// pulled, so after 30 days only the new id's count.
+//
+// The move itself counts twice. `flatpak update` installs the new id fresh
+// (another ref, so no Flatpak-Upgrade-From), and nothing in the request tells
+// it from a new install. Each installation that moves over is one more
+// install, in installs and, for the 30 days after the rename, in installs30.
+// That is left as it is: a rename is rare, the bump wears off, and any
+// correction would be a guess.
+//
+// Env: STATS_DIR (local stats/ mirror), REGISTRY_DIR, EOL_FILE (default
+// config/end-of-life.yml; a missing file means no renames), CF_ACCOUNT_ID,
 // CF_ANALYTICS_TOKEN. STATS_REBUILD_FROM (a UTC date): rewrite every daily
 // file from that day on, even ones that exist, from Analytics Engine — for
 // when what a day counts changes; it must be inside Analytics Engine's three
 // months, or the older days' only record would be lost. Tests: STATS_TODAY (UTC date that counts as today),
 // STATS_SQL_FIXTURE (dir of <date>.json SQL responses, used instead of the API).
+import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const DATASET = 'flatpark_installs';
 const BACKFILL_DAYS = 7;
@@ -79,6 +98,7 @@ const CLOUD_ASNS = [
   '51167', // Contabo
 ];
 
+const scriptDir = dirname(fileURLToPath(import.meta.url));
 const statsDir = process.env.STATS_DIR || 'stats';
 const registryDir = process.env.REGISTRY_DIR || 'registry';
 const dailyDir = join(statsDir, 'daily');
@@ -96,6 +116,26 @@ const known = new Set(
     .filter((e) => e.isDirectory() && existsSync(join(registryDir, e.name, 'flatpark.yml')))
     .map((e) => e.name),
 );
+
+// old id -> the id it was renamed to, from end-of-life entries with `rebase`.
+const eolFile = process.env.EOL_FILE || join(scriptDir, '..', '..', 'config', 'end-of-life.yml');
+const renamedTo = new Map();
+if (existsSync(eolFile)) {
+  const lines = execFileSync(process.execPath, [join(scriptDir, '..', 'lib', 'read-eol.mjs'), eolFile], { encoding: 'utf8' });
+  for (const line of lines.split('\n')) {
+    const [id, , , rebase] = line.split('\t');
+    if (id && rebase && rebase !== '-') renamedTo.set(id, rebase);
+  }
+}
+// The id an id is counted under now: itself, or the end of its renames.
+function currentId(id) {
+  const seen = new Set();
+  while (renamedTo.has(id) && !seen.has(id)) {
+    seen.add(id);
+    id = renamedTo.get(id);
+  }
+  return id;
+}
 
 async function query(date) {
   const fixture = process.env.STATS_SQL_FIXTURE;
@@ -145,7 +185,7 @@ function commitPulls(commits) {
 function toDaily(date, result) {
   const apps = {};
   for (const row of result.data ?? []) {
-    if (!known.has(row.id) || row.net === 'cloud') continue;
+    if (!known.has(currentId(row.id)) || row.net === 'cloud') continue;
     const key = row.kind === 'update' ? 'updates' : row.kind === 'install' ? 'installs' : null;
     if (!key) continue;
     const n = Number(row.n) || 0;
@@ -187,7 +227,8 @@ const pulls = {}; // id -> arch -> commit -> pulls, all time
 const recent = {}; // id -> arch -> commits pulled in the last 30 days
 let since = null;
 for (const d of dailies) {
-  for (const [id, c] of Object.entries(d.apps)) {
+  for (const [dailyId, c] of Object.entries(d.apps)) {
+    const id = currentId(dailyId);
     if (!known.has(id)) continue;
     if (c.installs || c.updates) since ??= d.date;
     const a = (apps[id] ??= { installs: 0, updates: 0, installs30: 0, updates30: 0 });
