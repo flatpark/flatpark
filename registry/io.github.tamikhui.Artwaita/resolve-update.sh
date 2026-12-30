@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The latest GitHub release of the app (the catalog-snapshot release is never marked latest).
 set -euo pipefail
-repo="TamikHui/artwaita"
+repo="TamikHui/Artwaita"
 rel="$(curl -fsSL ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} \
         "https://api.github.com/repos/$repo/releases/latest")"
 jq -e '{
