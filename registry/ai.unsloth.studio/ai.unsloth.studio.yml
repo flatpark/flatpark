@@ -35,8 +35,15 @@ modules:
       - cp -a ./. /app/
     sources:
       - type: archive
+        only-arches:
+          - x86_64
         url: https://github.com/flatpark/prebuilt/releases/download/ayatana-v3/ayatana-stack-ayatana-v3-gnome-51-x86_64.tar.xz
         sha256: 21b02738793af6cd8d3355a1c5008697096b3000c9d2a4d7dfdbc43375a70056
+      - type: archive
+        only-arches:
+          - aarch64
+        url: https://github.com/flatpark/prebuilt/releases/download/ayatana-v3/ayatana-stack-ayatana-v3-gnome-51-aarch64.tar.xz
+        sha256: b9f9cb632dc4456dd3711059df72e4fc92b30f59b688e411ab7c6df9a2bb7c27
   - name: unsloth-studio
     buildsystem: simple
     build-commands:
@@ -54,6 +61,13 @@ modules:
         url: https://github.com/unslothai/unsloth/releases/download/v0.1.944-beta/Unsloth-Desktop-Ubuntu.deb
         sha256: 5f7f9f1cda683aa68fe32ea76212c6e4b9fe611a88bed150f555dd6aca27b2a7
         size: 32166534
+      - type: extra-data
+        filename: app.deb
+        only-arches:
+          - aarch64
+        url: https://github.com/unslothai/unsloth/releases/download/v0.1.944-beta/Unsloth-Desktop-Ubuntu-ARM64.deb
+        sha256: 9556e6384f0519982d3403f3802f4dfce548afc26e84e14e5c06ff43e92d2ef3
+        size: 31921186
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh
