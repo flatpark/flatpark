@@ -147,6 +147,14 @@ dbus-monitor --session --profile \
   "interface='org.freedesktop.portal.Background'"
 ```
 
+For Background, drop `--profile` and add these match expressions to see the
+request arguments, returned handle and response:
+
+- `"type='method_return',sender='org.freedesktop.portal.Desktop'"`
+- `"interface='org.freedesktop.portal.Request',member='Response'"`
+
+Match the response to the request handle.
+
 - **NetworkMonitor:** launch with `--system-no-talk-name=org.freedesktop.NetworkManager`
   and keep `--share=network`. Look for `GetStatus` or individual
   status reads. Check that the app reports the right state and, if it reacts
