@@ -1,0 +1,16 @@
+#!/bin/sh
+set -eu
+
+# Open in OrcaSlicer: starts the Flathub OrcaSlicer on the host with the
+# project SindriCAD exported (sindricad-wrapper explains how SindriCAD finds
+# this script). SindriCAD passes exactly one path, a .3mf in its own data
+# directory under ~/.var/app/dev.sindricad.app. Rather than count on
+# OrcaSlicer's own grants reaching that directory, the file is handed over
+# through the document portal (--file-forwarding).
+#
+# SindriCAD doesn't wait for OrcaSlicer, and OrcaSlicer keeps running when
+# SindriCAD is closed. If OrcaSlicer isn't installed, `flatpak run` fails on
+# the host and says so on stderr.
+[ "$#" -eq 1 ] || { echo "usage: sindricad-orca <project.3mf>" >&2; exit 2; }
+
+exec flatpak-spawn --host flatpak run --file-forwarding com.orcaslicer.OrcaSlicer @@ "$1" @@
