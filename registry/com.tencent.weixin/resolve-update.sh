@@ -13,12 +13,13 @@ set -euo pipefail
 need() { command -v "$1" >/dev/null 2>&1 || { echo "missing command: $1" >&2; exit 1; }; }
 need curl; need jq; need python3
 
-url="https://dldir1v6.qq.com/weixin/Universal/Linux/WeChatLinux_x86_64.deb"
+url_x86="https://dldir1v6.qq.com/weixin/Universal/Linux/WeChatLinux_x86_64.deb"
+url_arm="https://dldir1v6.qq.com/weixin/Universal/Linux/WeChatLinux_arm64.deb"
 
-tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
-curl -fsSL -r 0-131071 -D "$tmp/headers" -o "$tmp/head.bin" "$url"
-
-version="$(python3 -I - "$tmp/head.bin" <<'PY'
+read_ver() {
+  local u="$1" headers="$2" body="$3"
+  curl -fsSL -r 0-131071 -D "$headers" -o "$body" "$u"
+  python3 -I - "$body" <<'PY'
 import io, sys, tarfile
 b = open(sys.argv[1], "rb").read()
 if b[:8] != b"!<arch>\n":
@@ -35,14 +36,23 @@ while o + 60 <= len(b):
     o += size + (size & 1)
 sys.exit("no Version in control")
 PY
-)"
+}
 
-lm="$(grep -i '^last-modified:' "$tmp/headers" | tail -n1 | cut -d' ' -f2- | tr -d '\r')"
+tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
+ver_x86="$(read_ver "$url_x86" "$tmp/h_x86" "$tmp/b_x86")"
+ver_arm="$(read_ver "$url_arm" "$tmp/h_arm" "$tmp/b_arm")"
+[ "$ver_x86" = "$ver_arm" ] || { echo "Weixin versions differ: x86_64=$ver_x86 arm64=$ver_arm" >&2; exit 1; }
+version="$ver_x86"
+
+lm="$(grep -i '^last-modified:' "$tmp/h_x86" | tail -n1 | cut -d' ' -f2- | tr -d '\r')"
 date=""
 [ -n "$lm" ] && date="$(date -u -d "$lm" +%Y-%m-%d 2>/dev/null || true)"
 
 [ -n "$version" ] || { echo "failed to resolve Weixin version" >&2; exit 1; }
-echo "resolved Weixin $version ($date): $url" >&2
+echo "resolved Weixin $version ($date): $url_x86 $url_arm" >&2
 
-jq -n --arg v "$version" --arg d "$date" --arg u "$url" \
-  '{version:$v, releaseDate:$d, sources:[{filename:"wechat.deb", url:$u}]}'
+jq -n --arg v "$version" --arg d "$date" --arg u "$url_x86" --arg ua "$url_arm" \
+  '{version:$v, releaseDate:$d, sources:[
+    {filename:"wechat.deb", arch:"x86_64", url:$u},
+    {filename:"wechat.deb", arch:"aarch64", url:$ua}
+  ]}'
