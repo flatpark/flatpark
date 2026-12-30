@@ -185,7 +185,12 @@ export function buildIndex(apps, sections = {}, docs = [], lang = '') {
     titleWords: wordsOf((d.title || '').toLowerCase()),
   }));
 
-  return { apps: list, categories, docs: docList };
+  const sorts = {
+    relevance: true,
+    stars: list.some((app) => typeof app.stars === 'number'),
+    installs: list.some((app) => typeof app.installs === 'number'),
+  };
+  return { apps: list, categories, docs: docList, sorts };
 }
 
 const FILTER_GROUPS = ['categories', 'license', 'arches'];
@@ -195,7 +200,7 @@ const filterValues = (app) => ({
   arches: app.arches,
 });
 
-export function filterAppHits(hits, selected) {
+export function filterAppHits(hits, selected, sort = 'relevance') {
   const counts = Object.fromEntries(FILTER_GROUPS.map((group) => [group, new Map()]));
   const apps = [];
   for (const hit of hits) {
@@ -211,6 +216,10 @@ export function filterAppHits(hits, selected) {
         counts[group].set(value, (counts[group].get(value) || 0) + 1);
       }
     }
+  }
+  if (sort === 'stars' || sort === 'installs') {
+    const count = (app) => (typeof app[sort] === 'number' ? app[sort] : -1);
+    apps.sort((a, b) => count(b.app) - count(a.app) || a.app.name.localeCompare(b.app.name));
   }
   return { apps, counts };
 }
@@ -632,6 +641,7 @@ export function initSearch(strings, { signal } = {}) {
   let mFilters = null;
   let mFilterOptions = null;
   let mClearFilters = null;
+  let mSort = null;
   let mScroller = null;
   let mSpacer = null;
   let mEmpty = null;
@@ -657,8 +667,9 @@ export function initSearch(strings, { signal } = {}) {
   const selectedFilters = Object.fromEntries(FILTER_GROUPS.map((group) => [group, new Set()]));
   const filterNumber = new Intl.NumberFormat(meta.lang || undefined);
 
-  const ensureModalFilters = () => {
+  const ensureModalControls = () => {
     if (mFilterOptions) return;
+    for (const option of mSort.options) option.disabled = !index.sorts[option.value];
     const categories = [...new Set(index.apps.flatMap((app) => app.sections))]
       .map((slug) => [slug, meta.sections[slug] || slug])
       .sort((a, b) => a[1].localeCompare(b[1], meta.lang));
@@ -899,10 +910,11 @@ export function initSearch(strings, { signal } = {}) {
       : { tokens: [], apps: index.apps.map((app) => ({ app })), docs: [] };
     mTokens = tokens;
     const hasFilters = FILTER_GROUPS.some((group) => selectedFilters[group].size);
-    const { apps, counts } = filterAppHits(appHits, selectedFilters);
-    ensureModalFilters();
+    ensureModalControls();
+    const { apps, counts } = filterAppHits(appHits, selectedFilters, mSort.value);
     mFilters.hidden = !appHits.length && !hasFilters;
     mClearFilters.hidden = !hasFilters;
+    mSort.hidden = !appHits.length;
     for (const summary of mFilters.querySelectorAll('[data-filter-group]')) {
       const n = selectedFilters[summary.dataset.filterGroup].size;
       summary.dataset.selected = String(n > 0);
@@ -1058,9 +1070,16 @@ export function initSearch(strings, { signal } = {}) {
         </div>
         <div data-search-modal-filters hidden class="min-h-0 overflow-y-auto overscroll-contain border-b border-line/70 px-4 py-2 text-[12px] sm:px-5">
           <div data-search-filter-groups class="grid items-start gap-1 sm:grid-cols-3 sm:gap-2"></div>
-          <button type="button" data-search-filter-clear hidden class="mt-1 cursor-pointer rounded px-2 py-1 font-medium text-brand hover:bg-surface">
-            ${escapeHtml(strings.searchFilterClear)}
-          </button>
+          <div class="mt-1 flex flex-wrap items-center gap-2">
+            <select data-search-modal-sort aria-label="${escapeHtml(strings.searchSortLabel)}" class="max-w-full cursor-pointer rounded-lg bg-surface px-2 py-1.5 font-medium text-ink hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-brand">
+              <option value="relevance">${escapeHtml(strings.searchSortRelevance)}</option>
+              <option value="stars">${escapeHtml(strings.searchSortStars)}</option>
+              <option value="installs">${escapeHtml(strings.searchSortInstalls)}</option>
+            </select>
+            <button type="button" data-search-filter-clear hidden class="cursor-pointer rounded px-2 py-1 font-medium text-brand hover:bg-surface">
+              ${escapeHtml(strings.searchFilterClear)}
+            </button>
+          </div>
         </div>
         <div id="search-modal-list" data-search-modal-scroller role="listbox" aria-label="${escapeHtml(strings.searchApps || 'Search results')}" class="relative mr-1 mb-2.5 min-h-[4.5rem] flex-1 overflow-y-auto overscroll-contain sm:mb-0">
           <div data-search-modal-spacer style="position:relative;width:100%;height:0px;"></div>
@@ -1095,6 +1114,7 @@ export function initSearch(strings, { signal } = {}) {
     mEscKbd = el.querySelector('[data-search-modal-esc]');
     mFilters = el.querySelector('[data-search-modal-filters]');
     mClearFilters = el.querySelector('[data-search-filter-clear]');
+    mSort = el.querySelector('[data-search-modal-sort]');
     mScroller = el.querySelector('[data-search-modal-scroller]');
     mSpacer = el.querySelector('[data-search-modal-spacer]');
     mEmpty = el.querySelector('[data-search-modal-empty]');
@@ -1105,9 +1125,11 @@ export function initSearch(strings, { signal } = {}) {
     el.querySelector('[data-search-modal-close]')?.addEventListener('click', () => closeModal(false));
 
     mFilters.addEventListener('change', (e) => {
-      const { name, value, checked } = e.target;
-      if (checked) selectedFilters[name].add(value);
-      else selectedFilters[name].delete(value);
+      if (e.target !== mSort) {
+        const { name, value, checked } = e.target;
+        if (checked) selectedFilters[name].add(value);
+        else selectedFilters[name].delete(value);
+      }
       renderModal(mInput.value);
     });
 

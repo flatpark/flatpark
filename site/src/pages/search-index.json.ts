@@ -25,6 +25,8 @@ export function GET() {
     tags: a.tags ?? [],
     icon: a.iconThumb || a.icon || '',
     approved: a.upstreamApproved ? 1 : 0,
+    stars: a.upstreamStars?.count,
+    installs: a.stats?.installs30,
   }));
 
   return new Response(JSON.stringify(apps), {
