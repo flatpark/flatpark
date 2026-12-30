@@ -16,11 +16,17 @@ if [ -n "$pointer" ]; then
 fi
 jq -e '
     . as $r
-    | [.assets[] | select(.name | test("^llama-" + $r.tag_name + "-bin-ubuntu-cuda-13\\.[0-9]+-x64\\.tar\\.gz$"))] as $assets
-    | if ($assets | length) != 1 then error("expected exactly one Linux CUDA 13 asset") else
-      [.assets[] | select(.name == ("cudart-" + $assets[0].name))] as $runtime
-    | if ($runtime | length) != 1 then error("expected exactly one matching CUDA 13 runtime asset") else
+    | [.assets[] | select(.name | test("^llama-" + $r.tag_name + "-bin-ubuntu-cuda-13\\.[0-9]+-x64\\.tar\\.gz$"))] as $x86
+    | [.assets[] | select(.name | test("^llama-" + $r.tag_name + "-bin-ubuntu-cuda-13\\.[0-9]+-arm64\\.tar\\.gz$"))] as $arm
+    | if ($x86 | length) != 1 or ($arm | length) != 1 then error("expected exactly one x64 and one arm64 Linux CUDA 13 asset") else
+      [.assets[] | select(.name == ("cudart-" + $x86[0].name))] as $rt_x86
+    | [.assets[] | select(.name == ("cudart-" + $arm[0].name))] as $rt_arm
+    | if ($rt_x86 | length) != 1 or ($rt_arm | length) != 1 then error("expected exactly one matching CUDA 13 runtime asset per arch") else
       {version: .tag_name, releaseDate: .published_at[0:10],
-       sources: [{filename: "llama.tar.gz", arch: "x86_64", url: $assets[0].browser_download_url},
-                 {filename: "cudart.tar.gz", arch: "x86_64", url: $runtime[0].browser_download_url}]}
+       sources: [
+         {filename: "llama.tar.gz", arch: "x86_64", url: $x86[0].browser_download_url},
+         {filename: "cudart.tar.gz", arch: "x86_64", url: $rt_x86[0].browser_download_url},
+         {filename: "llama.tar.gz", arch: "aarch64", url: $arm[0].browser_download_url},
+         {filename: "cudart.tar.gz", arch: "aarch64", url: $rt_arm[0].browser_download_url}
+       ]}
       end end' <<<"$release"
