@@ -19,10 +19,14 @@ date="$(jq -r '.published_at' <<<"$rel" | cut -c1-10)"
 # The release also carries the Windows, macOS and Android builds, upstream's
 # own .flatpak bundle and a .sig beside each. Quiver Launcher 3's AppImage was
 # QuiverLauncher-linux-x64.AppImage, so a 3.x point release can't match.
-url="$(jq -r '.assets[] | select(.name | test("^QuiverLauncher_[^/]*_amd64\\.AppImage$")) | .browser_download_url' <<<"$rel" | head -n1)"
+url_x86="$(jq -r '.assets[] | select(.name | test("^QuiverLauncher_[^/]*_amd64\\.AppImage$")) | .browser_download_url' <<<"$rel" | head -n1)"
+url_arm="$(jq -r '.assets[] | select(.name | test("^QuiverLauncher_[^/]*_aarch64\\.AppImage$")) | .browser_download_url' <<<"$rel" | head -n1)"
 
-[ -n "$version" ] && [ -n "$url" ] || { echo "failed to resolve Quiver Launcher release" >&2; exit 1; }
-echo "resolved Quiver Launcher $version ($date): $url" >&2
+[ -n "$version" ] && [ -n "$url_x86" ] && [ -n "$url_arm" ] || { echo "failed to resolve Quiver Launcher release" >&2; exit 1; }
+echo "resolved Quiver Launcher $version ($date): $url_x86 $url_arm" >&2
 
-jq -n --arg v "$version" --arg d "$date" --arg u "$url" \
-  '{version:$v, releaseDate:$d, sources:[{filename:"quiver.AppImage", url:$u}]}'
+jq -n --arg v "$version" --arg d "$date" --arg u "$url_x86" --arg ua "$url_arm" \
+  '{version:$v, releaseDate:$d, sources:[
+    {filename:"quiver.AppImage", arch:"x86_64", url:$u},
+    {filename:"quiver.AppImage", arch:"aarch64", url:$ua}
+  ]}'
