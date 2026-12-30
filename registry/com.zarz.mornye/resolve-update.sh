@@ -28,10 +28,12 @@ asset_url() {
   printf '%s\n' "$url"
 }
 amd64="$(asset_url "Mornye-${tag}-linux-amd64.deb")"
+arm64="$(asset_url "Mornye-${tag}-linux-arm64.deb")"
 
 echo "resolved Mornye $version ($date)" >&2
-jq -n --arg v "$version" --arg d "$date" --arg a "$amd64" \
+jq -n --arg v "$version" --arg d "$date" --arg a "$amd64" --arg arm "$arm64" \
   --arg r "https://github.com/$repo/releases/tag/$tag" \
   '{version:$v, releaseDate:$d, releaseUrl:$r, sources:[
-     {filename:"mornye.deb", url:$a}
+     {filename:"mornye.deb", arch:"x86_64", url:$a},
+     {filename:"mornye.deb", arch:"aarch64", url:$arm}
    ]}'
