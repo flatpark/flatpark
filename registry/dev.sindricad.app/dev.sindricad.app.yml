@@ -1,0 +1,73 @@
+id: dev.sindricad.app
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: sindricad
+separate-locales: false
+build-options:
+  no-debuginfo: true
+# Tauri/WebKitGTK app. The AppImage carries no WebKitGTK or GTK of its own,
+# only linuxdeploy's GTK modules, so the binary runs on the GNOME runtime's
+# webkit2gtk-4.1. Its geometry engine is a Python 3.12 sidecar with build123d
+# and OpenCASCADE, bundled under usr/lib/SindriCAD/sidecar-runtime; the app
+# finds and starts it on its own. The id is the app's Tauri identifier.
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  # The 3D viewport (WebGL).
+  - --device=dri
+  # The update check (the in-app updater stays off: it only runs as an
+  # AppImage), the online model library, and Send to Printer over the LAN
+  # (Moonraker).
+  - --share=network
+  # Open in OrcaSlicer: sindricad-orca runs the Flathub OrcaSlicer on the host
+  # with flatpak-spawn. See the wrapper for how SindriCAD finds the script.
+  - --talk-name=org.freedesktop.Flatpak
+  # SindriCAD writes the user's active OrcaSlicer printer preset (with its
+  # print host) and a compatible process and filament preset into the exported
+  # project. For a Flatpak OrcaSlicer it reads them here. No :create: without
+  # OrcaSlicer there is nothing to read.
+  - --filesystem=~/.var/app/com.orcaslicer.OrcaSlicer/config/OrcaSlicer:ro
+  # Documents are opened, saved, imported and exported through the file
+  # chooser portal, which needs no grant. A SpaceMouse needs --device=all
+  # (hidraw); it is an optional override, see flatpark.yml and the metainfo.
+modules:
+  - name: sindricad
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 sindricad-wrapper /app/bin/sindricad
+      - install -Dm755 sindricad-orca /app/bin/sindricad-orca
+      - install -Dm644 dev.sindricad.app.desktop /app/share/applications/dev.sindricad.app.desktop
+      - install -Dm644 dev.sindricad.app.metainfo.xml /app/share/metainfo/dev.sindricad.app.metainfo.xml
+      - install -Dm644 dev.sindricad.app.png /app/share/icons/hicolor/256x256/apps/dev.sindricad.app.png
+    sources:
+      - type: extra-data
+        filename: appimage-tools.tar.xz
+        only-arches:
+          - x86_64
+        url: https://github.com/flatpark/prebuilt/releases/download/appimage-tools-v3/appimage-tools-appimage-tools-v3-fd-26.08-x86_64.tar.xz
+        sha256: 2ad7847e871c2f7f24506ecf202ea971ab684aaa457e2f6a594f6bfac96f1297
+        size: 57508
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: sindricad.AppImage
+        only-arches:
+          - x86_64
+        url: https://github.com/MakerViking/sindricad/releases/download/beta/SindriCAD_0.1.332_amd64.AppImage
+        sha256: d9cdd3f457fd71ac604a687cc6f7ecf0deccb518f338567748404476eabea47c
+        size: 229014008
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: sindricad-wrapper
+      - type: file
+        path: sindricad-orca
+      - type: file
+        path: dev.sindricad.app.desktop
+      - type: file
+        path: dev.sindricad.app.metainfo.xml
+      - type: file
+        path: dev.sindricad.app.png

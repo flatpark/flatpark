@@ -27,6 +27,7 @@ Developers who said no to a listing are recorded in
 
 | App | ID | Approval | Date |
 |-----|----|----------|------|
+| SindriCAD | `dev.sindricad.app` | [MakerViking/sindricad#2 (comment)](https://github.com/MakerViking/sindricad/issues/2#issuecomment-8187763220) — MakerViking, SindriCAD's author and repo owner: "Yes, I'm fine with SindriCAD being on FlatPark, and you can add the developer-approved shield." | 2026-12-29 |
 | Ladybird | `org.ladybird.Ladybird` | [LadybirdBrowser/ladybird#20945 (comment)](https://github.com/LadybirdBrowser/ladybird/issues/20945#issuecomment-8185534076) — gmta (Jelle Raaijmakers, collaborator on the Ladybird repo): "Providing Ladybird unmodified or even repackaging the original source (e.g. to support other platforms or architectures) is fine and allowed under our policies. Permission to use the Ladybird logo and name on that package page is hereby granted." | 2026-12-29 |
 | Instances | `io.github.ricardo_pompeu.Instances` | Approved by construction — submitted by its own developer and repo owner, ricardo-pompeu ([flatpark#2371](https://github.com/flatpark/flatpark/pull/2371)); told of the shield in [flatpark#2716](https://github.com/flatpark/flatpark/pull/2716) | 2026-12-29 |
 | MajesticTab | `net.zathu.majestictab` | Approved by construction — submitted by its own developer and repo owner, cgarst ([flatpark#2659](https://github.com/flatpark/flatpark/pull/2659)); told of the shield in [flatpark#2714](https://github.com/flatpark/flatpark/pull/2714) | 2026-12-29 |

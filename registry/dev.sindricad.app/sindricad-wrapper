@@ -1,0 +1,19 @@
+#!/bin/sh
+set -eu
+
+# SindriCAD is staged by apply_extra under /app/extra/sindricad, with its
+# geometry sidecar next to the binary, where the app finds it on its own.
+#
+# Open in OrcaSlicer. SindriCAD looks for OrcaSlicer at fixed paths, among
+# them the Flatpak export $XDG_DATA_HOME/flatpak/exports/bin/<orca app id>, and
+# runs the first that exists with the project file. When the path is named
+# after OrcaSlicer's Flatpak id it also reads the presets from
+# ~/.var/app/<id>/config/OrcaSlicer, which the manifest grants read-only.
+# Inside the sandbox XDG_DATA_HOME is this app's own data directory, so a link
+# there points SindriCAD at sindricad-orca, which starts the host's OrcaSlicer;
+# nothing in SindriCAD is changed. The settings SindriCAD saves keep this path.
+exports="${XDG_DATA_HOME:-$HOME/.var/app/dev.sindricad.app/data}/flatpak/exports/bin"
+mkdir -p "$exports"
+ln -sfn /app/bin/sindricad-orca "$exports/com.orcaslicer.OrcaSlicer"
+
+exec /app/extra/sindricad/usr/bin/dev.sindricad.app "$@"

@@ -1,0 +1,58 @@
+id: dev.sindricad.app
+name: SindriCAD
+summary: Parametric CAD for 3D printing
+website: https://github.com/MakerViking/sindricad
+source_url: https://github.com/MakerViking/sindricad
+developer:
+  type: person
+  github: MakerViking
+build:
+  manifest: dev.sindricad.app.yml
+  branch: stable
+  mode: extra-data
+catalog:
+  category: Graphics
+  subcategories: [cad-bim, fabrication]
+  upstream_approved: true
+  tags:
+    - CAD
+    - Parametric
+    - 3D Printing
+    - OrcaSlicer
+    - build123d
+    - OpenCASCADE
+    - Tauri
+  host_setup:
+    - en: "For Open in OrcaSlicer, install OrcaSlicer from Flathub (com.orcaslicer.OrcaSlicer). An OrcaSlicer installed another way is not found."
+      zh-Hans: "要使用“在 OrcaSlicer 中打开”，请从 Flathub 安装 OrcaSlicer (com.orcaslicer.OrcaSlicer)。以其他方式安装的 OrcaSlicer 找不到。"
+    - en: "For a SpaceMouse, install upstream's udev rule (packaging/99-spacemouse.rules) on the host and turn on the SpaceMouse option below."
+      zh-Hans: "要使用 SpaceMouse，请在宿主机上安装上游的 udev 规则 (packaging/99-spacemouse.rules)，并打开下面的 SpaceMouse 选项。"
+  optional_overrides:
+    - id: spacemouse
+      detail:
+        en: "Use a 3Dconnexion SpaceMouse. SindriCAD reads it from its /dev/hidraw node, which only full device access exposes."
+        zh-Hans: "使用 3Dconnexion SpaceMouse。SindriCAD 从 /dev/hidraw 设备节点读取它，只有完整的设备访问权限才会暴露该节点。"
+      args: ["--device=all"]
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --talk-name=org.freedesktop.Flatpak
+      reason: >-
+        Open in OrcaSlicer starts the Flathub OrcaSlicer on the host with the
+        exported project, through one fixed script (sindricad-orca). The
+        permission itself would let the app run any command on the host.
+    - permission: --filesystem=~/.var/app/com.orcaslicer.OrcaSlicer/config/OrcaSlicer:ro
+      reason: >-
+        Reads OrcaSlicer's printer, process and filament presets, so the
+        exported project already selects your printer and its print host. Read
+        only, and only OrcaSlicer's configuration directory.
+
+# What this package does around the vendor's build; shown on the site as the
+# packaging level. See docs/packagers/playbook.md (golden rule 1).
+packaging:
+  - kind: host-command
+    detail:
+      en: "Open in OrcaSlicer starts the Flathub OrcaSlicer on your system through flatpak-spawn, with the exported project passed through the document portal."
+      zh-Hans: "“在 OrcaSlicer 中打开”通过 flatpak-spawn 在你的系统上启动 Flathub 版 OrcaSlicer，导出的工程文件经文档门户传给它。"
