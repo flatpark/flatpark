@@ -1,0 +1,49 @@
+id: io.github.tamikhui.Artwaita
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: artwaita
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  - --share=network
+modules:
+  - name: artwaita
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 artwaita-wrapper /app/bin/artwaita
+      - install -Dm644 io.github.tamikhui.Artwaita.desktop /app/share/applications/io.github.tamikhui.Artwaita.desktop
+      - install -Dm644 io.github.tamikhui.Artwaita.metainfo.xml /app/share/metainfo/io.github.tamikhui.Artwaita.metainfo.xml
+      - install -Dm644 io.github.tamikhui.Artwaita.png /app/share/icons/hicolor/512x512/apps/io.github.tamikhui.Artwaita.png
+      - install -Dm644 io.github.tamikhui.Artwaita-symbolic.svg /app/share/icons/hicolor/symbolic/apps/io.github.tamikhui.Artwaita-symbolic.svg
+    sources:
+      - type: extra-data
+        filename: artwaita.tar.gz
+        only-arches: [x86_64]
+        url: https://github.com/TamikHui/Artwaita/releases/download/v1.0.0/artwaita-1.0.0-linux-x86_64.tar.gz
+        sha256: "d4059549a0eeaabdf6ecb34b19c90fc9dde6b0c5da58e88f73e216263f4eb68b"
+        size: 46773682
+      - type: extra-data
+        filename: artwaita.tar.gz
+        only-arches: [aarch64]
+        url: https://github.com/TamikHui/Artwaita/releases/download/v1.0.0/artwaita-1.0.0-linux-aarch64.tar.gz
+        sha256: "be1e28d20c0ac6bbe987a060b335a8f7a5647b65d49efb44ede2fb808a9168eb"
+        size: 41088727
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: artwaita-wrapper
+      - type: file
+        path: io.github.tamikhui.Artwaita.desktop
+      - type: file
+        path: io.github.tamikhui.Artwaita.metainfo.xml
+      - type: file
+        path: io.github.tamikhui.Artwaita.png
+      - type: file
+        path: io.github.tamikhui.Artwaita-symbolic.svg
