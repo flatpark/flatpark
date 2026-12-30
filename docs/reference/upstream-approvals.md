@@ -198,3 +198,4 @@ Developers who said no to a listing are recorded in
 | Ovenbird | `io.github.diegopn.ovenbird` | Approved by construction — submitted by its developer ([ovenbird#87](https://github.com/diegopn/ovenbird/issues/87)) | 2026-12-28 |
 | Stem | `io.github.frandavid100.stem` | Approved by construction — submitted and maintained by its own developer ([flatpark#2746](https://github.com/flatpark/flatpark/pull/2746)) | 2026-12-30 |
 | Petal | `io.github.frandavid100.petal` | Approved by construction — submitted and maintained by its own developer ([flatpark#2736](https://github.com/flatpark/flatpark/pull/2736)) | 2026-12-29 |
+| Artwaita | `io.github.tamikhui.Artwaita` | Approved by construction — submitted by its own developer and repo owner, TamikHui ([flatpark#2766](https://github.com/flatpark/flatpark/pull/2766)) | 2026-12-30 |
