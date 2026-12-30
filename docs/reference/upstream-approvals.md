@@ -27,6 +27,7 @@ Developers who said no to a listing are recorded in
 
 | App | ID | Approval | Date |
 |-----|----|----------|------|
+| RSCode | `io.github.rokartur.rscode` | [rokartur/rscode#2005 (comment)](https://github.com/rokartur/rscode/issues/2005#issuecomment-8214593565) — rokartur, the developer and repo owner: "RSCode can stay on FlatPark. Please publish it as `io.github.rokartur.rscode` and retire `com.rokartur.rscode`"; renamed from `com.rokartur.rscode` to upstream's own Flatpak id, with `linuxDesktopName` set to it and `updateUrl` dropped as asked | 2026-12-30 |
 | Meld | `com.meld.desktop` | Approved by construction — submitted by its own developer and repo owner, FrancescoGrazioso ([flatpark#2732](https://github.com/flatpark/flatpark/pull/2732)) | 2026-12-29 |
 | Bellbird | `io.github.diegopn.Bellbird` | Approved by construction — submitted by its own developer and repo owner, diegopn ([flatpark#2718](https://github.com/flatpark/flatpark/pull/2718)) | 2026-12-29 |
 | Ladybird | `org.ladybird.Ladybird` | [LadybirdBrowser/ladybird#20945 (comment)](https://github.com/LadybirdBrowser/ladybird/issues/20945#issuecomment-8185534076) — gmta (Jelle Raaijmakers, collaborator on the Ladybird repo): "Providing Ladybird unmodified or even repackaging the original source (e.g. to support other platforms or architectures) is fine and allowed under our policies. Permission to use the Ladybird logo and name on that package page is hereby granted." | 2026-12-29 |

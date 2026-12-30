@@ -8,6 +8,12 @@ set -eu
 # all of it next to itself, so the whole directory moves to /app/extra/rscode,
 # the stable path the wrapper execs. The desktop entry, icon, MIME definition
 # and metainfo come from the manifest at build time.
+#
+# product.json gets the two changes upstream's own Flatpak makes
+# (port/tools/linux/store-packages), as the developer asked in
+# rokartur/rscode#2005: linuxDesktopName becomes the app id, so the window
+# matches io.github.rokartur.rscode.desktop, and updateUrl goes, so only
+# `flatpak update` offers updates.
 
 LC_ALL=C
 export LC_ALL
@@ -35,3 +41,15 @@ for f in rscode/rscode rscode/bun; do
   [ -x "$f" ] || { echo "RSCode payload missing executable: $f" >&2; exit 1; }
 done
 [ -f rscode/resources/app/product.json ] || { echo "RSCode payload missing resources/app/product.json" >&2; exit 1; }
+
+python3 - rscode/resources/app/product.json <<'PY'
+import json, sys
+path = sys.argv[1]
+with open(path, encoding="utf-8") as f:
+    product = json.load(f)
+product["linuxDesktopName"] = "io.github.rokartur.rscode"
+product.pop("updateUrl", None)
+with open(path, "w", encoding="utf-8") as f:
+    json.dump(product, f, indent="\t", ensure_ascii=False)
+    f.write("\n")
+PY
