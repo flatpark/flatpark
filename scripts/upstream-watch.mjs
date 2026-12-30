@@ -21,7 +21,9 @@
 //   ambiguous  a user says Flatpak, and upstream ships one too (upstream.manifest
 //              in the descriptor, or a .flatpak among its recent release assets),
 //              so it may be theirs
-// Dropped: FlatPark maintainers (our own listing notices), [bot] accounts,
+// Dropped: issues a FlatPark maintainer opened (our "now on FlatPark" heads-ups:
+// replies there are followed in that thread and in #379, not here), text by
+// FlatPark maintainers elsewhere, [bot] accounts,
 // upstream maintainers talking about their own Flatpak, Flathub reports, and
 // reports whose Flatpak line names another app id ("Flatpak (com.brave.Browser)"
 // under com.brave.Origin): that is upstream's or Flathub's package, not ours.
@@ -189,6 +191,7 @@ export function namesOtherId(text, id) {
 }
 
 export function classify(hit, since) {
+  if (IGNORE_AUTHORS.has(hit.texts[0]?.author)) return null; // texts[0] is the issue itself
   const fresh = hit.texts.filter((t) => Date.parse(t.at) >= Date.parse(since)
     && !IGNORE_AUTHORS.has(t.author) && !t.author.endsWith('[bot]'));
   const strong = fresh.filter((t) => FLATPARK_RE.test(t.text));

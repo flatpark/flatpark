@@ -27,6 +27,9 @@ r.push(cls(hit(false, [t("jing2uo", "2026-12-25T10:00:00Z", "now on FlatPark")])
 r.push(cls(hit(false, [t("ci[bot]", "2026-12-25T10:00:00Z", "flatpak lane")])));
 r.push(cls(hit(false, [t("dev", "2026-12-25T10:00:00Z", "flatpak CI matrix", "MEMBER")])));
 r.push(cls(hit(false, [t("u", "2026-12-25T10:00:00Z", "running the Flathub flatpak")])));
+// any reply in an issue we opened (our heads-up thread)
+r.push(cls(hit(false, [t("jing2uo", "2026-12-20T10:00:00Z", "now on FlatPark"), t("dev", "2026-12-25T10:00:00Z", "fine with FlatPark", "OWNER")],
+  "2026-12-20T10:00:00Z")));
 // an upstream maintainer naming FlatPark still counts
 r.push(cls(hit(false, [t("dev", "2026-12-25T10:00:00Z", "a FlatPark bug", "OWNER")])));
 // another app Flatpak id; ours, a sub-id of ours, and D-Bus names are fine
@@ -53,7 +56,7 @@ console.log(md.split("\n").filter((l) => l.startsWith("- [ ]") || l.startsWith("
 lines() { sed -n "$1p" <<<"$out"; }
 has() { grep -qF -- "$2" <<<"$1" || { echo "FAIL $3: [$1] lacks [$2]"; exit 1; }; }
 
-assert_eq "$(lines 1)" "strong likely ambiguous none none none none none strong none likely likely likely new comment" "classification"
+assert_eq "$(lines 1)" "strong likely ambiguous none none none none none none strong none likely likely likely new comment" "classification"
 assert_eq "$(lines 2)" "ping @​dev about #​123 \\[x\\] a\\|b &lt;img>" "defuse"
 assert_eq "$(lines 3)" "https://redirect.github.com/o/r/issues/1 https://git.x.im/o/r/issues/1" "quiet urls"
 has "$(lines 4)" '{"kind":"github","host":"github.com","repo":"o/r"}' "github forge"
