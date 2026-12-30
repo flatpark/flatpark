@@ -30,10 +30,14 @@ date="$(jq -r '.published_at' <<<"$rel" | cut -c1-10)"
 # upstream shipped 12.17 without it. The .deb/.rpm carry the same binary, the
 # qt5 and gtk2 tarballs are the other widgetsets, and the Windows and macOS
 # builds are skipped.
-url="$(jq -r '.assets[] | select(.name | test("^build-qt6-v?[0-9][0-9.]*\\.tgz$")) | .browser_download_url' <<<"$rel" | head -n1)"
+url_x86="$(jq -r '.assets[] | select(.name | test("^build-qt6-v?[0-9][0-9.]*\\.tgz$")) | .browser_download_url' <<<"$rel" | head -n1)"
+url_arm="$(jq -r '.assets[] | select(.name | test("^build-qt6-arm64-v?[0-9][0-9.]*\\.tgz$")) | .browser_download_url' <<<"$rel" | head -n1)"
 
-[ -n "$version" ] && [ -n "$url" ] || { echo "failed to resolve heidisql release" >&2; exit 1; }
-echo "resolved heidisql $version ($date): $url" >&2
+[ -n "$version" ] && [ -n "$url_x86" ] && [ -n "$url_arm" ] || { echo "failed to resolve heidisql release" >&2; exit 1; }
+echo "resolved heidisql $version ($date): $url_x86 $url_arm" >&2
 
-jq -n --arg v "$version" --arg d "$date" --arg u "$url" \
-  '{version:$v, releaseDate:$d, sources:[{filename:"heidisql.tgz", url:$u}]}'
+jq -n --arg v "$version" --arg d "$date" --arg u "$url_x86" --arg ua "$url_arm" \
+  '{version:$v, releaseDate:$d, sources:[
+    {filename:"heidisql.tgz", arch:"x86_64", url:$u},
+    {filename:"heidisql.tgz", arch:"aarch64", url:$ua}
+  ]}'
