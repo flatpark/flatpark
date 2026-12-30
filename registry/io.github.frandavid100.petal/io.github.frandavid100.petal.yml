@@ -1,0 +1,67 @@
+id: io.github.frandavid100.petal
+# Petal is a GTK 4 / libadwaita presentation editor, and the extra-data here is
+# the /app tree out of upstream's own flatpak build: the petal binary, the free
+# fonts it lays slides out with, Spanish dictionaries and its action icons. GTK,
+# libadwaita and GStreamer come from this runtime, as they do in the Petal
+# .flatpak bundle upstream publishes beside it.
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: petal
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  # GTK renders through GL.
+  - --device=dri
+  # Videos and sounds in a presentation play during the slide show.
+  - --socket=pulseaudio
+  # Read-only Templates, the same as upstream's own bundle: the Start sidebar
+  # lists the presentations in that folder and opens them as untitled copies.
+  - --filesystem=xdg-templates:ro
+  # No other --filesystem=: Open, Save As and PDF export go through the
+  # file-chooser portal, and printing through the print portal. An opt-in
+  # override for a static grant is documented in the metainfo.
+  #
+  # The tree's fonts and dictionaries, which upstream's bundle has under
+  # /app/share, are under /app/extra here.
+  - --env=FONTCONFIG_FILE=/app/etc/fonts/fonts.conf
+  - --env=DECKCRAFT_DICTIONARIES=/app/extra/petal/share/hunspell
+modules:
+  - name: petal
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 petal-wrapper /app/bin/petal
+      - install -Dm644 fonts.conf /app/etc/fonts/fonts.conf
+      - install -Dm644 io.github.frandavid100.petal.desktop /app/share/applications/io.github.frandavid100.petal.desktop
+      - install -Dm644 io.github.frandavid100.petal.metainfo.xml /app/share/metainfo/io.github.frandavid100.petal.metainfo.xml
+      - install -Dm644 io.github.frandavid100.petal.svg /app/share/icons/hicolor/scalable/apps/io.github.frandavid100.petal.svg
+      - install -Dm644 io.github.frandavid100.petal-symbolic.svg /app/share/icons/hicolor/symbolic/apps/io.github.frandavid100.petal-symbolic.svg
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: petal-app.tar.xz
+        only-arches:
+          - x86_64
+        url: https://github.com/frandavid100/petal/releases/download/v0.1.0-alpha.3/Petal-0.1.0-alpha.3-flatpark-x86_64.tar.xz
+        sha256: dc1b35426d789a24be703b729644116cb51fca2598d3c2e556447d347a437557
+        size: 15533112
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: petal-wrapper
+      - type: file
+        path: fonts.conf
+      - type: file
+        path: io.github.frandavid100.petal.desktop
+      - type: file
+        path: io.github.frandavid100.petal.metainfo.xml
+      - type: file
+        path: io.github.frandavid100.petal.svg
+      - type: file
+        path: io.github.frandavid100.petal-symbolic.svg

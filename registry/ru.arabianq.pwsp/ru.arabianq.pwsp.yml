@@ -40,10 +40,10 @@ finish-args:
   # FLATPARK_ADD: Upstream dropped the grant in its Flathub preparation
   # (d4d16f6, #64).
   - --share=network
-  # Global hotkeys read keyboards through evdev, as upstream. Those nodes are
-  # root:input, so the hotkeys also need the user in the input group; the
-  # metainfo description says so.
-  - --device=all
+  # Global hotkeys go through the GlobalShortcuts portal since v1.20.0, and
+  # upstream dropped --device=all with it. The evdev fallback, for desktops
+  # without that portal, needs the input devices back by override; the
+  # metainfo description says how.
   # Portals are always reachable; listed as upstream's manifest does.
   - --talk-name=org.freedesktop.portal.Desktop
   - --talk-name=org.freedesktop.portal.Documents
@@ -62,16 +62,16 @@ modules:
         filename: pwsp.zip
         only-arches:
           - x86_64
-        url: https://github.com/arabianq/pipewire-soundpad/releases/download/v1.19.0/pwsp-v1.19.0-linux-x64.zip
-        sha256: e0e089c246313c809cca91826307d36f3c42390485efbf9339e196bbeedd438d
-        size: 5550557
+        url: https://github.com/arabianq/pipewire-soundpad/releases/download/v1.20.0/pwsp-v1.20.0-linux-x64.zip
+        sha256: c46c120d560ab80cb58f79716a2fbdd424b9cb783c6c36b36718ff60e11838a3
+        size: 6030156
       - type: extra-data
         filename: pwsp.zip
         only-arches:
           - aarch64
-        url: https://github.com/arabianq/pipewire-soundpad/releases/download/v1.19.0/pwsp-v1.19.0-linux-arm64.zip
-        sha256: 95d5c24c855a7171c6a769aa349d3695195d7cf44106f41e2cecf2dc2baa1cf5
-        size: 5264200
+        url: https://github.com/arabianq/pipewire-soundpad/releases/download/v1.20.0/pwsp-v1.20.0-linux-arm64.zip
+        sha256: 554de1cf2fcc1934a115f411d8698455b1e2b9d287dbed07f84e8acfe1ac8af9
+        size: 5732875
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

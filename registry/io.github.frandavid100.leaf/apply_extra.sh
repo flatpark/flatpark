@@ -2,7 +2,7 @@
 set -eu
 
 # Runs offline at install time inside org.gnome.Platform. The payload is
-# upstream's `Leaf-<version>-flatpark-x86_64.tar.xz`: the /app tree out of the
+# upstream's `Leaf-<version>-flatpark-<arch>.tar.xz`: the /app tree out of the
 # same flatpak build that produces their own Leaf .flatpak bundle, published as
 # a release asset for this package (flatpark#994). Contents sit at the archive
 # root: bin/leaf, and share/ with the gettext catalogs, the bundled Hunspell
