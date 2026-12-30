@@ -19,14 +19,21 @@ date="$(jq -r '.published_at' <<<"$rel" | cut -c1-10)"
 asset="$(jq -r --arg old "prism-${tag#v}.tar.gz" \
         '[.assets[] | select((.name | test("^prism-.+-linux-x64\\.tar\\.gz$")) or .name == $old)]
          | if length == 1 then .[0].name + " " + .[0].browser_download_url else empty end' <<<"$rel")"
+asset_arm="$(jq -r \
+        '[.assets[] | select(.name | test("^prism-.+-linux-arm64\\.tar\\.gz$"))]
+         | if length == 1 then .[0].name + " " + .[0].browser_download_url else empty end' <<<"$rel")"
 name="${asset%% *}"
-url="${asset#* }"
+url_x86="${asset#* }"
+url_arm="${asset_arm#* }"
 version="${name#prism-}"
 version="${version%-linux-x64.tar.gz}"
 version="${version%.tar.gz}"
 
-[ -n "$asset" ] && [ -n "$version" ] || { echo "failed to resolve Prism release" >&2; exit 1; }
-echo "resolved Prism $version ($date): $url" >&2
+[ -n "$asset" ] && [ -n "$asset_arm" ] && [ -n "$version" ] || { echo "failed to resolve Prism release" >&2; exit 1; }
+echo "resolved Prism $version ($date): $url_x86 $url_arm" >&2
 
-jq -n --arg v "$version" --arg d "$date" --arg u "$url" \
-  '{version:$v, releaseDate:$d, sources:[{filename:"prism.tar.gz", url:$u}]}'
+jq -n --arg v "$version" --arg d "$date" --arg u "$url_x86" --arg ua "$url_arm" \
+  '{version:$v, releaseDate:$d, sources:[
+    {filename:"prism.tar.gz", arch:"x86_64", url:$u},
+    {filename:"prism.tar.gz", arch:"aarch64", url:$ua}
+  ]}'
