@@ -2,7 +2,7 @@
 set -eu
 
 # Runs offline at install time inside org.gnome.Platform. The payload is
-# upstream's `Stem-<version>-flatpark-x86_64.tar.xz`: the /app tree out of
+# upstream's `Stem-<version>-flatpark-<arch>.tar.xz`: the /app tree out of
 # their own Stem .flatpak bundle, published as a release asset for this
 # package. Contents sit at the archive root: bin/stem, and share/ with the
 # app's own action icons. The translations are inside the binary. No GTK:
