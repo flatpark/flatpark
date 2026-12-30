@@ -51,8 +51,15 @@ modules:
       - cp -a ./. /app/
     sources:
       - type: archive
+        only-arches:
+          - x86_64
         url: https://github.com/flatpark/prebuilt/releases/download/ayatana-v3/ayatana-stack-ayatana-v3-gnome-51-x86_64.tar.xz
         sha256: 21b02738793af6cd8d3355a1c5008697096b3000c9d2a4d7dfdbc43375a70056
+      - type: archive
+        only-arches:
+          - aarch64
+        url: https://github.com/flatpark/prebuilt/releases/download/ayatana-v3/ayatana-stack-ayatana-v3-gnome-51-aarch64.tar.xz
+        sha256: b9f9cb632dc4456dd3711059df72e4fc92b30f59b688e411ab7c6df9a2bb7c27
   - name: fluux-messenger
     buildsystem: simple
     build-commands:
@@ -70,6 +77,13 @@ modules:
         url: https://github.com/processone/fluux-messenger/releases/download/v0.19.3/Fluux-Messenger_0.19.3_Linux_x64.tar.gz
         sha256: 3c4b5a05c70e5092376c142cd02f90c5f1e1f107628616e00b629938315b7a6e
         size: 14942157
+      - type: extra-data
+        filename: fluux.tar.gz
+        only-arches:
+          - aarch64
+        url: https://github.com/processone/fluux-messenger/releases/download/v0.19.3/Fluux-Messenger_0.19.3_Linux_arm64.tar.gz
+        sha256: 6c30bbe7375344ce79dfa2f2361c80310ec96121821d5eec36484d82ef4928e8
+        size: 14643980
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh
