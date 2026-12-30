@@ -31,6 +31,10 @@ catalog:
     - en: "The CUDA archive provides only the server. Python model conversion is unavailable."
 update:
   command: ./resolve-update.sh
+  # Preview releases do not always ship the CUDA 12.8 Linux server
+  # (v0.9.10-preview has a CUDA 13.0 one only); the resolver then keeps the
+  # last release that has it, which is not a missed update.
+  stale_ignore: '-preview$'
 policy:
   proprietary: false
   dangerous_permissions: []
