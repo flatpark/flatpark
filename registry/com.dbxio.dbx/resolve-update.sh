@@ -26,27 +26,38 @@ date="$(jq -r '.published_at' <<<"$rel" | cut -c1-10)"
 # exact `DBX_<version>_amd64.deb`; some releases only carry the beta-named copy
 # of the same bytes (`DBX_<version>-beta.<date>.<n>_amd64.deb`).
 pick() {
-  jq -r --arg v "$version" '
-    [.assets[] | select(.name | test("^DBX_.*_amd64\\.deb$"))]
-    | (map(select(.name == "DBX_\($v)_amd64.deb")) + .)[0] // empty
+  local deb_arch="$1"
+  jq -r --arg v "$version" --arg a "$deb_arch" '
+    [.assets[] | select(.name | test("^DBX_.*_" + $a + "\\.deb$"))]
+    | (map(select(.name == "DBX_\($v)_\($a).deb")) + .)[0] // empty
     | .name + "\t" + .browser_download_url' <<<"$rel"
 }
-IFS=$'\t' read -r asset url < <(pick) || true
+IFS=$'\t' read -r asset_x86 url_x86 < <(pick amd64) || true
+IFS=$'\t' read -r asset_arm url_arm < <(pick arm64) || true
 
-[ -n "$version" ] && [ -n "$url" ] || { echo "failed to resolve dbx release" >&2; exit 1; }
+[ -n "$version" ] && [ -n "$url_x86" ] && [ -n "$url_arm" ] || { echo "failed to resolve dbx release" >&2; exit 1; }
 
 # Upstream mirrors every release to its own CDN (dl.dbxio.com, Cloudflare-fronted
 # and reachable at full speed from mainland China, unlike GitHub release assets).
 # Same bytes as the GitHub asset; prefer it when the mirror already has this
 # version, and fall back to GitHub when it lags behind a fresh release.
-cdn="https://dl.dbxio.com/releases/v$version/$asset"
-if curl -fsSLI -o /dev/null "$cdn"; then
-  url="$cdn"
-else
-  echo "cdn miss for $cdn, falling back to github" >&2
-fi
+prefer_cdn() {
+  local asset="$1" fallback="$2"
+  local cdn="https://dl.dbxio.com/releases/v$version/$asset"
+  if curl -fsSLI -o /dev/null "$cdn"; then
+    printf '%s\n' "$cdn"
+  else
+    echo "cdn miss for $cdn, falling back to github" >&2
+    printf '%s\n' "$fallback"
+  fi
+}
+url_x86="$(prefer_cdn "$asset_x86" "$url_x86")"
+url_arm="$(prefer_cdn "$asset_arm" "$url_arm")"
 
-echo "resolved dbx $version ($date): $url" >&2
+echo "resolved dbx $version ($date): $url_x86 $url_arm" >&2
 
-jq -n --arg v "$version" --arg d "$date" --arg u "$url" \
-  '{version:$v, releaseDate:$d, sources:[{filename:"dbx.deb", url:$u}]}'
+jq -n --arg v "$version" --arg d "$date" --arg u "$url_x86" --arg ua "$url_arm" \
+  '{version:$v, releaseDate:$d, sources:[
+    {filename:"dbx.deb", arch:"x86_64", url:$u},
+    {filename:"dbx.deb", arch:"aarch64", url:$ua}
+  ]}'
