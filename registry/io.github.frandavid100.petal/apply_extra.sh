@@ -2,7 +2,7 @@
 set -eu
 
 # Runs offline at install time inside org.gnome.Platform. The payload is
-# upstream's `Petal-<version>-flatpark-x86_64.tar.xz`: the /app tree out of the
+# upstream's `Petal-<version>-flatpark-<arch>.tar.xz`: the /app tree out of the
 # same build that produces their own Petal .flatpak bundle, published as a
 # release asset for this package. Contents sit at the archive root: bin/petal,
 # and share/ with the bundled fonts, Spanish Hunspell dictionaries, the app's
