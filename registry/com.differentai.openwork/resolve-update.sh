@@ -21,14 +21,21 @@ rel="$(curl -fsSL ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} \
   "https://api.github.com/repos/$repo/releases/latest")"
 
 date="$(jq -r '.published_at[0:10]' <<<"$rel")"
-read -r version url < <(jq -r '
-  [ .assets[] | select(.name | test("^openwork-linux-x64-[0-9.]+\\.tar\\.gz$")) ]
-  | if length == 1 then .[0] else empty end
-  | "\(.name | capture("^openwork-linux-x64-(?<v>[0-9.]+)\\.tar\\.gz$").v) \(.browser_download_url)"
+read -r version url_x86 url_arm < <(jq -r '
+  [ .assets[] | select(.name | test("^openwork-linux-x64-[0-9.]+\\.tar\\.gz$")) ] as $x86
+  | [ .assets[] | select(.name | test("^openwork-linux-arm64-[0-9.]+\\.tar\\.gz$")) ] as $arm
+  | if ($x86 | length) == 1 and ($arm | length) == 1 then
+      ($x86[0].name | capture("^openwork-linux-x64-(?<v>[0-9.]+)\\.tar\\.gz$").v) as $vx
+      | ($arm[0].name | capture("^openwork-linux-arm64-(?<v>[0-9.]+)\\.tar\\.gz$").v) as $va
+      | if $vx == $va then "\($vx) \($x86[0].browser_download_url) \($arm[0].browser_download_url)" else empty end
+    else empty end
 ' <<<"$rel") || true
 
-[ -n "${version:-}" ] && [ -n "${url:-}" ] || { echo "failed to resolve OpenWork release" >&2; exit 1; }
-echo "resolved OpenWork $version ($date): $url" >&2
+[ -n "${version:-}" ] && [ -n "${url_x86:-}" ] && [ -n "${url_arm:-}" ] || { echo "failed to resolve OpenWork release" >&2; exit 1; }
+echo "resolved OpenWork $version ($date): $url_x86 $url_arm" >&2
 
-jq -n --arg v "$version" --arg d "$date" --arg u "$url" \
-  '{version:$v, releaseDate:$d, sources:[{filename:"openwork.tar.gz", url:$u}]}'
+jq -n --arg v "$version" --arg d "$date" --arg u "$url_x86" --arg ua "$url_arm" \
+  '{version:$v, releaseDate:$d, sources:[
+    {filename:"openwork.tar.gz", arch:"x86_64", url:$u},
+    {filename:"openwork.tar.gz", arch:"aarch64", url:$ua}
+  ]}'
