@@ -19,13 +19,17 @@ rel="$(curl -fsSL ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} \
 
 version="$(jq -r '.tag_name | ltrimstr("v")' <<<"$rel")"
 date="$(jq -r '.published_at' <<<"$rel" | cut -c1-10)"
-# The Linux x86_64 build is the `Cockpit.Tools_<version>_amd64.deb` asset; the
-# arm64 .deb, the .rpm/.AppImage and the macOS/Windows builds are skipped, and so
-# are the detached .sig files that sit next to each artifact.
-url="$(jq -r '.assets[] | select(.name | test("_amd64\\.deb$")) | .browser_download_url' <<<"$rel" | head -n1)"
+# The Linux builds are `Cockpit.Tools_<version>_amd64.deb` and
+# `Cockpit.Tools_<version>_arm64.deb`; the .rpm/.AppImage, macOS/Windows builds,
+# and detached .sig files are skipped.
+url_x86="$(jq -r '.assets[] | select(.name | test("_amd64\\.deb$")) | .browser_download_url' <<<"$rel" | head -n1)"
+url_arm="$(jq -r '.assets[] | select(.name | test("_arm64\\.deb$")) | .browser_download_url' <<<"$rel" | head -n1)"
 
-[ -n "$version" ] && [ -n "$url" ] || { echo "failed to resolve cockpit-tools release" >&2; exit 1; }
-echo "resolved cockpit-tools $version ($date): $url" >&2
+[ -n "$version" ] && [ -n "$url_x86" ] && [ -n "$url_arm" ] || { echo "failed to resolve cockpit-tools release" >&2; exit 1; }
+echo "resolved cockpit-tools $version ($date): $url_x86 $url_arm" >&2
 
-jq -n --arg v "$version" --arg d "$date" --arg u "$url" \
-  '{version:$v, releaseDate:$d, sources:[{filename:"cockpit-tools.deb", url:$u}]}'
+jq -n --arg v "$version" --arg d "$date" --arg u "$url_x86" --arg ua "$url_arm" \
+  '{version:$v, releaseDate:$d, sources:[
+    {filename:"cockpit-tools.deb", arch:"x86_64", url:$u},
+    {filename:"cockpit-tools.deb", arch:"aarch64", url:$ua}
+  ]}'
