@@ -24,8 +24,11 @@ finish-args:
   # already lets an app own MPRIS names under its own id; listed as upstream's
   # manifest does.
   - --own-name=org.mpris.MediaPlayer2.io.github.janekbt.Meditate
-  # GLib uses the notification portal for the end-of-session alert.
-  # Keep the GTK notification service grant from upstream's manifest.
+  # FLATPARK_DROP: GLib sends the end-of-session alert through the notification
+  # portal inside a sandbox, so the direct notification-daemon grant is unused
+  # (flatpark#2731).
+  # - --talk-name=org.freedesktop.Notifications
+  # The GTK notification service grant, as upstream's manifest.
   - --talk-name=org.gtk.Notifications
   # Vendor binary, unmodified, from the install-time extra-data tree. Its
   # translations and settings schema sit in that tree, not under /app/share.

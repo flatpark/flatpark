@@ -14,7 +14,7 @@
     <ul>
       <li>A virtual microphone, with separate volumes for what you hear and what is sent to it</li>
       <li>A graphical interface, a command-line client and a background daemon</li>
-      <li>Global hotkeys to play sounds from anywhere (they need two one-time steps on your system, see the notes)</li>
+      <li>Global hotkeys to play sounds from anywhere</li>
       <li>Many audio formats, including Opus, in nine interface languages</li>
     </ul>
     <p>
@@ -25,11 +25,10 @@
     <ul>
       <li>Choose "PWSP Virtual Mic" as the microphone in the app you want to play sounds into.</li>
       <li>The daemon needs access to PipeWire's own socket to create the virtual microphone and link it. That access also lets it see the other audio and video streams on the system.</li>
-      <li>Global hotkeys read key presses from your keyboards directly. The package has access to the input devices, but they also need your user in the input group (<code>sudo usermod -aG input $USER</code>, then log out and back in). Until then the hotkeys do nothing and everything else works.</li>
+      <li>Global hotkeys are registered through the desktop's global shortcuts portal (KDE Plasma, GNOME 48 and later, Hyprland and others); the desktop asks you to confirm them. On a desktop without that portal PWSP reads the keyboards directly instead, which needs access to the input devices (<code>flatpak override --user --device=input ru.arabianq.pwsp</code>, Flatpak 1.16 or later; <code>--device=all</code> before that) and your user in the input group (<code>sudo usermod -aG input $USER</code>, then log out and back in).</li>
       <li>Sounds are looked for in ~/Music/PWSP. Folders you add with the + button are remembered and need no extra access. A <code>soundpad://</code> link downloads its sound into ~/Music/PWSP.</li>
       <li>Starting it with no arguments runs the daemon and the window. Closing the window leaves the daemon, and the virtual microphone, running: stop it with <code>flatpak run ru.arabianq.pwsp daemon --kill</code>. The command-line client is <code>flatpak run ru.arabianq.pwsp cli</code> followed by the usual pwsp-cli arguments.</li>
     </ul>
-    <p>If you use Flatpak 1.16 or later, you can try disabling access to all devices and enabling only input device access (for global keyboard hotkeys) and DRI access (for graphics): <code>flatpak override --user --nodevice=all --device=input --device=dri ru.arabianq.pwsp</code>. If a feature stops working, restore broad device access with <code>flatpak override --user --device=all ru.arabianq.pwsp</code>.</p>
   </description>
   <launchable type="desktop-id">ru.arabianq.pwsp.desktop</launchable>
   <screenshots>
