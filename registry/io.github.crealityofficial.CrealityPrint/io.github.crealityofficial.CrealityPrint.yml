@@ -14,9 +14,9 @@ build-options:
 # statically linked FreeType crashes on variable fonts, so the app gets only
 # two static Noto faces; see fonts.conf.
 #
-# The permissions follow the finish-args of upstream's own Flatpak manifest for
-# this same app id (flatpak/io.github.crealityofficial.CrealityPrint.yml), so
-# someone moving over from upstream's bundle gets the same sandbox.
+# The permission baseline comes from upstream's Flatpak manifest for this app
+# ID (flatpak/io.github.crealityofficial.CrealityPrint.yml). The Settings portal
+# supplies the desktop color preference.
 finish-args:
   - --share=ipc
   - --socket=wayland
@@ -35,10 +35,6 @@ finish-args:
   # 3D mice through spacenavd.
   - --filesystem=/run/spnav.sock:ro
   - --env=SPNAV_SOCKET=/run/spnav.sock
-  # Theme settings, read-only. Unlike upstream, not the user's fontconfig:
-  # fonts.conf is the app's whole font configuration and never reads it.
-  - --filesystem=xdg-config/gtk-3.0
-  - --filesystem=xdg-config/gtk-4.0
   # FLATPARK_DROP: fonts.conf is the app's whole font configuration and never
   # includes the user's; the app's statically linked FreeType crashes on the
   # variable fonts a user configuration can bring in.
