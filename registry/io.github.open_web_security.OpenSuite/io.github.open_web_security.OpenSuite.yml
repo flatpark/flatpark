@@ -56,6 +56,25 @@ modules:
         url: https://github.com/flatpark/prebuilt/releases/download/appimage-tools-v3/appimage-tools-appimage-tools-v3-fd-26.08-aarch64.tar.xz
         sha256: 96fbb5d8b79c53954bad1e2760efd34ab9267b9e6783b7c60930214e44cf7e18
         size: 51796
+      # Upstream omits the bundled Chromium and chromedriver on Linux ARM64
+      # (fetch-browser.sh expects host packages, which Flatpak cannot see).
+      # Provide Google Chrome for Testing linux-arm64 as extra-data so the
+      # embedded browser and scanner work inside the sandbox. Kept outside the
+      # managed block.
+      - type: extra-data
+        filename: chrome.zip
+        only-arches:
+          - aarch64
+        url: https://storage.googleapis.com/chrome-for-testing-public/159.0.8154.112/linux-arm64/chrome-linux-arm64.zip
+        sha256: e843c235a8544e90d5db31d8113d49b3cffc40e57e3701280791a455c2994b5d
+        size: 207265436
+      - type: extra-data
+        filename: chromedriver.zip
+        only-arches:
+          - aarch64
+        url: https://storage.googleapis.com/chrome-for-testing-public/159.0.8154.112/linux-arm64/chromedriver-linux-arm64.zip
+        sha256: 2e8fe68aceaf8dbcb2333ea7340f94e7c1804cbab17cb425b14da5dba5ddf8af
+        size: 12347026
       # BEGIN MANAGED EXTRA-DATA
       - type: extra-data
         filename: opensuite.appimage
