@@ -1,0 +1,78 @@
+id: dev.dimension.flare
+# The app id is upstream's own: Flare's macOS bundle and Android package are
+# dev.dimension.flare.
+#
+# GNOME runtime: the bundled Compose WebView (wry) links WebKitGTK 4.1, GTK 3
+# and libsoup 3 for the sign-in pages, the video player links GStreamer, and
+# the window and theme helpers link libdbus. All of them are in
+# org.gnome.Platform; the Java runtime (JetBrains Runtime 25), Skiko and the
+# other native libraries ship inside the AppImage.
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: flare
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Compose Desktop app on a bundled Java runtime. It starts on Java's X11
+  # toolkit (upstream doesn't select the Wayland one), and the wry WebView
+  # for sign-in is a GTK window parented to the AWT window over X11, so the
+  # app runs on XWayland in a Wayland session.
+  - --share=ipc
+  - --socket=x11
+  # GPU-accelerated Compose (Skiko) rendering.
+  - --device=dri
+  # Audio of videos in timelines, played through GStreamer.
+  - --socket=pulseaudio
+  # Mastodon, Misskey, Bluesky, X, Nostr, Pixiv, Fanbox and RSS.
+  - --share=network
+  # Accounts, settings and the database live in ~/.flare (Java's user.home,
+  # which Flatpak doesn't redirect). Keep it under ~/.var/app instead of the
+  # sandbox's throwaway home, so accounts survive a restart.
+  - --persist=.flare
+  # Saving media and attaching images use Java's own file dialogs, which
+  # don't go through the file chooser portal and only see what the sandbox
+  # can: Downloads and Pictures, where saved media and the images to post
+  # usually are.
+  - --filesystem=xdg-download
+  - --filesystem=xdg-pictures
+modules:
+  - name: flare
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 flare-wrapper /app/bin/flare
+      - install -Dm644 dev.dimension.flare.desktop /app/share/applications/dev.dimension.flare.desktop
+      - install -Dm644 dev.dimension.flare.metainfo.xml /app/share/metainfo/dev.dimension.flare.metainfo.xml
+      - install -Dm644 dev.dimension.flare.png /app/share/icons/hicolor/512x512/apps/dev.dimension.flare.png
+    sources:
+      # The AppImage is unpacked offline with appimage-offset + unsquashfs
+      # from flatpark/prebuilt; a fixed pin, outside the managed block so the
+      # updater leaves it alone.
+      - type: extra-data
+        filename: appimage-tools.tar.xz
+        only-arches:
+          - x86_64
+        url: https://github.com/flatpark/prebuilt/releases/download/appimage-tools-v3/appimage-tools-appimage-tools-v3-fd-26.08-x86_64.tar.xz
+        sha256: 2ad7847e871c2f7f24506ecf202ea971ab684aaa457e2f6a594f6bfac96f1297
+        size: 57508
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: flare.AppImage
+        only-arches:
+          - x86_64
+        url: https://github.com/flaresocialapp/Flare/releases/download/1.8.3/Flare-1.8.3.AppImage
+        sha256: 7ed25e2b5b80faaa2621a9e5741cfe8a1c2b8346599619d76884f78ba996d1b4
+        size: 196343860
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: flare-wrapper
+      - type: file
+        path: dev.dimension.flare.desktop
+      - type: file
+        path: dev.dimension.flare.metainfo.xml
+      - type: file
+        path: dev.dimension.flare.png
