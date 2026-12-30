@@ -1,0 +1,120 @@
+id: io.github.aedev.flow.desktop.nightly
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: flow-nightly
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Nightly builds of the Tauri/WebKitGTK video client. Everything it links
+  # against — webkit2gtk-4.1, gtk-3, libsoup-3 — is in org.gnome.Platform. Video
+  # is decoded by WebKitGTK through GStreamer: the runtime's plugins cover VP9,
+  # AV1 and Opus, and the codecs-extra extension it pulls in adds gst-libav for
+  # H.264. The grants follow upstream's own Flatpak manifest
+  # (packaging/flatpak/io.github.flow_tube.Flow-Desktop.yml).
+  #
+  # YouTube, the local streaming proxy, the browser extension bridge and LAN
+  # sync with Flow for Android.
+  - --share=ipc
+  - --share=network
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --socket=pulseaudio
+  - --device=dri
+  # tauri-plugin-notification talks to the notification daemon directly.
+  - --talk-name=org.freedesktop.Notifications
+  # FLATPARK_DROP: Upstream grants the Secret Service only so that existing
+  # nightly testers' keyring items move to the Secret portal on first launch,
+  # and drops it after 0.1.0-beta5. This package is new and has nothing to
+  # move; secrets go through the portal, which needs no grant.
+  # - --talk-name=org.freedesktop.secrets
+  # "Show in folder" for downloads asks the file manager over D-Bus.
+  - --talk-name=org.freedesktop.FileManager1
+  # Playback controls in the tray: the StatusNotifierItem host reads the icon
+  # image tray-icon writes under $XDG_RUNTIME_DIR/tray-icon.
+  - --talk-name=org.kde.StatusNotifierWatcher
+  - --filesystem=xdg-run/tray-icon:create
+  # Discord Rich Presence, through the socket of a native or Flatpak Discord.
+  - --filesystem=xdg-run/discord-ipc-0
+  - --filesystem=xdg-run/app/com.discordapp.Discord:create
+  # Default download folders, and the fallback when Videos or Music is not set.
+  - --filesystem=xdg-videos/Flow:create
+  - --filesystem=xdg-music/Flow:create
+  - --filesystem=xdg-download
+  # FLATPARK_DROP: Upstream's source build has no Tauri resource directory, so
+  # it points Flow at Node and the helper scripts by path. Here the .deb's
+  # resource tree sits next to the binary, where Flow finds the scripts itself,
+  # and Node is unpacked by apply_extra (FLOW_NODE below).
+  # - --env=FLOW_NODE=/app/node/bin/node
+  # - --env=FLOW_INTEGRITY_SCRIPT=/app/lib/Flow/sidecar/integrity.cjs
+  # - --env=FLOW_NSIG_SCRIPT=/app/lib/Flow/sidecar/nsig.cjs
+  # The poToken and n-signature helpers run on the Node.js release apply_extra
+  # unpacks; the sandbox has no host Node.
+  - --env=FLOW_NODE=/app/extra/node/bin/node
+modules:
+  # Tauri's tray icon dlopens libayatana-appindicator3, which the GNOME runtime
+  # does not carry. FlatPark's shared prebuilt stack is built against this SDK;
+  # without it Flow starts normally and leaves the tray off.
+  - name: ayatana-stack
+    buildsystem: simple
+    build-commands:
+      - cp -a ./. /app/
+    sources:
+      - type: archive
+        only-arches: [x86_64]
+        url: https://github.com/flatpark/prebuilt/releases/download/ayatana-v3/ayatana-stack-ayatana-v3-gnome-51-x86_64.tar.xz
+        sha256: 21b02738793af6cd8d3355a1c5008697096b3000c9d2a4d7dfdbc43375a70056
+      - type: archive
+        only-arches: [aarch64]
+        url: https://github.com/flatpark/prebuilt/releases/download/ayatana-v3/ayatana-stack-ayatana-v3-gnome-51-aarch64.tar.xz
+        sha256: b9f9cb632dc4456dd3711059df72e4fc92b30f59b688e411ab7c6df9a2bb7c27
+  - name: flow-nightly
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 flow-nightly-wrapper /app/bin/flow-nightly
+      - install -Dm644 io.github.aedev.flow.desktop.nightly.desktop /app/share/applications/io.github.aedev.flow.desktop.nightly.desktop
+      - install -Dm644 io.github.aedev.flow.desktop.nightly.metainfo.xml /app/share/metainfo/io.github.aedev.flow.desktop.nightly.metainfo.xml
+      - install -Dm644 io.github.aedev.flow.desktop.nightly.png /app/share/icons/hicolor/512x512/apps/io.github.aedev.flow.desktop.nightly.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: app.deb
+        only-arches:
+          - x86_64
+        url: https://github.com/Flow-Tube/Flow-Desktop/releases/download/nightly-2487/Flow-Nightly_0.1.0-nightly.2487_linux-x64.deb
+        sha256: 79704b851aafc0a3f2240338926f707572d783c320570d1ab8fee8c23edffffc
+        size: 33605678
+      - type: extra-data
+        filename: app.deb
+        only-arches:
+          - aarch64
+        url: https://github.com/Flow-Tube/Flow-Desktop/releases/download/nightly-2487/Flow-Nightly_0.1.0-nightly.2487_linux-arm64.deb
+        sha256: 3b1d8f1c02fec631520db726bcb1995a733fccd63426de0903043c3059e9b2a3
+        size: 34497904
+      - type: extra-data
+        filename: node.tar.xz
+        only-arches:
+          - x86_64
+        url: https://nodejs.org/dist/v24.24.0/node-v24.24.0-linux-x64.tar.xz
+        sha256: e18f625c59096773a08eabc889e41a9b44a265478ca3ad36441b66f8216dde17
+        size: 32331820
+      - type: extra-data
+        filename: node.tar.xz
+        only-arches:
+          - aarch64
+        url: https://nodejs.org/dist/v24.24.0/node-v24.24.0-linux-arm64.tar.xz
+        sha256: 1d72b6c0f94bed300f455af7a57c373b1b899cf6768c51176b336a200db5de31
+        size: 31173808
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: flow-nightly-wrapper
+      - type: file
+        path: io.github.aedev.flow.desktop.nightly.desktop
+      - type: file
+        path: io.github.aedev.flow.desktop.nightly.metainfo.xml
+      - type: file
+        path: io.github.aedev.flow.desktop.nightly.png

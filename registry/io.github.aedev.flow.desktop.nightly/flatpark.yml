@@ -1,0 +1,50 @@
+id: io.github.aedev.flow.desktop.nightly
+name: Flow Nightly
+summary: Nightly builds of the privacy-first video and music streaming client
+website: https://github.com/Flow-Tube/Flow-Desktop
+source_url: https://github.com/Flow-Tube/Flow-Desktop
+developer:
+  type: organization
+  github: Flow-Tube
+build:
+  manifest: io.github.aedev.flow.desktop.nightly.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64, aarch64]
+catalog:
+  category: AudioVideo
+  subcategories: [music, video]
+  upstream_approved: true
+  tags:
+    - Video
+    - Music
+    - Privacy
+    - Tauri
+    - YouTube Music
+    - YouTube
+    - Nightly
+update:
+  command: ./resolve-update.sh
+  # Upstream's beta and stable releases are the Flow package's; this one follows
+  # only the nightly builds.
+  stale_ignore: '^(?!.*[Nn]ightly)'
+# The update sweep fetches this file from source_url's default branch and opens
+# an issue when its finish-args or modules differ. It does not edit this package.
+upstream:
+  manifest: packaging/flatpak/io.github.flow_tube.Flow-Desktop.yml
+  # Upstream builds from source: Node, the tray library and the app are modules
+  # there. Here the binary comes from upstream's own nightly .deb, Node is a
+  # pinned nodejs.org release unpacked by apply_extra, and the tray library is
+  # the shared ayatana-stack.
+  accept_missing_modules:
+    - node
+    - flow
+    - libayatana-appindicator-gtk3
+  accept_extra_modules:
+    # FlatPark's prebuilt AppIndicator libraries.
+    - ayatana-stack
+    # The app module: the nightly .deb and Node as extra-data.
+    - flow-nightly
+policy:
+  proprietary: false
+  dangerous_permissions: []
