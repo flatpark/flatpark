@@ -1,0 +1,44 @@
+id: io.github.jedace07.Upskale
+runtime: org.kde.Platform
+runtime-version: "6.12"
+sdk: org.kde.Sdk
+command: upskale
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # The default output folder lives in Pictures; files and folders elsewhere use portals
+  - --filesystem=xdg-pictures:create
+modules:
+  - name: upskale
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 upskale-wrapper /app/bin/upskale
+      - install -Dm644 io.github.jedace07.Upskale.desktop /app/share/applications/io.github.jedace07.Upskale.desktop
+      - install -Dm644 io.github.jedace07.Upskale.metainfo.xml /app/share/metainfo/io.github.jedace07.Upskale.metainfo.xml
+      - install -Dm644 io.github.jedace07.Upskale.svg /app/share/icons/hicolor/scalable/apps/io.github.jedace07.Upskale.svg
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: upskale.tar.gz
+        only-arches:
+          - x86_64
+        url: https://github.com/jedace07/upskale/releases/download/v0.1.0/upskale-linux-x86_64-flatpark.tar.gz
+        sha256: c0eb072c22ace149f1f4b2f11b83dab275627439a3a7342ddeda7c4b80bed984
+        size: 13360445
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: upskale-wrapper
+      - type: file
+        path: io.github.jedace07.Upskale.desktop
+      - type: file
+        path: io.github.jedace07.Upskale.metainfo.xml
+      - type: file
+        path: io.github.jedace07.Upskale.svg
