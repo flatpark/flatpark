@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Header type-ahead ranking and modal filters, on a fixture catalog.
+# Header type-ahead ranking, modal filters and sorting on a fixture catalog.
 set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/../lib/setup.sh"
 skip_unless node
@@ -75,14 +75,14 @@ const root = process.argv[2];
 const { buildIndex, runQuery, filterAppHits, clearSearchFilters } = await import(root + '/site/src/scripts/search.js');
 const { GET } = await import(root + '/site/src/pages/search-index.json.ts');
 const fixtures = [
-  { name: 'Editor', section: 'ai', sections: ['ai', 'development', 'development'], arches: ['aarch64', 'x86_64'], license: { label: 'MIT OR Apache-2.0' } },
-  { name: 'Beta', section: 'development', arches: ['x86_64'], proprietary: true },
-  { name: 'Gamma', section: 'office', arches: ['aarch64'], license: { label: 'MIT AND Proprietary' } },
+  { name: 'Editor', section: 'ai', sections: ['ai', 'development', 'development'], arches: ['aarch64', 'x86_64'], license: { label: 'MIT OR Apache-2.0' }, upstreamStars: { count: 5 }, stats: { installs30: 0 } },
+  { name: 'Beta', section: 'development', summary: 'Text editor for Gamma and Zeta', arches: ['x86_64'], proprietary: true, upstreamStars: { count: 20 }, stats: { installs30: 7 } },
+  { name: 'Gamma', section: 'office', arches: ['aarch64'], license: { label: 'MIT AND Proprietary' }, upstreamStars: { count: 20 }, stats: { installs30: 42 } },
   { name: 'Delta', section: 'ai', arches: ['x86_64'], license: { label: 'NOASSERTION' } },
-  { name: 'Epsilon', section: 'development', proprietary: false, license: null },
-  { name: 'Zeta', section: 'office', license: { label: 'MIT AND LicenseRef-Custom' } },
+  { name: 'Epsilon', section: 'development', proprietary: false, license: null, upstreamStars: { count: 0 } },
+  { name: 'Zeta', section: 'office', license: { label: 'MIT AND LicenseRef-Custom' }, stats: { installs30: 7 } },
   { name: 'Available', section: 'office', summary: 'Available editor', proprietary: true, license: { label: 'Proprietary' }, sourcePublic: true },
-  { name: 'Eta', section: 'office', summary: 'Spreadsheet', arches: ['aarch64'], license: { label: 'MIT' } },
+  { name: 'Eta', section: 'office', summary: 'Spreadsheet', arches: ['aarch64'], license: { label: 'MIT' }, upstreamStars: { count: 100 }, stats: { installs30: 100 } },
   { name: 'AyuGram', section: 'communication', summary: 'Messenger', license: { label: 'GPL-3.0-with-OpenSSL-exception' } },
   { name: 'PyMOL GTK', section: 'science', summary: 'Molecular visualization', license: { label: 'LicenseRef-PyMOL-Open-Source AND BSD-3-Clause' }, sourcePublic: true },
 ];
@@ -92,7 +92,13 @@ for (const app of fixtures) {
   }));
 }
 const docs = [{ slug: 'setup', title: 'Installation', headings: ['Install FlatPark'] }];
-const index = buildIndex(await GET().json(), {}, docs);
+const catalog = await GET().json();
+const index = buildIndex(catalog, {}, docs);
+assert.deepEqual(index.sorts, { relevance: true, stars: true, installs: true });
+const sortOptionsFor = (name) => buildIndex(catalog.filter((app) => app.name === name)).sorts;
+assert.deepEqual(sortOptionsFor('Delta'), { relevance: true, stars: false, installs: false });
+assert.deepEqual(sortOptionsFor('Epsilon'), { relevance: true, stars: true, installs: false });
+assert.deepEqual(sortOptionsFor('Zeta'), { relevance: true, stars: false, installs: true });
 assert.equal(index.apps.find((app) => app.name === 'AyuGram').license, 'open-source');
 // A custom licence is not assumed to be open source, even when its name says so.
 assert.equal(index.apps.find((app) => app.name === 'PyMOL GTK').license, 'source-available');
@@ -105,6 +111,25 @@ const count = (result, group, value) => result.counts[group].get(value) || 0;
 
 const unfiltered = filter();
 assert.deepEqual(names(unfiltered), ['Editor', 'Available', 'Beta', 'Delta', 'Epsilon', 'Gamma', 'Zeta']);
+// Stats sort the query's hits, with zero above missing and names breaking ties.
+const byStars = filterAppHits(hits, {}, 'stars');
+assert.deepEqual(names(byStars), ['Beta', 'Gamma', 'Editor', 'Epsilon', 'Available', 'Delta', 'Zeta']);
+assert.deepEqual(names(filterAppHits(hits, {}, 'installs')), ['Gamma', 'Beta', 'Zeta', 'Editor', 'Available', 'Delta', 'Epsilon']);
+assert.deepEqual(filterAppHits(hits, {}, 'relevance'), unfiltered);
+assert.deepEqual(byStars.counts, unfiltered.counts);
+// For these queries the later name has higher relevance, but the metric ties.
+for (const [query, sort, expected] of [
+  ['gamma', 'stars', ['Beta', 'Gamma']],
+  ['zeta', 'installs', ['Beta', 'Zeta']],
+]) {
+  const tied = runQuery(index, query);
+  assert.deepEqual(names(tied), expected.toReversed());
+  assert.deepEqual(names(filterAppHits(tied.apps, {}, sort)), expected);
+}
+const office = selections({ categories: ['office'] });
+assert.deepEqual(names(filterAppHits(hits, office, 'installs')), ['Gamma', 'Zeta', 'Available']);
+const allApps = index.apps.map((app) => ({ app }));
+assert.deepEqual(names(filterAppHits(allApps, office, 'installs')), ['Eta', 'Gamma', 'Zeta', 'Available']);
 assert.equal(count(unfiltered, 'categories', 'development'), 3);
 assert.equal(count(unfiltered, 'arches', 'aarch64'), 2);
 assert.equal(count(unfiltered, 'arches', 'x86_64'), 3);
@@ -134,7 +159,7 @@ const options = Object.values(selected).flat().map(() => ({ checkbox: { checked:
 clearSearchFilters(active, options);
 assert.deepEqual(filterAppHits(hits, active), unfiltered);
 assert.ok(options.every(({ checkbox }) => !checkbox.checked));
-assert.deepEqual(names(filter({ arches: ['aarch64'] }, index.apps.map((app) => ({ app })))), ['Editor', 'Eta', 'Gamma']);
+assert.deepEqual(names(filter({ arches: ['aarch64'] }, allApps)), ['Editor', 'Eta', 'Gamma']);
 assert.deepEqual(runQuery(index, 'installation').apps, []);
 assert.equal(runQuery(index, 'installation').docs[0].doc.slug, 'setup');
 JS
