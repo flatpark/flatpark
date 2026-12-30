@@ -1,0 +1,14 @@
+#!/bin/sh
+set -eu
+
+# Flow Nightly is a Tauri (WebKitGTK) app staged by apply_extra under
+# /app/extra/flow/usr, with its resource tree (sidecar scripts, GStreamer
+# plugin) next to the binary, where Flow finds it on its own. FLOW_NODE, set in
+# the manifest, points its poToken and n-signature helpers at the Node that
+# apply_extra unpacks to /app/extra/node. The tray library comes from
+# FlatPark's ayatana-stack in /app/lib.
+#
+# Flow turns off WebKitGTK's DMABUF renderer by itself and, if a launch fails
+# to render, escalates its own GPU workarounds on the next start (or use the
+# "Start with safe graphics" launcher action), so the wrapper sets nothing.
+exec /app/extra/flow/usr/bin/io.github.aedev.flow.desktop.nightly "$@"
