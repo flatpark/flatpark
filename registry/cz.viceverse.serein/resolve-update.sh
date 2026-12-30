@@ -25,10 +25,14 @@ version="$(jq -r '.tag_name | ltrimstr("v")' <<<"$rel")"
 date="$(jq -r '.published_at' <<<"$rel" | cut -c1-10)"
 # The Ubuntu 26.04 amd64 package; the same release also carries an arm64 .deb,
 # Fedora/openSUSE .rpm files, an Arch package and an AppImage.
-url="$(jq -r '.assets[] | select(.name | test("-Linux-ubuntu-26\\.04-serein_[^/]*_amd64\\.deb$")) | .browser_download_url' <<<"$rel" | head -n1)"
+url_x86="$(jq -r '.assets[] | select(.name | test("-Linux-ubuntu-26\\.04-serein_[^/]*_amd64\\.deb$")) | .browser_download_url' <<<"$rel" | head -n1)"
+url_arm="$(jq -r '.assets[] | select(.name | test("-Linux-ubuntu-26\\.04-serein_[^/]*_arm64\\.deb$")) | .browser_download_url' <<<"$rel" | head -n1)"
 
-[ -n "$version" ] && [ "$version" != "null" ] && [ -n "$url" ] || { echo "failed to resolve serein release" >&2; exit 1; }
-echo "resolved serein $version ($date): $url" >&2
+[ -n "$version" ] && [ "$version" != "null" ] && [ -n "$url_x86" ] && [ -n "$url_arm" ] || { echo "failed to resolve serein release" >&2; exit 1; }
+echo "resolved serein $version ($date): $url_x86 $url_arm" >&2
 
-jq -n --arg v "$version" --arg d "$date" --arg u "$url" \
-  '{version:$v, releaseDate:$d, sources:[{filename:"serein.deb", url:$u}]}'
+jq -n --arg v "$version" --arg d "$date" --arg u "$url_x86" --arg ua "$url_arm" \
+  '{version:$v, releaseDate:$d, sources:[
+    {filename:"serein.deb", arch:"x86_64", url:$u},
+    {filename:"serein.deb", arch:"aarch64", url:$ua}
+  ]}'
