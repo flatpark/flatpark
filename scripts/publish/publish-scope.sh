@@ -16,7 +16,8 @@
 # changed-apps.sh).
 #
 # Repo-affecting (full), in the order checked below:
-#   1. the publish tooling itself (scripts/, config/flatpark.conf, publish.yml)
+#   1. the publish tooling itself (scripts/, config/flatpark.conf, publish.yml),
+#      and config/end-of-life.yml, which apply-eol.sh turns into commits
 #   2. a build-relevant app change (changed-apps.sh)
 #   3. an app added or de-listed — a new app needs its ref built and its
 #      .flatpakref uploaded; a de-list needs the summary regenerated and the
@@ -35,7 +36,7 @@ full() { log "full publish: $1"; printf 'full\n'; exit 0; }
 changed() { git -C "$ROOT" diff --name-only "$base" "$head" -- "$@"; }
 oneline() { tr '\n' ' ' | sed 's/ $//'; }
 
-tooling="$(changed scripts/ config/flatpark.conf .github/workflows/publish.yml | oneline)"
+tooling="$(changed scripts/ config/flatpark.conf config/end-of-life.yml .github/workflows/publish.yml | oneline)"
 if [ -n "$tooling" ]; then
     full "publish tooling changed ($tooling)"
 fi

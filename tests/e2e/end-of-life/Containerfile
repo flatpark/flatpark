@@ -1,0 +1,7 @@
+ARG BASE
+FROM $BASE
+# node: scripts/lib/read-eol.mjs. busybox: the shell and tools of the
+# stand-in runtime the apps run in.
+RUN apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
+      flatpak ostree gnupg python3 ca-certificates nodejs busybox-static >/dev/null \
+    && rm -rf /var/lib/apt/lists/*

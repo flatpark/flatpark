@@ -78,7 +78,8 @@ publish with **full_r2_compare** checked, which sets both.
 
 Publish never deletes from R2. Deleting is the weekly cleanup workflow's
 alone: it pulls in full (`FULL_PULL=1`, never the token skip), so the file
-list is all of R2, then drops dangling refs, de-lists and prunes, re-signs,
+list is all of R2, then drops dangling refs, de-lists (past their
+[end-of-life retention](#end-of-life)) and prunes, re-signs,
 and syncs with `RECLAIM=1`. Every file the list has and the repository no
 longer does was removed by that run, and `sync-r2.sh` deletes the same key
 from R2 once the new summary is live, refs before the objects they name.
@@ -87,6 +88,39 @@ That covers what publishes leave behind too (summaries
 key the pull did not list is never deleted, a repository without
 `summary.idx` or any ref deletes nothing, and `RECLAIM=1` is refused outside
 GitHub Actions.
+
+### End of life
+
+An app that leaves the registry is not deleted from the repository at once.
+Its PR adds an entry to
+[`config/end-of-life.yml`](../../config/end-of-life.yml) (the file's header
+lists the fields), and `scripts/registry/check-end-of-life.sh` fails a PR that
+deletes `registry/<id>/` without one, names an id that is still listed, or
+rebases to an id nobody publishes.
+
+- **Publish** runs `scripts/publish/apply-eol.sh` after importing the builds
+  and before signing the summary. It re-commits every ref of each entry's id
+  with `flatpak build-commit-from --end-of-life="<reason> (<de-listed page>)"`,
+  signed like any commit, and leaves a ref whose commit already says that
+  alone. The app ref of an entry with `rebase` also gets
+  `--end-of-life-rebase=<id>=<new id>`, on each arch where the new id has a
+  ref. Its `.Locale`/`.Debug`/`.Sources` refs get the notice only: the rebase
+  option matches a prefix, and would point them at extensions the new app may
+  not have.
+- **Clients**: `flatpak update` prints the reason. For a rebase it says the
+  app is end-of-life in favor of the new id, asks `Replace?` (yes with `-y`),
+  installs the new id with the old one recorded as its previous id, and
+  uninstalls the old one. The new app's first run renames
+  `~/.var/app/<old id>` to its own and leaves a symlink behind, unless the
+  new id already has a data directory. The new app ships nothing for this.
+  `tests/e2e/end-of-life/run.sh` checks all of it with a real client.
+- **Cleanup** keeps the refs until `EOL_RETAIN_DAYS` (200, in
+  `config/flatpark.conf`) after the entry's date, so people who update rarely
+  still see the notice, then deletes them like any de-listed app's. An entry
+  with `retain: none` (a malicious release, a takedown) loses them at the next
+  cleanup. The `.flatpakref` goes at the first cleanup either way, so nobody
+  installs the app new. An invalid file stops the cleanup before it deletes
+  anything.
 
 ### Install counts and stars
 

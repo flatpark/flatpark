@@ -10,10 +10,12 @@ Anyone looking for apps to package checks this page first
 ([finding apps](../packagers/finding-apps.md#before-you-start)): an app here is
 not proposed or packaged again unless the condition for its section is met.
 
-A de-listing PR adds its row here in the same PR
-([de-listing](../project/policies.md#de-listing)). The ids are the ones that
-were removed; an app that came back under the same id stays in its row, marked
-as re-listed.
+A de-listing PR adds its row here, and the id's entry in
+`config/end-of-life.yml`, in the same PR
+([de-listing](../project/policies.md#de-listing)). The entry's reason is what
+installed copies are told ([end of life](infrastructure.md#end-of-life)). The
+ids are the ones that were removed; an app that came back under the same id
+stays in its row, marked as re-listed.
 
 ## Declined
 
@@ -112,7 +114,9 @@ the maintainer decides the replacement no longer does the job.
 ## Renamed
 
 The app is still listed, under a new id; only the old id is gone. The old id
-never comes back.
+never comes back. Its end-of-life entry has `rebase`, so installed copies move
+to the new id on update. Rows that give an install command are from before
+that, when users had to switch by hand.
 
 | Old id | Listed now as | De-listed |
 |--------|---------------|-----------|

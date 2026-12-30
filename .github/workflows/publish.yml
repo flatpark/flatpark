@@ -351,6 +351,13 @@ jobs:
             echo "::endgroup::"
           done
 
+      # After the import, so a rename's new app is in the repo to rebase to;
+      # before the summary, so both go live together. Re-commits only refs
+      # whose notice changed (config/end-of-life.yml).
+      - name: Mark end-of-life refs
+        if: needs.plan.outputs.scope != 'site'
+        run: ./scripts/publish/apply-eol.sh
+
       - name: Re-sign summary + write discovery files
         if: needs.plan.outputs.scope != 'site'
         env:
