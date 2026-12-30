@@ -49,8 +49,15 @@ modules:
       - cp -a ./. /app/
     sources:
       - type: archive
+        only-arches:
+          - x86_64
         url: https://github.com/flatpark/prebuilt/releases/download/ayatana-v3/ayatana-stack-ayatana-v3-gnome-51-x86_64.tar.xz
         sha256: 21b02738793af6cd8d3355a1c5008697096b3000c9d2a4d7dfdbc43375a70056
+      - type: archive
+        only-arches:
+          - aarch64
+        url: https://github.com/flatpark/prebuilt/releases/download/ayatana-v3/ayatana-stack-ayatana-v3-gnome-51-aarch64.tar.xz
+        sha256: b9f9cb632dc4456dd3711059df72e4fc92b30f59b688e411ab7c6df9a2bb7c27
   - name: dbx
     buildsystem: simple
     build-commands:
@@ -68,6 +75,13 @@ modules:
         url: https://github.com/t8y2/dbx/releases/download/v0.6.86/DBX_0.6.86_amd64.deb
         sha256: 98b18cee037fccf3d7cc03e08ffb9e37e99fa4e9c5dd524f8750de78121baab3
         size: 54072300
+      - type: extra-data
+        filename: dbx.deb
+        only-arches:
+          - aarch64
+        url: https://github.com/t8y2/dbx/releases/download/v0.6.86/DBX_0.6.86_arm64.deb
+        sha256: 619737a0143cc3ec11847cab3955d131a03bb2013c5524cc01b0119ab2074501
+        size: 52274138
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh
