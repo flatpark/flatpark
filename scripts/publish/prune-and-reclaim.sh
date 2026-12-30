@@ -2,7 +2,11 @@
 # Reclaim repo space (cleanup.yml):
 #   1. delete refs for apps no longer in the registry (delist) — the app/<id>
 #      ref and the runtime/<id>.{Debug,Locale,Sources} extensions exported with
-#      it — and the .flatpakref of every id that left the registry,
+#      it — and the .flatpakref of every id that left the registry. An id in
+#      config/end-of-life.yml keeps its refs (apply-eol.sh marked them, so
+#      installed copies see the notice) until EOL_RETAIN_DAYS past its date,
+#      or not at all with `retain: none`; its .flatpakref goes at once, so
+#      nobody installs it new,
 #   1b. delete runtime/<id>.{Debug,Locale,Sources} refs whose app is still
 #      listed but no longer declares that extension in its commit metadata —
 #      otherwise step 2 pins the last build that did produce it, forever,
@@ -25,12 +29,20 @@ repo="${1:-$REPO_DIR}"
 mkdir -p "$repo/refs/remotes"
 refs_n=0
 
+# Ids whose refs stay for now (eol_kept_ids, lib/common.sh). An invalid
+# end-of-life file stops the cleanup rather than deleting what it would keep.
+kept_list="$(eol_kept_ids)" || die "cannot read $EOL_FILE"
+declare -A eol_kept=()
+while IFS= read -r id; do [ -z "$id" ] || eol_kept[$id]=1; done <<<"$kept_list"
+log "end-of-life: keeping refs of ${#eol_kept[@]} id(s) within retention"
+
 # 1. Delist: drop the refs of apps whose registry entry is gone
 #    (ref_registry_id / ref_is_delisted live in lib/common.sh).
 while IFS= read -r ref; do
     [ -n "$ref" ] || continue
     case "$ref" in *:*) continue ;; esac      # remote ref, not ours to touch
     ref_is_delisted "$ref" || continue
+    [ -z "${eol_kept[$(ref_registry_id "$ref")]+x}" ] || continue
     log "delist: removing ref $ref (no registry entry for $(ref_registry_id "$ref"))"
     ostree --repo="$repo" refs --delete "$ref"
     refs_n=$((refs_n + 1))
@@ -49,6 +61,7 @@ while IFS= read -r ref; do
     esac
     id="${ref#runtime/}"; id="${id%%/*}"
     [ ! -f "$REGISTRY_DIR/$id/flatpark.yml" ] || continue
+    [ -z "${eol_kept[$id]+x}" ] || continue
     meta="$(ostree --repo="$repo" cat "$ref" /metadata 2>/dev/null)" || continue
     parent="$(awk -F'[=/]' '/^\[/ { s = ($0 == "[ExtensionOf]") } s && $1 == "ref" && $2 == "app" { print $3; exit }' <<<"$meta")"
     [ -n "$parent" ] || continue

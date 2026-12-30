@@ -106,7 +106,7 @@ load_config() {
     local var
     for var in ROOT REPO_TITLE REPO_HOMEPAGE REPO_ICON REPO_COMMENT REPO_URL REPO_FILE_URL \
         RUNTIME_REPO_URL REMOTE_NAME RUNTIME_REMOTE_NAME VERIFY_REMOTE_NAME \
-        REGISTRY_DIR PACKAGING_REPO_URL PACKAGING_BRANCH \
+        REGISTRY_DIR EOL_FILE EOL_RETAIN_DAYS PACKAGING_REPO_URL PACKAGING_BRANCH \
         GNUPGHOME_DIR KEY_NAME KEY_EMAIL OUT_DIR REPO_DIR PAGES_DIR PUBKEY_FILE \
         ; do
         declare -g "$var=${!var}"
@@ -146,6 +146,28 @@ ref_is_delisted() {
     local id
     id="$(ref_registry_id "$1")"
     [ -n "$id" ] && [ ! -f "$REGISTRY_DIR/$id/flatpark.yml" ]
+}
+
+# config/end-of-life.yml (EOL_FILE) as tab-separated lines:
+#   <id> <date> <retain|-> <rebase|-> <reason>
+# (scripts/lib/read-eol.mjs). Fails on an invalid file: a publish or cleanup
+# must not guess which refs to keep.
+eol_entries() {
+    node "$ROOT/scripts/lib/read-eol.mjs" "$EOL_FILE"
+}
+
+# The end-of-lifed ids whose refs the cleanup still keeps: listed without
+# `retain: none`, and less than EOL_RETAIN_DAYS past their date. EOL_NOW (a
+# date) stands in for today in tests.
+eol_kept_ids() {
+    local entries now id date retain _rest
+    entries="$(eol_entries)" || return 1
+    now="$(date -u -d "${EOL_NOW:-now}" +%s)"
+    while IFS=$'\t' read -r id date retain _rest; do
+        [ -n "$id" ] && [ "$retain" != none ] || continue
+        [ "$(date -u -d "$date +$EOL_RETAIN_DAYS days" +%s)" -gt "$now" ] || continue
+        printf '%s\n' "$id"
+    done <<<"$entries"
 }
 
 app_record_path() {

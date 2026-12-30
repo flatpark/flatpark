@@ -62,4 +62,4 @@ Toolkit 和许可证不会成为收录门槛。**欢迎 Electron 和 Tauri 应�
 
 应用**绝不会**因为它是怎么写出来的、用了什么 toolkit、或者网上有人叫它 slop 而被下架。开发者后来自己上了 Flathub，我们也不会因此下架，除非开发者提出。
 
-下架时，开一个 PR 从 registry 中删除应用目录，写明原因并附上请求或 issue 的链接，同时在[已下架应用](../reference/delisted.md)里加上这一行。合并后应用就从目录中消失，每周的 `cleanup` 任务会把它的 ref 从仓库中移除。已安装的副本仍可继续使用，直至用户将其卸载。
+下架时，开一个 PR 从 registry 中删除应用目录，写明原因并附上请求或 issue 的链接，在[已下架应用](../reference/delisted.md)里加上这一行，并在 `config/end-of-life.yml` 里为它加一条记录（[停止维护](../reference/infrastructure.md#end-of-life)）。合并后应用就从目录中消失，已安装的副本在下次 `flatpak update` 时会看到写明原因的停止维护（end-of-life）提示。改名的应用则会被新 id 替换，用户数据随之迁移。留在机器上的副本仍可继续使用，直至用户将其卸载。每周的 `cleanup` 任务在 200 天后把旧 ref 从仓库中移除；恶意版本或下架通知的情况则立即移除。

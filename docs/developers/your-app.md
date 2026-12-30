@@ -89,11 +89,11 @@ its description says how the two differ.
 
 ## Renaming your app or changing its id
 
-A Flatpak app is identified by its id, so a new id is a new package: installed
-copies don't move over by themselves. Tell us before the release that changes
-it; the new id is listed next to the old one, and the old one is removed once
-the new one is out. Users who installed the old id have to install the new one
-themselves.
+A Flatpak app is identified by its id, so a new id is a new package. Tell us
+before the release that changes it; the new id is listed next to the old one,
+and the old one is removed once the new one is out. On their next
+`flatpak update`, installed copies of the old id are replaced by the new one,
+and their data under `~/.var/app` moves with them.
 
 ## Bug reports
 
@@ -113,7 +113,13 @@ the app itself we pass on to you, with what we found.
   download) is applied as asked, in its own PR, declaring what needs declaring
   ([permissions](../packagers/permissions.md#when-the-developer-has-asked)).
 - **Removal on request:** delete `registry/<id>/` in a PR that links the
-  request. Publishing drops the app from the catalog; the weekly `cleanup`
-  removes its refs from the repository. Installed copies keep working until
-  users uninstall them.
+  request, with an entry in `config/end-of-life.yml`
+  ([end of life](../reference/infrastructure.md#end-of-life)). Publishing drops
+  the app from the catalog and gives installed copies the entry's reason as an
+  end-of-life notice; the weekly `cleanup` removes its refs 200 days later.
+  Installed copies keep working until users uninstall them.
+- **A new id:** add `registry/<new id>/`, and in the PR that deletes the old
+  one give its entry `rebase: <new id>`. The new app needs nothing for it:
+  flatpak records the old id when it replaces the app, and moves the data on
+  the new app's first run.
 - **The badge** is served from `site/public/badges/get-it-on-flatpark.svg`.

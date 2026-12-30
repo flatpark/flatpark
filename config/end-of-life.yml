@@ -1,0 +1,25 @@
+# Apps that left FlatPark, and what installed copies are told.
+#
+# A PR that deletes registry/<id>/ adds the id here (CI fails without it). The
+# next publish re-commits every ref of the id with an end-of-life notice
+# (scripts/publish/apply-eol.sh): `flatpak update` prints the reason, and with
+# `rebase` replaces the app with the new id instead (it asks first unless run
+# with -y), whose first run moves ~/.var/app/<id> over. The weekly cleanup keeps
+# the refs for EOL_RETAIN_DAYS (config/flatpark.conf) after `date`, so people
+# who update rarely still see the notice, then deletes them.
+#
+#   id:      the registry id that was removed (an app or a shared extension)
+#   date:    the day it left, YYYY-MM-DD (UTC)
+#   reason:  one line, shown to users as is, followed by the de-listed
+#            apps page's address in parentheses. Say what to do: the install
+#            command of a replacement, or that the app is no longer available.
+#   rebase:  optional. The id that replaces this one *as the same app*
+#            (a rename): flatpak migrates the user's data to it. A different
+#            app that does the same job is not a rebase; name its install
+#            command in `reason` instead.
+#   retain:  optional, `none`: delete the refs at the next cleanup instead of
+#            keeping them (a malicious release, a takedown).
+#
+# Entries stay after their refs are deleted; they are the record of what was
+# end-of-lifed. The human-readable history is docs/reference/delisted.md.
+end-of-life: []

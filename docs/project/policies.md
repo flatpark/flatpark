@@ -164,7 +164,12 @@ Upstream's own Flatpak outside Flathub, a repository or `.flatpak` bundles, is
 not a reason to de-list an app.
 
 To remove an app, a PR deletes its directory from the registry, says why,
-linking the request or issue, and adds the app's row to
-[de-listed apps](../reference/delisted.md). Once it is merged, the app is gone from the
-catalog, and the weekly `cleanup` job drops its refs from the repository.
-Already-installed copies keep working until the user uninstalls them.
+linking the request or issue, adds the app's row to
+[de-listed apps](../reference/delisted.md), and gives it an entry in
+`config/end-of-life.yml` ([end of life](../reference/infrastructure.md#end-of-life)).
+Once it is merged, the app is gone from the catalog, and installed copies get
+an end-of-life notice with the reason on their next `flatpak update`. A
+renamed app is replaced by its new id instead, and the user's data moves with
+it. Copies that stay installed keep working until the user uninstalls them.
+The weekly `cleanup` job drops the old refs from the repository 200 days
+later, or at once for a malicious release or a takedown.
