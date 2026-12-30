@@ -45,15 +45,21 @@ asset() {
     jq -r --arg re "$1" \
         '[.assets[] | select(.name | test($re)) | .browser_download_url] | first // empty' <<<"$rel"
 }
-tarball="$(asset '^ginrose-[0-9][0-9.]*-x86_64\.tar\.gz$')"
-rosemary="$(asset '^rosemary-ginrose-x86_64$')"
+tarball_x86="$(asset '^ginrose-[0-9][0-9.]*-x86_64\.tar\.gz$')"
+rosemary_x86="$(asset '^rosemary-ginrose-x86_64$')"
+tarball_arm="$(asset '^ginrose-[0-9][0-9.]*-aarch64\.tar\.gz$')"
+rosemary_arm="$(asset '^rosemary-ginrose-aarch64$')"
 
-[ -n "$version" ] && [ -n "$tarball" ] && [ -n "$rosemary" ] \
-    || { echo "failed to resolve the release: version='$version' tarball='$tarball' rosemary='$rosemary'" >&2; exit 1; }
+[ -n "$version" ] && [ -n "$tarball_x86" ] && [ -n "$rosemary_x86" ] && [ -n "$tarball_arm" ] && [ -n "$rosemary_arm" ] \
+    || { echo "failed to resolve the release: version='$version'" >&2; exit 1; }
 
-jq -n --arg v "$version" --arg d "$date" --arg u "$url" --arg t "$tarball" --arg r "$rosemary" \
+jq -n --arg v "$version" --arg d "$date" --arg u "$url" \
+    --arg tx "$tarball_x86" --arg rx "$rosemary_x86" \
+    --arg ta "$tarball_arm" --arg ra "$rosemary_arm" \
     '{version: $v, releaseDate: $d, releaseUrl: $u,
       sources: [
-        {filename: "ginrose.tar.gz", url: $t},
-        {filename: "rosemary",       url: $r}
+        {filename: "ginrose.tar.gz", arch: "x86_64",  url: $tx},
+        {filename: "rosemary",       arch: "x86_64",  url: $rx},
+        {filename: "ginrose.tar.gz", arch: "aarch64", url: $ta},
+        {filename: "rosemary",       arch: "aarch64", url: $ra}
       ]}'
