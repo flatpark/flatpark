@@ -46,8 +46,15 @@ modules:
       - cp -a ./. /app/
     sources:
       - type: archive
+        only-arches:
+          - x86_64
         url: https://github.com/flatpark/prebuilt/releases/download/ayatana-v3/ayatana-stack-ayatana-v3-gnome-51-x86_64.tar.xz
         sha256: 21b02738793af6cd8d3355a1c5008697096b3000c9d2a4d7dfdbc43375a70056
+      - type: archive
+        only-arches:
+          - aarch64
+        url: https://github.com/flatpark/prebuilt/releases/download/ayatana-v3/ayatana-stack-ayatana-v3-gnome-51-aarch64.tar.xz
+        sha256: b9f9cb632dc4456dd3711059df72e4fc92b30f59b688e411ab7c6df9a2bb7c27
   - name: cc-switch
     buildsystem: simple
     build-commands:
@@ -65,6 +72,13 @@ modules:
         url: https://github.com/farion1231/cc-switch/releases/download/v4.0.65/CC-Switch-v4.0.65-Linux-x86_64.deb
         sha256: c378e9d9d37964aab45045eca108d2cdf76c957fdbe770cd677e49e6e63eeac0
         size: 26753730
+      - type: extra-data
+        filename: cc-switch.deb
+        only-arches:
+          - aarch64
+        url: https://github.com/farion1231/cc-switch/releases/download/v4.0.65/CC-Switch-v4.0.65-Linux-arm64.deb
+        sha256: 6a3f640702e99bb91aaebf5a64901ff5485e12f8fe5ffd3c8dc2d888feb9a3db
+        size: 29460234
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

@@ -29,13 +29,19 @@ rel="$(jq -c --arg t "$tag" '.[] | select(.tag_name == $t)' <<<"$releases")"
 
 version="$(jq -r '.tag_name | ltrimstr("v")' <<<"$rel")"
 date="$(jq -r '.published_at' <<<"$rel" | cut -c1-10)"
-# The Linux x86_64 build is the `CC-Switch-v<version>-Linux-x86_64.deb` asset
-# (the arm64 .deb, the .rpm/.AppImage and the macOS/Windows builds are skipped).
-url="$(jq -r --arg v "$version" \
+# The Linux builds are `CC-Switch-v<version>-Linux-x86_64.deb` and
+# `CC-Switch-v<version>-Linux-arm64.deb` (the .rpm/.AppImage and macOS/Windows
+# builds are skipped).
+url_x86="$(jq -r --arg v "$version" \
   '.assets[] | select(.name == ("CC-Switch-v" + $v + "-Linux-x86_64.deb")) | .browser_download_url' <<<"$rel")"
+url_arm="$(jq -r --arg v "$version" \
+  '.assets[] | select(.name == ("CC-Switch-v" + $v + "-Linux-arm64.deb")) | .browser_download_url' <<<"$rel")"
 
-[ -n "$version" ] && [ -n "$url" ] || { echo "failed to resolve cc-switch release" >&2; exit 1; }
-echo "resolved cc-switch $version ($date): $url" >&2
+[ -n "$version" ] && [ -n "$url_x86" ] && [ -n "$url_arm" ] || { echo "failed to resolve cc-switch release" >&2; exit 1; }
+echo "resolved cc-switch $version ($date): $url_x86 $url_arm" >&2
 
-jq -n --arg v "$version" --arg d "$date" --arg u "$url" \
-  '{version:$v, releaseDate:$d, sources:[{filename:"cc-switch.deb", url:$u}]}'
+jq -n --arg v "$version" --arg d "$date" --arg u "$url_x86" --arg ua "$url_arm" \
+  '{version:$v, releaseDate:$d, sources:[
+    {filename:"cc-switch.deb", arch:"x86_64", url:$u},
+    {filename:"cc-switch.deb", arch:"aarch64", url:$ua}
+  ]}'
