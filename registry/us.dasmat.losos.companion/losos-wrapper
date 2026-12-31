@@ -1,36 +1,37 @@
-#!/bin/sh
+#!/bin/bash
 set -eu
 
 # LosOS is a Tauri v2 (WebKitGTK) app, unpacked by apply_extra from
 # upstream's AppImage into /app/extra/losos, the linuxdeploy AppDir kept whole.
-# This starts it the way the AppImage itself does, through the AppDir's AppRun,
-# so the app runs on the GTK 3 and WebKitGTK 4.1 it bundles rather than on
-# anything from the runtime (why: the comment at the top of the manifest).
-# What AppRun does, in order:
+# This starts it the way the AppImage's own AppRun does, so the app runs on the
+# GTK 3 and WebKitGTK 4.1 it bundles rather than on anything from the runtime
+# (why: the comment at the top of the manifest), but leaves out one of the two
+# hooks AppRun sources:
 #
-#   AppRun          (bash) sources apprun-hooks/linuxdeploy-plugin-gtk.sh, which
-#                   points GTK_PATH, GTK_DATA_PREFIX, GIO_MODULE_DIR,
-#                   GSETTINGS_SCHEMA_DIR, GDK_PIXBUF_MODULE_FILE and
-#                   XDG_DATA_DIRS into the AppDir and sets GTK_THEME to
-#                   Adwaita, light or dark from the portal's color-scheme; then
-#                   apprun-hooks/losos-fallbacks.sh, which lends the bundled
-#                   libraries, Mesa or fonts only where the machine lacks them.
+#   linuxdeploy-plugin-gtk.sh  used. Points GTK_PATH, GTK_DATA_PREFIX,
+#                   GIO_MODULE_DIR, GSETTINGS_SCHEMA_DIR, GDK_PIXBUF_MODULE_FILE
+#                   and XDG_DATA_DIRS into the AppDir and sets GTK_THEME to
+#                   Adwaita, light or dark from the portal's color-scheme.
+#   losos-fallbacks.sh  left out. It looks for a GPU driver only in
+#                   /usr/share/glvnd and /etc/glvnd. The runtime keeps its
+#                   driver in /usr/lib/x86_64-linux-gnu/GL/glvnd, so the hook
+#                   always switched to the AppImage's software renderer and the
+#                   app drew on the CPU. The hook's other two jobs, lending
+#                   libraries and fonts the machine lacks, have nothing to do
+#                   here: the runtime has all of them.
+#
+# Once a release carries a hook that knows the runtime's folder, this can go
+# back to `exec "$APPDIR/AppRun" "$@"`.
+#
 #   AppRun.wrapped  (ELF) puts the AppDir's usr/lib on LD_LIBRARY_PATH and
 #                   usr/bin on PATH, changes into usr/ and runs the Exec= of the
 #                   AppDir's desktop entry. Changing into usr/ is load-bearing:
 #                   the bundled libwebkit2gtk looks for WebKitWebProcess and
 #                   WebKitNetworkProcess at ././/lib/x86_64-linux-gnu/webkit2gtk-4.1,
 #                   relative to the working directory.
-#
-# Starting usr/bin/losos-app directly would load the bundled libraries through
-# its $ORIGIN/../lib RUNPATH, but without the hook's variables GTK and GIO
-# would look for their modules, schemas and pixbuf loaders in the runtime's
-# paths, and without the cd WebKit's helpers would not be found.
-#
-# No WebKitGTK rendering variables here. The bundle's own fallbacks hook sets
-# WEBKIT_DISABLE_DMABUF_RENDERER=1 only on a machine with no EGL driver at
-# all; the app's window is used with the default GPU path otherwise.
-#
-# AppRun is the AppImage format's fixed entry point; the launcher's own name
-# comes from the AppDir's desktop entry, which apply_extra checked.
-exec /app/extra/losos/AppRun "$@"
+# APPDIR, which the hook reads, is set in the manifest.
+# The hook reads variables that may be unset, as AppRun lets it.
+set +u
+# shellcheck source=/dev/null
+source "$APPDIR/apprun-hooks/linuxdeploy-plugin-gtk.sh"
+exec "$APPDIR/AppRun.wrapped" "$@"
