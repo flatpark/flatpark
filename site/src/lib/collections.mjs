@@ -1,4 +1,4 @@
-// Curated collections from config/collections.yml, resolved against the
+// Collections from config/collections.yml, resolved against the
 // catalog at build time. Read here rather than baked in by enrich.mjs: a
 // collection is a site-level grouping, not a fact about any one app, and the
 // pages that use it already have the full app list in hand.
