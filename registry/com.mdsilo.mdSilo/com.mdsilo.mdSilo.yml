@@ -31,8 +31,15 @@ modules:
       - cp -a ./. /app/
     sources:
       - type: archive
+        only-arches:
+          - x86_64
         url: https://github.com/flatpark/prebuilt/releases/download/ayatana-v3/ayatana-stack-ayatana-v3-gnome-51-x86_64.tar.xz
         sha256: 21b02738793af6cd8d3355a1c5008697096b3000c9d2a4d7dfdbc43375a70056
+      - type: archive
+        only-arches:
+          - aarch64
+        url: https://github.com/flatpark/prebuilt/releases/download/ayatana-v3/ayatana-stack-ayatana-v3-gnome-51-aarch64.tar.xz
+        sha256: b9f9cb632dc4456dd3711059df72e4fc92b30f59b688e411ab7c6df9a2bb7c27
   # On version bumps, verify the upstream Tauri updater is still disabled.
   - name: mdsilo
     buildsystem: simple
@@ -51,6 +58,13 @@ modules:
         url: https://github.com/mdSilo/mdSilo-app/releases/download/mdsilo-v0.8.4/mdsilo_0.8.4_amd64.deb
         sha256: bbb1bf07c2832d42a736b92245f1b21bf141ab4f4528e8915a1ce8dc0bdc0fe8
         size: 39998066
+      - type: extra-data
+        filename: mdsilo.deb
+        only-arches:
+          - aarch64
+        url: https://github.com/mdSilo/mdSilo-app/releases/download/mdsilo-v0.8.4/mdsilo_0.8.4_arm64.deb
+        sha256: 51c59011444534993b47aaa3660994fee875f5610b55673a0c8dee58832b3bb4
+        size: 39456208
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh
