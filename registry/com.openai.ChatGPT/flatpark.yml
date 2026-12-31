@@ -18,8 +18,21 @@ catalog:
     - Coding
     - Electron
   known_bugs: [2199]
+  optional_overrides:
+    - id: limit-home
+      title:
+        en: Only your project folders
+        zh-Hans: 只开放项目文件夹
+      detail:
+        en: "Replaces read-write access to your whole home folder with ~/.codex and the folders you choose, so Codex can work only there."
+        zh-Hans: "收回整个主目录的读写权限，只留 ~/.codex 和你选的文件夹，Codex 只能在里面工作。"
+      args: ["--nofilesystem=home", "--filesystem=~/.codex:create"]
+      input: folders
   known_limitations:
-    - en: "Git credential helpers installed on the host are unavailable inside the sandbox."
+    - en: "Git credential helpers installed on the host (such as gh or libsecret) are unavailable inside the sandbox, so HTTPS remotes that need one ask for credentials or fail. Your ~/.gitconfig and SSH agent are used."
+      zh-Hans: "宿主机上安装的 Git 凭据助手（如 gh 或 libsecret）在沙盒里不可用，需要它们的 HTTPS 远程仓库会要求输入凭据或失败。~/.gitconfig 和 SSH agent 照常使用。"
+    - en: "OpenAI's Linux preview does not include Computer Use."
+      zh-Hans: "OpenAI 的 Linux 预览版不包含 Computer Use。"
     - en: "Codex shell commands and managed browser control fail, because Flatpak blocks the nested bubblewrap sandbox Codex uses."
       zh-Hans: "Codex 无法执行 shell 命令，也无法控制内置浏览器：它依赖嵌套的 bubblewrap 沙箱，而 Flatpak 不允许这样嵌套。"
 update:
