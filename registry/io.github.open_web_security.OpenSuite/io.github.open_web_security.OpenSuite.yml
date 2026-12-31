@@ -49,6 +49,32 @@ modules:
         url: https://github.com/flatpark/prebuilt/releases/download/appimage-tools-v3/appimage-tools-appimage-tools-v3-fd-26.08-x86_64.tar.xz
         sha256: 2ad7847e871c2f7f24506ecf202ea971ab684aaa457e2f6a594f6bfac96f1297
         size: 57508
+      - type: extra-data
+        filename: appimage-tools.tar.xz
+        only-arches:
+          - aarch64
+        url: https://github.com/flatpark/prebuilt/releases/download/appimage-tools-v3/appimage-tools-appimage-tools-v3-fd-26.08-aarch64.tar.xz
+        sha256: 96fbb5d8b79c53954bad1e2760efd34ab9267b9e6783b7c60930214e44cf7e18
+        size: 51796
+      # Upstream omits the bundled Chromium and chromedriver on Linux ARM64
+      # (fetch-browser.sh expects host packages, which Flatpak cannot see).
+      # Provide Google Chrome for Testing linux-arm64 as extra-data so the
+      # embedded browser and scanner work inside the sandbox. Kept outside the
+      # managed block.
+      - type: extra-data
+        filename: chrome.zip
+        only-arches:
+          - aarch64
+        url: https://storage.googleapis.com/chrome-for-testing-public/159.0.8154.112/linux-arm64/chrome-linux-arm64.zip
+        sha256: e843c235a8544e90d5db31d8113d49b3cffc40e57e3701280791a455c2994b5d
+        size: 207265436
+      - type: extra-data
+        filename: chromedriver.zip
+        only-arches:
+          - aarch64
+        url: https://storage.googleapis.com/chrome-for-testing-public/159.0.8154.112/linux-arm64/chromedriver-linux-arm64.zip
+        sha256: 2e8fe68aceaf8dbcb2333ea7340f94e7c1804cbab17cb425b14da5dba5ddf8af
+        size: 12347026
       # BEGIN MANAGED EXTRA-DATA
       - type: extra-data
         filename: opensuite.appimage
@@ -57,6 +83,13 @@ modules:
         url: https://github.com/open-web-security/open-suite/releases/download/20261230-204557/opensuite-linux-x64.appimage
         sha256: 814e07af6eff21eb6b809bffaef2d8f9b9f6ab5181a08c54a17a96c7b4222f27
         size: 458942968
+      - type: extra-data
+        filename: opensuite.appimage
+        only-arches:
+          - aarch64
+        url: https://github.com/open-web-security/open-suite/releases/download/20261230-204557/opensuite-linux-arm64.appimage
+        sha256: 1b36871ed5a3fa10f347d6431aae80b8f62d349705bc9a68c146545534d40495
+        size: 268143112
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

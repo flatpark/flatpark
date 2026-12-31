@@ -35,6 +35,30 @@ esac
 [ -x stage/AppRun ] || { echo "AppRun missing after unpack" >&2; exit 1; }
 [ -x stage/usr/bin/OpenSuite ] || { echo "OpenSuite launcher missing after unpack" >&2; exit 1; }
 ls stage/usr/lib/app/opensuite_*.jar >/dev/null 2>&1 || { echo "release jar missing after unpack" >&2; exit 1; }
+# Upstream's ARM64 AppImage omits browser/ (it expects host Chromium, which
+# Flatpak cannot see). Stage Chrome for Testing linux-arm64 into the exact
+# paths EmbeddedBrowser.java and the checks below expect.
+if [ ! -x stage/usr/lib/browser/chrome-linux/chrome ] && [ -f chrome.zip ]; then
+    [ -f chromedriver.zip ] || { echo "missing extra-data: chromedriver.zip" >&2; exit 1; }
+    rm -rf stage-browser stage/usr/lib/browser
+    mkdir -p stage-browser stage/usr/lib/browser
+    bsdtar --no-same-owner -xf chrome.zip -C stage-browser
+    chrome_dir="$(find stage-browser -mindepth 1 -maxdepth 1 -type d -name 'chrome-*' | head -n1)"
+    [ -n "$chrome_dir" ] && [ -f "$chrome_dir/chrome" ] || { echo "chrome missing in chrome.zip" >&2; exit 1; }
+    mv "$chrome_dir" stage/usr/lib/browser/chrome-linux
+    chmod 755 stage/usr/lib/browser/chrome-linux/chrome
+    if [ -f stage/usr/lib/browser/chrome-linux/chrome_crashpad_handler ]; then
+        chmod 755 stage/usr/lib/browser/chrome-linux/chrome_crashpad_handler
+    fi
+
+    bsdtar --no-same-owner -xf chromedriver.zip -C stage-browser
+    driver_bin="$(find stage-browser -mindepth 2 -maxdepth 2 -type f -name chromedriver | head -n1)"
+    [ -n "$driver_bin" ] && [ -f "$driver_bin" ] || { echo "chromedriver missing in chromedriver.zip" >&2; exit 1; }
+    mv "$driver_bin" stage/usr/lib/browser/chromedriver
+    chmod 755 stage/usr/lib/browser/chromedriver
+    rm -rf stage-browser chrome.zip chromedriver.zip
+fi
+
 [ -x stage/usr/lib/browser/chrome-linux/chrome ] || { echo "bundled Chromium missing after unpack" >&2; exit 1; }
 [ -x stage/usr/lib/browser/chromedriver ] || { echo "chromedriver missing after unpack" >&2; exit 1; }
 

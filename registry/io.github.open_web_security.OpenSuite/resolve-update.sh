@@ -16,17 +16,26 @@ date="$(jq -r '.published_at' <<<"$rel" | cut -c1-10)"
 # Releases are timestamp tags such as 20261227-200245; the Linux x86_64 build
 # is opensuite-linux-x64.appimage.
 [[ "$version" =~ ^[0-9]{8}-[0-9]{6}$ ]] || { echo "unexpected Open Suite release tag: $version" >&2; exit 1; }
-url="$(jq -r '.assets[] | select(.name == "opensuite-linux-x64.appimage") | .browser_download_url' <<<"$rel")"
-sha="$(jq -r '.assets[] | select(.name == "opensuite-linux-x64.appimage") | .digest // ""' <<<"$rel" | sed 's/^sha256://')"
-size="$(jq -r '.assets[] | select(.name == "opensuite-linux-x64.appimage") | .size' <<<"$rel")"
 
-[ -n "$version" ] && [ "$version" != "null" ] && [ -n "$url" ] || { echo "failed to resolve Open Suite release" >&2; exit 1; }
-echo "resolved Open Suite $version ($date): $url" >&2
+source_json() {
+  local arch="$1" asset="$2"
+  local url sha size
+  url="$(jq -r --arg n "$asset" '.assets[] | select(.name == $n) | .browser_download_url' <<<"$rel")"
+  sha="$(jq -r --arg n "$asset" '.assets[] | select(.name == $n) | .digest // ""' <<<"$rel" | sed 's/^sha256://')"
+  size="$(jq -r --arg n "$asset" '.assets[] | select(.name == $n) | .size' <<<"$rel")"
+  [ -n "$url" ] || { echo "failed to resolve Open Suite asset: $asset" >&2; exit 1; }
+  if [[ "$sha" =~ ^[0-9a-f]{64}$ ]] && [[ "$size" =~ ^[0-9]+$ ]]; then
+    jq -n --arg a "$arch" --arg u "$url" --arg s "$sha" --argjson n "$size" \
+      '{filename:"opensuite.appimage", arch:$a, url:$u, sha256:$s, size:$n}'
+  else
+    jq -n --arg a "$arch" --arg u "$url" \
+      '{filename:"opensuite.appimage", arch:$a, url:$u}'
+  fi
+}
 
-if [[ "$sha" =~ ^[0-9a-f]{64}$ ]] && [[ "$size" =~ ^[0-9]+$ ]]; then
-    jq -n --arg v "$version" --arg d "$date" --arg u "$url" --arg s "$sha" --argjson n "$size" \
-      '{version:$v, releaseDate:$d, releaseUrl:("https://github.com/open-web-security/open-suite/releases/tag/" + $v), sources:[{filename:"opensuite.appimage", url:$u, sha256:$s, size:$n}]}'
-else
-    jq -n --arg v "$version" --arg d "$date" --arg u "$url" \
-      '{version:$v, releaseDate:$d, releaseUrl:("https://github.com/open-web-security/open-suite/releases/tag/" + $v), sources:[{filename:"opensuite.appimage", url:$u}]}'
-fi
+src_x86="$(source_json x86_64 opensuite-linux-x64.appimage)"
+src_arm="$(source_json aarch64 opensuite-linux-arm64.appimage)"
+echo "resolved Open Suite $version ($date)" >&2
+
+jq -n --arg v "$version" --arg d "$date" --argjson x "$src_x86" --argjson a "$src_arm" \
+  '{version:$v, releaseDate:$d, releaseUrl:("https://github.com/open-web-security/open-suite/releases/tag/" + $v), sources:[$x, $a]}'

@@ -14,6 +14,7 @@ export HF_HOME="$XDG_DATA_HOME/huggingface"
 
 # GNOME 51 lacks GTK layer shell and OpenBLAS; they are unpacked from pinned
 # Debian runtime packages next to the upstream .deb. Preserve Flatpak's paths.
-export LD_LIBRARY_PATH="/app/extra/support/usr/lib/x86_64-linux-gnu:/app/extra/support/usr/lib/x86_64-linux-gnu/openblas-pthread${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+multiarch="$(uname -m)-linux-gnu"
+export LD_LIBRARY_PATH="/app/extra/support/usr/lib/$multiarch:/app/extra/support/usr/lib/$multiarch/openblas-pthread${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 
 exec /app/extra/usr/bin/handy "$@"

@@ -35,8 +35,12 @@ bsdtar -xOf handy.deb 'data.tar*' | bsdtar --no-same-owner -xf - -C stage
   echo "upstream .deb is missing its Vulkan transcription backend" >&2
   exit 1
 }
-[ -f stage/usr/lib/Handy/libggml-cpu-x64.so ] || {
-  echo "upstream .deb is missing its CPU transcription backend" >&2
+case "$(uname -m)" in
+  aarch64) cpu_backend="libggml-cpu.so" ;;
+  *) cpu_backend="libggml-cpu-x64.so" ;;
+esac
+[ -f "stage/usr/lib/Handy/$cpu_backend" ] || {
+  echo "upstream .deb is missing its CPU transcription backend ($cpu_backend)" >&2
   exit 1
 }
 [ ! -e stage/usr/lib/Handy/libggml-cuda.so ] || {
@@ -59,11 +63,12 @@ for archive in libgtk-layer-shell0.deb libopenblas0-pthread.deb; do
   rm "$archive"
 done
 
-[ -e support/usr/lib/x86_64-linux-gnu/libgtk-layer-shell.so.0 ] || {
+multiarch="$(uname -m)-linux-gnu"
+[ -e "support/usr/lib/$multiarch/libgtk-layer-shell.so.0" ] || {
   echo "Debian layer-shell package did not provide libgtk-layer-shell.so.0" >&2
   exit 1
 }
-[ -e support/usr/lib/x86_64-linux-gnu/openblas-pthread/libopenblas.so.0 ] || {
+[ -e "support/usr/lib/$multiarch/openblas-pthread/libopenblas.so.0" ] || {
   echo "Debian OpenBLAS package did not provide libopenblas.so.0" >&2
   exit 1
 }
