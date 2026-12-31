@@ -298,10 +298,13 @@ catalog:
 - `flathub_overlap` records that Flathub carries the app too, for every app
   with a row in [apps also on Flathub](../reference/flathub-overlap.md). Give
   `flathub_id` only when Flathub's app id differs from ours. `reason` is the
-  localized why, the same as the row's, and `dedupe_recommend` is what we
-  suggest to a store that shows both remotes: `hide-flathub` (ours is the one
-  to pick), `hide-flatpark` (Flathub's is) or `keep-both` (they are meant to
-  sit side by side, or either works). The app page shows a "vs Flathub" chip
+  localized why, the same as the row's. A reason that pins a version, a
+  runtime or anything else that changes with time says as of when ("As of
+  2026-12-31, Flathub's is on the 25.08 runtime"), so a stale claim is easy
+  to spot. `dedupe_recommend` is what we suggest to a store that shows both
+  remotes: `hide-flathub` (ours is the one to pick), `hide-flatpark`
+  (Flathub's is) or `keep-both` (they are meant to sit side by side, or
+  either works). The app page shows a "vs Flathub" chip
   and row with both, and the site publishes every entry as
   `/flathub-overlap.json` (`id`, `flathub_id`, the English `reason`,
   `dedupe_recommend`).
