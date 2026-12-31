@@ -6,6 +6,7 @@ import AppNotes from '../../../components/AppNotes.astro';
 import Screenshots from '../../../components/Screenshots.astro';
 import InfoPanel from '../../../components/InfoPanel.astro';
 import Icon from '../../../components/Icon.astro';
+import { brandBannerStyle, extractIconPalette } from '../../../lib/accent.mjs';
 import RelatedAppRow from '../../../components/RelatedAppRow.astro';
 import ProseBlocks from '../../../components/ProseBlocks.astro';
 import InstallDoneModal from '../../../components/InstallDoneModal.astro';
@@ -183,6 +184,9 @@ const hasRelated = relatedExtApps.length > 0 || otherApps.length > 0 || collecti
 const requiredNames = (app.requires ?? []).map((r) => r.name).join(', ');
 
 const hasShots = (app.screenshots?.length ?? 0) > 0;
+// Without screenshots the gallery slot still holds a same-size card (icon + name on
+// the icon's own colours), so every detail page keeps one layout.
+const placeholderPalette = hasShots ? null : await extractIconPalette(app.icon, app.id);
 // The local browser address (catalog.web_ui) sits under Install: it is how the app is opened.
 const webUi = app.catalogDetails?.web_ui;
 
@@ -886,7 +890,33 @@ const heroStats = [
     <section class="mt-9 grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-12">
       <!-- Left Column -->
       <div class="flex min-w-0 flex-col gap-10">
-        {hasShots ? <Screenshots screenshots={app.screenshots} /> : null}
+        {hasShots ? (
+          <Screenshots screenshots={app.screenshots} />
+        ) : (
+          <div
+            class:list={[
+              'brand-banner flex aspect-[16/10] max-h-[26rem] w-full flex-col items-center justify-center gap-4 overflow-hidden rounded-2xl p-6 select-none',
+              placeholderPalette?.forceDark && 'is-dark-surface',
+            ]}
+            style={brandBannerStyle(placeholderPalette)}
+            aria-hidden="true"
+          >
+            {app.icon ? (
+              <img
+                class="h-24 w-24 object-contain drop-shadow-[0_10px_24px_rgba(0,0,0,0.22)] sm:h-32 sm:w-32"
+                src={app.icon}
+                alt=""
+                width="128"
+                height="128"
+                loading="lazy"
+                decoding="async"
+              />
+            ) : (
+              <div class="grid h-24 w-24 place-items-center rounded-3xl bg-white/25 text-3xl font-black sm:h-32 sm:w-32">{fallback}</div>
+            )}
+            <p class="max-w-full truncate text-2xl font-semibold tracking-tight sm:text-3xl">{app.name}</p>
+          </div>
+        )}
         <AppNotes app={app} lang={lang} />
 
         <!-- About this app: Clean open-canvas Play Store mobile style (title left, circular arrow far right, large calm regular-weight lead) -->
