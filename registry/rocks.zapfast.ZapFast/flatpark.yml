@@ -31,13 +31,37 @@ catalog:
     - Rust
   optional_overrides:
     - id: x11-access
+      title:
+        en: Paste images on Wayland
+        zh-Hans: 在 Wayland 下粘贴图片
+      detail:
+        en: "Copying and pasting text works as shipped. Pasting an image into the composer needs either the Wayland data-control protocol, which the sandbox is not given, or an X11 connection, so on a Wayland session this gives the app X11."
+        zh-Hans: "文字的复制粘贴开箱即用。往输入框粘贴图片需要 Wayland 的 data-control 协议（沙盒拿不到）或 X11 连接，所以在 Wayland 会话里要用这项给应用 X11 访问。"
       args: ["--socket=x11"]
-      detail:
-        en: "Paste images into the composer through X11."
     - id: config-omarchy-access
-      args: ["--filesystem=~/.config/omarchy:ro", "--filesystem=~/.local/state/omarchy:ro"]
+      title:
+        en: Follow an Omarchy theme
+        zh-Hans: 跟随 Omarchy 主题
       detail:
-        en: "Follow an Omarchy desktop theme (Settings, Appearance, Follow system)."
+        en: "Lets ZapFast follow an Omarchy desktop theme (Settings, Appearance, Follow system), reading ~/.config/omarchy and ~/.local/state/omarchy read-only."
+        zh-Hans: "让 ZapFast 跟随 Omarchy 桌面主题（Settings, Appearance, Follow system），只读访问 ~/.config/omarchy 和 ~/.local/state/omarchy。"
+      args: ["--filesystem=~/.config/omarchy:ro", "--filesystem=~/.local/state/omarchy:ro"]
+    - id: tray-icon-off
+      title:
+        en: Turn off the tray icon
+        zh-Hans: 关闭托盘图标
+      detail:
+        en: "Silences the tray icon."
+        zh-Hans: "关闭托盘图标。"
+      args: ["--no-talk-name=org.kde.StatusNotifierWatcher"]
+    - id: notifications-off
+      title:
+        en: Turn off notifications
+        zh-Hans: 关闭桌面通知
+      detail:
+        en: "Turns off desktop notifications from outside the app."
+        zh-Hans: "从应用外关闭桌面通知。"
+      args: ["--no-talk-name=org.freedesktop.Notifications"]
 update:
   command: ./resolve-update.sh
 # The update sweep fetches this file from source_url's default branch and opens
