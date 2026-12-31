@@ -1382,3 +1382,22 @@ input,
     transition: none;
   }
 }
+
+/* App page "About": a description taller than the fold is cut with a fade
+   until opened (apps/[id].astro, bindAboutFold). */
+[data-about-text][data-folded] {
+  max-height: 300px;
+  overflow: hidden;
+  cursor: pointer;
+}
+[data-about-text][data-folded]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 96px;
+  background: linear-gradient(to bottom, transparent, var(--color-canvas));
+  pointer-events: none;
+}
+[data-about-text][data-folded]:hover::after {
+  background: linear-gradient(to bottom, transparent, var(--color-canvas) 85%);
+}

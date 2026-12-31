@@ -1,0 +1,39 @@
+---
+// A round "back to top" button that appears once the page is scrolled well
+// down, for the long app pages (description, notes, releases).
+import Icon from './Icon.astro';
+import { useTranslations } from '../i18n';
+
+const { lang } = Astro.props;
+const t = useTranslations(lang);
+---
+
+<button
+  type="button"
+  data-back-to-top
+  aria-label={t('action.back_to_top')}
+  title={t('action.back_to_top')}
+  class="pointer-events-none fixed right-6 bottom-6 z-40 grid h-11 w-11 translate-y-2 cursor-pointer place-items-center rounded-full border border-line bg-surface-elevated text-ink opacity-0 shadow-[0_6px_20px_-6px_rgba(0,0,0,0.25)] transition duration-200 hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-reduce:transition-none data-[shown]:pointer-events-auto data-[shown]:translate-y-0 data-[shown]:opacity-100"
+>
+  <Icon name="arrow-up" size={18} strokeWidth={2.2} />
+</button>
+
+<script>
+  let backToTopAC: AbortController | null = null;
+  function initBackToTop() {
+    backToTopAC?.abort();
+    const button = document.querySelector<HTMLButtonElement>('[data-back-to-top]');
+    if (!button) return;
+    backToTopAC = new AbortController();
+    const { signal } = backToTopAC;
+    const update = () => button.toggleAttribute('data-shown', window.scrollY > 600);
+    window.addEventListener('scroll', update, { passive: true, signal });
+    update();
+    button.addEventListener('click', () => {
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+    }, { signal });
+  }
+  document.addEventListener('astro:page-load', initBackToTop);
+  document.addEventListener('astro:before-swap', () => backToTopAC?.abort());
+</script>

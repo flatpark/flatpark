@@ -59,8 +59,14 @@ catalog:
   source_public: true # https://example.org/source
   optional_overrides:
     - id: read-and-write-home
+      title: {en: Your whole home folder}
       detail: {en: Access project files by path.}
       args: ["--filesystem=home"]
+    - id: limit-downloads
+      title: {en: Only some folders}
+      detail: {en: Keeps the folders you choose instead of downloads.}
+      args: ["--nofilesystem=xdg-download"]
+      input: folders
 packaging:
   - kind: seeded-config
     detail: {en: Presets window settings., zh-Hans: 预设窗口设置。}
@@ -172,7 +178,16 @@ assert_contains "$index" '"searchFilterSourceAvailableTitle":"The source code is
 # Install counts and upstream stars on detail pages, install/star sorting on the
 # browse page, and the metric toggle beside Popular on the home page.
 assert_contains "$detail" "Home folder (read and write)"
-assert_contains "$detail" "flatpak override --user --filesystem=home io.flatpark.TestOne"
+# Optional overrides: grouped as switches, each with the command that turns it
+# on and the one that restores the default (built by lib/override-cmd.mjs,
+# tested in site/test_override_cmd.sh); a narrowing entry with an input starts
+# from the example folder.
+assert_contains "$detail" ">Your whole home folder<"
+assert_contains "$detail" ">Narrow access<"
+assert_contains "$detail" ">Turn on<"
+assert_contains "$detail" 'data-override-cmd="on">flatpak override --user \'
+assert_contains "$detail" '  --filesystem=~/Projects \'
+assert_contains "$detail" "flatpak override --user --reset io.flatpark.TestOne"
 assert_contains "$site_out/zh-Hans/apps/io.flatpark.TestOne/index.html" "主目录（可读写）"
 assert_contains "$detail" ">56</span>"
 assert_contains "$detail" "new installs in 30 days"

@@ -16,12 +16,26 @@ catalog:
   category: AI
   subcategories: [local-models]
   tags: [AI, LLM, CUDA, NVIDIA, CLI, GGUF]
+  host_setup:
+    - en: "For GPU acceleration: a compatible NVIDIA GPU, its driver on your system, and the matching Flatpak NVIDIA driver extension. A CUDA toolkit on your system is not needed."
+      zh-Hans: "GPU 加速需要兼容的 NVIDIA 显卡、宿主机上的驱动，以及对应的 Flatpak NVIDIA 驱动扩展。宿主机不需要装 CUDA toolkit。"
   optional_overrides:
     - id: cuda-device-fallback
-      args: ["--device=all"]
+      title:
+        en: All devices, if CUDA is not detected
+        zh-Hans: CUDA 检测不到时开放所有设备
       detail:
-        en: "If CUDA is not detected, allow access to all devices, including cameras and USB devices."
-        zh-Hans: "如果无法检测到 CUDA，可授予对所有设备的访问权限，包括摄像头及 USB 设备。"
+        en: "GPU access is granted by default. If CUDA is still not detected, try all devices; this also exposes others, such as cameras and USB devices."
+        zh-Hans: "默认已开放 GPU。如果仍检测不到 CUDA，可试试开放所有设备；这也会开放摄像头、USB 设备等其他设备。"
+      args: ["--device=all"]
+    - id: host-models
+      title:
+        en: Import models from a folder
+        zh-Hans: 从文件夹导入模型
+      detail:
+        en: "Gives Ollama the folders you choose. Add :ro after a folder to keep it read-only."
+        zh-Hans: "开放你选的文件夹给 Ollama。在文件夹后加 :ro 可设为只读。"
+      input: folders
   known_limitations:
     - en: "Commands that install or launch host coding tools are unavailable. The package does not install a background system service."
 update:

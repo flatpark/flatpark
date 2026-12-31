@@ -23,17 +23,29 @@ catalog:
     - VNC
   optional_overrides:
     - id: host-ssh-keys
+      title:
+        en: Use your host SSH keys
+        zh-Hans: 使用主机 SSH 密钥
+      detail:
+        en: "Lets sessions use the keys and config in ~/.ssh, read-only. Keys you import in the app stay inside the sandbox either way."
+        zh-Hans: "让会话以只读方式使用 ~/.ssh 里的密钥和配置。在应用里导入的密钥无论如何都留在沙盒内。"
       args: ["--filesystem=~/.ssh:ro"]
-      detail:
-        en: "Reuse your existing host SSH keys/config."
     - id: device-access
+      title:
+        en: Serial ports
+        zh-Hans: 串口连接
+      detail:
+        en: "Gives electerm every device, which serial-port connections need."
+        zh-Hans: "串口连接需要访问所有设备。"
       args: ["--device=all"]
-      detail:
-        en: "Serial-port connections."
     - id: home-files
-      args: ["--filesystem=home"]
+      title:
+        en: Browse your home folder in SFTP
+        zh-Hans: 在 SFTP 中浏览主目录
       detail:
-        en: "Browse your whole home directory in the SFTP manager."
+        en: "Lets the SFTP manager read and write your whole home folder instead of only the files you pick."
+        zh-Hans: "让 SFTP 管理器读写整个主目录，而不只是你选的文件。"
+      args: ["--filesystem=home"]
 update:
   command: ./resolve-update.sh
 policy:

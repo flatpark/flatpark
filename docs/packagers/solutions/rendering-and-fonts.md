@@ -17,7 +17,7 @@ which toolkit the app uses before copying a fix from another one.
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| The window opens blank or white on some GPUs | WebKitGTK's DMABUF renderer fails in the sandbox with many drivers | `--env=WEBKIT_DISABLE_DMABUF_RENDERER=1` in `finish-args`, explained in the metainfo ([workaround variables](../basics.md#workaround-variables-are-explained-in-the-metainfo)) |
+| The window opens blank or white on some GPUs | WebKitGTK's DMABUF renderer fails in the sandbox with many drivers | `--env=WEBKIT_DISABLE_DMABUF_RENDERER=1` in `finish-args`, explained in an optional override ([workaround variables](../basics.md#workaround-variables-are-explained-in-an-override)) |
 | On GNOME 51 a `transparent: true` window shows the desktop through it, all of it or only the parts that haven't changed; content only flashes while scrolling | Most likely WebKitGTK 2.54's compositor, which redraws only each frame's damaged regions: a transparent window shows the desktop wherever nothing was redrawn (Rayburst's upstream traced it there). How often depends on the app and on the acceleration setting; see below | Lowers the odds, doesn't fix it: keep acceleration on by setting neither `WEBKIT_DISABLE_DMABUF_RENDERER` nor `WEBKIT_DISABLE_COMPOSITING_MODE` |
 | On GNOME 51 an opaque window's web content dies when switching views; afterwards every start shows an empty window | The same unaccelerated path crashes `WebKitWebProcess`; the crash leaves IndexedDB in a state that kills it on every start | Same fix. To recover a user, delete `~/.var/app/<id>/data/<tauri identifier>/databases` |
 
@@ -66,8 +66,8 @@ which toolkit the app uses before copying a fix from another one.
   96 dpi. An app-specific setting is the fix when one exists; an `LD_PRELOAD`
   library that answers `XDisplayWidthMM` from `Xft.dpi` works, but injects code
   and is for closed-source apps only, declared.
-- Document the variable in the metainfo as a `flatpak override --env=…`
-  command; don't set a fixed scale for everyone.
+- Offer the variable as an [optional override](../basics.md#app-detail-metadata)
+  (`--env=…`); don't set a fixed scale for everyone.
 
 ### Boxes instead of characters (CJK and other scripts)
 

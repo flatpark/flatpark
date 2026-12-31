@@ -48,8 +48,8 @@ without any error:
 A narrow grant (`xdg-download`, `xdg-pictures`) only works if users `cd` there
 first, and a tool whose job is processing whatever file the user names has no
 single right directory. Grant **`--filesystem=home`**, declare it under
-`policy.dangerous_permissions` with a reason, and say in the metainfo what is
-not covered:
+`policy.dangerous_permissions` with a reason, and offer what it doesn't cover
+as [optional overrides](../basics.md#app-detail-metadata):
 
 ```yaml
 policy:
@@ -62,8 +62,8 @@ policy:
 ```
 
 - **What home doesn't cover:** `/tmp` inside the sandbox is private, and
-  external drives (`/run/media`, `/mnt`) are not in home. Give the override for
-  them in the metainfo: `flatpak override --user --filesystem=/run/media <id>`.
+  external drives (`/run/media`, `/mnt`) are not in home. Offer them as an
+  optional override: `args: ["--filesystem=/run/media"]`.
 - **`--persist` stops working** once home is granted. A tool's dotdir
   (`~/.android`) is then read from the real home, shared with a native install.
   That is usually what the user wants; drop the `--persist` line.
@@ -102,7 +102,7 @@ description; the app page shows them. Mark the `.desktop` `ConsoleOnly` in
   by side each default to a different port and keep separate model stores.
 - **Files go through the page.** The browser uploads and downloads them, so
   the server needs no home grant. Model directories on the host are an
-  optional read-only override in the metainfo.
+  optional override with `input: folders`.
 
 Examples: [llama.cpp](../../../registry/io.github.ggml_org.LlamaCpp.CPU/flatpark.yml),
 [speech.cpp](../../../registry/io.github.nyosegawa.SpeechCpp.CPU/io.github.nyosegawa.SpeechCpp.CPU.desktop).

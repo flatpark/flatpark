@@ -12,6 +12,13 @@ export const upstreamStances = ['welcomed', 'neutral', 'unsupported', 'declined'
 // what FlatPark suggests to a store that shows both remotes; published as-is
 // in /flathub-overlap.json, and the app page's "vs Flathub" row says the same.
 export const dedupeRecommends = ['hide-flathub', 'hide-flatpark', 'keep-both'];
+// catalog.optional_overrides[].input: a value the user supplies when turning
+// the entry on. `folders`: one --filesystem=<folder> per folder they pick,
+// added after `args`. The site shows a placeholder, Parkland a folder picker.
+export const overrideInputs = ['folders'];
+// Entries the catalog adds for shared components (component-overrides.mjs);
+// a package's own entry cannot take their IDs.
+export const reservedOverrideIds = ['mise-off', 'sdk-extensions'];
 
 const record = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const shape = (value, keys) => record(value) && Object.keys(value).every((key) => keys.includes(key));
@@ -108,10 +115,15 @@ export function catalogDetails(catalog) {
     host_setup: [value => list(value, localized), 'a list of localized host requirements'],
     web_ui: [value => shape(value, ['url', 'launch']) && localUrl(value.url) &&
       (value.launch === undefined || localized(value.launch)), 'a loopback HTTP(S) url with an optional localized launch note'],
-    optional_overrides: [value => list(value, entry => shape(entry, ['id', 'detail', 'args']) &&
+    optional_overrides: [value => list(value, entry => shape(entry, ['id', 'title', 'detail', 'args', 'input']) &&
       typeof entry.id === 'string' && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(entry.id) &&
-      localized(entry.detail) && list(entry.args, overrideArg) && unique(entry.args)) &&
-      unique(value.map(entry => entry.id)), 'a list of unique override IDs, localized details and Flatpak context arguments'],
+      !reservedOverrideIds.includes(entry.id) &&
+      (entry.title === undefined || localized(entry.title)) &&
+      localized(entry.detail) && (entry.input === undefined || overrideInputs.includes(entry.input)) &&
+      (entry.input !== undefined && entry.args === undefined ? true : list(entry.args, overrideArg) && unique(entry.args))) &&
+      unique(value.map(entry => entry.id)),
+    'a list of unique override IDs (not ' + reservedOverrideIds.join(', ') + '), an optional localized title, ' +
+      'localized details, Flatpak context arguments and an optional input (' + overrideInputs.join(', ') + ')'],
     known_limitations: [value => list(value, localized), 'a list of localized limitations'],
     known_bugs: [value => list(value, number => Number.isSafeInteger(number) && number > 0) &&
       unique(value), 'a list of unique positive FlatPark issue numbers'],

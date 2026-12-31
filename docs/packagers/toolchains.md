@@ -74,8 +74,10 @@ modules:
   [optional](extensions.md#optional-shared-extensions): the `PATH` starts with
   it, so the point can't have `no-autodownload`.
 
-Say so on the app's page, with the commands to switch it off and on (as in
-[OpenIDEA's metainfo](../../registry/ai.l0ng.openidea/ai.l0ng.openidea.metainfo.xml)).
+The metainfo says nothing about mise: the catalog adds a "Switch off the
+bundled mise" entry to the app's [optional overrides](basics.md#app-detail-metadata)
+by itself (`scripts/lib/component-overrides.mjs`), and the app page shows it
+with a link to the users' page.
 
 ## What users do
 
@@ -95,7 +97,9 @@ extensions are loaded with the
 The launcher enables the installed extensions that `FLATPAK_ENABLE_SDK_EXT`
 names (comma-separated, or `*` for all); it does not install them. Users
 install them in the same Flatpak installation as the app, on the branch that
-matches the app's runtime.
+matches the app's runtime. Every app built with the launcher gets a "Use SDK
+extensions" optional override from the catalog, naming that branch; the
+metainfo says nothing about it.
 
 ## Suggested tools
 
@@ -112,8 +116,8 @@ the suggestions reaches only users who haven't run mise yet.
       - install -Dm644 mise.toml /app/share/flatpark/mise/config.toml
 ```
 
-Nothing is installed before the user runs mise: say on the app's page that
-`mise install` gets the suggested tools. Suggest only what the app calls or
+Nothing is installed before the user runs mise; the app page's mise entry
+says that `mise install` gets the suggested tools. Suggest only what the app calls or
 most of its users want; anything else is one `mise use` away. OpenIDEA's
 [`mise.toml`](../../registry/ai.l0ng.openidea/mise.toml) is the example.
 

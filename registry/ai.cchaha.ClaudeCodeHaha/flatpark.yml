@@ -22,6 +22,19 @@ catalog:
     - MCP
     - IDE
     - Electron
+  optional_overrides:
+    - id: limit-home
+      title:
+        en: Only your project folders
+        zh-Hans: 只开放项目文件夹
+      detail:
+        en: "Replaces access to your whole home folder with ~/.claude, where sessions, skills, MCP servers and provider settings live, and the folders you choose."
+        zh-Hans: "收回整个主目录的权限，只留 ~/.claude（会话、技能、MCP 服务器和模型设置）和你选的文件夹。"
+      args: ["--nofilesystem=home", "--filesystem=~/.claude:create"]
+      input: folders
+  known_limitations:
+    - en: "Sessions from earlier versions of this package stay in ~/.var/app/ai.cchaha.ClaudeCodeHaha/data/claude; move what you want to keep into ~/.claude."
+      zh-Hans: "本包早期版本的会话留在 ~/.var/app/ai.cchaha.ClaudeCodeHaha/data/claude，需要的话移到 ~/.claude。"
 update:
   command: ./resolve-update.sh
 policy:
