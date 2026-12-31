@@ -12,6 +12,7 @@ import { indexedDevelopers } from '../../lib/developers.mjs';
 import { jsonForScript } from '../../lib/json-script.mjs';
 import { localeOnlyPaths } from '../../i18n/paths.mjs';
 import { getLangFromUrl, languages, localizePath, sectionLabel, useTranslations } from '../../i18n';
+import { getNewsFor, newsUrl, pinnedPost } from '../../lib/news';
 
 // Same page in every locale; the chrome around it is what differs.
 export const getStaticPaths = localeOnlyPaths;
@@ -28,6 +29,10 @@ const HOME_COLLECTIONS = 5;
 const studios = indexedDevelopers(allApps).sort((a, b) => b.installs - a.installs || b.count - a.count);
 
 const hasStats = apps.some((a) => a.stats);
+// A post with `pinUntil` (a rename, a removal, a notice) shows above the
+// showcase until that date. Decided at build time; the site rebuilds on every
+// publish, so it comes down within the day.
+const pinned = pinnedPost(await getNewsFor(lang));
 const hasStars = apps.some((a) => a.upstreamStars);
 // Summed at build time and floored to the thousand with "+" so rebuilds do not jitter.
 const installs30 = apps.reduce((n, a) => n + (a.stats?.installs30 ?? 0), 0);
@@ -166,6 +171,19 @@ const categoryRows = categoryChips.length
     <!-- No visible page title: the showcase opens the page. The h1 stays for
          screen readers and the document outline. -->
     <h1 class="sr-only">{repo.title}</h1>
+
+    {pinned && (
+      <div class="mx-auto max-w-7xl px-5 pt-5">
+        <a
+          href={localizePath(newsUrl(pinned.base), lang)}
+          class="group flex items-center gap-3 rounded-xl border border-line bg-surface/50 px-4 py-2.5 text-[13.5px] transition-colors hover:border-ink/20"
+        >
+          <span class={`news-kind news-kind-${pinned.kind} shrink-0`}>{t(`news.kind.${pinned.kind}`)}</span>
+          <span class="min-w-0 flex-1 truncate font-medium text-ink transition-colors group-hover:text-brand">{pinned.title}</span>
+          <Icon name="arrow-right" size={14} strokeWidth={2.2} class="shrink-0 text-muted transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-brand" />
+        </a>
+      </div>
+    )}
 
     <!-- High-Density MS Store Style Bento Showcase (unified 16px grid rhythm) -->
     <section class="mx-auto max-w-7xl px-5 pt-6 pb-4">

@@ -9,6 +9,7 @@ import { docsLinkCheck, docsMarkdownPlugin } from './src/lib/docs-markdown.mjs';
 
 const repoRoot = fileURLToPath(new URL('..', import.meta.url)).replace(/\/$/, '');
 const docsRoot = `${repoRoot}/docs`;
+const newsRoot = `${repoRoot}/news`;
 
 // `site` is the canonical origin used for the sitemap and absolute URLs; it is
 // overridable so the publish pipeline can pass REPO_HOMEPAGE, and defaults to
@@ -32,7 +33,7 @@ export default defineConfig({
   // `xhtml:link rel="alternate"` entries that make the translations
   // discoverable — the SEO half of the reason for doing any of this.
   integrations: [
-    docsLinkCheck({ docsRoot, repoRoot }),
+    docsLinkCheck({ docsRoot, newsRoot, repoRoot }),
     sitemap({
       i18n: {
         defaultLocale: defaultLang,
@@ -40,12 +41,12 @@ export default defineConfig({
       },
     }),
   ],
-  // Pages of the docs library link to each other as relative `.md` files; this
+  // Docs pages and news posts link to each other as relative `.md` files; this
   // turns those into site URLs and fails the build on a broken one.
   markdown: {
     processor: satteri({
       mdastPlugins: [
-        docsMarkdownPlugin({ docsRoot, repoRoot, repoUrl: 'https://github.com/flatpark/flatpark' }),
+        docsMarkdownPlugin({ docsRoot, newsRoot, repoRoot, repoUrl: 'https://github.com/flatpark/flatpark' }),
       ],
     }),
   },

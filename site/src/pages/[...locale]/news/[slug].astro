@@ -1,0 +1,136 @@
+---
+import { render } from 'astro:content';
+import Base from '../../../layouts/Base.astro';
+import Topbar from '../../../components/Topbar.astro';
+import Icon from '../../../components/Icon.astro';
+import AppCard from '../../../components/AppCard.astro';
+import { loadApps, loadCatalog } from '../../../lib/data.mjs';
+import { formatDate, getNewsFor, newsUrl } from '../../../lib/news';
+import { pathsForLocales } from '../../../i18n/paths.mjs';
+import { defaultLang, getLangFromUrl, languages, localizePath, useTranslations } from '../../../i18n';
+
+export async function getStaticPaths() {
+  return pathsForLocales(async (lang) => {
+    const posts = await getNewsFor(lang);
+    return posts.map((post, i) => ({
+      params: { slug: post.slug },
+      // The list is newest first: the previous entry is the newer post.
+      props: { post, newer: posts[i - 1] ?? null, older: posts[i + 1] ?? null },
+    }));
+  });
+}
+
+const { post, newer, older } = Astro.props;
+const { repo } = loadCatalog();
+const lang = getLangFromUrl(Astro.url);
+const t = useTranslations(lang);
+const htmlLang = languages[lang].htmlLang;
+const { Content } = await render(post.entry);
+
+// Apps the post names that are still listed get a card. A removed app, or the
+// old id of a renamed one, has no page to link to; the post's text covers it.
+const byId = new Map(loadApps(lang).map((a: { id: string }) => [a.id, a]));
+const apps = post.apps.map((id: string) => byId.get(id)).filter(Boolean);
+const href = (base: string) => localizePath(newsUrl(base), lang);
+const editUrl = `https://github.com/flatpark/flatpark/edit/main/${post.file}`;
+---
+
+<Base title={`${post.title} — ${repo.title}`} description={post.description} ogType="article">
+  <link slot="head" rel="alternate" type="application/atom+xml" title={t('feed.news')} href="/news.xml" />
+  <meta slot="head" property="article:published_time" content={post.date} />
+  <Topbar repo={repo} />
+
+  <main class="mx-auto max-w-[46rem] px-5 pt-8 pb-20 md:pt-12">
+    <a
+      href={localizePath('/news/', lang)}
+      class="inline-flex items-center gap-1.5 text-[13px] font-medium text-muted transition-colors hover:text-ink"
+    >
+      <Icon name="arrow-left" size={14} strokeWidth={2} />
+      {t('news.back')}
+    </a>
+
+    <div class="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px] text-muted">
+      <span class={`news-kind news-kind-${post.kind}`}>{t(`news.kind.${post.kind}`)}</span>
+      <time datetime={post.date}>{formatDate(post.date, htmlLang)}</time>
+      {post.authors.length > 0 && (
+        <span class="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
+          {post.authors.map((login: string) => (
+            <a
+              href={`https://github.com/${login}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center gap-1.5 text-ink/75 transition-colors hover:text-ink"
+            >
+              <img
+                src={`https://github.com/${login}.png?size=48`}
+                alt=""
+                width="20"
+                height="20"
+                loading="lazy"
+                class="h-5 w-5 rounded-full bg-surface"
+              />
+              {login}
+            </a>
+          ))}
+        </span>
+      )}
+    </div>
+
+    {lang !== defaultLang && !post.translated && (
+      <p class="mt-5 rounded-xl border border-line bg-surface/50 px-4 py-3 text-[13.5px] text-muted">
+        {t('news.untranslated')}
+      </p>
+    )}
+
+    <article class="prose news-prose mt-4" lang={post.translated || lang === defaultLang ? undefined : 'en'}>
+      <Content />
+    </article>
+
+    {apps.length > 0 && (
+      <section class="mt-12">
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-muted">{t('news.apps')}</h2>
+        <div class="mt-4 grid gap-3 sm:grid-cols-2">
+          {apps.map((app) => <AppCard app={app} />)}
+        </div>
+      </section>
+    )}
+
+    <div class="mt-10 text-xs text-muted">
+      <a class="inline-flex items-center gap-1.5 transition-colors hover:text-ink" href={editUrl} target="_blank" rel="noopener noreferrer">
+        <Icon name="pen-line" size={13} strokeWidth={2} />
+        {t('news.edit')}
+      </a>
+    </div>
+
+    {(newer || older) && (
+      <nav aria-label="Pagination" class="mt-8 grid grid-cols-1 gap-3 border-t border-line/75 pt-8 sm:grid-cols-2">
+        {older ? (
+          <a
+            href={href(older.base)}
+            class="group flex flex-col items-start rounded-xl border border-line bg-canvas px-4 py-3.5 transition-colors hover:border-ink/25"
+          >
+            <span class="text-xs font-medium text-muted">{t('news.older')}</span>
+            <span class="mt-1 inline-flex max-w-full items-center gap-1.5 text-[14.5px] font-semibold tracking-tight text-ink transition-colors group-hover:text-brand">
+              <Icon name="arrow-left" size={15} strokeWidth={2} class="shrink-0" />
+              <span class="truncate">{older.title}</span>
+            </span>
+          </a>
+        ) : (
+          <div class="hidden sm:block" />
+        )}
+        {newer && (
+          <a
+            href={href(newer.base)}
+            class="group flex flex-col items-end rounded-xl border border-line bg-canvas px-4 py-3.5 text-right transition-colors hover:border-ink/25"
+          >
+            <span class="text-xs font-medium text-muted">{t('news.newer')}</span>
+            <span class="mt-1 inline-flex max-w-full items-center gap-1.5 text-[14.5px] font-semibold tracking-tight text-ink transition-colors group-hover:text-brand">
+              <span class="truncate">{newer.title}</span>
+              <Icon name="arrow-right" size={15} strokeWidth={2} class="shrink-0" />
+            </span>
+          </a>
+        )}
+      </nav>
+    )}
+  </main>
+</Base>
