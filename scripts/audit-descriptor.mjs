@@ -49,7 +49,7 @@ function unquote(v) {
   return v;
 }
 
-// --- descriptor: build.manifest, update.{command,auto}, policy.{proprietary,dangerous_permissions}
+// --- descriptor: build.manifest, update.{command,auto,review,major_review}, policy.{proprietary,dangerous_permissions}
 let descText;
 try {
   descText = readText(file);
@@ -80,6 +80,8 @@ let buildBranch = '';
 let updateCommand = '';
 let updateAuto = null;
 let staleIgnore = null;
+let updateReview = null;
+let updateMajorReview = null;
 let proprietary = null;
 let upstreamSeen = false;
 let starsRepo = null;
@@ -174,6 +176,8 @@ const UPSTREAM_LISTS = {
     else if (section === 'update' && k === 'command') updateCommand = unquote(v);
     else if (section === 'update' && k === 'auto') updateAuto = unquote(v);
     else if (section === 'update' && k === 'stale_ignore') staleIgnore = unquote(v);
+    else if (section === 'update' && k === 'review') updateReview = unquote(v);
+    else if (section === 'update' && k === 'major_review') updateMajorReview = unquote(v);
     else if (section === 'policy') {
       if (k === 'proprietary') proprietary = unquote(v) === 'true';
       else if (k === 'dangerous_permissions') {
@@ -400,6 +404,14 @@ if (updateCommand && !/^\.\/[A-Za-z0-9._-]+$/.test(updateCommand)) {
 // silently re-enable the sweep.
 if (updateAuto !== null && updateAuto !== 'true' && updateAuto !== 'false') {
   fail(`update.auto must be true or false, got: ${updateAuto}`);
+}
+// update.review goes into the review PR's text as the reason the update waits;
+// an empty one would hold every update back without saying why.
+if (updateReview !== null && !updateReview.trim()) {
+  fail('update.review needs the reason its updates wait for a tester, e.g. review: "bundles Debian libraries an update may outgrow"');
+}
+if (updateMajorReview !== null && updateMajorReview !== 'true' && updateMajorReview !== 'false') {
+  fail(`update.major_review must be true or false, got: ${updateMajorReview}`);
 }
 // check-stale.mjs compiles it with `new RegExp`; a bad one would throw there
 // and take the whole sweep's stale check down with it.

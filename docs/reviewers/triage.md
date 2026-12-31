@@ -47,7 +47,12 @@ of it.
 `needs-testers` label:
 [here's the list](https://github.com/flatpark/flatpark/pulls?q=is%3Apr+is%3Aopen+label%3Aneeds-testers).
 Each PR says what its packager tested and what they couldn't, and the part
-they couldn't test is what the PR is waiting for. Issues get the same label
+they couldn't test is what the PR is waiting for. PRs titled
+`Update <app-id> to <version> (needs testing)` come from the update bot: an
+upstream update CI won't merge alone (an app with bundled libraries, one that
+holds passwords or syncs files, or a major version; the PR says which). Test
+that the app starts and still does its main job with your existing data, then
+say so in the PR. Issues get the same label
 when a bug needs a setup we don't have:
 [those issues](https://github.com/flatpark/flatpark/issues?q=is%3Aissue+is%3Aopen+label%3Aneeds-testers).
 

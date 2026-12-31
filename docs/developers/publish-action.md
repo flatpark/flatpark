@@ -114,6 +114,9 @@ workflow never holds a FlatPark credential.
   it: that upstream sends its own update PR instead (see
   [basics](../packagers/basics.md#what-an-update-changes)). A ping for such an
   app is accepted and does nothing.
+- **`update.review`, or a major version**, sends the update to its own
+  `auto/review-<app-id>` PR with the `needs-testers` label instead of merging
+  it (see [basics](../packagers/basics.md#what-an-update-changes)).
 - **Which apps use it:** PRs from `auto/release-*` branches.
 - **Packaging for an adopter:** set `source_url` to the GitHub repository the
   releases come from, or the webhook refuses the pings.

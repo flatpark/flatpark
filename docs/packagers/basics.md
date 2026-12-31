@@ -98,6 +98,8 @@ requires:                     # other Flatpak apps it runs with, if any
 update:
   command: ./resolve-update.sh
   stale_ignore: 'Nightly'     # only if newer upstream releases are skipped on purpose
+  review: "bundles Debian libraries an update can outgrow"  # only if every update waits for a tester
+  major_review: false         # only if the version's first number moves on every release
 policy:
   proprietary: true           # packaging policy flag
   dangerous_permissions: []   # high-risk finish-args, each with a reason (permissions.md)
@@ -757,9 +759,30 @@ The steps:
 4. A PR is opened and merged by CI without review, as long as the diff touches
    only those two files (a resolver that writes anywhere else stops the merge).
    `publish.yml` then rebuilds only the changed apps, signs the repo and
-   uploads it.
+   uploads it. Some updates wait for a tester instead; see below.
 5. Users get the update on their next `flatpak update`, which downloads the new
    file and runs `apply_extra.sh` again.
+
+**Updates that wait for a tester.** An unpack check does not show whether the
+app still starts, and for some apps a broken update costs more than a late one.
+`scripts/update/needs-review.sh` holds two kinds back from the merge:
+
+- Every update of an app with `review: "<reason>"` under `update:`. Use it when
+  the package fills in Debian, RPM or wheel libraries beside upstream's build
+  (a new version can need different ones), or when the app keeps passwords,
+  encryption keys, or syncs and uploads the user's files.
+- A major version: the first number of the newest `<release>` went up
+  (`1.9` → `2.0`, `0.9` → `1.0`, `2026.12` → `2027.1`). Nothing else is compared.
+  When that number moves on every release (a browser's `158` → `159`, a bare
+  build number, a timestamp), set `major_review: false` under `update:`.
+
+Such an update gets a PR of its own on `auto/review-<app-id>` with the
+`needs-testers` label, which publishes its build to a
+[test repository](../reviewers/triage.md#opening-a-test-build). CI never merges
+it; a person merges it after testing, and that merge publishes as usual. The
+next version upstream refreshes the same PR, unless someone has pushed to the
+branch (they get a comment instead). Closing the PR without merging skips that
+version; the following one opens a new PR.
 
 **When upstream sends the update PR itself.** Some upstreams open a FlatPark PR
 from their release workflow that carries more than the pins: release notes,

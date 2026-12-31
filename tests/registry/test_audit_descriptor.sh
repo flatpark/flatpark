@@ -42,6 +42,19 @@ out="$($AUDIT "$F/bad-updatecmd/flatpark.yml" 2>&1)"; rc=$?
 assert_eq "$rc" "1"
 printf '%s' "$out" | grep -qiF "update.command" || { echo "FAIL: update.command not reported"; exit 1; }
 
+# update.review needs a reason; update.major_review is true or false.
+rv="$(mktemp -d)"
+cp "$F/good/flatpark.yml" "$F/good/manifest.yml" "$F/good/com.example.App.svg" "$rv/"
+sed -i 's|^  command: ./resolve-update.sh|&\n  review: "bundles Debian libraries"\n  major_review: false|' "$rv/flatpark.yml"
+$AUDIT "$rv/flatpark.yml" >/dev/null 2>&1
+assert_eq "$?" "0"
+sed -i 's|^  review: .*|  review: ""|; s|^  major_review: .*|  major_review: no|' "$rv/flatpark.yml"
+out="$($AUDIT "$rv/flatpark.yml" 2>&1)"; rc=$?
+rm -rf "$rv"
+assert_eq "$rc" "1"
+printf '%s' "$out" | grep -qF "update.review needs the reason" || { echo "FAIL: empty update.review not reported: $out"; exit 1; }
+printf '%s' "$out" | grep -qF "update.major_review must be true or false" || { echo "FAIL: bad update.major_review not reported: $out"; exit 1; }
+
 # Catalog icon: the site only picks up <id>.svg|png, so a differently named
 # icon file is a hard fail (it would ship a card with initials instead).
 noicon="$(mktemp -d)"
