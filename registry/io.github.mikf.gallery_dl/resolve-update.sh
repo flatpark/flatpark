@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
-release="$(curl -fsSL --retry 3 https://codeberg.org/api/v1/repos/mikf/gallery-dl/releases/latest)"
+# Codeberg's API answers 403 to a generic User-Agent; it wants one that
+# names the client and a contact.
+release="$(curl -fsSL --retry 3 -A 'FlatPark (+https://github.com/flatpark/flatpark)' https://codeberg.org/api/v1/repos/mikf/gallery-dl/releases/latest)"
 tag="$(jq -er '.tag_name | select(test("^v[0-9]+\\.[0-9]+\\.[0-9]+$"))' <<<"$release")"
 jq -e '.draft == false and .prerelease == false' <<<"$release" >/dev/null
 url="$(jq -er '[.assets[] | select(.name == "gallery-dl.bin")] | if length == 1 then .[0].browser_download_url else error("expected gallery-dl.bin") end' <<<"$release")"
