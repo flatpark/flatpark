@@ -8,10 +8,11 @@ set -eu
 #
 # The result is upstream's linuxdeploy AppDir, kept whole at a stable path,
 # /app/extra/losos, because every part of it finds the next by relative path:
-#   AppRun, apprun-hooks/  the entry point the wrapper execs; the GTK hook
-#                          points GTK, GIO, GSettings and GdkPixbuf at usr/,
-#                          and losos-fallbacks.sh lends the bundled libraries,
-#                          Mesa or fonts only where the machine lacks its own
+#   AppRun                 upstream's entry point, not run here: losos-wrapper
+#                          sources the GTK hook and execs AppRun.wrapped itself
+#                          (why: the comment in losos-wrapper)
+#   apprun-hooks/          linuxdeploy-plugin-gtk.sh points GTK, GIO, GSettings
+#                          and GdkPixbuf at usr/; losos-fallbacks.sh is unused
 #   AppRun.wrapped         puts usr/lib on LD_LIBRARY_PATH, usr/bin on PATH,
 #                          changes into usr/ and runs the desktop entry's Exec=
 #   usr/bin/               the launcher binary from the AppDir desktop entry
@@ -54,10 +55,19 @@ esac
 
 app=squashfs-root
 [ -x "$app/AppRun" ]                 || { echo "AppRun missing from the AppDir" >&2; exit 1; }
+[ -x "$app/AppRun.wrapped" ]         || { echo "AppRun.wrapped missing from the AppDir" >&2; exit 1; }
 [ -f "$app/apprun-hooks/linuxdeploy-plugin-gtk.sh" ] \
     || { echo "linuxdeploy GTK hook missing from the AppDir" >&2; exit 1; }
 [ -f "$app/apprun-hooks/losos-fallbacks.sh" ] \
     || { echo "LosOS fallbacks hook missing from the AppDir" >&2; exit 1; }
+
+# losos-wrapper does AppRun's job without AppRun, so a hook that a later release
+# adds there would be skipped silently. Pin refreshes are merged without a
+# human: fail unless AppRun sources exactly the two hooks the wrapper knows.
+hooks="$(sed -nE 's/^[[:space:]]*(source|\.)[[:space:]]+//p' "$app/AppRun" \
+    | tr -d "\"'" | sed 's|.*/||' | sort | tr '\n' ' ')"
+[ "$hooks" = "linuxdeploy-plugin-gtk.sh losos-fallbacks.sh " ] \
+    || { echo "AppRun sources other hooks than losos-wrapper expects: $hooks" >&2; exit 1; }
 
 # AppRun.wrapped starts the binary named by Exec= in the AppDir's own desktop
 # entry, so that entry is what a rename upstream would change. Pin refreshes
