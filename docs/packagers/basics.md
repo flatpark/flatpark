@@ -247,6 +247,11 @@ catalog:
   upstream_stance:
     stance: neutral
     url: https://github.com/example/app/issues/123
+  flathub_overlap:              # only when Flathub carries the app too
+    flathub_id: org.example.App # only when Flathub's id differs
+    dedupe_recommend: hide-flathub
+    reason:
+      en: Flathub's package is a third party's and has fallen far behind.
   tested:
     version: "1.4.2"
     date: 2026-12-30
@@ -290,6 +295,16 @@ catalog:
   Flatpak). Link `url` to where they said it, an https issue, discussion or
   post. The optional localized `note` replaces the app page's stock sentence
   for the stance. Upstream approval of the listing stays `upstream_approved`.
+- `flathub_overlap` records that Flathub carries the app too, for every app
+  with a row in [apps also on Flathub](../reference/flathub-overlap.md). Give
+  `flathub_id` only when Flathub's app id differs from ours. `reason` is the
+  localized why, the same as the row's, and `dedupe_recommend` is what we
+  suggest to a store that shows both remotes: `hide-flathub` (ours is the one
+  to pick), `hide-flatpark` (Flathub's is) or `keep-both` (they are meant to
+  sit side by side, or either works). The app page shows a "vs Flathub" chip
+  and row with both, and the site publishes every entry as
+  `/flathub-overlap.json` (`id`, `flathub_id`, the English `reason`,
+  `dedupe_recommend`).
 - `tested` records a hand test of the package: the quoted upstream `version`
   tested, the `date` (`YYYY-MM-DD`), the systems it ran `on`, and `results`,
   each a localized `feature` with `result` `works`, `partial` or `broken` and

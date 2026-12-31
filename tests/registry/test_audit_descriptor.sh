@@ -425,6 +425,7 @@ catalog:
       args: ["--env=EMPTY=", "--env=ALSO_VALID=a=b", "--filesystem=~/Steam Library:ro", "--socket=wayland"]
       detail: {en: Test valid context options.}
   upstream_stance: {stance: neutral, url: "https://example.org/discussion/1", note: {en: No reply yet.}}
+  flathub_overlap: {flathub_id: org.example.Other, dedupe_recommend: keep-both, reason: {en: Runs alongside., zh-Hans: 可以并存。}}
   tested:
     version: "1.2"
     date: 2026-12-30
@@ -462,7 +463,12 @@ EOF
     'tested: {results: [{feature: {en: Run}, result: fine}]}' \
     'tested: {results: [{feature: Run, result: works}]}' \
     'upstream_stance: {stance: hostile}' \
-    'upstream_stance: {stance: neutral, url: "http://example.org/"}'; do
+    'upstream_stance: {stance: neutral, url: "http://example.org/"}' \
+    'flathub_overlap: {dedupe_recommend: prefer-flatpark, reason: {en: Old name.}}' \
+    'flathub_overlap: {dedupe_recommend: keep-both}' \
+    'flathub_overlap: {dedupe_recommend: keep-both, reason: Plain string.}' \
+    'flathub_overlap: {flathub_id: "not an id", dedupe_recommend: keep-both, reason: {en: Bad id.}}' \
+    'flathub_overlap: {dedupe_recommend: keep-both, reason: {en: Extra key.}, kind: listed-over}'; do
     field="${invalid%%:*}"
     sed '/^  optional_overrides:/,$d' "$descriptor" \
       | sed "/^  $field:/d; /^catalog:/a\  $invalid" > "$details/invalid.yml"

@@ -98,6 +98,7 @@ catalog:
     - en: Launch at login is unavailable.
   known_bugs: [10, 11, 12, 13, 14, 15, 16]
   upstream_stance: {stance: unsupported, url: "https://example.org/discussion/1"}
+  flathub_overlap: {dedupe_recommend: hide-flathub, reason: {en: Flathub's has fallen behind., zh-Hans: Flathub 版落后了。}}
   tested:
     version: "1.0"
     date: 2026-12-30
@@ -214,6 +215,17 @@ assert.deepEqual(details.known_bugs.map(({ title, state }) => [title, state]), [
   ['Test issue 10', 'open'], ['Test issue 11', 'closed'], [undefined, undefined],
 ]);
 assert.equal(details.known_bugs[2].url, 'https://github.com/flatpark/flatpark/issues/12');
+assert.deepEqual(details.flathub_overlap, {
+  dedupe_recommend: 'hide-flathub',
+  reason: { en: "Flathub's has fallen behind.", 'zh-Hans': 'Flathub 版落后了。' },
+});
+const overlapFile = require('node:path').join(require('node:path').dirname(process.argv[3]), 'flathub-overlap.json');
+assert.deepEqual(read(overlapFile), [{
+  id: 'io.flatpark.TestOne',
+  flathub_id: 'io.flatpark.TestOne',
+  reason: "Flathub's has fallen behind.",
+  dedupe_recommend: 'hide-flathub',
+}]);
 const exported = read(process.argv[3]).apps[0].optional_overrides;
 assert.deepEqual(exported, details.optional_overrides);
 assert.deepEqual(exported[1].permissions.map(({ key, level, writable }) => [key, level, writable]), [
