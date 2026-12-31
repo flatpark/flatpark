@@ -24,10 +24,13 @@ date="$(jq -r '.published_at' <<<"$rel" | cut -c1-10)"
 # Windows installer and portable build.
 url="$(jq -r --arg t "$tag" \
         '.assets[] | select(.name == "OpenCADStudio-\($t)-linux-x86_64.AppImage") | .browser_download_url' <<<"$rel")"
+arm64_url="$(jq -r --arg t "$tag" \
+        '.assets[] | select(.name == "OpenCADStudio-\($t)-linux-aarch64.AppImage") | .browser_download_url' <<<"$rel")"
 
-[ -n "$version" ] && [ -n "$url" ] || { echo "failed to resolve Open CAD Studio release" >&2; exit 1; }
+[ -n "$version" ] && [ -n "$url" ] && [ -n "$arm64_url" ] || { echo "failed to resolve Open CAD Studio release" >&2; exit 1; }
 [ "$(wc -l <<<"$url")" -eq 1 ] || { echo "expected exactly one x86_64 AppImage asset, got:" >&2; echo "$url" >&2; exit 1; }
-echo "resolved opencadstudio $version ($date): $url" >&2
+[ "$(wc -l <<<"$arm64_url")" -eq 1 ] || { echo "expected exactly one aarch64 AppImage asset, got:" >&2; echo "$arm64_url" >&2; exit 1; }
+echo "resolved opencadstudio $version ($date): $url, $arm64_url" >&2
 
-jq -n --arg v "$version" --arg d "$date" --arg u "$url" \
-  '{version:$v, releaseDate:$d, sources:[{filename:"opencadstudio.AppImage", url:$u}]}'
+jq -n --arg v "$version" --arg d "$date" --arg u "$url" --arg a "$arm64_url" \
+  '{version:$v, releaseDate:$d, sources:[{filename:"opencadstudio.AppImage", arch:"x86_64", url:$u}, {filename:"opencadstudio.AppImage", arch:"aarch64", url:$a}]}'
