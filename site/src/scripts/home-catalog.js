@@ -131,8 +131,8 @@ export function initHomeCatalog({ signal } = {}) {
   const appsLinks = Array.from(document.querySelectorAll('[data-apps-link]'));
   const appsSort = () => {
     if (state.tabMode === 'popular') return state.metric;
-    if (state.tabMode === 'updated') return state.tabMode;
-    return ''; // New (and Collections) use the apps page default: newest first
+    if (state.tabMode === 'added' || state.tabMode === 'updated') return state.tabMode;
+    return ''; // Approved and Collections use the apps page default order
   };
   const syncAppsLinks = () => {
     const sort = appsSort();
