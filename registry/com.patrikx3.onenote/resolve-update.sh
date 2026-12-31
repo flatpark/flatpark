@@ -23,12 +23,14 @@ date="$(jq -r '.published_at' <<<"$rel" | cut -c1-10)"
 # ambiguous release is an error rather than a silent first match.
 url="$(jq -r '[.assets[] | select(.name | test("^P3X-OneNote-[0-9.]+\\.AppImage$")) | .browser_download_url]
               | if length == 1 then .[0] else empty end' <<<"$rel")"
+arm64_url="$(jq -r '[.assets[] | select(.name | test("^P3X-OneNote-[0-9.]+-arm64\\.AppImage$")) | .browser_download_url]
+              | if length == 1 then .[0] else empty end' <<<"$rel")"
 
-[ -n "$version" ] && [ -n "$date" ] && [ -n "$url" ] || {
+[ -n "$version" ] && [ -n "$date" ] && [ -n "$url" ] && [ -n "$arm64_url" ] || {
   echo "failed to resolve P3X OneNote release" >&2
   exit 1
 }
-echo "resolved P3X OneNote $version ($date): $url" >&2
+echo "resolved P3X OneNote $version ($date): $url, $arm64_url" >&2
 
-jq -n --arg v "$version" --arg d "$date" --arg u "$url" \
-  '{version:$v, releaseDate:$d, sources:[{filename:"app.AppImage", url:$u}]}'
+jq -n --arg v "$version" --arg d "$date" --arg u "$url" --arg a "$arm64_url" \
+  '{version:$v, releaseDate:$d, sources:[{filename:"app.AppImage", arch:"x86_64", url:$u}, {filename:"app.AppImage", arch:"aarch64", url:$a}]}'
