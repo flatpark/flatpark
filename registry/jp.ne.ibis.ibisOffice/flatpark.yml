@@ -1,0 +1,51 @@
+id: jp.ne.ibis.ibisOffice
+name: ibisOffice
+summary: Open and edit Word, Excel and PowerPoint documents
+website: https://ibisjp.github.io/ibis-office/
+source_url: https://github.com/ibisjp/ibis-office
+developer:
+  type: organization
+  github: ibisjp
+  url: https://www.ibis.ne.jp/
+build:
+  manifest: jp.ne.ibis.ibisOffice.yml
+  branch: stable
+  mode: extra-data
+catalog:
+  upstream_approved: true
+  category: Office
+  subcategories: [documents]
+  upstream_issues: https://github.com/ibisjp/ibis-office/issues
+  tags:
+    - Office Suite
+    - Word Processor
+    - Spreadsheet
+    - Presentation
+    - DOCX
+    - XLSX
+    - PPTX
+    - Microsoft Office
+    - PDF Export
+    - MCP
+    - Rust
+    - GPUI
+  optional_overrides:
+    - id: home-access
+      detail:
+        en: Open and save documents anywhere in your home folder by path, not only in Documents.
+        zh-Hans: 允许按路径打开和保存主目录中任意位置的文档，而不只是“文档”文件夹。
+      args: ["--filesystem=home"]
+    - id: removable-drives
+      detail:
+        en: Open and save files on removable drives.
+        zh-Hans: 允许在可移动磁盘上打开和保存文件。
+      args: ["--filesystem=/run/media", "--filesystem=/media"]
+update:
+  command: ./resolve-update.sh
+# The update sweep fetches this file from source_url's default branch and opens
+# an issue when its finish-args or modules differ. It does not edit this package.
+upstream:
+  manifest: crates/ibis-office-app/linux/jp.ne.ibis.ibisOffice.yml
+policy:
+  proprietary: false
+  dangerous_permissions: []

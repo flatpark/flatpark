@@ -1,0 +1,79 @@
+id: jp.ne.ibis.ibisOffice
+# The freedesktop base, as upstream's own Flatpak uses: ibisOffice draws with
+# GPUI on Vulkan and links only libc, libxcb and xkbcommon; Vulkan and the
+# Wayland client libraries it opens at run time come from the runtime.
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+command: ibisOffice
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # The update check, font downloads, the AI assistant (a local server on
+  # 127.0.0.1 too) and the IMAGE() worksheet function. As upstream.
+  - --share=network
+  - --share=ipc
+  # Native Wayland; X11 only in an X11 session. As upstream.
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # FLATPARK_DROP: The whole host filesystem is more than an office suite
+  # needs. Files opened from the file manager or through Open and Save As come
+  # through the document and file chooser portals; Documents is granted below,
+  # and the metainfo documents the broader override.
+  # - --filesystem=host
+  # Documents is where an office suite opens and saves by default, and where
+  # files linked from a document (another workbook, a picture) are found by
+  # path.
+  # FLATPARK_ADD: The narrow stand-in for upstream's --filesystem=host.
+  - --filesystem=xdg-documents
+  # Listed as upstream's manifest does; portals are always reachable.
+  - --talk-name=org.freedesktop.portal.Desktop
+  - --talk-name=org.freedesktop.portal.Documents
+  - --talk-name=org.freedesktop.portal.FileChooser
+  - --talk-name=org.freedesktop.portal.OpenURI
+modules:
+  - name: ibisoffice
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 ibisoffice-wrapper /app/bin/ibisOffice
+      - install -Dm644 jp.ne.ibis.ibisOffice.desktop /app/share/applications/jp.ne.ibis.ibisOffice.desktop
+      - install -Dm644 jp.ne.ibis.ibisOffice.metainfo.xml /app/share/metainfo/jp.ne.ibis.ibisOffice.metainfo.xml
+      - install -Dm644 jp.ne.ibis.ibisOffice.png /app/share/icons/hicolor/256x256/apps/jp.ne.ibis.ibisOffice.png
+      # Upstream's own MIME definitions for the formats shared-mime-info lacks
+      # (.xlk, Ichitaro, OASYS, HWP, OFD, DocuWorks...), the same file as the
+      # AppImage's usr/share/mime/packages/ibisoffice.xml.
+      - install -Dm644 jp.ne.ibis.ibisOffice.mime.xml /app/share/mime/packages/jp.ne.ibis.ibisOffice.xml
+    sources:
+      # Kept outside the managed block, which update-pins rebuilds from the
+      # resolver's output.
+      - type: extra-data
+        filename: appimage-tools.tar.xz
+        only-arches:
+          - x86_64
+        url: https://github.com/flatpark/prebuilt/releases/download/appimage-tools-v3/appimage-tools-appimage-tools-v3-fd-26.08-x86_64.tar.xz
+        sha256: 2ad7847e871c2f7f24506ecf202ea971ab684aaa457e2f6a594f6bfac96f1297
+        size: 57508
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: ibisoffice.AppImage
+        only-arches:
+          - x86_64
+        url: https://github.com/ibisjp/ibis-office/releases/download/v0.8.14/ibisOffice-0.8.14-Linux.AppImage
+        sha256: 1c231999106ca1fb09197ea8fd6b4f03d8ec3b21e8d1c57aa6965a5abe431653
+        size: 96029168
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: ibisoffice-wrapper
+      - type: file
+        path: jp.ne.ibis.ibisOffice.desktop
+      - type: file
+        path: jp.ne.ibis.ibisOffice.metainfo.xml
+      - type: file
+        path: jp.ne.ibis.ibisOffice.png
+      - type: file
+        path: jp.ne.ibis.ibisOffice.mime.xml
