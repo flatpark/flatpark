@@ -20,6 +20,8 @@ rel="$(curl -fsSL --max-redirs 0 "$api/releases/latest")"
 version="$(jq -r '.version // empty' <<<"$rel")"
 jq -e '.targets[] | select(.platform == "linux" and .arch == "x64") | .formats | index("appimage")' \
     <<<"$rel" >/dev/null || { echo "no linux/x64 AppImage in the latest Photon release" >&2; exit 1; }
+jq -e '.targets[] | select(.platform == "linux" and .arch == "arm64") | .formats | index("appimage")' \
+    <<<"$rel" >/dev/null || { echo "no linux/arm64 AppImage in the latest Photon release" >&2; exit 1; }
 
 # The download button is a redirect to the versioned file on
 # downloads.tenzen.studio; follow it rather than assembling the URL, so a change
@@ -31,6 +33,12 @@ case "$url" in
     https://downloads.tenzen.studio/*/"$version"/*.AppImage) ;;
     *) echo "unexpected Photon download URL for $version: '$url'" >&2; exit 1 ;;
 esac
+arm64_url="$(curl -fsS -o /dev/null -w '%{redirect_url}' \
+        "$api/download?platform=linux&arch=arm64&kind=appimage")"
+case "$arm64_url" in
+    https://downloads.tenzen.studio/*/"$version"/*.AppImage) ;;
+    *) echo "unexpected Photon arm64 download URL for $version: '$arm64_url'" >&2; exit 1 ;;
+esac
 
 # The API carries no release date; the file's Last-Modified is when it was
 # published.
@@ -38,7 +46,7 @@ lm="$(curl -fsSI --globoff "$url" | sed -n 's/^[Ll]ast-[Mm]odified: *//p' | tr -
 date="$(date -u -d "$lm" +%Y-%m-%d)"
 
 [ -n "$version" ] && [ -n "$date" ] || { echo "failed to resolve photon release" >&2; exit 1; }
-echo "resolved photon $version ($date): $url" >&2
+echo "resolved photon $version ($date): $url, $arm64_url" >&2
 
-jq -n --arg v "$version" --arg d "$date" --arg u "$url" \
-  '{version:$v, releaseDate:$d, sources:[{filename:"photon.AppImage", url:$u}]}'
+jq -n --arg v "$version" --arg d "$date" --arg u "$url" --arg a "$arm64_url" \
+  '{version:$v, releaseDate:$d, sources:[{filename:"photon.AppImage", arch:"x86_64", url:$u}, {filename:"photon.AppImage", arch:"aarch64", url:$a}]}'
