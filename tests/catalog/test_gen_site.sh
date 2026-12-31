@@ -257,8 +257,10 @@ assert_contains "$index" "2 categories"
 assert_contains "$detail" 'data-app-notes'
 assert_contains "$detail" 'data-notes-row="permissions"'
 assert_contains "$detail" 'data-notes-row="packaging"'
-# Untested apps keep a greyed-out Testing row.
-assert_contains "$detail" 'Not tested yet'
+# Apps without a recorded hand test keep a greyed-out "What works" row that
+# links to a prefilled issue for telling us how the app works.
+assert_contains "$detail" 'Not added yet'
+assert_contains "$detail" 'issues/new?template=7-other.yml&amp;title=io.flatpark.TestOne%3A+how+it+works+for+me'
 assert_contains "$detail" '<nav aria-label="Breadcrumb">'
 assert_contains "$detail" 'href="/apps/?section='
 assert_contains "$detail" 'issues/new?template=1-bug.yml&amp;title=%5BBug%5D+io.flatpark.TestOne%3A+'

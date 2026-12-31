@@ -1,11 +1,12 @@
 ---
 // The app page's notes under the screenshots: one bordered list of rows, each
 // a <details> whose summary line already says what matters (2 need attention,
-// 3 known issues, not tested yet) and whose body holds the specifics.
+// 3 known issues, nothing added yet) and whose body holds the specifics.
 //
 //   Sandbox permissions  always
 //   Known issues         catalog.known_limitations / known_bugs / upstream_stance
-//   Testing              catalog.tested; greyed out ("Not tested yet") without it
+//   What works           catalog.tested; without it a greyed-out "Not added yet"
+//                        row with a link to tell us how the app works
 //   Optional setup       catalog.host_setup / optional_overrides
 //   vs Flathub           catalog.flathub_overlap
 //   Packaging            always (its own row so its logic can change on its own)
@@ -88,6 +89,13 @@ const testedDate = (() => {
 const testSummary = tested
   ? [t('notes.tests.summary', { ok: works, n: results.length }), testedDate].filter(Boolean).join(' · ')
   : t('notes.tests.none');
+// No hand test recorded yet: the row links to a prefilled issue so a user can
+// say how the app works for them.
+const reportUrl = `https://github.com/flatpark/flatpark/issues/new?${new URLSearchParams({
+  template: '7-other.yml',
+  title: `${app.id}: how it works for me`,
+  what: `App: ${app.id}\nVersion:\nSystem (distro, desktop, GPU):\n\nWhat works:\n\nWhat doesn't:\n`,
+})}`;
 const resultMeta = {
   works: { icon: 'check', tone: 'ok', label: t('notes.tests.works') },
   partial: { icon: 'minus', tone: 'warn', label: t('notes.tests.partial') },
@@ -202,32 +210,40 @@ const dot = 'mt-px grid h-6 w-6 shrink-0 place-items-center rounded-lg';
   </div>
 
   <div class="mt-4 overflow-hidden rounded-2xl border border-line">
-    {rows.map((row) => (
+    {rows.map((row) => row.pending ? (
+      <div id={`notes-${row.id}`} class="border-line [&+&]:border-t" data-notes-row={row.id}>
+        <div class="flex items-center gap-3 px-4 py-3">
+          <span class:list={['grid h-7 w-7 shrink-0 place-items-center rounded-[9px]', `${tones.muted} opacity-70`]}>
+            <Icon name={row.icon} size={15} strokeWidth={2} />
+          </span>
+          <span class="text-[14.5px] font-medium text-muted">{row.title}</span>
+          <span class="ml-auto min-w-0 truncate text-right text-[12.5px] text-muted/80">
+            <span class="italic">{row.summary}</span>
+            <span aria-hidden="true"> · </span>
+            <a href={reportUrl} rel="noopener" class="font-medium text-brand hover:underline" data-notes-report>{t('notes.tests.report')}</a>
+          </span>
+          <span class="w-4 shrink-0"></span>
+        </div>
+      </div>
+    ) : (
       <details
         id={`notes-${row.id}`}
         class="group/row border-line [&+&]:border-t"
         data-notes-row={row.id}
-        inert={row.pending || undefined}
       >
-        <summary
-          class:list={[
-            'flex list-none items-center gap-3 px-4 py-3 transition-colors select-none [&::-webkit-details-marker]:hidden',
-            row.pending ? 'cursor-default' : 'cursor-pointer hover:bg-surface group-open/row:bg-surface',
-          ]}
-          aria-disabled={row.pending ? 'true' : undefined}
-        >
-          <span class:list={['grid h-7 w-7 shrink-0 place-items-center rounded-[9px]', row.pending ? `${tones.muted} opacity-70` : tones[row.badge]]}>
+        <summary class="flex cursor-pointer list-none items-center gap-3 px-4 py-3 transition-colors select-none hover:bg-surface group-open/row:bg-surface [&::-webkit-details-marker]:hidden">
+          <span class:list={['grid h-7 w-7 shrink-0 place-items-center rounded-[9px]', tones[row.badge]]}>
             <Icon name={row.icon} size={15} strokeWidth={2} />
           </span>
-          <span class:list={['text-[14.5px]', row.pending ? 'font-medium text-muted' : 'font-semibold text-ink']}>{row.title}</span>
-          <span class:list={['ml-auto min-w-0 truncate text-right text-[12.5px]', row.pending ? 'text-muted/80 italic' : summaryTone[row.tone]]}>
+          <span class:list={['text-[14.5px] font-semibold text-ink']}>{row.title}</span>
+          <span class:list={['ml-auto min-w-0 truncate text-right text-[12.5px]', summaryTone[row.tone]]}>
             {row.summary}
           </span>
           <Icon
             name="chevron-down"
             size={16}
             strokeWidth={2}
-            class:list={['shrink-0 text-muted transition-transform duration-200 group-open/row:rotate-180', row.pending && 'invisible']}
+            class:list={['shrink-0 text-muted transition-transform duration-200 group-open/row:rotate-180']}
           />
         </summary>
 
