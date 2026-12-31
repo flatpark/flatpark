@@ -23,14 +23,33 @@ catalog:
     - XLSX
     - PPTX
   optional_overrides:
+    - id: home-files
+      title:
+        en: Files anywhere in home
+        zh-Hans: 主目录中任意位置的文件
+      detail:
+        en: "Open and save documents anywhere in your home directory."
+        zh-Hans: "在主目录中任意位置打开和保存文档。"
+      args: ["--filesystem=home"]
     - id: fonts-access
-      args: ["--filesystem=~/.fonts:ro"]
+      title:
+        en: Home-installed fonts
+        zh-Hans: 主目录中安装的字体
       detail:
         en: "Use fonts installed under your home directory."
+        zh-Hans: "使用安装在主目录下的字体。"
+      args: ["--filesystem=~/.fonts:ro"]
     - id: audio-access
-      args: ["--socket=pulseaudio"]
+      title:
+        en: Audio in presentations
+        zh-Hans: 演示文稿中的音频
       detail:
         en: "Audio playback for media embedded in a presentation."
+        zh-Hans: "播放演示文稿中嵌入的媒体。"
+      args: ["--socket=pulseaudio"]
+  known_limitations:
+    - en: "Upstream's own updater only runs for the Windows, macOS and AppImage builds, so this package never tries to update itself; updates arrive through FlatPark."
+      zh-Hans: "上游自带的更新器只用于 Windows、macOS 和 AppImage 版本，所以本包不会自行更新；更新通过 FlatPark 提供。"
 update:
   command: ./resolve-update.sh
 policy:

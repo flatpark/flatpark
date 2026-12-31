@@ -20,8 +20,18 @@ catalog:
     - Office
     - Productivity
     - Electron
+  optional_overrides:
+    - id: limit-home
+      title:
+        en: Its own folders and Documents
+        zh-Hans: 只开放 WorkBuddy 的文件夹和文档
+      detail:
+        en: "Replaces read-write access to your whole home folder with ~/.workbuddy, ~/WorkBuddy and ~/.workbuddy-key-fallback, where WorkBuddy keeps its account state, plugins, skills, downloaded runtimes and a workspace per task, and your Documents folder. The agent can then work only there."
+        zh-Hans: "收回整个主目录的读写权限，只留 ~/.workbuddy、~/WorkBuddy 和 ~/.workbuddy-key-fallback（WorkBuddy 的账户状态、插件、技能、下载的运行时和每个任务的工作区）以及你的文档文件夹。智能体只能在里面工作。"
+      args: ["--nofilesystem=home", "--filesystem=~/.workbuddy:create", "--filesystem=~/WorkBuddy:create", "--filesystem=~/.workbuddy-key-fallback:create", "--filesystem=xdg-documents"]
   known_limitations:
-    - en: "Agent shell commands cannot run with WorkBuddy’s built-in sandbox enabled."
+    - en: "Agent shell commands cannot run with WorkBuddy’s built-in sandbox enabled: inside Flatpak the agent's command tool cannot start and reports a lost connection. Open Settings, Security Center and turn \"Sandbox security\" off; commands then run normally, confined by this package's Flatpak permissions. Chat, documents and any task that does not shell out work either way."
+      zh-Hans: "开启 WorkBuddy 自带的沙盒时，智能体无法运行 shell 命令：在 Flatpak 里命令工具无法启动，只会报连接丢失。打开“设置 › 安全中心”，关闭“沙盒安全”即可；命令随后正常运行，并受本包的 Flatpak 权限约束。聊天、文档以及不需要执行命令的任务不受影响。"
 update:
   command: ./resolve-update.sh
 policy:
