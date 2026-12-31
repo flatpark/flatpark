@@ -16,6 +16,7 @@ import { sectionFor, sectionsFor } from '../../scripts/lib/catalog-sections.mjs'
 import { catalogDetails, upstreamIssuesProblem } from '../../scripts/lib/catalog-details.mjs';
 import { issueLookup } from './known-bugs.mjs';
 import { baseFs, describePermission, overridePermissions } from '../../scripts/lib/permission-levels.mjs';
+import { componentOverrides, MISE_SUGGESTIONS, SDK_LAUNCHER } from '../../scripts/lib/component-overrides.mjs';
 import { fetchPublic, publicUrl } from '../../scripts/lib/public-http.mjs';
 
 
@@ -860,6 +861,9 @@ async function enrichOne(file) {
   out.permissions = [];
   let supportDerived = [];
   let packagingDeclared = [];
+  let sdkLauncher = false;
+  let miseSuggestions = false;
+  const envDefaults = new Map();
 
   // 1. Flatpak manifest -> permissions, runtime, proprietary tag
   try {
@@ -887,6 +891,12 @@ async function enrichOne(file) {
         // the permission. An extension shows its parent's permissions, so
         // their reasons come from the parent's descriptor.
         const reasons = reasonsOf(parent ? parent.descriptor : fy);
+        // The package's own --env values: restoring an override's variable
+        // means setting it back to this, not unsetting it.
+        for (const arg of toArray(host['finish-args'])) {
+          const m = /^--env=([A-Za-z_][A-Za-z0-9_]*)=(.*)$/.exec(String(arg));
+          if (m) envDefaults.set(m[1], m[2]);
+        }
         out.permissions = toArray(host['finish-args']).map((arg) => {
           const p = describePermission(arg);
           const reason = p && reasons.get(baseFs(arg));
@@ -897,7 +907,10 @@ async function enrichOne(file) {
       // The shared extensions this app mounts.
       const uses = sharedLinks.uses.get(base.id) ?? [];
       if (uses.length) out.uses = uses;
-      supportDerived = supportFiles(m, readFileSync(base._manifest, 'utf8'));
+      const manifestText = readFileSync(base._manifest, 'utf8');
+      supportDerived = supportFiles(m, manifestText);
+      sdkLauncher = manifestText.includes(SDK_LAUNCHER);
+      miseSuggestions = manifestText.includes(MISE_SUGGESTIONS);
       if (toArray(m.tags).includes('proprietary')) out.proprietary = true;
     }
   } catch (e) {
@@ -1013,11 +1026,26 @@ async function enrichOne(file) {
         const bugs = (await Promise.all(known_bugs.map(lookupIssue))).filter(Boolean);
         if (bugs.length) details.known_bugs = bugs;
       }
-      if (details.optional_overrides) {
-        details.optional_overrides = details.optional_overrides.map((override) => ({
-          ...override,
-          permissions: overridePermissions(override.args),
-        }));
+      // The package's own entries, then those its shared components bring
+      // (component-overrides.mjs), which no metainfo has to repeat.
+      const overrides = [
+        ...(details.optional_overrides ?? []),
+        ...componentOverrides({ uses: out.uses, sdkLauncher, miseSuggestions, runtimeVersion: out.runtimeVersion }),
+      ];
+      if (overrides.length) {
+        details.optional_overrides = overrides.map((override) => {
+          const args = override.args ?? [];
+          const restore = Object.fromEntries(args
+            .map((arg) => /^--env=([A-Za-z_][A-Za-z0-9_]*)=/.exec(arg)?.[1])
+            .filter((name) => name && envDefaults.has(name))
+            .map((name) => [name, envDefaults.get(name)]));
+          return {
+            ...override,
+            args,
+            ...(Object.keys(restore).length ? { restore_env: restore } : {}),
+            permissions: overridePermissions(args),
+          };
+        });
       }
       if (Object.keys(details).length) out.catalogDetails = details;
     }

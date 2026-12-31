@@ -58,20 +58,29 @@ description, so each user decides. Permissions show on every app's page.
 
 ### Optional capabilities as overrides
 
-Put them in the metainfo description, where the app page shows them, with a line
-that undoes them:
+Offer them as [`catalog.optional_overrides`](basics.md#app-detail-metadata) in
+`flatpark.yml`. The app page shows each as a switch, with what it grants, the
+command that turns it on and the one that restores the default; Parkland can
+toggle it. The metainfo doesn't mention them.
 
-```xml
-<p>A few optional capabilities are not granted by default; enable the ones you
-   need with "flatpak override":</p>
-<ul>
-  <li>Reuse your host SSH keys: <code>flatpak override --user --filesystem=~/.ssh:ro org.electerm.Electerm</code></li>
-  <li>Serial ports: <code>flatpak override --user --device=all org.electerm.Electerm</code></li>
-  <li>Undo all of these: <code>flatpak override --user --reset org.electerm.Electerm</code></li>
-</ul>
+```yaml
+catalog:
+  optional_overrides:
+    - id: ssh-keys
+      title:
+        en: Use your host SSH keys
+      detail:
+        en: Lets saved sessions sign in with the keys in ~/.ssh.
+      args: ["--filesystem=~/.ssh:ro"]
+    - id: serial-ports
+      title:
+        en: Serial ports
+      detail:
+        en: Gives Electerm every device, which serial connections need.
+      args: ["--device=all"]
 ```
 
-Adapted from [Electerm](../../registry/org.electerm.Electerm/org.electerm.Electerm.metainfo.xml).
+Adapted from [Electerm](../../registry/org.electerm.Electerm/flatpark.yml).
 That other apps on Flathub grant `home` makes a broad grant acceptable, not
 necessary; ship the narrow one.
 
@@ -93,9 +102,17 @@ install.
 - Don't point an agent CLI's config directory into the sandbox
   (`CLAUDE_CONFIG_DIR`, `CODEX_HOME`): let it use the real one. The app's own
   state can stay in `XDG_DATA_HOME`.
-- In the metainfo, say the app can read and change your home folder, and give
-  the override that narrows it:
-  `flatpak override --user --nofilesystem=home --filesystem=~/Projects <id>`.
+- Offer the override that narrows it, keeping the agent's own directories and
+  letting the user pick the rest (the app page lists the home grant itself,
+  with its reason):
+
+  ```yaml
+  - id: limit-home
+    title: {en: Only your project folders}
+    detail: {en: Replaces access to your whole home folder with ~/.claude and the folders you choose.}
+    args: ["--nofilesystem=home", "--filesystem=~/.claude:create"]
+    input: folders
+  ```
 
 A plain chat client, which only attaches the files the user picks, is not an
 agent app: it gets no file grant.
@@ -110,7 +127,7 @@ supports it. These grants still expose a whole class of devices.
 To avoid installation failures on older Flatpak versions that do not
 recognize `usb` or `input`, keep `--device=all` without adding these newer
 device types to the manifest when broad access is retained for compatibility.
-Offer a narrower override in the metainfo where applicable. Retain
+Offer a narrower [optional override](#optional-capabilities-as-overrides) where applicable. Retain
 `--device=dri` for GUI apps when narrowing device access. For example, on
 Flatpak 1.16+:
 
@@ -128,14 +145,14 @@ retained rather than claiming no narrower grant exists when one does.
 ### GPU compute
 
 CUDA-only packages use `--device=dri`: it exposes the NVIDIA compute device
-nodes as well as the graphics devices. Document
-`flatpak override --user --device=all <app-id>` in the metainfo as an opt-in
-compatibility fallback, explaining the extra device access and how to undo it.
+nodes as well as the graphics devices. Offer `--device=all` as an
+[optional override](#optional-capabilities-as-overrides), a compatibility
+fallback whose detail explains the extra device access.
 For ROCm and mixed CUDA/ROCm packages, keep `--device=all` where needed for
 older Flatpak versions: only since Flatpak 1.18 does `--device=dri` also expose
 `/dev/kfd`. Declare the broad grant as a high-risk permission as usual.
 
-For a new CUDA package, follow the manifest and metainfo of `com.ollama.Ollama`.
+For a new CUDA package, follow the manifest and `flatpark.yml` of `com.ollama.Ollama`.
 
 ### Home-directory dotdirs
 
@@ -312,8 +329,8 @@ case: it records a ScreenCast node by passing `path=<node>` to a
 `gst-launch-1.0 pipewiresrc` child, which can only use the default socket. A
 feature that merely works better with direct access (a PipeWire output plugin,
 a device watcher, sharing an app's audio with a screen share) is an
-[override](#optional-capabilities-as-overrides) whose line says what else it
-opens, as in [DeaDBeeF](../../registry/io.sourceforge.deadbeef/io.sourceforge.deadbeef.metainfo.xml).
+[override](#optional-capabilities-as-overrides) whose detail says what else it
+opens.
 
 To find out whether an app needs it, look in its binaries for
 `pw_context_connect` (the default socket) as opposed to `pw_context_connect_fd`

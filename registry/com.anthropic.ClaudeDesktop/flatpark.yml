@@ -18,13 +18,26 @@ catalog:
     - Productivity
     - Electron
   host_setup:
-    - en: "For Cowork, install the host QEMU, firmware and virtiofsd, and make KVM accessible to your user. See About for distribution-specific instructions."
-      zh-Hans: "使用 Cowork 前，请在宿主机上安装 QEMU、固件和 virtiofsd，并确保当前用户有权使用 KVM。各发行版的配置说明见“关于”。"
+    - en: "For Cowork, install QEMU, UEFI firmware (OVMF) and virtiofsd on your system, and make KVM accessible to your user. Steps per distribution: https://github.com/flatpark/flatpark/blob/main/registry/com.anthropic.ClaudeDesktop/COWORK.md"
+      zh-Hans: "使用 Cowork 前，请在宿主机上安装 QEMU、UEFI 固件（OVMF）和 virtiofsd，并确保当前用户有权使用 KVM。各发行版的步骤：https://github.com/flatpark/flatpark/blob/main/registry/com.anthropic.ClaudeDesktop/COWORK.md"
   optional_overrides:
-    - id: cowork
-      args: ["--device=all", "--filesystem=host-os:ro", "--talk-name=org.freedesktop.Flatpak"]
+    - id: limit-home
+      title:
+        en: Only your project folders
+        zh-Hans: 只开放项目文件夹
       detail:
-        en: "Enable Cowork after host setup. This exposes all devices, host system files and host command execution."
+        en: "Replaces access to your whole home folder with ~/.claude, where Code keeps its sessions and settings, and the folders you choose."
+        zh-Hans: "收回整个主目录的权限，只留 ~/.claude（Code 的会话和设置）和你选的文件夹。"
+      args: ["--nofilesystem=home", "--filesystem=~/.claude:create"]
+      input: folders
+    - id: cowork
+      title:
+        en: Turn on Cowork
+        zh-Hans: 启用 Cowork
+      detail:
+        en: "Cowork runs tasks in a QEMU virtual machine. It needs your devices, a read-only view of your system's files and the right to run commands on your system, so the app is then no longer really sandboxed. Turn it on only if you want Cowork."
+        zh-Hans: "Cowork 在 QEMU 虚拟机里跑任务，需要你的设备、只读访问系统文件和在主机上运行命令的权限，打开后应用基本不再受沙盒隔离。只在要用 Cowork 时打开。"
+      args: ["--device=all", "--filesystem=host-os:ro", "--talk-name=org.freedesktop.Flatpak"]
   known_limitations:
     - en: "Git credential helpers installed on the host are unavailable inside the sandbox."
 update:

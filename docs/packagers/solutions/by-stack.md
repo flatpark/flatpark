@@ -65,7 +65,7 @@ before the PR. Each item links to the page that explains it.
 - Runtime `org.gnome.Platform` (or its Sdk for [development tools](../formats/README.md#development-tools)). Keep the `.deb`'s `usr` tree whole when it has
   `usr/lib/<Name>/` ([Debian packages](../formats/deb.md#what-to-keep)).
 - Rendering: `--env=WEBKIT_DISABLE_DMABUF_RENDERER=1` in `finish-args`,
-  explained in the metainfo, unless the window is `transparent` or the app
+  explained in an [optional override](../basics.md#workaround-variables-are-explained-in-an-override), unless the window is `transparent` or the app
   crashes on GNOME 51; then set nothing. Grep the app's startup code for
   `WEBKIT_` first: an app that sets the variable itself needs nothing from the
   package

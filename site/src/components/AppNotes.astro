@@ -12,6 +12,7 @@
 //   Packaging            always (its own row so its logic can change on its own)
 import Icon from './Icon.astro';
 import { localizePath, packagingText, permissionText, useTranslations } from '../i18n';
+import { entryArgs, narrowedKeys, overrideCommand, overrideKind, permissionKey, undoArgs } from '../lib/override-cmd.mjs';
 
 const {
   app,
@@ -103,17 +104,46 @@ const resultMeta = {
 };
 
 // ---------- Optional setup ----------
+// Host setup first, then the optional overrides as switches, grouped by what
+// they do: narrow a default grant, turn something on (granting more), or a
+// shared component's (mise, SDK extensions). Each shows the command that turns
+// it on and the one that restores the default (lib/override-cmd.mjs); an entry
+// with an input rebuilds both as the user types (script below).
 const setup = details.host_setup ?? [];
-const overrides = details.optional_overrides ?? [];
+const inputHints = { folders: '~/Projects ~/Documents', 'sdk-extensions': 'vala,rust-stable' };
+const overrides = (details.optional_overrides ?? []).map((o) => {
+  const kind = overrideKind(o);
+  // `placeholder` stands in the command until something is typed; `hint` is
+  // the input's own placeholder; folders start with an example to edit.
+  const placeholder = o.input ? t(`notes.config.input.${o.input}.slot`) : '';
+  const hint = inputHints[o.input] ?? '';
+  const initial = o.input === 'folders' ? '~/Projects' : '';
+  const args = entryArgs(o, initial, placeholder);
+  return {
+    ...o,
+    kind,
+    placeholder,
+    hint,
+    initial,
+    onCmd: overrideCommand(args, app.id, { wrap: true }),
+    offCmd: overrideCommand(undoArgs(args, o.restore_env), app.id, { wrap: true }),
+    narrows: kind === 'narrow' ? narrowedKeys(o) : [],
+  };
+});
+const overrideGroups = ['narrow', 'enable', 'tool']
+  .map((kind) => ({ kind, items: overrides.filter((o) => o.kind === kind) }))
+  .filter((g) => g.items.length > 0);
 const hasConfig = setup.length > 0 || overrides.length > 0;
 const configSummary = [
   setup.length > 0 && t('notes.config.setup', { n: setup.length }),
-  overrides.length > 0 && t('notes.config.overrides', { n: overrides.length }),
+  ...overrideGroups.map((g) => t(`notes.config.${g.kind}`, { n: g.items.length })),
 ].filter(Boolean).join(' · ');
-const shellArg = (arg) => (/^[-\w./:=@,+]+$/.test(arg) ? arg : "'" + arg.replaceAll("'", "'\\''") + "'");
-const overrideCmd = (o) => ['flatpak', 'override', '--user', ...o.args.map(shellArg), app.id].join(' ');
-const overrideCmdWrapped = (o) =>
-  ['flatpak override --user', ...o.args.map(shellArg), app.id].join(' \\\n  ');
+// A permission a narrowing entry takes away links to that entry.
+const narrowerOf = new Map();
+for (const o of overrides) for (const key of o.narrows) if (!narrowerOf.has(key)) narrowerOf.set(key, o.id);
+const kindTone = { narrow: 'ok', enable: 'warn', tool: 'brand' };
+const kindIcon = { narrow: 'shield', enable: 'key', tool: 'wrench' };
+const sourceName = (source) => (source === 'mise' ? 'mise' : t(`notes.config.source.${source}`));
 
 // ---------- vs Flathub ----------
 const overlap = details.flathub_overlap;
@@ -275,6 +305,16 @@ const dot = 'mt-px grid h-6 w-6 shrink-0 place-items-center rounded-lg';
                           </details>
                         )}
                       </div>
+                      {narrowerOf.has(permissionKey(p)) && (
+                        <a
+                          href={`#override-${narrowerOf.get(permissionKey(p))}`}
+                          data-notes-goto="config"
+                          data-notes-target={`override-${narrowerOf.get(permissionKey(p))}`}
+                          class:list={['inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold hover:no-underline hover:brightness-95', tones.ok]}
+                        >
+                          <Icon name="shield" size={12} strokeWidth={2.4} />{t('notes.perm.narrow')}
+                        </a>
+                      )}
                     </div>
                   ))}
                 </div>
@@ -410,7 +450,7 @@ const dot = 'mt-px grid h-6 w-6 shrink-0 place-items-center rounded-lg';
           )}
 
           {row.id === 'config' && (
-            <>
+            <div data-overrides data-app-id={app.id}>
               {setup.length > 0 && (
                 <>
                   <div class={groupLabel}>{t('detail.catalog.host_setup')}</div>
@@ -422,42 +462,113 @@ const dot = 'mt-px grid h-6 w-6 shrink-0 place-items-center rounded-lg';
                   ))}
                 </>
               )}
-              {overrides.length > 0 && (
+              {overrideGroups.map((g) => (
                 <>
-                  <div class={groupLabel}>{t('detail.about.hint.overrides')}</div>
-                  {overrides.map((o) => (
-                    <div class="mx-2 mt-1.5 rounded-xl border border-line px-4 py-3" id={`override-${o.id}`}>
+                  <div class={groupLabel}>
+                    <span>{t(`notes.config.group.${g.kind}`)}</span>
+                    <span class="font-normal tracking-normal normal-case">{t(`notes.config.group.${g.kind}.hint`)}</span>
+                  </div>
+                  {g.items.map((o) => (
+                    <div
+                      id={`override-${o.id}`}
+                      data-override={JSON.stringify({ args: o.args, input: o.input ?? null, placeholder: o.placeholder, restore: o.restore_env ?? {} })}
+                      class:list={[
+                        'mx-2 mt-1.5 scroll-mt-20 rounded-xl border px-4 py-3 transition-shadow',
+                        o.kind === 'enable' ? 'border-amber-500/45' : 'border-line',
+                      ]}
+                    >
                       <div class="flex items-start gap-3">
-                        <p class="min-w-0 flex-1 text-[14px]">{localized(o.detail)}</p>
+                        <span class:list={[dot, 'h-7 w-7', tones[kindTone[o.kind]]]}>
+                          <Icon name={kindIcon[o.kind]} size={14} strokeWidth={2.2} />
+                        </span>
+                        <div class="min-w-0 flex-1">
+                          {o.title ? (
+                            <>
+                              <div class="flex flex-wrap items-center gap-2 text-[15px] font-semibold">
+                                {localized(o.title)}
+                                {o.source && (
+                                  <span class="rounded-full bg-surface px-2 py-px text-[11.5px] font-normal text-muted">
+                                    {t('notes.config.from', { name: sourceName(o.source) })}
+                                  </span>
+                                )}
+                              </div>
+                              <p class="mt-1 text-[13.5px] leading-relaxed text-ink/80">{localized(o.detail)}</p>
+                            </>
+                          ) : (
+                            <p class="text-[14px]">{localized(o.detail)}</p>
+                          )}
+                          {o.docs && (
+                            <a href={localizePath('/' + o.docs.replace(/\.md$/, '/'), lang)} class="mt-1 inline-block text-[12.5px] font-medium text-brand hover:underline">
+                              {t('notes.config.docs')}
+                            </a>
+                          )}
+                          {o.permissions.length > 0 && (
+                            <div class="mt-2.5 flex flex-wrap items-center gap-1.5 text-xs text-muted">
+                              <span>{t('notes.config.grants')}</span>
+                              {o.permissions.map((permission) => {
+                                const { label } = permissionText(lang, permission);
+                                return (
+                                  <span class:list={['rounded-md px-2 py-0.5 text-[11.5px] font-semibold', permission.level === 'warning' ? tones.bad : tones.warn]}>
+                                    {permission.writable ? t('perm.read_write', { label }) : label}
+                                  </span>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
                         <button
                           type="button"
-                          data-copy={overrideCmd(o)}
-                          class="shrink-0 cursor-pointer rounded-lg border border-line px-3 py-1 text-[12.5px] font-semibold text-brand transition hover:border-brand/50 hover:bg-brand/5"
+                          data-override-copy
+                          data-copied={t('notes.config.copied')}
+                          class="min-h-8 shrink-0 cursor-pointer rounded-lg border border-line px-3 text-[12.5px] font-semibold text-brand transition hover:border-brand/50 hover:bg-brand/5"
                         >
                           {t('notes.config.copy')}
                         </button>
                       </div>
-                      {(o.permissions ?? []).length > 0 && (
-                        <ul class="mt-2.5 flex flex-wrap gap-1.5">
-                          {o.permissions.map((permission) => {
-                            const { label } = permissionText(lang, permission);
-                            return (
-                              <li class:list={['rounded-md px-2 py-0.5 text-[11.5px] font-semibold', permission.level === 'warning' ? tones.bad : tones.warn]}>
-                                {permission.writable ? t('perm.read_write', { label }) : label}
-                              </li>
-                            );
-                          })}
-                        </ul>
-                      )}
-                      <details class="mt-2">
-                        <summary class="cursor-pointer text-xs text-muted hover:text-ink">{t('notes.config.show_cmd')}</summary>
-                        <pre class="mt-2 overflow-x-auto rounded-lg bg-surface px-3 py-2.5 font-mono text-xs leading-relaxed whitespace-pre-wrap break-all select-all" dir="ltr"><code>{overrideCmdWrapped(o)}</code></pre>
-                      </details>
+                      <div class="mt-3 sm:ml-10">
+                        {o.input && (
+                          <label class="mb-3 flex flex-col gap-1 text-[12.5px] text-muted">
+                            {t(`notes.config.input.${o.input}`)}
+                            <input
+                              type="text"
+                              data-override-input
+                              value={o.initial}
+                              placeholder={o.hint}
+                              spellcheck="false"
+                              autocomplete="off"
+                              dir="ltr"
+                              class="rounded-lg border border-line bg-canvas px-2.5 py-2 font-mono text-[13px] text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand"
+                            />
+                          </label>
+                        )}
+                        <div role="tablist" class="inline-flex gap-0.5 rounded-lg bg-surface p-0.5">
+                          <button type="button" role="tab" aria-selected="true" data-override-tab="on" class="cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium text-muted aria-selected:bg-canvas aria-selected:text-ink">
+                            {t(o.kind === 'narrow' ? 'notes.config.tab.narrow' : 'notes.config.tab.on')}
+                          </button>
+                          <button type="button" role="tab" aria-selected="false" data-override-tab="off" class="cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium text-muted aria-selected:bg-canvas aria-selected:text-ink">
+                            {t('notes.config.tab.off')}
+                          </button>
+                        </div>
+                        <pre class="mt-2 overflow-x-auto rounded-lg bg-surface px-3 py-2.5 font-mono text-xs leading-relaxed whitespace-pre-wrap break-all" dir="ltr"><code data-override-cmd="on">{o.onCmd}</code><code data-override-cmd="off" hidden>{o.offCmd}</code></pre>
+                      </div>
                     </div>
                   ))}
                 </>
+              ))}
+              {overrides.length > 0 && (
+                <div class="mx-2 mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-line px-2 pt-2.5 text-[12.5px] text-muted">
+                  <span>
+                    {t('notes.config.parkland_before')}
+                    <a href={localizePath('/apps/org.flatpark.Parkland/', lang)} class="font-medium text-brand hover:underline">Parkland</a>
+                    {t('notes.config.parkland_after')}
+                  </span>
+                  <span>
+                    {t('notes.config.reset')}
+                    <code class="font-mono text-xs break-all" dir="ltr">flatpak override --user --reset {app.id}</code>
+                  </span>
+                </div>
               )}
-            </>
+            </div>
           )}
 
           {row.id === 'flathub' && (
@@ -526,19 +637,75 @@ const dot = 'mt-px grid h-6 w-6 shrink-0 place-items-center rounded-lg';
 <script>
   // "See Optional setup" inside the permissions row, and the header's
   // "vs Flathub" chip, open their row; the colour legend toggles in place.
+  import { entryArgs, overrideCommand, undoArgs } from '../lib/override-cmd.mjs';
+
+  // Each override card: its input rebuilds both commands, the tabs switch
+  // between turning it on and restoring the default, and Copy copies the one
+  // shown, on one line.
+  function bindOverrides(box: HTMLElement, signal: AbortSignal) {
+    const appId = box.dataset.appId ?? '';
+    for (const card of box.querySelectorAll<HTMLElement>('[data-override]')) {
+      const entry = JSON.parse(card.dataset.override ?? '{}');
+      const input = card.querySelector<HTMLInputElement>('[data-override-input]');
+      const codes = {
+        on: card.querySelector<HTMLElement>('[data-override-cmd="on"]'),
+        off: card.querySelector<HTMLElement>('[data-override-cmd="off"]'),
+      };
+      const tabs = card.querySelectorAll<HTMLButtonElement>('[data-override-tab]');
+      const copy = card.querySelector<HTMLButtonElement>('[data-override-copy]');
+      let shown: 'on' | 'off' = 'on';
+      const argsNow = () => {
+        const args = entryArgs(entry, input?.value ?? '', entry.placeholder);
+        return { on: args, off: undoArgs(args, entry.restore) };
+      };
+      const refresh = () => {
+        const args = argsNow();
+        if (codes.on) codes.on.textContent = overrideCommand(args.on, appId, { wrap: true });
+        if (codes.off) codes.off.textContent = overrideCommand(args.off, appId, { wrap: true });
+      };
+      input?.addEventListener('input', refresh, { signal });
+      for (const tab of tabs) {
+        tab.addEventListener('click', () => {
+          shown = tab.dataset.overrideTab === 'off' ? 'off' : 'on';
+          for (const other of tabs) other.setAttribute('aria-selected', String(other === tab));
+          if (codes.on) codes.on.hidden = shown !== 'on';
+          if (codes.off) codes.off.hidden = shown !== 'off';
+        }, { signal });
+      }
+      copy?.addEventListener('click', async () => {
+        const text = overrideCommand(argsNow()[shown], appId);
+        const label = copy.textContent;
+        try {
+          await navigator.clipboard.writeText(text);
+          copy.textContent = copy.dataset.copied ?? label;
+          setTimeout(() => { copy.textContent = label; }, 1500);
+        } catch {
+          // No clipboard (insecure context): the command is on screen to select.
+        }
+      }, { signal });
+    }
+  }
+
   let notesAC: AbortController | null = null;
   function initNotes() {
     notesAC?.abort();
     notesAC = new AbortController();
+    const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
     for (const link of document.querySelectorAll<HTMLAnchorElement>('[data-notes-goto]')) {
       link.addEventListener('click', (e) => {
         const row = document.querySelector<HTMLDetailsElement>(`[data-notes-row="${link.dataset.notesGoto}"]`);
         if (!row) return;
         e.preventDefault();
         row.open = true;
-        row.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        const target = link.dataset.notesTarget ? document.getElementById(link.dataset.notesTarget) : null;
+        (target ?? row).scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: target ? 'center' : 'nearest' });
+        if (target) {
+          target.classList.add('ring-3', 'ring-emerald-500/25');
+          setTimeout(() => target.classList.remove('ring-3', 'ring-emerald-500/25'), 1200);
+        }
       }, { signal: notesAC.signal });
     }
+    for (const box of document.querySelectorAll<HTMLElement>('[data-overrides]')) bindOverrides(box, notesAC.signal);
     for (const toggle of document.querySelectorAll<HTMLButtonElement>('[data-notes-legend-toggle]')) {
       const legend = toggle.closest('details')?.querySelector<HTMLElement>('[data-notes-legend]');
       if (!legend) continue;

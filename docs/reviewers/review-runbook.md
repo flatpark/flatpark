@@ -231,7 +231,7 @@ artifact provenance tier (1/2/3).
   A new bridge script that forwards every host command → request changes.
 - **Optional capabilities are opt-in, not pre-granted:** a broad permission that
   the app's *core* feature doesn't need must be absent from `finish-args` and
-  instead documented as a `flatpak override` command in the metainfo description
+  instead offered as a `catalog.optional_overrides` entry
   (see `org.electerm.Electerm`). A broad grant kept in `finish-args` needs a
   written justification in the PR body → warn if missing. AI agent apps (AI
   IDEs, coding agents, general agent workspaces) are the exception: they get
@@ -265,9 +265,11 @@ artifact provenance tier (1/2/3).
   there is no public repository, verify the vendor or named author.
   Missing, generic, misleading or wrong → request changes.
 - **Metainfo description** ([rules](../packagers/basics.md#the-metainfo-and-the-version)):
-  the first sentence explains what the app does, packaging disclosures are
-  retained after it, and each complete command example is wrapped in `<code>`.
-  Wrong → request changes.
+  the first sentence explains what the app does, it only introduces the app
+  and closes with the community-package line, and each complete command
+  example is wrapped in `<code>`. Sandbox permissions, `flatpak override`
+  commands for this app, mise or SDK extension notes and host setup in it →
+  request changes: they belong in `flatpark.yml`.
 - **Search metadata** ([rules](../packagers/basics.md#flatparkyml)):
   check that `catalog.tags` and `.desktop` `Keywords=` cover useful search terms
   for their respective search contexts. Flag missing important terms and
@@ -493,7 +495,7 @@ open source · 2 = closed source · ★ = all.
 | 3.7 | Manifest | `update.command` is a simple relative script path | ★ | | |
 | 3.7b | Manifest | Resolver picks the newest release (`releases/latest`, or list walk sorted by date/version with skips explained); pr-checks `resolver-check` green; any `stale_ignore` justified | ★ | | |
 | 3.8 | Manifest | download host = official vendor domain / upstream, not submitter account | ★ | | |
-| 3.9 | Manifest | Optional caps not pre-granted: documented as `flatpak override` in metainfo; any broad grant kept in `finish-args` justified in the PR | ★ | | |
+| 3.9 | Manifest | Optional caps not pre-granted: offered as `catalog.optional_overrides`; any broad grant kept in `finish-args` justified in the PR | ★ | | |
 | 3.10 | Manifest | PR body says honestly what was built, installed, launched and used, and what wasn't tested | ★ | | |
 | 3.10a | Manifest | New listing or significant packaging change with irreversible failure consequences: relevant [failure-scenario tests](testing-playbook.md#applications-with-irreversible-failure-consequences) confirmed on the packaged build | ★ | | |
 | 3.10b | Manifest | Support links: `bugtracker` is FlatPark's prefilled bug form for the app id (audit enforces); `catalog.upstream_issues`, if set, is upstream's own https tracker; `help` / `contact` don't send users to an upstream that hasn't approved the package (manual/docs OK) | ★ | | |

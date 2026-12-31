@@ -424,6 +424,14 @@ catalog:
     - id: valid
       args: ["--env=EMPTY=", "--env=ALSO_VALID=a=b", "--filesystem=~/Steam Library:ro", "--socket=wayland"]
       detail: {en: Test valid context options.}
+    - id: folders
+      title: {en: Only some folders, zh-Hans: 只开放部分文件夹}
+      detail: {en: Keeps the folders you pick.}
+      args: ["--nofilesystem=home"]
+      input: folders
+    - id: folders-only
+      detail: {en: Gives the folders you pick.}
+      input: folders
   upstream_stance: {stance: neutral, url: "https://example.org/discussion/1", note: {en: No reply yet.}}
   flathub_overlap: {flathub_id: org.example.Other, dedupe_recommend: keep-both, reason: {en: Runs alongside., zh-Hans: 可以并存。}}
   tested:
@@ -454,6 +462,10 @@ EOF
     'optional_overrides: [{id: bad, args: ["--filesystem=xdg-config/../other"], detail: {en: Invalid}}]' \
     'optional_overrides: [{id: bad, args: ["--filesystem=xdg-download:typo"], detail: {en: Invalid}}]' \
     'optional_overrides: [{id: bad, args: ["--nofilesystem=host:reset"], detail: {en: Invalid}}]' \
+    'optional_overrides: [{id: mise-off, args: ["--env=FLATPARK_MISE=off"], detail: {en: Reserved}}]' \
+    'optional_overrides: [{id: bad, args: ["--device=all"], detail: {en: Invalid}, input: sdk-extensions}]' \
+    'optional_overrides: [{id: bad, args: ["--device=all"], detail: {en: Invalid}, title: Plain}]' \
+    'optional_overrides: [{id: bad, detail: {en: No args and no input}}]' \
     'known_limitations: [{en: ""}]' \
     'known_bugs: [1, 1]' \
     'known_bugs: ["1"]' \

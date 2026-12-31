@@ -144,7 +144,7 @@ Check at least:
   - **Packaging:** the download used, the runtime, anything around the vendor's
     build (wrapper settings, prebuilt stacks, extra downloads).
   - **Sandbox:** the permissions granted and why; the ones left out, with the
-    `flatpak override` lines in the metainfo that turn them on.
+    `catalog.optional_overrides` entries that turn them on.
   - **Tested:** what you did with the app, and what you couldn't (an account,
     hardware, a desktop you don't run).
   - **Screenshots:** where they come from (the upstream page, or, when

@@ -226,7 +226,10 @@ packaging:                    # anything beyond a plain launch
 
 Use these optional keys under `catalog` when the package has verified setup
 requirements, a local browser UI, optional permissions, limitations, tracked
-bugs, recorded test results or a known upstream position. Keep detailed instructions in AppStream metainfo for other software centres.
+bugs, recorded test results or a known upstream position. Setup steps and
+optional changes live here and nowhere else: the metainfo only introduces the
+app ([the metainfo](#the-metainfo-and-the-version)), and the app page shows
+these as its notes.
 
 ```yaml
 catalog:
@@ -240,10 +243,22 @@ catalog:
       zh-Hans: 启动应用后，在浏览器中打开此地址。
   optional_overrides:
     - id: downloads-access
+      title:
+        en: Read your downloads
+        zh-Hans: 读取下载文件夹
       detail:
-        en: Allow read access to downloads.
-        zh-Hans: 允许读取下载文件夹。
+        en: Lets the app open files from your downloads folder.
+        zh-Hans: 允许应用打开下载文件夹里的文件。
       args: ["--filesystem=xdg-download:ro"]
+    - id: limit-home
+      title:
+        en: Only your project folders
+        zh-Hans: 只开放项目文件夹
+      detail:
+        en: Replaces access to your whole home folder with the folders you choose.
+        zh-Hans: 收回整个主目录的权限，只开放你选的文件夹。
+      args: ["--nofilesystem=home"]
+      input: folders
   known_limitations:
     - en: Launch at login is unavailable.
       zh-Hans: 无法在登录时自动启动。
@@ -271,20 +286,41 @@ catalog:
 
 - `host_setup` lists steps that are necessary on the host for the app or a
   named feature to work. Name the feature when the requirement only applies to
-  it. Keep optional tuning in metainfo.
+  it. A step on other apps belongs here too, such as the override each browser
+  needs to reach the app; optional changes to this app are `optional_overrides`.
 - `web_ui.url` is the package's default browser address, including any port
   and path, using HTTP(S) on `localhost`, `127.0.0.1` or `[::1]`.
   Use it for GUI apps with a browser interface too. The optional `launch`
   note should explain whether the launcher opens the browser or the user
   needs to open it and describe any prerequisites such as loading a model.
-- `optional_overrides` lists user-selectable enhancements. Each entry has a
-  stable, unique lowercase kebab-case `id`, a localized `detail`, and an
-  `args` list of literal Flatpak context options in `--option=value` form.
-  Use one argv element per item. Omit scope flags, the app ID, reset commands
-  and paths that users would have to replace. The public `/catalog.json`
-  exposes these entries as `apps[].optional_overrides` for Parkland, with an
-  additional `permissions` array derived from the same caution and warning
-  classifications as default grants. Entries in that array carry English
+- `optional_overrides` lists the changes a user may make to the app's
+  sandbox: narrowing a default grant, turning on what was left out, trying
+  without a [workaround variable](#workaround-variables-are-explained-in-an-override).
+  Each entry has a stable, unique lowercase kebab-case `id`, a short localized
+  `title`, a localized `detail` saying what it does and what it costs, and an
+  `args` list of literal Flatpak context options in `--option=value` form, one
+  argv element per item. Omit scope flags, the app ID and reset commands: the
+  site builds the command that turns the entry on and the one that restores
+  the default from `args`.
+  - Where the user picks the folders, as when narrowing home to their
+    projects, set `input: folders`; `args` may then be left out. The site
+    shows a placeholder to replace and Parkland a folder picker; each folder
+    adds a `--filesystem=<folder>` after `args`. No other paths that users
+    would have to replace.
+  - An entry whose `args` only take grants away (`--nofilesystem`,
+    `--nodevice`, `--unshare`…) is shown as narrowing access, and restoring
+    it gives back only what it took. Any other entry is shown as turning
+    something on, with the caution and warning permissions it grants.
+  - Shared components bring their own entries, which no package writes: an
+    app that mounts `org.flatpark.Mise` gets `mise-off`, and one built with
+    the shared SDK extension launcher gets `sdk-extensions`
+    (`scripts/lib/component-overrides.mjs`). Their IDs are reserved.
+
+  The public `/catalog.json` exposes these entries, the components' included
+  (with `source` naming the component), as `apps[].optional_overrides` for
+  Parkland, with an additional `permissions` array derived from the same
+  caution and warning classifications as default grants, and `restore_env`
+  holding the package's own value of any variable an entry sets. Entries in that array carry English
   labels and localization keys, and mark writable filesystem access explicitly.
   Before applying an override, show its purpose, exact arguments and permission
   disclosures, then ask for consent. Apply it only to an installation with
@@ -401,8 +437,9 @@ modules:
   `/app` contains real binaries (not just scripts), add `strip: true` as well,
   or the ref grows instead of shrinking.
 - **`finish-args`** are the smallest set that lets the core feature work, with
-  a comment on each group. Optional extras are documented as `flatpak override`
-  commands in the metainfo, not granted; see [permissions](permissions.md).
+  a comment on each group. Optional extras are offered as
+  [`catalog.optional_overrides`](#app-detail-metadata), not granted; see
+  [permissions](permissions.md).
 
 ### `apply_extra.sh`
 
@@ -496,7 +533,7 @@ a comment saying why it isn't in the manifest:
 - a choice made at launch, such as Wayland or X11 by `WAYLAND_DISPLAY`;
 - `unset` of a variable that leaks in from the host (`ELECTRON_RUN_AS_NODE`).
 
-#### Workaround variables are explained in the metainfo
+#### Workaround variables are explained in an override
 
 A variable that works around a bug (a renderer, a display backend, a locale) is
 right for the app and driver versions it was tested with. When either changes,
@@ -504,35 +541,48 @@ it can stop being needed or start doing harm.
 
 - Grep the app's startup code for the variable first. An app that sets it
   itself needs nothing from the package.
-- When the package sets one, the metainfo says what it does, what removing it
-  costs, and how to try without it. A variable left out on purpose, for
-  hardware where it helps, gets the same: the symptom and the override that
-  fixes it.
+- When the package sets one, an [`optional_overrides`](#app-detail-metadata)
+  entry says what it does and what removing it costs, and tries without it. A
+  variable left out on purpose, for hardware where it helps, gets the same:
+  the symptom, and an entry that sets it.
 
-```xml
-<p>This package sets WEBKIT_DISABLE_DMABUF_RENDERER=1, which avoids a blank
-   window on some GPUs but renders more slowly. To try GPU rendering:
-   <code>flatpak override --user --env=WEBKIT_DISABLE_DMABUF_RENDERER=0 com.example.App</code>.
-   To go back: <code>flatpak override --user --reset com.example.App</code>.</p>
+```yaml
+catalog:
+  optional_overrides:
+    - id: gpu-rendering
+      title:
+        en: Try GPU rendering
+      detail:
+        en: >-
+          This package sets WEBKIT_DISABLE_DMABUF_RENDERER=1, which avoids a
+          blank window on some GPUs but renders more slowly. This turns GPU
+          rendering back on.
+      args: ["--env=WEBKIT_DISABLE_DMABUF_RENDERER=0"]
 ```
 
-Undo with `--reset`, or by setting the package's value again.
-`--unset-env=NAME` doesn't restore the package's value: it removes the
-variable from the app's environment altogether.
+Restoring the default sets the package's value again; the site takes it from
+`finish-args`. `--unset-env=NAME` would not: it removes the variable from the
+app's environment altogether.
 
 Variables that are part of how the package works (`TMPDIR`, a data directory)
-need the manifest comment only; the metainfo mentions one only when a user
-might want it changed, such as an update check turned off.
+need the manifest comment only; one gets an entry only when a user might want
+it changed, such as an update check turned off.
 
 ### The metainfo and the version
 
 Flatpak has no version field for extra-data. **The version lives in the
 metainfo**, as the newest `<release version="…" date="…">` entry, and that is
 what the updater compares against. A new package starts with one `<release>`
-for the version it pins. The description is shown on the app's page, so it is
-also where opt-in `flatpak override` commands, the
-[workaround variables](#workaround-variables-are-explained-in-the-metainfo)
-and any disclosed change go.
+for the version it pins.
+
+The description is the app's introduction, on the site and in GNOME Software
+and KDE Discover: what the app is and does, and the community-package line.
+Everything about using the package lives in `flatpark.yml`: setup steps,
+[optional overrides](#app-detail-metadata) and
+[workaround variables](#workaround-variables-are-explained-in-an-override)
+are catalog details, sandbox permissions and their reasons come from the
+manifest and `policy.dangerous_permissions`, and the description repeats none
+of them.
 
 The rest of the metainfo:
 
@@ -555,10 +605,15 @@ The rest of the metainfo:
   upstream author; proprietary extension payloads are credited to the vendor,
   not the extension's packaging repo. Keep community-packaging disclosures
   in the description, not in the developer field.
-- **Lead with what the app does.** Start the first description paragraph with
-  a concise sentence explaining the app's main purpose: the site shows it in
-  "About this app". Put packaging disclosures and usage instructions after it.
-- **Say it is a community package**: it repackages the official upstream build
+- **Introduce the app, nothing else.** Start with a concise sentence
+  explaining the app's main purpose: a first paragraph of up to 200
+  characters is the lead of "About this app". Then what it does (a short list
+  works well), and close with the community-package line. Leave out the
+  sandbox permissions, `flatpak override` commands for this app, mise and SDK
+  extension notes and host setup: each has its place in `flatpark.yml` (see
+  above). A description taller than about ten lines is folded on the page; aim
+  for under about 800 characters.
+- **Say it is a community package**, in one closing sentence: it repackages the official upstream build
   unmodified. A closed-source package that injects code says what it injects
   instead of "unmodified". A package from a [build repository](#build-repositories)
   names that repository and points its support links there.
@@ -571,9 +626,8 @@ The rest of the metainfo:
   `xml:lang` tags count for which site language is listed in
   `site/src/i18n/config.mjs` (`appstream`).
 - **Wrap commands in `<code>` tags.** Put each complete command, including its
-  arguments, in its own tag, with surrounding prose and punctuation outside.
-  The site uses this markup to detect `flatpak run` and `flatpak override`
-  commands for the CLI and optional overrides hints.
+  arguments, in its own tag, with surrounding prose and punctuation outside,
+  such as how a command-line tool is run (`flatpak run --command=<name> <id>`).
 - **Support links** go where someone knows about the package. `help` is the
   site's Support row. The metainfo `bugtracker` is not only for our site:
   GNOME Software and KDE Discover show it as their "Report an issue" button.
