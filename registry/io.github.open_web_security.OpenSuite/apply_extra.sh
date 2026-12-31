@@ -35,9 +35,9 @@ esac
 [ -x stage/AppRun ] || { echo "AppRun missing after unpack" >&2; exit 1; }
 [ -x stage/usr/bin/OpenSuite ] || { echo "OpenSuite launcher missing after unpack" >&2; exit 1; }
 ls stage/usr/lib/app/opensuite_*.jar >/dev/null 2>&1 || { echo "release jar missing after unpack" >&2; exit 1; }
-# Upstream's ARM64 AppImage omits browser/ (it expects host Chromium, which
-# Flatpak cannot see). Stage Chrome for Testing linux-arm64 into the exact
-# paths EmbeddedBrowser.java and the checks below expect.
+# Upstream's arm64 AppImage omits browser/ (it expects host Chromium, which
+# Flatpak cannot see). Stage the Chrome for Testing linux-arm64 extra-data at
+# the x86_64 AppImage's paths, so one layout serves both arches.
 if [ ! -x stage/usr/lib/browser/chrome-linux/chrome ] && [ -f chrome.zip ]; then
     [ -f chromedriver.zip ] || { echo "missing extra-data: chromedriver.zip" >&2; exit 1; }
     rm -rf stage-browser stage/usr/lib/browser
