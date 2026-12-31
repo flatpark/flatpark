@@ -1,0 +1,66 @@
+id: io.github.dcore_labs.LoreCraft
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+command: lorecraft
+separate-locales: false
+build-options:
+  no-debuginfo: true
+# Upstream publishes no Flatpak and no app id of its own; the id is the
+# reverse-DNS of the GitHub project. The binaries need only glibc and
+# libasound from the runtime.
+finish-args:
+  # Native Rust/egui app on winit; libwayland, libX11/xcb, xkbcommon and the
+  # EGL/GL loaders are dlopen()ed from the runtime.
+  - --socket=wayland
+  - --socket=fallback-x11
+  # X11 shared memory (MIT-SHM) for the X11 fallback.
+  - --share=ipc
+  # OpenGL rendering (glow).
+  - --device=dri
+  # Audio materials play through rodio/cpal's ALSA backend, which the
+  # runtime's ALSA config routes to PulseAudio/PipeWire.
+  - --socket=pulseaudio
+  # New/Open/Save and material pickers go through the file-chooser portal.
+  # Materials are copied into a <project>_assets/ folder next to the project
+  # file, which a portal-granted single file can't create; Documents is
+  # granted so projects kept there work fully.
+  - --filesystem=xdg-documents
+  # Deliberately not granted:
+  #   --share=network          -> offline app, nothing to reach
+  #   --filesystem=home / host -> everything else goes through the portals
+modules:
+  - name: lorecraft
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 lorecraft-wrapper /app/bin/lorecraft
+      - install -Dm755 lorecraft-cli-wrapper /app/bin/lorecraft-cli
+      - install -Dm755 lorecraft-mcp-wrapper /app/bin/lorecraft-mcp
+      - install -Dm644 io.github.dcore_labs.LoreCraft.desktop /app/share/applications/io.github.dcore_labs.LoreCraft.desktop
+      - install -Dm644 io.github.dcore_labs.LoreCraft.metainfo.xml /app/share/metainfo/io.github.dcore_labs.LoreCraft.metainfo.xml
+      - install -Dm644 io.github.dcore_labs.LoreCraft.png /app/share/icons/hicolor/512x512/apps/io.github.dcore_labs.LoreCraft.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: lorecraft.tar.gz
+        only-arches:
+          - x86_64
+        url: https://github.com/dcore-labs/LoreCraft/releases/download/v0.3.2/lorecraft-v0.3.2-linux-x86_64.tar.gz
+        sha256: c6fec0a2ad80fd9933ec275da98020df5f171e626407c4d0fca1e5eda7cf9203
+        size: 9016763
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: lorecraft-wrapper
+      - type: file
+        path: lorecraft-cli-wrapper
+      - type: file
+        path: lorecraft-mcp-wrapper
+      - type: file
+        path: io.github.dcore_labs.LoreCraft.desktop
+      - type: file
+        path: io.github.dcore_labs.LoreCraft.metainfo.xml
+      - type: file
+        path: io.github.dcore_labs.LoreCraft.png
