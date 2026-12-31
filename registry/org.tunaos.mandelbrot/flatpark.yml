@@ -1,0 +1,52 @@
+id: org.tunaos.mandelbrot
+name: Mandelbrot
+summary: Chat on Matrix
+website: https://github.com/tuna-os/gtk-office-suite/tree/main/mandelbrot
+source_url: https://github.com/tuna-os/gtk-office-suite
+developer:
+  type: organization
+  github: tuna-os
+build:
+  manifest: org.tunaos.mandelbrot.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64, aarch64]
+catalog:
+  upstream_issues: https://github.com/tuna-os/gtk-office-suite/issues
+  category: Communication
+  subcategories: [chat]
+  upstream_approved: true
+  tags:
+    - Matrix
+    - Chat
+    - Messaging
+    - Encryption
+    - Fractal
+    - GNOME
+  known_limitations:
+    - en: The interface is in English only (US or British); the release carries no other translations.
+      zh-Hans: 界面只有英语（美式或英式）；发布包不含其他翻译。
+update:
+  command: ./resolve-update.sh
+  # Keeps Matrix account sessions and end-to-end encryption keys.
+  review: "keeps Matrix account sessions and encryption keys"
+  # The repository also releases the office suite (v*) and Lifafa (lifafa-v*).
+  stale_ignore: '^(v[0-9]|lifafa-v)'
+# The update sweep fetches this file from source_url's default branch and opens
+# an issue when its finish-args or modules differ. It does not edit this package.
+upstream:
+  manifest: mandelbrot/org.tunaos.mandelbrot.json
+  # Upstream's modules are all built into the extra-data release tarball.
+  accept_missing_modules:
+    - grass
+    - protobuf-c
+    - libshumate
+    - hunspell-en-us
+    - hunspell-en-gb
+    - suite-convert
+    - fractal
+  accept_extra_modules:
+    # The app module: wrapper plus the extra-data release tarball.
+    - mandelbrot
+policy:
+  proprietary: false
