@@ -2,6 +2,7 @@
 # the extra-data pins, and opens a PR when anything moved. No signing key or R2
 # creds here — it only reads public URLs and opens a PR, which it then merges
 # itself (see the auto-merge block below) and dispatches publish.yml for.
+# Apps whose updates wait for a tester get a PR each instead (the split step).
 #
 # This is the pull-mode safety net. The fast path is upstream-publish.yml:
 # upstream CI pings us on release and update-app.yml opens a single-app PR
@@ -133,6 +134,43 @@ jobs:
           echo "changed=${kept# }" >> "$GITHUB_ENV"
           echo "held=${held# }" >> "$GITHUB_ENV"
           echo "held back: ${held:-<none>}"
+      # Some updates unpack fine and still break the app: Debian/RPM libraries
+      # filled in beside upstream's build that the new version outgrows,
+      # encryption or sync that touches the user's data, a major version. Those
+      # leave the batch for a PR of their own with the needs-testers label, and
+      # wait for a person (scripts/update/needs-review.sh says which and why;
+      # open-review-pr.sh opens or refreshes the PR).
+      - name: Split off updates that wait for a tester
+        if: env.changed != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          kept="" review="" review_failed=""
+          for id in $changed; do
+            if ! reason="$(./scripts/update/needs-review.sh "$id")"; then
+              # Unknown is not "fine": keep it out of the unattended merge.
+              echo "::warning title=needs-review failed for $id::keeping this pin out of the batch"
+              git checkout -- "registry/$id/"; git clean -fdq -- "registry/$id/"
+              review_failed="$review_failed $id"
+              continue
+            fi
+            if [ -z "$reason" ]; then
+              kept="$kept $id"
+              continue
+            fi
+            echo "::group::review PR for $id ($reason)"
+            if pr="$(./scripts/update/open-review-pr.sh "$id" "$reason")"; then
+              review="$review $id${pr:+:$pr}"
+            else
+              echo "::warning title=review PR failed for $id::keeping this pin out of the batch"
+              review_failed="$review_failed $id"
+            fi
+            echo "::endgroup::"
+          done
+          echo "changed=${kept# }" >> "$GITHUB_ENV"
+          echo "review=${review# }" >> "$GITHUB_ENV"
+          echo "review_failed=${review_failed# }" >> "$GITHUB_ENV"
+          echo "waiting for a tester: ${review:-<none>}"
       - name: Open / update PR if pins changed, then merge it
         env:
           GH_TOKEN: ${{ github.token }}
@@ -167,6 +205,15 @@ jobs:
           if [ -n "${held:-}" ]; then
             held_md="$(for id in $held; do printf -- '- `%s`\n' "$id"; done)"
             body="$(printf '%s\n\n**Held back — the new upstream artifact does not unpack:**\n\n%s\n\nThese keep their current pin. Their `apply_extra.sh` needs a look before the update can ship.' "$body" "$held_md")"
+          fi
+          if [ -n "${review:-}" ]; then
+            review_md="$(for e in $review; do
+                           case "$e" in
+                             *:*) printf -- '- `%s` #%s\n' "${e%%:*}" "${e#*:}" ;;
+                             *)   printf -- '- `%s` (this version was turned down before)\n' "$e" ;;
+                           esac
+                         done)"
+            body="$(printf '%s\n\n**Waiting for a tester, each on its own PR:**\n\n%s' "$body" "$review_md")"
           fi
 
           # Create this run's PR, or refresh it if the branch somehow already has one
@@ -313,8 +360,9 @@ jobs:
             ./scripts/update/held-back-alert.sh "$id"
           done
 
-          # Apps whose new payload verified this run are healthy by definition.
-          for id in ${changed:-}; do
+          # Apps whose new payload verified this run are healthy by definition,
+          # including the ones now waiting for a tester.
+          for id in ${changed:-} $(for e in ${review:-}; do printf '%s ' "${e%%:*}"; done); do
             ./scripts/ci/alert.sh resolve "update-check/$id" \
               "The new payload for \`$id\` unpacks again; its pin refreshed."
           done
@@ -359,8 +407,9 @@ jobs:
       # Last, so a held-back app still gets its PR opened for the apps that passed.
       # A red daily run is the point: an upstream that repackaged needs a human.
       - name: Fail if any pin was held back, failed to resolve, or is behind
-        if: env.held != '' || env.failed != '' || env.stale != ''
+        if: env.held != '' || env.failed != '' || env.stale != '' || env.review_failed != ''
         run: |
+          [ -z "${review_failed:-}" ] || echo "could not route to a review PR (kept off the batch): $review_failed" >&2
           [ -z "${held:-}" ] || echo "held back — apply_extra failed against the new payload: $held" >&2
           [ -z "${failed:-}" ] || echo "failed to resolve: $failed" >&2
           [ -z "${stale:-}" ] || echo "resolved an old release: $stale" >&2

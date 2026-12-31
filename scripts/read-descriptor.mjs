@@ -8,7 +8,7 @@
 // website, source_url, build.{manifest,branch,mode,extends,shared,arches},
 // catalog.{category,subcategories,tags},
 // developer.{type,github,url,name},
-// update.{command,auto}). Keeping it dependency-free means the core bash pipeline only
+// update.{command,auto,review,major_review}). Keeping it dependency-free means the core bash pipeline only
 // needs `node`, not an npm install.
 //
 //   read-descriptor.mjs <flatpark.yml>          assignments for one descriptor
@@ -143,6 +143,8 @@ export function parse(file) {
     } else if (section === 'update') {
       if (key === 'command') d.update_command = unquote(val);
       else if (key === 'auto') d.update_auto = unquote(val);
+      else if (key === 'review') d.update_review = unquote(val);
+      else if (key === 'major_review') d.update_major_review = unquote(val);
     }
     // maintainer / policy blocks are not needed by the build pipeline.
   }
@@ -201,6 +203,8 @@ function toShell(d) {
     `_FP_SOURCE_URL=${sq(d.source_url || '')}`,
     `_FP_UPDATE_COMMAND=${sq(d.update_command || '')}`,
     `_FP_UPDATE_AUTO=${sq(d.update_auto === 'false' ? 'false' : 'true')}`,
+    `_FP_UPDATE_REVIEW=${sq(d.update_review || '')}`,
+    `_FP_UPDATE_MAJOR_REVIEW=${sq(d.update_major_review === 'false' ? 'false' : 'true')}`,
   ].join('\n');
 }
 

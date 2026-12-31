@@ -10,6 +10,10 @@
 #   later, so the sweep saw no asset and kept the old pin:
 #     gh workflow run update-app.yml -f app_id=<app-id>
 #
+# An app whose updates wait for a tester (scripts/update/needs-review.sh) goes
+# to its own needs-testers PR on auto/review-<app-id> instead, which this
+# workflow and the sweep both refresh and neither merges.
+#
 # Several apps updating the same day just means several small parallel PRs: no
 # shared branch, no races. The auto-merge terms are the sweep's (see the
 # auto-merge block below): the diff is one app's pins, and that payload was
@@ -188,6 +192,17 @@ jobs:
             *)
               origin="$(printf 'Single-app update requested by hand (`update-app.yml`, run by `%s`).' "$GITHUB_ACTOR")" ;;
           esac
+
+          # An app whose updates wait for a tester (update.review, or a major
+          # version bump) gets the sweep's treatment: its own needs-testers PR
+          # on auto/review-<id>, shared with the sweep, never merged here.
+          reason="$(./scripts/update/needs-review.sh "$APP_ID")"
+          if [ -n "$reason" ]; then
+            echo "$APP_ID waits for a tester: $reason"
+            new="$(./scripts/update/open-review-pr.sh "$APP_ID" "$reason" "$origin")"
+            [ -z "$new" ] || echo "pr=$new" >> "$GITHUB_ENV"
+            exit 0
+          fi
 
           branch="auto/release-$APP_ID"
           git config user.name "flatpark-bot"

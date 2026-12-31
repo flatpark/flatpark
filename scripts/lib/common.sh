@@ -260,7 +260,8 @@ load_app() {
             || die "failed to read descriptor: $record"
     fi
     local _FP_ID _FP_NAME _FP_SUMMARY _FP_BRANCH _FP_MANIFEST _FP_MODE _FP_EXTENDS _FP_SHARED _FP_ARCHES \
-          _FP_CATEGORY _FP_TAGS _FP_WEBSITE _FP_SOURCE_URL _FP_UPDATE_COMMAND _FP_UPDATE_AUTO
+          _FP_CATEGORY _FP_TAGS _FP_WEBSITE _FP_SOURCE_URL _FP_UPDATE_COMMAND _FP_UPDATE_AUTO \
+          _FP_UPDATE_REVIEW _FP_UPDATE_MAJOR_REVIEW
     # shellcheck disable=SC1090
     eval "$desc"
 
@@ -290,18 +291,21 @@ load_app() {
     : "${APP_ICON:=}"
     APP_UPDATE_COMMAND="$_FP_UPDATE_COMMAND"
     APP_UPDATE_AUTO="$_FP_UPDATE_AUTO"   # false: upstream sends the update PR itself
+    APP_UPDATE_REVIEW="$_FP_UPDATE_REVIEW"               # why its updates wait for a tester
+    APP_UPDATE_MAJOR_REVIEW="$_FP_UPDATE_MAJOR_REVIEW"   # false: a major bump still auto-merges
 
     local var
     for var in APP_ID APP_NAME APP_SUMMARY APP_BRANCH APP_ARCHES APP_SRC MANIFEST APP_REF_URL UPDATE_MODE; do
         [ -n "${!var-}" ] || die "app registry entry $record did not set $var"
         declare -g "$var=${!var}"
     done
-    for var in APP_CATEGORY APP_TAGS APP_ICON APP_SOURCE_URL APP_WEBSITE APP_UPDATE_COMMAND APP_UPDATE_AUTO APP_EXTENDS \
+    for var in APP_CATEGORY APP_TAGS APP_ICON APP_SOURCE_URL APP_WEBSITE APP_UPDATE_COMMAND APP_UPDATE_AUTO APP_UPDATE_REVIEW APP_UPDATE_MAJOR_REVIEW APP_EXTENDS \
         APP_SHARED APP_BUILD_PARENT; do
         declare -g "$var=${!var}"
     done
     unset _FP_ID _FP_NAME _FP_SUMMARY _FP_BRANCH _FP_MANIFEST _FP_MODE _FP_EXTENDS _FP_SHARED _FP_ARCHES \
-          _FP_CATEGORY _FP_TAGS _FP_WEBSITE _FP_SOURCE_URL _FP_UPDATE_COMMAND _FP_UPDATE_AUTO
+          _FP_CATEGORY _FP_TAGS _FP_WEBSITE _FP_SOURCE_URL _FP_UPDATE_COMMAND _FP_UPDATE_AUTO \
+          _FP_UPDATE_REVIEW _FP_UPDATE_MAJOR_REVIEW
 }
 
 # An entry's manifest, without replacing the app already loaded.
