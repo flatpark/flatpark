@@ -220,8 +220,8 @@ packaging:                    # anything beyond a plain launch
 ### App detail metadata
 
 Use these optional keys under `catalog` when the package has verified setup
-requirements, a local browser UI, optional permissions, limitations or tracked
-bugs. Keep detailed instructions in AppStream metainfo for other software centres.
+requirements, a local browser UI, optional permissions, limitations, tracked
+bugs, recorded test results or a known upstream position. Keep detailed instructions in AppStream metainfo for other software centres.
 
 ```yaml
 catalog:
@@ -242,6 +242,21 @@ catalog:
   known_limitations:
     - en: Launch at login is unavailable.
       zh-Hans: 无法在登录时自动启动。
+  upstream_stance:
+    stance: neutral
+    url: https://github.com/example/app/issues/123
+  tested:
+    version: "1.4.2"
+    date: 2026-12-30
+    on: [Fedora 43 GNOME, Arch Linux KDE Plasma]
+    results:
+      - feature: {en: Sign-in, zh-Hans: 登录}
+        result: works
+      - feature: {en: Tray icon, zh-Hans: 托盘图标}
+        result: partial
+        note:
+          en: The menu opens only on left click.
+          zh-Hans: 菜单只能左键打开。
 ```
 
 - `host_setup` lists steps that are necessary on the host for the app or a
@@ -266,6 +281,20 @@ catalog:
   the matching app ID and FlatPark origin. When turning a toggle off, restore
   any previous settings and leave unrelated overrides in place.
 - `known_limitations` lists features unavailable or curtailed in the package.
+- `upstream_stance` records what upstream has said about this package or about
+  Flatpak: `welcomed` (they know the package and are happy with it),
+  `neutral` (no position taken, or no reply), `unsupported` (they do not help
+  with Flatpak builds) or `declined` (they have said they will not support
+  Flatpak). Link `url` to where they said it, an https issue, discussion or
+  post. The optional localized `note` replaces the app page's stock sentence
+  for the stance. Upstream approval of the listing stays `upstream_approved`.
+- `tested` records a hand test of the package: the quoted upstream `version`
+  tested, the `date` (`YYYY-MM-DD`), the systems it ran `on`, and `results`,
+  each a localized `feature` with `result` `works`, `partial` or `broken` and
+  an optional localized `note`. List what a user would try: sign-in, the main
+  task, files, audio and video, notifications, tray. Update it when you test
+  a new version, and keep failures here even when they are also known
+  limitations. Without `tested` the app page shows the row as not tested yet.
 - `known_bugs` lists unique positive issue numbers from the FlatPark tracker.
   Confirm each report applies to this package and remove references when the
   package fix is available. The site reads titles and states from GitHub during

@@ -411,6 +411,14 @@ catalog:
     - id: valid
       args: ["--env=EMPTY=", "--env=ALSO_VALID=a=b", "--filesystem=~/Steam Library:ro", "--socket=wayland"]
       detail: {en: Test valid context options.}
+  upstream_stance: {stance: neutral, url: "https://example.org/discussion/1", note: {en: No reply yet.}}
+  tested:
+    version: "1.2"
+    date: 2026-12-30
+    on: [Fedora 43 GNOME]
+    results:
+      - {feature: {en: Sign-in, zh-Hans: 登录}, result: works}
+      - {feature: {en: Tray icon}, result: partial, note: {en: Left click only.}}
 EOF
   $AUDIT "$descriptor" || exit 1
   for invalid in \
@@ -434,7 +442,14 @@ EOF
     'optional_overrides: [{id: bad, args: ["--nofilesystem=host:reset"], detail: {en: Invalid}}]' \
     'known_limitations: [{en: ""}]' \
     'known_bugs: [1, 1]' \
-    'known_bugs: ["1"]'; do
+    'known_bugs: ["1"]' \
+    'tested: {results: []}' \
+    'tested: {version: 1.2, results: [{feature: {en: Run}, result: works}]}' \
+    'tested: {date: 2026-13-01, results: [{feature: {en: Run}, result: works}]}' \
+    'tested: {results: [{feature: {en: Run}, result: fine}]}' \
+    'tested: {results: [{feature: Run, result: works}]}' \
+    'upstream_stance: {stance: hostile}' \
+    'upstream_stance: {stance: neutral, url: "http://example.org/"}'; do
     field="${invalid%%:*}"
     sed '/^  optional_overrides:/,$d' "$descriptor" \
       | sed "/^  $field:/d; /^catalog:/a\  $invalid" > "$details/invalid.yml"

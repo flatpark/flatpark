@@ -97,6 +97,13 @@ catalog:
   known_limitations:
     - en: Launch at login is unavailable.
   known_bugs: [10, 11, 12, 13, 14, 15, 16]
+  upstream_stance: {stance: unsupported, url: "https://example.org/discussion/1"}
+  tested:
+    version: "1.0"
+    date: 2026-12-30
+    results:
+      - {feature: {en: Start-up}, result: works}
+      - {feature: {en: Tray icon}, result: broken, note: {en: Never appears.}}
 website: https://example.org/
 maintainer:
   github: testuser
@@ -200,6 +207,9 @@ assert.equal(details.host_setup[0]['zh-Hans'], '设置宿主机服务。');
 assert.equal(details.web_ui.url, 'http://127.0.0.1:8080/ui');
 assert.equal(details.web_ui.launch.en, 'Start the app before opening the URL.');
 assert.equal(details.known_limitations[0].en, 'Launch at login is unavailable.');
+assert.deepEqual(details.upstream_stance, { stance: 'unsupported', url: 'https://example.org/discussion/1' });
+assert.equal(details.tested.date, '2026-12-30');
+assert.deepEqual(details.tested.results.map(({ result }) => result), ['works', 'broken']);
 assert.deepEqual(details.known_bugs.map(({ title, state }) => [title, state]), [
   ['Test issue 10', 'open'], ['Test issue 11', 'closed'], [undefined, undefined],
 ]);
