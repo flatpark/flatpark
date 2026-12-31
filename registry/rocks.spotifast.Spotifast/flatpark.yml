@@ -22,14 +22,32 @@ catalog:
     - Streaming
   optional_overrides:
     - id: desktop-notifications
+      title:
+        en: Desktop notifications
+        zh-Hans: 桌面通知
+      detail:
+        en: "Allow desktop notifications, which the app does not use by default."
+        zh-Hans: "允许桌面通知；应用默认不使用。"
       args: ["--talk-name=org.freedesktop.Notifications"]
-      detail:
-        en: "Allow desktop notifications."
-        zh-Hans: "允许桌面通知。"
     - id: direct-pipewire
-      args: ["--filesystem=xdg-run/pipewire-0"]
+      title:
+        en: Soloist equalizer and visualizers
+        zh-Hans: Soloist 均衡器和可视化
       detail:
-        en: "Enable the Soloist equalizer and visualizers. Direct PipeWire access also exposes cameras and other media streams."
+        en: "Soloist's equalizer and visualizers talk to PipeWire directly. That access also lets the app open any camera and other apps' video streams; turn it on only if you use them."
+        zh-Hans: "Soloist 的均衡器和可视化直接使用 PipeWire。这也会让应用打开任意摄像头和其他应用的视频流；只在用这些功能时打开。"
+      args: ["--filesystem=xdg-run/pipewire-0"]
+    - id: silence-tray
+      title:
+        en: Silence the tray, MPRIS only
+        zh-Hans: 关闭托盘，只用 MPRIS
+      detail:
+        en: "Takes away the tray icon, so playback controls rely on MPRIS alone (media keys and playerctl)."
+        zh-Hans: "去掉托盘图标，播放控制只靠 MPRIS（媒体键和 playerctl）。"
+      args: ["--no-talk-name=org.kde.StatusNotifierWatcher"]
+  known_limitations:
+    - en: "A sign-in saved by an older version of this package is not carried over; sign in again once."
+      zh-Hans: "本包早期版本保存的登录状态不会保留，需要重新登录一次。"
 update:
   command: ./resolve-update.sh
 upstream:
