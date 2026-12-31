@@ -5,16 +5,16 @@
 # nunreasonable/ginrose, the repository that builds Ginrose, Ginrose Studio and
 # Rosemary. (They used to be in nunreasonable/ginrose-flatpak.) The repository
 # holds releases of other products too: Ginrose Studio's (tag
-# studio-v<version>) and the arm64 build of Ginrose (tag
-# ginrose-arm64-<version>, a prerelease). Ginrose's own are tagged
+# studio-v<version>) and older arm64 prereleases of Ginrose (tag
+# ginrose-arm64-<version>). Ginrose's own are tagged
 # v<version>, so /releases/latest can't be used: it would return whichever
 # product was published last.
 #
 # The newest v<version> release is the one picked, by publish date. A release
-# that lacks one of the two files this package pins fails here, instead of
-# falling back to an older release:
-#   ginrose-<version>-x86_64.tar.gz   the launcher and its licence
-#   rosemary-ginrose-x86_64           Ginrose's build of Rosemary, a plain binary
+# that lacks one of the four files this package pins fails here, instead of
+# falling back to an older release (<arch> is x86_64 or aarch64):
+#   ginrose-<version>-<arch>.tar.gz   the launcher and its licence
+#   rosemary-ginrose-<arch>           Ginrose's build of Rosemary, a plain binary
 # The release also has an Arch, Debian and RPM package, FreeBSD builds and the
 # Flatpak bundle itself; none of those is used.
 #
@@ -39,7 +39,7 @@ date="$(jq -r '.published_at' <<<"$rel" | cut -c1-10)"
 url="$(jq -r '.html_url' <<<"$rel")"
 
 # Anchored: `ginrose-<version>-x86_64-freebsd.tar.gz` sits beside it and must
-# not match. Both assets must exist; a release without one fails here instead
+# not match. All four assets must exist; a release without one fails here instead
 # of pinning half a package.
 asset() {
     jq -r --arg re "$1" \

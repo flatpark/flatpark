@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Resolve the newest Mornye desktop release and its exact amd64 .deb.
+# Resolve the newest Mornye desktop release and its exact amd64 and arm64 .debs.
 # FlatPark computes and rewrites the managed SHA-256 and size pins.
 set -euo pipefail
 

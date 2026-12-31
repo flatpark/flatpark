@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Update resolver for Open Suite: prints the latest release and its Linux
-# x86_64 AppImage as JSON on stdout. Logs go to stderr.
+# x86_64 and arm64 AppImages as JSON on stdout. Logs go to stderr.
 set -euo pipefail
 
 repo="open-web-security/open-suite"
@@ -13,8 +13,8 @@ rel="$(curl -fsSL ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} \
 
 version="$(jq -r '.tag_name' <<<"$rel")"
 date="$(jq -r '.published_at' <<<"$rel" | cut -c1-10)"
-# Releases are timestamp tags such as 20261227-200245; the Linux x86_64 build
-# is opensuite-linux-x64.appimage.
+# Releases are timestamp tags such as 20261227-200245; the Linux builds are
+# opensuite-linux-x64.appimage and opensuite-linux-arm64.appimage.
 [[ "$version" =~ ^[0-9]{8}-[0-9]{6}$ ]] || { echo "unexpected Open Suite release tag: $version" >&2; exit 1; }
 
 source_json() {

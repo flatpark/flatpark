@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Update resolver for Flectar Mail.
 #
-# Prints the latest release and its amd64 .deb as JSON on stdout; logs go to
+# Prints the latest release and its amd64 and arm64 .debs as JSON on stdout; logs go to
 # stderr. Upstream publishes its preview builds (0.1.0-alpha.N) as regular
 # releases, so releases/latest is the newest one.
 set -euo pipefail
@@ -18,7 +18,8 @@ version="$(jq -r '.tag_name | ltrimstr("v")' <<<"$rel")"
 date="$(jq -r '.published_at' <<<"$rel" | cut -c1-10)"
 # Since 0.1.0-beta.2 the .deb is named after the tag and platform
 # (flectar-mail-0.1.0-beta.2-linux-x64.deb); earlier releases used Debian's
-# shape (flectar-mail_0.1.0.alpha.7_amd64.deb). Match both by shape, not the
+# shape (flectar-mail_0.1.0.alpha.7_amd64.deb); arm64 follows the same
+# shapes with linux-arm64 / _arm64. Match both by shape, not the
 # tag. The same release carries the AppImage, .rpm and Flatpak bundle.
 url_x86="$(jq -r '.assets[] | select(.name | test("^flectar-mail(-[0-9][0-9A-Za-z.+~-]*-linux-x64|_[0-9][0-9A-Za-z.+~-]*_amd64)\\.deb$")) | .browser_download_url' <<<"$rel")"
 url_arm="$(jq -r '.assets[] | select(.name | test("^flectar-mail(-[0-9][0-9A-Za-z.+~-]*-linux-arm64|_[0-9][0-9A-Za-z.+~-]*_arm64)\\.deb$")) | .browser_download_url' <<<"$rel")"

@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Update resolver for Serein.
 #
-# Prints the newest release and its Ubuntu amd64 .deb as JSON on stdout:
+# Prints the newest release and its Ubuntu amd64 and arm64 .debs as JSON on stdout:
 #   { "version": "1.0.0-nightly.20261126.105", "releaseDate": "YYYY-MM-DD",
-#     "sources": [ { "filename": "serein.deb", "url": "..." } ] }
+#     "sources": [ { "filename": "serein.deb", "arch": "x86_64", "url": "..." },
+#                  { "filename": "serein.deb", "arch": "aarch64", "url": "..." } ] }
 # Logs go to stderr. No hashing, no manifest rewriting.
 #
 # Every Serein release so far is a nightly flagged as a pre-release, so
@@ -23,7 +24,7 @@ rel="$(curl -fsSL ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} \
 
 version="$(jq -r '.tag_name | ltrimstr("v")' <<<"$rel")"
 date="$(jq -r '.published_at' <<<"$rel" | cut -c1-10)"
-# The Ubuntu 26.04 amd64 package; the same release also carries an arm64 .deb,
+# The Ubuntu 26.04 amd64 and arm64 packages; the same release also carries
 # Fedora/openSUSE .rpm files, an Arch package and an AppImage.
 url_x86="$(jq -r '.assets[] | select(.name | test("-Linux-ubuntu-26\\.04-serein_[^/]*_amd64\\.deb$")) | .browser_download_url' <<<"$rel" | head -n1)"
 url_arm="$(jq -r '.assets[] | select(.name | test("-Linux-ubuntu-26\\.04-serein_[^/]*_arm64\\.deb$")) | .browser_download_url' <<<"$rel" | head -n1)"

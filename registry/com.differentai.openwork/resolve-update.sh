@@ -2,10 +2,10 @@
 # Update resolver for OpenWork.
 #
 # The same GitHub release also ships cloud and enterprise builds, and an
-# AppImage beside the tarball. Take only openwork-linux-x64-<version>.tar.gz.
-# Every stable release carries it (the repo's other tags, alpha-windows-latest
+# AppImage beside the tarballs. Take only openwork-linux-{x64,arm64}-<version>.tar.gz.
+# Every stable release carries both (the repo's other tags, alpha-windows-latest
 # and coworker-*, are prereleases), so this reads releases/latest and fails
-# when the tarball is missing instead of settling on an older release.
+# when either tarball is missing instead of settling on an older release.
 # Prints JSON on stdout:
 #   { "version": "0.18.62", "releaseDate": "YYYY-MM-DD",
 #     "sources": [ { "filename": "openwork.tar.gz", "url": "..." } ] }

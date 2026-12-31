@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Update resolver for Folia.
 #
-# Prints the current version + x86_64 Linux .deb as JSON on stdout:
+# Prints the current version + x86_64 and arm64 Linux .debs as JSON on stdout:
 #   { "version": "0.5.17", "releaseDate": "YYYY-MM-DD",
-#     "sources": [ { "filename": "folia-major.deb", "url": "..." } ] }
+#     "sources": [ { "filename": "folia-major.deb", "arch": "x86_64", "url": "..." },
+#                  { "filename": "folia-major.deb", "arch": "aarch64", "url": "..." } ] }
 # Logs go to stderr. No hashing, no manifest rewriting — FlatPark downloads the
 # URL and computes the extra-data sha256/size at build time.
 set -euo pipefail
