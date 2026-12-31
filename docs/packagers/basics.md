@@ -314,7 +314,8 @@ catalog:
   an optional localized `note`. List what a user would try: sign-in, the main
   task, files, audio and video, notifications, tray. Update it when you test
   a new version, and keep failures here even when they are also known
-  limitations. Without `tested` the app page shows the row as not tested yet.
+  limitations. Without `tested` the app page greys out the "What works" row
+  as not added yet, with a link for users to tell us how the app works.
 - `known_bugs` lists unique positive issue numbers from the FlatPark tracker.
   Confirm each report applies to this package and remove references when the
   package fix is available. The site reads titles and states from GitHub during
