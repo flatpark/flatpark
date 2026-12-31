@@ -11,3 +11,5 @@ needs to package, review and maintain apps in this repository.
 - After the PR is open, ask before cleaning up, then follow [`docs/packagers/cleanup.md`](docs/packagers/cleanup.md).
 - Documentation is written in `docs/` and nowhere else; the site renders it.
   Link between pages with relative `.md` paths.
+- News posts (announcements, renames, removals, weekly reports) are written in
+  `news/`; how to write one is in [`news/README.md`](news/README.md).

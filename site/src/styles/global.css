@@ -1401,3 +1401,29 @@ input,
 [data-about-text][data-folded]:hover::after {
   background: linear-gradient(to bottom, transparent, var(--color-canvas) 85%);
 }
+
+/* ── News ─────────────────────────────────────────────────────────────── */
+.news-chip {
+  @apply inline-flex h-8 cursor-pointer items-center rounded-full border border-line px-3.5 text-[13px] font-medium text-ink/75 transition-colors duration-150 hover:border-ink/25 hover:text-ink;
+}
+.news-chip[aria-pressed='true'] {
+  @apply border-transparent bg-ink text-canvas hover:text-canvas;
+}
+/* Kind label: plain text in a tint of its colour, so a list of posts reads as
+   text first. Removals and renames are what users act on, so they stand out. */
+.news-kind {
+  @apply inline-flex items-center rounded-md px-1.5 py-0.5 text-[11.5px] font-semibold leading-none tracking-wide;
+  color: var(--news-kind, var(--color-muted));
+  background: color-mix(in srgb, var(--news-kind, var(--color-muted)) 12%, transparent);
+}
+.news-kind-announcement { --news-kind: var(--color-brand); }
+.news-kind-post { --news-kind: #7c4dbd; }
+.news-kind-weekly { --news-kind: #2a8a5b; }
+.news-kind-rename { --news-kind: #b26b00; }
+.news-kind-delisting { --news-kind: #c4314b; }
+.news-kind-team { --news-kind: #0e7f8c; }
+html.dark .news-kind-post { --news-kind: #b08ae6; }
+html.dark .news-kind-weekly { --news-kind: #5cc08e; }
+html.dark .news-kind-rename { --news-kind: #e6a23c; }
+html.dark .news-kind-delisting { --news-kind: #f07085; }
+html.dark .news-kind-team { --news-kind: #4cc3d0; }

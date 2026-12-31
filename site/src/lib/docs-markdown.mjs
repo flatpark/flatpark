@@ -1,8 +1,10 @@
-// Markdown (Sätteri mdast) plugin for pages from the docs library (`../docs`).
+// Markdown (Sätteri mdast) plugin for pages from the docs library (`../docs`)
+// and for news posts (`../news`).
 //
 // Docs link to each other with relative `.md` paths, so the links work on
 // GitHub and for an agent reading the repo. Here they become site URLs:
 //   - a published doc  -> its /docs/ URL, under the page's locale prefix;
+//   - a news post      -> its /news/ URL, likewise;
 //   - anything else in the repo (registry/, scripts/, docs/internal/, docs/specs/)
 //     -> the file on GitHub;
 //   - a target that doesn't exist -> the build fails (docsLinkCheck).
@@ -15,6 +17,7 @@ import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defaultLang } from '../i18n/config.mjs';
 import { docUrl, splitDocId } from './docs-paths.mjs';
+import { newsUrl, parseNewsId } from './news-paths.mjs';
 
 const SCHEME = /^[a-z][a-z0-9+.-]*:/i;
 
@@ -48,25 +51,28 @@ export function findBrokenDocsLinks(docsRoot, repoRoot) {
   return out;
 }
 
-export function docsLinkCheck({ docsRoot, repoRoot }) {
+export function docsLinkCheck({ docsRoot, newsRoot, repoRoot }) {
   return {
     name: 'flatpark-docs-link-check',
     hooks: {
       'astro:build:start': () => {
-        const broken = findBrokenDocsLinks(docsRoot, repoRoot);
-        if (broken.length) throw new Error(`broken links in docs/:\n  ${broken.join('\n  ')}`);
+        const broken = [docsRoot, newsRoot]
+          .filter((root) => root && existsSync(root))
+          .flatMap((root) => findBrokenDocsLinks(root, repoRoot));
+        if (broken.length) throw new Error(`broken links in docs/ or news/:\n  ${broken.join('\n  ')}`);
       },
     },
   };
 }
 
-/** Plugin factory: returns the plugin for files under `docsRoot`, nothing otherwise. */
-export function docsMarkdownPlugin({ docsRoot, repoRoot, repoUrl }) {
+/** Plugin factory: returns the plugin for files under `docsRoot` or `newsRoot`, nothing otherwise. */
+export function docsMarkdownPlugin({ docsRoot, newsRoot, repoRoot, repoUrl }) {
   const unpublished = ['internal', 'specs'].map((d) => resolve(docsRoot, d) + sep);
   return (factory) => {
     const src = factory.fileURL && fileURLToPath(factory.fileURL);
-    if (!src || !src.startsWith(docsRoot + sep)) return null;
-    const { lang } = splitDocId(relative(docsRoot, src).replace(/\.md$/, ''));
+    const root = [docsRoot, newsRoot].find((r) => r && src?.startsWith(r + sep));
+    if (!src || !root) return null;
+    const { lang } = splitDocId(relative(root, src).replace(/\.md$/, ''));
     const prefix = lang === defaultLang ? '' : `/${lang}`;
 
     function rewrite(url) {
@@ -85,6 +91,8 @@ export function docsMarkdownPlugin({ docsRoot, repoRoot, repoUrl }) {
         const { base } = splitDocId(relative(docsRoot, target).replace(/\.md$/, ''));
         return prefix + docUrl(base) + hash;
       }
+      const post = newsRoot && dirname(target) === newsRoot && parseNewsId(relative(newsRoot, target).replace(/\.md$/, ''));
+      if (post) return prefix + newsUrl(post.base) + hash;
       const kind = statSync(target).isDirectory() ? 'tree' : 'blob';
       return `${repoUrl}/${kind}/main/${relative(repoRoot, target)}${hash}`;
     }
