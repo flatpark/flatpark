@@ -1,0 +1,71 @@
+id: priv.liujiawei.frpc.desktop
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: frpc-desktop
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Tauri/WebKitGTK desktop client for frp. Network is the core function: it
+  # connects to the user's frps server, downloads frpc releases from GitHub
+  # (or its built-in mirror) and checks GitHub for new Frpc-Desktop releases.
+  # dri for hardware-accelerated WebKit rendering.
+  - --share=ipc
+  - --share=network
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # System tray (Tauri tray-icon): Show Window, Start All, Stop All, Lock, Quit.
+  - --talk-name=org.kde.StatusNotifierWatcher
+  - --filesystem=xdg-run/tray-icon:create
+  # No filesystem grant: the app keeps its database, generated configs and
+  # downloaded frpc versions in XDG_CONFIG_HOME/Frpc-Desktop, which Flatpak
+  # redirects into the per-app directory. Import/export dialogs use the
+  # file-chooser portal (tauri-plugin-dialog / rfd).
+modules:
+  # The Tauri tray-icon dlopen-s libayatana-appindicator3 / libappindicator3 at
+  # startup (the .deb depends on libappindicator3-1) — and the GNOME runtime
+  # does not ship it.
+  # Prebuilt ayatana tray stack (libdbusmenu, ayatana-ido, libayatana-indicator,
+  # libayatana-appindicator) from https://github.com/flatpark/prebuilt, built
+  # against org.gnome.Sdk//51; the tag's manifest records the exact sources,
+  # pins and patches.
+  - name: ayatana-stack
+    buildsystem: simple
+    build-commands:
+      - cp -a ./. /app/
+    sources:
+      - type: archive
+        only-arches:
+          - x86_64
+        url: https://github.com/flatpark/prebuilt/releases/download/ayatana-v3/ayatana-stack-ayatana-v3-gnome-51-x86_64.tar.xz
+        sha256: 21b02738793af6cd8d3355a1c5008697096b3000c9d2a4d7dfdbc43375a70056
+  - name: frpc-desktop
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 frpc-desktop-wrapper /app/bin/frpc-desktop
+      - install -Dm644 priv.liujiawei.frpc.desktop.desktop /app/share/applications/priv.liujiawei.frpc.desktop.desktop
+      - install -Dm644 priv.liujiawei.frpc.desktop.metainfo.xml /app/share/metainfo/priv.liujiawei.frpc.desktop.metainfo.xml
+      - install -Dm644 priv.liujiawei.frpc.desktop.png /app/share/icons/hicolor/512x512/apps/priv.liujiawei.frpc.desktop.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: frpc-desktop.deb
+        only-arches:
+          - x86_64
+        url: https://github.com/luckjiawei/frpc-desktop/releases/download/v2.2.0/Frpc-Desktop_2.2.0_amd64.deb
+        sha256: 7e3a58a982871952c6a72b3ff2c9eeb452f26aadb7ddd4a947b20bd855c319f2
+        size: 11718528
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: frpc-desktop-wrapper
+      - type: file
+        path: priv.liujiawei.frpc.desktop.desktop
+      - type: file
+        path: priv.liujiawei.frpc.desktop.metainfo.xml
+      - type: file
+        path: priv.liujiawei.frpc.desktop.png

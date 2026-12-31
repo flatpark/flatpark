@@ -1,0 +1,17 @@
+#!/bin/sh
+set -eu
+
+# frpc-desktop is a single Tauri (WebKitGTK) binary staged by apply_extra to
+# /app/extra/frpc-desktop. It links against libraries in org.gnome.Platform
+# (webkit2gtk-4.1, gtk-3, libsoup-3, libssl) and dlopen-s libappindicator3 /
+# libayatana-appindicator3 for its tray icon, which the manifest provides from
+# the prebuilt ayatana-stack in /app/lib (the GNOME runtime does not ship it).
+#
+# Frpc-Desktop keeps its SQLite database, generated frpc configs, logs and the
+# frpc versions it downloads in dirs::config_dir()/Frpc-Desktop
+# (src-tauri/src/lib.rs). Flatpak points XDG_CONFIG_HOME at
+# ~/.var/app/priv.liujiawei.frpc.desktop/config, so all of that, including the
+# downloaded frpc binaries it executes, stays inside the sandbox and no home
+# filesystem grant is needed.
+
+exec /app/extra/frpc-desktop "$@"
