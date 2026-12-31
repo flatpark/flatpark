@@ -3,7 +3,7 @@ set -eu
 
 # Runs offline at install time inside org.gnome.Platform. The upstream release
 # tarball holds one versioned directory (zaptide-v<ver>-<arch>-linux-gnu/) with
-# the native zaptide binary, data/, po/ translations and licenses/zaptide/.
+# the native zaptide binary, data/ (with data/po/ translations since 1.1.0) and licenses/zaptide/.
 # Unpack to a stable path so the wrapper works across updates, keep the license
 # notices intact, and compile the shipped .po catalogues with msgfmt.
 
@@ -38,15 +38,20 @@ mv "$top" zaptide
   exit 1
 }
 
-# Compile gettext message catalogues from the tarball's po/ tree so upstream
-# translations are picked up automatically on every update.
-if [ -f zaptide/po/LINGUAS ]; then
-  for lang in $(sed 's/#.*//' zaptide/po/LINGUAS); do
-    po="zaptide/po/$lang.po"
-    [ -f "$po" ] || { echo "missing translation file listed in po/LINGUAS: $po" >&2; exit 1; }
-    mkdir -p "share/locale/$lang/LC_MESSAGES"
-    msgfmt -o "share/locale/$lang/LC_MESSAGES/zaptide.mo" "$po"
-  done
-fi
+# Compile gettext message catalogues from the tarball's po tree so upstream
+# translations are picked up automatically on every update. Upstream moved it
+# from po/ to data/po/ in 1.1.0 (luminusOS/zaptide#424); fail the unpack if it
+# moves again rather than silently ship an untranslated app.
+podir=
+for d in zaptide/data/po zaptide/po; do
+  [ -f "$d/LINGUAS" ] && { podir="$d"; break; }
+done
+[ -n "$podir" ] || { echo "po/LINGUAS not found in tarball (translations moved?)" >&2; exit 1; }
+for lang in $(sed 's/#.*//' "$podir/LINGUAS"); do
+  po="$podir/$lang.po"
+  [ -f "$po" ] || { echo "missing translation file listed in LINGUAS: $po" >&2; exit 1; }
+  mkdir -p "share/locale/$lang/LC_MESSAGES"
+  msgfmt -o "share/locale/$lang/LC_MESSAGES/zaptide.mo" "$po"
+done
 
 rm -rf stage zaptide.tar.gz
