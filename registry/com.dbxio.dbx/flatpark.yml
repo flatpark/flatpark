@@ -23,6 +23,23 @@ catalog:
     - SQLite
     - Redis
     - MongoDB
+  optional_overrides:
+    - id: local-files
+      title:
+        en: Keep a local database reachable
+        zh-Hans: 让本地数据库保持可访问
+      detail:
+        en: "Local file databases (SQLite/DuckDB) and .sql scripts are opened through the file chooser; this gives DBX the folder you choose, so a local-file connection keeps working across restarts."
+        zh-Hans: "本地文件数据库（SQLite/DuckDB）和 .sql 脚本通过文件选择器打开；这项把你选的文件夹开放给 DBX，让本地文件连接在重启后仍然可用。"
+      input: folders
+    - id: host-ssh-keys
+      title:
+        en: Use your host SSH keys
+        zh-Hans: 使用主机 SSH 密钥
+      detail:
+        en: "The SSH-tunnel feature reads ~/.ssh/config and private keys; this gives it read-only access to your ~/.ssh."
+        zh-Hans: "SSH 隧道功能需要读取 ~/.ssh/config 和私钥；这项让应用只读访问你的 ~/.ssh。"
+      args: ["--filesystem=~/.ssh:ro"]
 update:
   command: ./resolve-update.sh
   # Upstream also publishes `kylin-v<x.y.z>` / `kylin-stable` releases: a
