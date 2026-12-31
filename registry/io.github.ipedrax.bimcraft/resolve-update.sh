@@ -25,11 +25,14 @@ version="$(jq -r '.tag_name | ltrimstr("v")' <<<"$rel")"
 date="$(jq -r '.published_at' <<<"$rel" | cut -c1-10)"
 url="$(jq -r --arg n "bimcraft-$version-linux-x86_64.tar.gz" \
   '.assets[] | select(.name == $n) | .browser_download_url' <<<"$rel" | head -n1)"
+arm64_url="$(jq -r --arg n "bimcraft-$version-linux-aarch64.tar.gz" \
+  '.assets[] | select(.name == $n) | .browser_download_url' <<<"$rel" | head -n1)"
 
-[ -n "$version" ] && [ -n "$url" ] || { echo "failed to resolve BIMCraft release" >&2; exit 1; }
-echo "resolved BIMCraft $version ($date): $url" >&2
+[ -n "$version" ] && [ -n "$url" ] && [ -n "$arm64_url" ] || { echo "failed to resolve BIMCraft release" >&2; exit 1; }
+echo "resolved BIMCraft $version ($date): $url, $arm64_url" >&2
 
-jq -n --arg v "$version" --arg d "$date" --arg u "$url" \
+jq -n --arg v "$version" --arg d "$date" --arg u "$url" --arg a "$arm64_url" \
   '{version:$v, releaseDate:$d, sources:[
-     {filename:"bimcraft.tar.gz", arch:"x86_64", url:$u}
+     {filename:"bimcraft.tar.gz", arch:"x86_64", url:$u},
+     {filename:"bimcraft.tar.gz", arch:"aarch64", url:$a}
    ]}'
