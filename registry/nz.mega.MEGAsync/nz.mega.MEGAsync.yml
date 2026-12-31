@@ -1,8 +1,12 @@
 id: nz.mega.MEGAsync
-# The jing2uo/megasync-release tarball carries MEGA's own Debian build together
-# with the exact Qt 6 it was built against (MEGAsync uses Qt private API, so it
-# runs only on that Qt) and every library the freedesktop runtime lacks; the
-# runtime supplies glibc, the display, GL and font stacks.
+# MEGA's official Fedora 45 package, unmodified, with the Fedora 45 Qt 6 it was
+# built for. MEGAsync runs only on a Qt built the same way as the one it was
+# compiled against (on org.kde.Platform's Qt 6.12.1 it crashes while the
+# QApplication starts; on Fedora's own 6.12.1 it runs), so Qt comes from
+# Fedora, not from a runtime. The freedesktop runtime supplies glibc, the
+# display, GL and font stacks; the few libraries Fedora's Qt needs beyond it
+# (OpenSSL 4, double-conversion, libb2, krb5, keyutils) come from Fedora too.
+# Every Fedora package is pinned by its permanent Koji URL.
 runtime: org.freedesktop.Platform
 runtime-version: "26.08"
 sdk: org.freedesktop.Sdk
@@ -47,19 +51,187 @@ modules:
     sources:
       # BEGIN MANAGED EXTRA-DATA
       - type: extra-data
-        filename: megasync.tar.zst
+        filename: megasync.rpm
         only-arches:
           - x86_64
-        url: https://github.com/jing2uo/megasync-release/releases/download/v7.0.1/megasync-7.0.1-x86_64.tar.zst
-        sha256: 3a7debcb57ead19c5fddd43e7567c490ab0564b9a1176163d8edc33cf8afc263
-        size: 80305077
+        url: https://mega.nz/linux/repo/Fedora_45/x86_64/megasync-7.0.1-1.1.x86_64.rpm
+        sha256: bde7b132a3dcdc65ab44de10c1a91ed1210ad0b3fa325152e622674c2e281705
+        size: 63052450
       - type: extra-data
-        filename: megasync.tar.zst
+        filename: double-conversion.rpm
+        only-arches:
+          - x86_64
+        url: https://kojipkgs.fedoraproject.org/packages/double-conversion/3.4.0/4.fc45/x86_64/double-conversion-3.4.0-4.fc45.x86_64.rpm
+        sha256: aefd4352890750ac29222fe61f1cac1605c3848aa9a410e6d2353b09f74fca6e
+        size: 55881
+      - type: extra-data
+        filename: keyutils-libs.rpm
+        only-arches:
+          - x86_64
+        url: https://kojipkgs.fedoraproject.org/packages/keyutils/1.6.3/8.fc45/x86_64/keyutils-libs-1.6.3-8.fc45.x86_64.rpm
+        sha256: aba53fa036aa5c6cda1f8c738a6dbeadc89d26aae882a6e1cfe7a836be7a537e
+        size: 32230
+      - type: extra-data
+        filename: krb5-libs.rpm
+        only-arches:
+          - x86_64
+        url: https://kojipkgs.fedoraproject.org/packages/krb5/1.22.3/1.fc45/x86_64/krb5-libs-1.22.3-1.fc45.x86_64.rpm
+        sha256: 9d5fe7737e81f5f32167c3b43a4dd0cc7434f65b0689f862a72895ce8690e3de
+        size: 823739
+      - type: extra-data
+        filename: libb2.rpm
+        only-arches:
+          - x86_64
+        url: https://kojipkgs.fedoraproject.org/packages/libb2/0.98.1/16.fc45/x86_64/libb2-0.98.1-16.fc45.x86_64.rpm
+        sha256: 8b192d87bef1e693a116ea3d98ec5f083ce72902a344a111d3027d0469116d59
+        size: 26669
+      - type: extra-data
+        filename: openssl-libs.rpm
+        only-arches:
+          - x86_64
+        url: https://kojipkgs.fedoraproject.org/packages/openssl/4.0.4/1.fc45/x86_64/openssl-libs-4.0.4-1.fc45.x86_64.rpm
+        sha256: cfacd517f52bd3e1b750ab85e03ec80ad8d0de4a57b6da456b1d16b2a4a92221
+        size: 2461511
+      - type: extra-data
+        filename: qt6-qtbase.rpm
+        only-arches:
+          - x86_64
+        url: https://kojipkgs.fedoraproject.org/packages/qt6-qtbase/6.12.1/1.fc45/x86_64/qt6-qtbase-6.12.1-1.fc45.x86_64.rpm
+        sha256: 954314cba92fc91abae31be3c35c3fec463d2d6d84516507095f2f7a769e9b5d
+        size: 4717939
+      - type: extra-data
+        filename: qt6-qtbase-gui.rpm
+        only-arches:
+          - x86_64
+        url: https://kojipkgs.fedoraproject.org/packages/qt6-qtbase/6.12.1/1.fc45/x86_64/qt6-qtbase-gui-6.12.1-1.fc45.x86_64.rpm
+        sha256: 6f25bee4c542936b5ea19f223506d1070d967ff2c52abf4dc1fc2b970e56202a
+        size: 9172662
+      - type: extra-data
+        filename: qt6-qtdeclarative.rpm
+        only-arches:
+          - x86_64
+        url: https://kojipkgs.fedoraproject.org/packages/qt6-qtdeclarative/6.12.1/1.fc45/x86_64/qt6-qtdeclarative-6.12.1-1.fc45.x86_64.rpm
+        sha256: e7182b85406d4afa7e15f74d40be99f36f34739c44ef5bc563f63ad49ef3ae03
+        size: 17295842
+      - type: extra-data
+        filename: qt6-qtimageformats.rpm
+        only-arches:
+          - x86_64
+        url: https://kojipkgs.fedoraproject.org/packages/qt6-qtimageformats/6.12.1/3.fc45/x86_64/qt6-qtimageformats-6.12.1-3.fc45.x86_64.rpm
+        sha256: 3bb440a1c2893f108a7cc430e1889fb629451d012127d025e9ec365fd61bb9d2
+        size: 113517
+      - type: extra-data
+        filename: qt6-qtscxml.rpm
+        only-arches:
+          - x86_64
+        url: https://kojipkgs.fedoraproject.org/packages/qt6-qtscxml/6.12.1/1.fc45/x86_64/qt6-qtscxml-6.12.1-1.fc45.x86_64.rpm
+        sha256: 311bb24b22ba36f04e3c9d228d95d2d7d7dff4f37a794508812bf149311162ae
+        size: 612296
+      - type: extra-data
+        filename: qt6-qtsvg.rpm
+        only-arches:
+          - x86_64
+        url: https://kojipkgs.fedoraproject.org/packages/qt6-qtsvg/6.12.1/1.fc45/x86_64/qt6-qtsvg-6.12.1-1.fc45.x86_64.rpm
+        sha256: c42616c4a3130847cc7d4f534aeaa01b14458e04157785db5661c2467a035bf1
+        size: 332945
+      - type: extra-data
+        filename: qt6-qtwayland.rpm
+        only-arches:
+          - x86_64
+        url: https://kojipkgs.fedoraproject.org/packages/qt6-qtwayland/6.12.1/1.fc45/x86_64/qt6-qtwayland-6.12.1-1.fc45.x86_64.rpm
+        sha256: 81e7775519a86aab53cd78f93fe0a0c73e6efdc5c66692becd1ddbef2d4d1f01
+        size: 857931
+      - type: extra-data
+        filename: megasync.rpm
         only-arches:
           - aarch64
-        url: https://github.com/jing2uo/megasync-release/releases/download/v7.0.1/megasync-7.0.1-aarch64.tar.zst
-        sha256: aae297056f4047ad15cad3b6c2382c7b09d0b57ced9693378a38fc5067a2dcb9
-        size: 76459915
+        url: https://mega.nz/linux/repo/Fedora_45/aarch64/megasync-7.0.1-1.1.aarch64.rpm
+        sha256: 501ef28a4749809199a3b3b8b527da2c65512309d8a537887371dbac65cfdb8f
+        size: 60737434
+      - type: extra-data
+        filename: double-conversion.rpm
+        only-arches:
+          - aarch64
+        url: https://kojipkgs.fedoraproject.org/packages/double-conversion/3.4.0/4.fc45/aarch64/double-conversion-3.4.0-4.fc45.aarch64.rpm
+        sha256: 6404db04ecbf2971d68af52e16a819303f5b6c42703c1c089916eadf14011334
+        size: 51372
+      - type: extra-data
+        filename: keyutils-libs.rpm
+        only-arches:
+          - aarch64
+        url: https://kojipkgs.fedoraproject.org/packages/keyutils/1.6.3/8.fc45/aarch64/keyutils-libs-1.6.3-8.fc45.aarch64.rpm
+        sha256: 92f73ed805ab50984d23f99a098afcd0e441cde85f90faa6d84ff0a3b4a0dc9d
+        size: 32296
+      - type: extra-data
+        filename: krb5-libs.rpm
+        only-arches:
+          - aarch64
+        url: https://kojipkgs.fedoraproject.org/packages/krb5/1.22.3/1.fc45/aarch64/krb5-libs-1.22.3-1.fc45.aarch64.rpm
+        sha256: a4dfe62dd6b5d923d9d20a54b6f6a63b17d346df8a7e44165cce35d97ee1f07f
+        size: 779585
+      - type: extra-data
+        filename: libb2.rpm
+        only-arches:
+          - aarch64
+        url: https://kojipkgs.fedoraproject.org/packages/libb2/0.98.1/16.fc45/aarch64/libb2-0.98.1-16.fc45.aarch64.rpm
+        sha256: 156d0d6a5c242d2d79352da574844533058d53b357fef91ad1f54c534919fe01
+        size: 26397
+      - type: extra-data
+        filename: openssl-libs.rpm
+        only-arches:
+          - aarch64
+        url: https://kojipkgs.fedoraproject.org/packages/openssl/4.0.4/1.fc45/aarch64/openssl-libs-4.0.4-1.fc45.aarch64.rpm
+        sha256: 020f7144346d4ce3f7bfcca3863a3d49b495335f821ae74a15e8ef970495b1bb
+        size: 2247697
+      - type: extra-data
+        filename: qt6-qtbase.rpm
+        only-arches:
+          - aarch64
+        url: https://kojipkgs.fedoraproject.org/packages/qt6-qtbase/6.12.1/1.fc45/aarch64/qt6-qtbase-6.12.1-1.fc45.aarch64.rpm
+        sha256: bdce828fa65e1acb2332b01cdd410942f62357ed2b4515d59f768cf4e66b3c96
+        size: 4475407
+      - type: extra-data
+        filename: qt6-qtbase-gui.rpm
+        only-arches:
+          - aarch64
+        url: https://kojipkgs.fedoraproject.org/packages/qt6-qtbase/6.12.1/1.fc45/aarch64/qt6-qtbase-gui-6.12.1-1.fc45.aarch64.rpm
+        sha256: ca7a9e6dc59555d06a067c996294d20135ba1c10dd3fcc3a05237f9d77dcbad1
+        size: 8655992
+      - type: extra-data
+        filename: qt6-qtdeclarative.rpm
+        only-arches:
+          - aarch64
+        url: https://kojipkgs.fedoraproject.org/packages/qt6-qtdeclarative/6.12.1/1.fc45/aarch64/qt6-qtdeclarative-6.12.1-1.fc45.aarch64.rpm
+        sha256: 2e82dabc586282efc17d55ac8e72e11c1bd0a74dcc4fd6b1917cf0714f1fc601
+        size: 17073212
+      - type: extra-data
+        filename: qt6-qtimageformats.rpm
+        only-arches:
+          - aarch64
+        url: https://kojipkgs.fedoraproject.org/packages/qt6-qtimageformats/6.12.1/3.fc45/aarch64/qt6-qtimageformats-6.12.1-3.fc45.aarch64.rpm
+        sha256: b9da680cb68990b6a618e2597117ee6b49f02f14a7648aebf470214cb035fa7c
+        size: 110876
+      - type: extra-data
+        filename: qt6-qtscxml.rpm
+        only-arches:
+          - aarch64
+        url: https://kojipkgs.fedoraproject.org/packages/qt6-qtscxml/6.12.1/1.fc45/aarch64/qt6-qtscxml-6.12.1-1.fc45.aarch64.rpm
+        sha256: 1520372e297dfd37db54617192df476368f6de2047da2d419ca046538b6ca4f5
+        size: 580453
+      - type: extra-data
+        filename: qt6-qtsvg.rpm
+        only-arches:
+          - aarch64
+        url: https://kojipkgs.fedoraproject.org/packages/qt6-qtsvg/6.12.1/1.fc45/aarch64/qt6-qtsvg-6.12.1-1.fc45.aarch64.rpm
+        sha256: f4b1d0277fbbb8ccc56e108d765d6ce6bcb56866dfd0f8bbf14add0ba9ba02c5
+        size: 314448
+      - type: extra-data
+        filename: qt6-qtwayland.rpm
+        only-arches:
+          - aarch64
+        url: https://kojipkgs.fedoraproject.org/packages/qt6-qtwayland/6.12.1/1.fc45/aarch64/qt6-qtwayland-6.12.1-1.fc45.aarch64.rpm
+        sha256: 05d74c22716991f27b1a74dff37a99d2f6add072497cd7336640ee76dc3c990a
+        size: 843687
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh
