@@ -24,9 +24,10 @@ date="$(jq -r '.published_at' <<<"$rel" | cut -c1-10)"
 # The x86_64 desktop build is `affine-<ver>-stable-linux-x64.deb`. Match it
 # exactly so the .appimage/.flatpak/.zip and the macOS assets are all excluded.
 url="$(jq -r '.assets[] | select(.name | test("-stable-linux-x64\\.deb$")) | .browser_download_url' <<<"$rel" | head -n1)"
+arm64_url="$(jq -r '.assets[] | select(.name | test("-stable-linux-arm64\\.deb$")) | .browser_download_url' <<<"$rel" | head -n1)"
 
-[ -n "$version" ] && [ -n "$url" ] || { echo "failed to resolve AFFiNE release" >&2; exit 1; }
-echo "resolved AFFiNE $version ($date): $url" >&2
+[ -n "$version" ] && [ -n "$url" ] && [ -n "$arm64_url" ] || { echo "failed to resolve AFFiNE release" >&2; exit 1; }
+echo "resolved AFFiNE $version ($date): $url, $arm64_url" >&2
 
-jq -n --arg v "$version" --arg d "$date" --arg u "$url" \
-  '{version:$v, releaseDate:$d, sources:[{filename:"affine.deb", url:$u}]}'
+jq -n --arg v "$version" --arg d "$date" --arg u "$url" --arg a "$arm64_url" \
+  '{version:$v, releaseDate:$d, sources:[{filename:"affine.deb", arch:"x86_64", url:$u}, {filename:"affine.deb", arch:"aarch64", url:$a}]}'
