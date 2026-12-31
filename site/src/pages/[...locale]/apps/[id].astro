@@ -2,7 +2,7 @@
 import { appClassification } from '../../../../../scripts/lib/app-classification.mjs';
 import Base from '../../../layouts/Base.astro';
 import Topbar from '../../../components/Topbar.astro';
-import CatalogDetails from '../../../components/CatalogDetails.astro';
+import AppNotes from '../../../components/AppNotes.astro';
 import Screenshots from '../../../components/Screenshots.astro';
 import InfoPanel from '../../../components/InfoPanel.astro';
 import Icon from '../../../components/Icon.astro';
@@ -183,6 +183,8 @@ const hasRelated = relatedExtApps.length > 0 || otherApps.length > 0 || collecti
 const requiredNames = (app.requires ?? []).map((r) => r.name).join(', ');
 
 const hasShots = (app.screenshots?.length ?? 0) > 0;
+// The local browser address (catalog.web_ui) sits under Install: it is how the app is opened.
+const webUi = app.catalogDetails?.web_ui;
 
 // Release notes are upstream's own words, carried through only when upstream
 // publishes them in a form we can use — FlatPark repackages, it does not write
@@ -371,11 +373,6 @@ const aboutRestCodes = aboutRestBlocks
   .map((r) => r.code.trim());
 
 const rawAboutHints = [
-  aboutRestCodes.some((c) => /^flatpak\s+override\b/.test(c)) && {
-    key: 'hint-overrides',
-    label: t('detail.about.hint.overrides'),
-    match: (runs) => runsCodes(runs).some((c) => /^flatpak\s+override\b/.test(c)),
-  },
   ...(app.uses ?? []).map((u, idx) => {
     const needles = [u.name, u.id].filter(Boolean).map((s) => s.toLowerCase());
     return {
@@ -865,6 +862,13 @@ const heroStats = [
           <Icon name="terminal" size={14} strokeWidth={2} />
           <span>{t('detail.setup_link', { repo: repo.title })}</span>
         </a>
+        {webUi && (
+          <div class="max-w-[16rem] text-center text-xs leading-snug text-muted md:text-right">
+            <span class="font-medium text-ink/80">{t('detail.catalog.web_ui')}</span>
+            <a href={webUi.url} rel="noopener" class="ml-1 font-mono break-all text-brand hover:underline" dir="ltr">{webUi.url}</a>
+            {webUi.launch && <p class="mt-0.5">{webUi.launch[lang] ?? webUi.launch.en}</p>}
+          </div>
+        )}
       </div>
     </section>
 
@@ -872,8 +876,8 @@ const heroStats = [
     <section class="mt-9 grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-12">
       <!-- Left Column -->
       <div class="flex min-w-0 flex-col gap-10">
-        <CatalogDetails details={app.catalogDetails} appId={app.id} lang={lang} />
         {hasShots ? <Screenshots screenshots={app.screenshots} /> : null}
+        <AppNotes app={app} lang={lang} />
 
         <!-- About this app: Clean open-canvas Play Store mobile style (title left, circular arrow far right, large calm regular-weight lead) -->
         <div data-about-section>
@@ -1009,20 +1013,7 @@ const heroStats = [
           )}
         </div>
 
-        <!-- Sandbox & Packaging (Apple App Store-inspired centered 2-column cards) -->
-        <InfoPanel
-          mode="safety"
-          appName={app.name}
-          appIcon={app.icon ? (app.iconThumb || app.icon) : ''}
-          appFallback={fallback}
-          latest={latest}
-          sourceUrl={app.sourceUrl}
-          upstreamApproved={!!app.upstreamApproved}
-          permissions={app.permissions}
-          packaging={app.packaging}
-          parent={app.parent}
-          shared={app.shared}
-        />
+        <InfoPanel mode="whatsnew" latest={latest} sourceUrl={app.sourceUrl} />
       </div>
 
       <!-- Right Rail: Details + Related + Dependencies + Similar Apps -->

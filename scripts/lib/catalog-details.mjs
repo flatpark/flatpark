@@ -1,7 +1,13 @@
 // The descriptor schema is shared by the audit and the site exporter.
 export const detailFields = [
   'host_setup', 'web_ui', 'optional_overrides', 'known_limitations', 'known_bugs',
+  'tested', 'upstream_stance',
 ];
+
+// catalog.tested: what a maintainer checked by hand, and how it went.
+export const testResults = ['works', 'partial', 'broken'];
+// catalog.upstream_stance: what upstream has said about this package or Flatpak.
+export const upstreamStances = ['welcomed', 'neutral', 'unsupported', 'declined'];
 
 const record = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const shape = (value, keys) => record(value) && Object.keys(value).every((key) => keys.includes(key));
@@ -13,6 +19,19 @@ const unique = (values) => new Set(values).size === values.length;
 
 // The same probe is used for individual audits and the PR's dependency setup.
 export const hasCatalogDetails = (source) => detailFields.some((field) => source.includes(field));
+
+const isoDate = (value) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+  !Number.isNaN(Date.parse(`${value}T00:00:00Z`));
+
+function httpsUrl(value) {
+  if (typeof value !== 'string' || !/^https:\/\/[^\s\\]+$/.test(value)) return false;
+  try {
+    const url = new URL(value);
+    return !url.username && !url.password;
+  } catch {
+    return false;
+  }
+}
 
 function localUrl(value) {
   if (typeof value !== 'string' || !/^https?:\/\/[^\s\\]+$/.test(value)) return false;
@@ -89,6 +108,20 @@ export function catalogDetails(catalog) {
     known_limitations: [value => list(value, localized), 'a list of localized limitations'],
     known_bugs: [value => list(value, number => Number.isSafeInteger(number) && number > 0) &&
       unique(value), 'a list of unique positive FlatPark issue numbers'],
+    tested: [value => shape(value, ['version', 'date', 'on', 'results']) &&
+      (value.version === undefined || text(value.version)) &&
+      (value.date === undefined || isoDate(value.date)) &&
+      (value.on === undefined || (list(value.on, text) && unique(value.on))) &&
+      list(value.results, entry => shape(entry, ['feature', 'result', 'note']) &&
+        localized(entry.feature) && testResults.includes(entry.result) &&
+        (entry.note === undefined || localized(entry.note))),
+    'a map with an optional quoted version, YYYY-MM-DD date and list of systems, and results: ' +
+      `localized features with a result (${testResults.join(', ')}) and an optional localized note`],
+    upstream_stance: [value => shape(value, ['stance', 'url', 'note']) &&
+      upstreamStances.includes(value.stance) &&
+      (value.url === undefined || httpsUrl(value.url)) &&
+      (value.note === undefined || localized(value.note)),
+    `a stance (${upstreamStances.join(', ')}) with an optional https url and localized note`],
   };
   for (const field of detailFields) {
     if (!Object.hasOwn(catalog ?? {}, field)) continue;

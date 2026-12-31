@@ -180,13 +180,15 @@ assert_contains "$detail" ">4,321</span>"
 assert_contains "$detail" 'href="https://github.com/example/test-one"'
 detail_two="$site_out/apps/io.flatpark.TestTwo/index.html"
 assert_contains "$detail_two" ">99</span>"
-# The card and the details panel each show both packaging attributes.
+# The Packaging row's summary and its body each show both packaging attributes.
 detail_zh="$site_out/zh-Hans/apps/io.flatpark.TestOne/index.html"
-assert_eq "$(grep -oF '>Adapted</span>' "$detail" | wc -l)" 2
-assert_eq "$(grep -oF '>Reduced isolation</' "$detail" | wc -l)" 2
+assert_contains "$detail" 'Adapted · Reduced isolation'
+assert_contains "$detail" '>Adapted</b>'
+assert_contains "$detail" '>Reduced isolation</b>'
 assert_contains "$detail" "Turns off the preview sandbox."
-assert_eq "$(grep -oF '>有适配</span>' "$detail_zh" | wc -l)" 2
-assert_eq "$(grep -oF '>隔离降低</' "$detail_zh" | wc -l)" 2
+assert_contains "$detail_zh" '有适配 · 隔离降低'
+assert_contains "$detail_zh" '>有适配</b>'
+assert_contains "$detail_zh" '>隔离降低</b>'
 assert_contains "$detail_zh" "关闭预览沙箱。"
 ! grep -qF '>Reduced isolation</' "$detail_two" || { echo "FAIL: app without reduced isolation is flagged"; exit 1; }
 # A build repo's app counts upstream's stars but never links users there.
@@ -232,7 +234,7 @@ case "$ld" in
     *'\u003c/script\u003e\u003cscript\u003eglobalThis.pwned=1'*) ;;
     *) echo "FAIL: summary broke out of the JSON-LD script: [$ld]"; exit 1 ;;
 esac
-assert_contains "$detail" "Permissions"
+assert_contains "$detail" "Sandbox permissions"
 assert_contains "$detail" "Network access"
 assert_contains "$detail" "FlatPark Test Dev"
 assert_contains "$detail" "A test application for FlatPark."
@@ -249,10 +251,14 @@ assert_contains "$detail" "View install command"
 assert_contains "$detail" "io.flatpark.TestOne.flatpakref"
 assert_contains "$detail" "/docs/users/setup/"
 # The home Browse banner counts the catalog's sections (Utility + Finance here),
-# and the detail page renders the Sandbox & Packaging Bento, the Apps / <category>
+# and the detail page renders the sandbox & notes rows, the Apps / <category>
 # breadcrumb and a Report an issue link to FlatPark's bug form.
 assert_contains "$index" "2 categories"
-assert_contains "$detail" 'data-safety-section'
+assert_contains "$detail" 'data-app-notes'
+assert_contains "$detail" 'data-notes-row="permissions"'
+assert_contains "$detail" 'data-notes-row="packaging"'
+# Untested apps keep a greyed-out Testing row.
+assert_contains "$detail" 'Not tested yet'
 assert_contains "$detail" '<nav aria-label="Breadcrumb">'
 assert_contains "$detail" 'href="/apps/?section='
 assert_contains "$detail" 'issues/new?template=1-bug.yml&amp;title=%5BBug%5D+io.flatpark.TestOne%3A+'
