@@ -39,6 +39,7 @@ cat > "$app/io.flatpark.TestOne.metainfo.xml" <<'EOF'
   <project_license>MIT</project_license>
   <developer id="io.flatpark"><name>FlatPark Test Dev</name><name xml:lang="zh-Hans">FlatPark 测试开发者</name></developer>
   <url type="homepage">https://example.org/</url>
+  <keywords><keyword>Vault</keyword><keyword xml:lang="ja">金庫</keyword><keyword xml:lang="zh-CN">保险箱</keyword></keywords>
   <description>
     <p>A test application for FlatPark.</p>
     <p>Run <code>test-one --help</code> for usage. Report issues on the <a href="https://github.com/flatpark/flatpark/issues">FlatPark tracker</a> or see https://flatpark.org/docs/users/setup/.</p>
@@ -128,13 +129,20 @@ requires:
 EOF
 
 # catalog.interface: cli marks the app as a command-line tool (its launcher opens
-# in a terminal; the descriptor audit holds the two together).
+# in a terminal; the descriptor audit holds the two together). Its Keywords=
+# feed search: [Desktop Entry] only, untranslated plus site locales.
 cat > "$app/io.flatpark.TestOne.desktop" <<'EOF'
 [Desktop Entry]
 Type=Application
 Name=Test One
 Exec=test-one
 Terminal=true
+Keywords=password;vault;secrets;
+Keywords[de]=Passwort;
+Keywords[ru]=пароль;
+
+[Desktop Action new]
+Keywords=ignored;
 EOF
 
 # The listing date ("Recently added" sort) is read out of git, so the fixture
@@ -249,6 +257,12 @@ assert_contains "$out" "\"FlatPark Test Dev\""
 node -e '
 const a = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
 if (JSON.stringify(a.names) !== JSON.stringify({ "zh-Hans": "测试一号" })) throw new Error("names " + JSON.stringify(a.names));
+' "$out"
+# Search keywords: metainfo then .desktop, deduplicated, other languages dropped.
+node -e '
+const a = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+const want = ["Vault", "保险箱", "password", "secrets", "Passwort"];
+if (JSON.stringify(a.keywords) !== JSON.stringify(want)) throw new Error("keywords " + JSON.stringify(a.keywords));
 ' "$out"
 assert_contains "$out" "A test application for FlatPark."
 # description is parsed into ordered blocks: paragraphs + list items

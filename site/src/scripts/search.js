@@ -9,7 +9,7 @@ import { acquireScrollLock } from './scroll-lock.js';
 // then lives in a module-level promise, so it is paid for once per session.
 //
 // Matching is token-AND over whitespace: every token must hit *something* on an
-// app — name, id, tags, summary, or the app's category — so a second word
+// app — name, id, tags, keywords, summary, or the app's category — so a second word
 // narrows the set instead of widening it. Because a category name is part of
 // the haystack and scores near the top, typing "ai" lists the whole AI section
 // (plus the category itself as a jump target), and adding "claude" cuts that
@@ -108,6 +108,15 @@ function scoreToken(app, tok) {
     else if (tag.includes(tok)) bump(110);
   }
 
+  // Upstream's search keywords (.desktop Keywords=, metainfo <keywords>): what
+  // people type to find the app, so a step under our own tags and over the
+  // summary. Mid-word hits need three letters, as with the summary.
+  for (const kw of app.keywordsL) {
+    if (kw === tok) bump(200);
+    else if (kw.startsWith(tok)) bump(140);
+    else if (tok.length >= 3 && kw.includes(tok)) bump(90);
+  }
+
   // The id only counts on a word start: it is dotted reverse-DNS, and its
   // middle is vendor boilerplate nobody searches for.
   if (wordStart(app.idL, tok)) bump(120);
@@ -127,6 +136,8 @@ function scoreToken(app, tok) {
     if (byName >= 0) bump(40 + byName);
     const byTag = fuzzyWords(app.tagsL, tok);
     if (byTag >= 0) bump(30 + byTag);
+    const byKeyword = fuzzyWords(app.keywordsL, tok);
+    if (byKeyword >= 0) bump(25 + byKeyword);
     const bySummary = fuzzyWords(app.summaryWords, tok);
     if (bySummary >= 0) bump(20 + bySummary);
     const byId = fuzzyWords(app.idWords, tok);
@@ -161,6 +172,7 @@ export function buildIndex(apps, sections = {}, docs = [], lang = '') {
     sectionL: a.section.toLowerCase(),
     categoryL: label(a.section).toLowerCase(),
     tagsL: (a.tags || []).map((tag) => tag.toLowerCase()),
+    keywordsL: (a.keywords || []).map((kw) => kw.toLowerCase()),
     summaryWords: wordsOf((a.summary || '').toLowerCase()),
     idWords: wordsOf(a.id.toLowerCase()),
   }));
@@ -385,6 +397,32 @@ function highlight(text, tokens) {
   return out + escapeHtml(text.slice(at));
 }
 
+/**
+ * The keywords that explain a hit the row would not otherwise show: for each
+ * token found in neither the name nor the summary, the keywords it matches
+ * literally (a fuzzy-only hit has nothing to highlight). At most `limit`.
+ */
+export function matchedKeywords(app, tokens, limit = 2) {
+  const unseen = tokens.filter((tok) => !app.nameL.includes(tok) && !app.summaryL.includes(tok));
+  if (!unseen.length) return [];
+  return (app.keywords || [])
+    .filter((kw, i) => {
+      const kwL = app.keywordsL[i];
+      return unseen.some((tok) => kwL.startsWith(tok) || (tok.length >= 3 && kwL.includes(tok)));
+    })
+    .slice(0, limit);
+}
+
+/** A row's second line: the keywords that matched, then the summary. */
+function summaryLine(app, tokens, cls) {
+  const chips = matchedKeywords(app, tokens)
+    .map((kw) => `<span class="shrink-0 rounded-md bg-surface px-1.5 py-px text-[11px] leading-snug">${highlight(kw, tokens)}</span>`)
+    .join('');
+  const summary = highlight(app.summary, tokens);
+  if (!chips) return `<span class="block truncate ${cls}">${summary}</span>`;
+  return `<span class="flex min-w-0 items-center gap-1 ${cls}">${chips}<span class="min-w-0 truncate">${summary}</span></span>`;
+}
+
 let cachedAppsPromise = null;
 const cachedDocsPromises = new Map();
 
@@ -428,7 +466,7 @@ export function initSearch(strings, { signal } = {}) {
   const input = document.querySelector('[data-search]');
   const panel = document.querySelector('[data-search-panel]');
   const body = panel?.querySelector('[data-search-body]') || panel;
-  const kbd = root?.querySelector('[data-search-kbd]');
+  const advancedBtn = root?.querySelector('[data-search-advanced]');
   const clearBtn = root?.querySelector('[data-search-clear]');
   if (!root || !input || !panel || !body) return;
 
@@ -452,7 +490,7 @@ export function initSearch(strings, { signal } = {}) {
   const syncClear = () => {
     const hasValue = input.value.length > 0;
     if (clearBtn) clearBtn.hidden = !hasValue;
-    if (kbd) kbd.classList.toggle('!hidden', hasValue);
+    if (advancedBtn) advancedBtn.hidden = hasValue;
   };
 
   // One fetch per session across SPA navigations; a failure clears the shared
@@ -460,7 +498,10 @@ export function initSearch(strings, { signal } = {}) {
   function load() {
     if (index) return Promise.resolve(index);
     if (!loading) {
-      loading = Promise.all([fetchCatalogApps(), fetchDocsIndex(meta.base)]).then(([apps, docs]) => {
+      // Docs are searched only from the docs: someone looking for an app gets
+      // nothing from a packaging guide that happens to mention the word.
+      const docs = onDocsPage ? fetchDocsIndex(meta.base) : Promise.resolve([]);
+      loading = Promise.all([fetchCatalogApps(), docs]).then(([apps, docs]) => {
         if (!apps) {
           loading = null;
           return null;
@@ -588,7 +629,7 @@ export function initSearch(strings, { signal } = {}) {
           ${icon}
           <span class="min-w-0 flex-1">
             <span class="block truncate text-[13.5px] font-medium leading-snug text-ink">${highlight(app.name, tokens)}</span>
-            <span class="block truncate text-[12px] leading-snug text-muted">${highlight(app.summary, tokens)}</span>
+            ${summaryLine(app, tokens, 'text-[12px] leading-snug text-muted')}
           </span>
           <span class="shrink-0 text-[11.5px] text-muted/85">${escapeHtml(app.label)}</span>
         </a>`;
@@ -757,7 +798,7 @@ export function initSearch(strings, { signal } = {}) {
       ${icon}
       <span class="min-w-0 flex-1">
         <span class="block truncate text-[14px] font-semibold leading-snug text-ink">${highlight(app.name, mTokens)}</span>
-        <span class="block truncate text-[12.5px] leading-snug text-muted">${highlight(app.summary, mTokens)}</span>
+        ${summaryLine(app, mTokens, 'text-[12.5px] leading-snug text-muted')}
       </span>
       <span class="shrink-0 text-[11.5px] text-muted/85">${escapeHtml(app.label)}</span>
     </a>`;
@@ -1316,6 +1357,10 @@ export function initSearch(strings, { signal } = {}) {
     }
     render(query);
   }
+
+  // The full modal with its filters, from whatever is typed so far: empty
+  // lists the whole catalog.
+  advancedBtn?.addEventListener('click', () => openModal(input.value.trim()), { signal });
 
   clearBtn?.addEventListener('click', () => {
     input.value = '';

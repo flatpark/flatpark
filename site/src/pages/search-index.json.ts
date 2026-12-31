@@ -23,6 +23,7 @@ export function GET() {
     license: appClassification(a),
     arches: a.arches,
     tags: a.tags ?? [],
+    ...(a.keywords?.length ? { keywords: a.keywords } : {}),
     icon: a.iconThumb || a.icon || '',
     approved: a.upstreamApproved ? 1 : 0,
     stars: a.upstreamStars?.count,
