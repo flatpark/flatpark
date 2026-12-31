@@ -7,11 +7,7 @@ set -eu
 extra_root="${EXTRA_ROOT:-/app/extra}"
 cd "$extra_root"
 
-if [ -f zuko-linux-aarch64.tar.gz ]; then
-    archive=zuko-linux-aarch64.tar.gz
-else
-    archive=zuko-linux-x86_64.tar.gz
-fi
+archive=zuko-linux-x86_64.tar.gz
 [ -f "$archive" ] || { echo "missing extra-data: $archive" >&2; exit 1; }
 
 rm -rf bundle
