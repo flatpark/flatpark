@@ -3,8 +3,8 @@
 # This repackages Google's official Linux .deb from its apt repository. The
 # browser payload is fetched as extra-data at install time; the manifest and
 # launcher keep the desktop integration and sandbox policy reviewable here.
-# Flathub's third-party com.google.Chrome is on the 25.08 runtime and builds
-# dconf and zypak from source; this one is on 26.08 with nothing built.
+# Flathub's third-party com.google.Chrome builds dconf and zypak from
+# source; this one takes the BaseApp's prebuilt zypak and builds nothing.
 id: com.google.Chrome
 name: Google Chrome
 summary: The web browser from Google
@@ -15,6 +15,16 @@ build:
   mode: extra-data
   arches: [x86_64, aarch64]
 catalog:
+  flathub_overlap:
+    dedupe_recommend: hide-flatpark
+    reason:
+      en: >-
+        FlatPark's maintainer uses it daily and minds the disk space an extra
+        runtime takes. Flathub's package is a third party's (not verified) and
+        is usually slow to move to new runtimes; ours moves with FlatPark's
+        runtime and builds nothing, using the BaseApp's prebuilt zypak.
+      zh-Hans: >-
+        FlatPark 的维护者日常在用, 介意多一个运行时占用的磁盘空间。Flathub 版由第三方打包 (未验证), 升级运行时通常滞后; 这里的版本跟着 FlatPark 的运行时走, 用 BaseApp 预编译的 zypak, 不编译任何东西。
   category: Network
   subcategories: [browsers]
   tags:

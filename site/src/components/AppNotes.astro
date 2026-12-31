@@ -7,6 +7,7 @@
 //   Known issues         catalog.known_limitations / known_bugs / upstream_stance
 //   Testing              catalog.tested; greyed out ("Not tested yet") without it
 //   Optional setup       catalog.host_setup / optional_overrides
+//   vs Flathub           catalog.flathub_overlap
 //   Packaging            always (its own row so its logic can change on its own)
 import Icon from './Icon.astro';
 import { localizePath, packagingText, permissionText, useTranslations } from '../i18n';
@@ -106,6 +107,15 @@ const overrideCmd = (o) => ['flatpak', 'override', '--user', ...o.args.map(shell
 const overrideCmdWrapped = (o) =>
   ['flatpak override --user', ...o.args.map(shellArg), app.id].join(' \\\n  ');
 
+// ---------- vs Flathub ----------
+const overlap = details.flathub_overlap;
+const flathubId = overlap?.flathub_id ?? app.id;
+const overlapTone = { 'hide-flathub': 'brand', 'hide-flatpark': 'warn', 'keep-both': 'neutral' };
+// keep-both under one id means "either works": one installation holds one
+// copy of an id, so only a separate id can sit next to Flathub's.
+const overlapSummary = overlap &&
+  t(`notes.flathub.${overlap.dedupe_recommend === 'keep-both' && flathubId !== app.id ? 'alongside' : overlap.dedupe_recommend}`);
+
 // ---------- Packaging ----------
 const packLevel = app.packaging?.level ?? 'unmodified';
 const reducedIsolation = app.packaging?.reducedIsolation ?? false;
@@ -167,6 +177,14 @@ const rows = [
     tone: broken > 0 ? 'warn' : 'neutral',
     badge: 'ok',
     pending: !tested,
+  },
+  overlap && {
+    id: 'flathub',
+    icon: 'scale',
+    title: t('notes.flathub.title'),
+    summary: overlapSummary,
+    tone: 'neutral',
+    badge: overlapTone[overlap.dedupe_recommend],
   },
   hasConfig && { id: 'config', icon: 'sliders', title: t('notes.config.title'), summary: configSummary, tone: 'neutral', badge: 'brand' },
   { id: 'packaging', icon: 'box', title: t('panel.packaging'), summary: packSummary, tone: packTone === 'brand' ? 'neutral' : packTone, badge: packTone },
@@ -426,6 +444,25 @@ const dot = 'mt-px grid h-6 w-6 shrink-0 place-items-center rounded-lg';
             </>
           )}
 
+          {row.id === 'flathub' && (
+            <>
+              <div class="mx-2 mt-2 flex items-start gap-3 rounded-xl bg-surface px-3.5 py-3">
+                <span class:list={[dot, 'h-7 w-7', tones[overlapTone[overlap.dedupe_recommend]]]}>
+                  <Icon name="scale" size={14} strokeWidth={2} />
+                </span>
+                <p class="min-w-0 flex-1 text-[13.5px]">{localized(overlap.reason)}</p>
+              </div>
+              <div class="mx-2 mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-line px-2 pt-2.5 text-[12.5px]">
+                <a href={`https://flathub.org/apps/${flathubId}`} rel="noopener" class="inline-flex items-center gap-0.5 font-medium text-brand hover:underline">
+                  {t('notes.flathub.link')}<Icon name="arrow-up-right" size={11} strokeWidth={2} />
+                </a>
+                <a href={localizePath('/docs/reference/flathub-overlap/', lang)} class="font-medium text-brand hover:underline">
+                  {t('notes.flathub.more')}
+                </a>
+              </div>
+            </>
+          )}
+
           {row.id === 'packaging' && (
             <>
               <p class="px-4 pt-3 text-[13.5px] text-muted">
@@ -471,8 +508,8 @@ const dot = 'mt-px grid h-6 w-6 shrink-0 place-items-center rounded-lg';
 </section>
 
 <script>
-  // "See Optional setup" inside the permissions row opens that row; the
-  // colour legend under it toggles in place.
+  // "See Optional setup" inside the permissions row, and the header's
+  // "vs Flathub" chip, open their row; the colour legend toggles in place.
   let notesAC: AbortController | null = null;
   function initNotes() {
     notesAC?.abort();

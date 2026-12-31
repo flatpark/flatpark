@@ -629,6 +629,9 @@ function readDescriptor(dir) {
 
 const lookupIssue = issueLookup();
 const overridesByApp = new Map();
+// catalog.flathub_overlap entries, published as /flathub-overlap.json for
+// stores that show FlatPark and Flathub side by side.
+const overlapByApp = new Map();
 
 // The remote FlatPark's install commands name, from the catalog gen-apps-json.sh
 // wrote next to the app files.
@@ -1035,6 +1038,15 @@ async function enrichOne(file) {
   if (out.catalogDetails?.optional_overrides) {
     overridesByApp.set(out.id, out.catalogDetails.optional_overrides);
   }
+  const overlap = out.catalogDetails?.flathub_overlap;
+  if (overlap) {
+    overlapByApp.set(out.id, {
+      id: out.id,
+      flathub_id: overlap.flathub_id ?? out.id,
+      reason: overlap.reason.en,
+      dedupe_recommend: overlap.dedupe_recommend,
+    });
+  }
   return out.id;
 }
 
@@ -1074,6 +1086,12 @@ if (existsSync(catalogPath)) {
     if (overrides) app.optional_overrides = overrides;
   }
   writeFileSync(catalogPath, JSON.stringify(catalog, null, 2) + '\n');
+  // Only apps still in the catalog; sorted so the file diffs cleanly.
+  const listed = new Set(catalog.apps.map((app) => app.id));
+  const overlap = [...overlapByApp.values()]
+    .filter((entry) => listed.has(entry.id))
+    .sort((a, b) => a.id.localeCompare(b.id));
+  writeFileSync(join(dataDir, 'flathub-overlap.json'), JSON.stringify(overlap, null, 2) + '\n');
 }
 for (const id of editorPicks) {
   if (!enrichedIds.has(id)) console.warn(`[enrich] featured list names unknown app ${id}`);

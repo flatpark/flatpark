@@ -23,6 +23,13 @@ is reviewed: either a new reason is found or the app is de-listed
 (`https://flathub.org/api/v2/verification/<id>/status`). Versions were checked
 on 2026-11-23.
 
+An app's row is also kept in its descriptor as `catalog.flathub_overlap`
+([fields](../packagers/basics.md)), with the same reason. The app page shows it
+under "vs Flathub", and the site publishes those entries for stores that show
+both remotes as [`/flathub-overlap.json`](https://flatpark.org/flathub-overlap.json),
+with what we suggest they do (`hide-flathub`, `hide-flatpark` or `keep-both`).
+Rows are moving into descriptors app by app; one in a descriptor wins.
+
 ## Already on Flathub when listed
 
 A third-party package was on Flathub first. Ours is listed because that package
@@ -30,7 +37,7 @@ falls short.
 
 | App | Why FlatPark lists it | Added |
 |---|---|---|
-| [Google Chrome](https://flathub.org/apps/com.google.Chrome) | Flathub's package is a third party's (not verified), on 25.08 and built from source (dconf, zypak); ours is on 26.08 with the BaseApp's prebuilt zypak and builds nothing | [#803](https://github.com/flatpark/flatpark/pull/803), 2026-10-22 |
+| [Google Chrome](https://flathub.org/apps/com.google.Chrome) | FlatPark's maintainer uses it daily and minds the disk space an extra runtime takes. Flathub's package is a third party's (not verified) and is usually slow to move to new runtimes; ours moves with FlatPark's runtime and builds nothing, using the BaseApp's prebuilt zypak | [#803](https://github.com/flatpark/flatpark/pull/803), 2026-10-22 |
 | [Visual Studio Code](https://flathub.org/apps/com.visualstudio.code) | Flathub's often falls behind; ours follows Microsoft's releases within hours, and adds `code-flags.conf`, host gpg-agent signing, Plasma colour scheme and a host-visible TMPDIR (the metainfo lists the differences) | [#922](https://github.com/flatpark/flatpark/pull/922), 2026-10-31 |
 | [PyCharm Community](https://flathub.org/apps/com.jetbrains.PyCharm-Community) | Follows JetBrains' open-source releases sooner than Flathub's package, which was archived at 2024.3.4 when this was listed and has since resumed | [#1003](https://github.com/flatpark/flatpark/pull/1003), 2026-11-07 |
 | [WPS Office Intl](https://flathub.org/apps/com.wps.Office) | Flathub's third-party package is stuck on 11.1.0.11723 (2024); its update check can't find 12.x downloads (flathub/com.wps.Office#132, #156) | [#1126](https://github.com/flatpark/flatpark/pull/1126), 2026-11-10 |
@@ -40,12 +47,12 @@ falls short.
 | [darktable](https://flathub.org/apps/org.darktable.Darktable) | Flathub's build leaves out darktable's local AI tools (object masks, denoise, upscale); ours ships upstream's AppImage with them, and grants less (no `host`, no `--device=all`) | [#1114](https://github.com/flatpark/flatpark/pull/1114), 2026-11-10 |
 | [OpenShot Video Editor](https://flathub.org/apps/org.openshot.OpenShot) | Flathub's is on 3.5.1, behind upstream's 4.x. It was also the first test of AppImage extraction (`appimage-tools`) on a heavy app | [#293](https://github.com/flatpark/flatpark/pull/293), 2026-09-01 |
 | [WeMeet](https://flathub.org/apps/com.tencent.wemeet) | Flathub dropped the forced-XWayland screenshare hook (its PR #69), but native Wayland screenshare doesn't work on Hyprland; ours keeps the hook | 2e37041b, 2026-07-15 |
-| [Weixin](https://flathub.org/apps/com.tencent.WeChat) | The same WeChat client. Flathub's is a third party's (not verified); ours uses its own id, `com.tencent.weixin`, so it installs next to Flathub's and signs in to a second account (微信双开), as asked in [#281](https://github.com/flatpark/flatpark/issues/281) | [#644](https://github.com/flatpark/flatpark/pull/644), 2026-10-13 |
+| [Weixin](https://flathub.org/apps/com.tencent.WeChat) | The same WeChat client under its own id, `com.tencent.weixin`, so it installs next to Flathub's and signs in to a second account (微信双开), as asked in [#281](https://github.com/flatpark/flatpark/issues/281). Flathub's is a third party's package (not verified) | [#644](https://github.com/flatpark/flatpark/pull/644), 2026-10-13 |
 | [Enpass](https://flathub.org/apps/io.enpass.Enpass) | Flathub's Enpass can't verify the browser behind its extension; ours can ([how](../packagers/permissions.md#declaring-high-risk-permissions)) | a1ed6f7e, 2026-07-08 |
-| [calibre](https://flathub.org/apps/com.calibre_ebook.calibre) | Picks up upstream releases sooner; it also grants less than Flathub's `--filesystem=host` | 74a2488a, 2026-08-18 |
+| [calibre](https://flathub.org/apps/com.calibre_ebook.calibre) | FlatPark's maintainer uses it daily. Flathub usually merges its update PRs late, so ours picks up calibre's releases sooner. It also grants less than Flathub's `--filesystem=host` | 74a2488a, 2026-08-18 |
 | [thinkorswim](https://flathub.org/apps/com.tdameritrade.ThinkOrSwim) | Packaged here without knowing Flathub had it, and kept. Flathub's package still carries the TD Ameritrade name and id | fad2a009, 2026-06-22 |
-| [TradingView](https://flathub.org/apps/com.tradingview.tradingview) | FlatPark's maintainer used to maintain the Flathub package, left the Flathub organisation, and now maintains it only here; Flathub's has since fallen behind (3.3.0 vs 3.5.1) | 400b09e2, 2026-07-04 |
-| [Longbridge](https://flathub.org/apps/com.longbridgeapp.LongbridgePro) | FlatPark's maintainer used to maintain the Flathub package (the old id, renamed here in [#1121](https://github.com/flatpark/flatpark/pull/1121)), left the Flathub organisation, and now maintains it only here | [#1121](https://github.com/flatpark/flatpark/pull/1121), 2026-11-10 |
+| [TradingView](https://flathub.org/apps/com.tradingview.tradingview) | FlatPark's maintainer used to maintain the Flathub package, left the Flathub organisation, and now maintains it only here. Flathub's falls behind TradingView's releases and is still on the 25.08 runtime | 400b09e2, 2026-07-04 |
+| [Longbridge](https://flathub.org/apps/com.longbridgeapp.LongbridgePro) | FlatPark's maintainer used to maintain the Flathub package (under Flathub's id; ours was renamed in [#1121](https://github.com/flatpark/flatpark/pull/1121)), left the Flathub organisation, and now maintains it only here. Flathub's falls behind Longbridge's releases | [#1121](https://github.com/flatpark/flatpark/pull/1121), 2026-11-10 |
 | [Registry Spy](https://flathub.org/apps/org.ajsmith.RegistrySpy) | Flathub's third-party package (not verified) is built on the KDE runtime with the PySide BaseApp and hasn't been rebuilt since 2026-08-17; it now fails to start with `libshiboken: could not import module 'PySide6.QtCore'`, the runtime mismatch of [flathub/io.qt.PySide.BaseApp#44](https://github.com/flathub/io.qt.PySide.BaseApp/issues/44) ([report](https://github.com/flatpark/flatpark/pull/2640#issuecomment-8170107916)). Ours ships upstream's self-contained Linux build on the freedesktop runtime | [#2640](https://github.com/flatpark/flatpark/pull/2640), 2026-12-28 |
 
 ## Listed at the developer's request

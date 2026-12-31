@@ -1,13 +1,17 @@
 // The descriptor schema is shared by the audit and the site exporter.
 export const detailFields = [
   'host_setup', 'web_ui', 'optional_overrides', 'known_limitations', 'known_bugs',
-  'tested', 'upstream_stance',
+  'tested', 'upstream_stance', 'flathub_overlap',
 ];
 
 // catalog.tested: what a maintainer checked by hand, and how it went.
 export const testResults = ['works', 'partial', 'broken'];
 // catalog.upstream_stance: what upstream has said about this package or Flatpak.
 export const upstreamStances = ['welcomed', 'neutral', 'unsupported', 'declined'];
+// catalog.flathub_overlap: Flathub carries this app too. dedupe_recommend is
+// what FlatPark suggests to a store that shows both remotes; published as-is
+// in /flathub-overlap.json, and the app page's "vs Flathub" row says the same.
+export const dedupeRecommends = ['hide-flathub', 'hide-flatpark', 'keep-both'];
 
 const record = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const shape = (value, keys) => record(value) && Object.keys(value).every((key) => keys.includes(key));
@@ -19,6 +23,9 @@ const unique = (values) => new Set(values).size === values.length;
 
 // The same probe is used for individual audits and the PR's dependency setup.
 export const hasCatalogDetails = (source) => detailFields.some((field) => source.includes(field));
+
+const appId = (value) => typeof value === 'string' &&
+  /^[A-Za-z_][A-Za-z0-9_-]*(?:\.[A-Za-z_][A-Za-z0-9_-]*)+$/.test(value) && value.length <= 255;
 
 const isoDate = (value) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
   !Number.isNaN(Date.parse(`${value}T00:00:00Z`));
@@ -122,6 +129,11 @@ export function catalogDetails(catalog) {
       (value.url === undefined || httpsUrl(value.url)) &&
       (value.note === undefined || localized(value.note)),
     `a stance (${upstreamStances.join(', ')}) with an optional https url and localized note`],
+    flathub_overlap: [value => shape(value, ['flathub_id', 'dedupe_recommend', 'reason']) &&
+      (value.flathub_id === undefined || appId(value.flathub_id)) &&
+      dedupeRecommends.includes(value.dedupe_recommend) && localized(value.reason),
+    `a dedupe_recommend (${dedupeRecommends.join(', ')}), a localized reason and an optional flathub_id ` +
+      'when Flathub uses a different app ID'],
   };
   for (const field of detailFields) {
     if (!Object.hasOwn(catalog ?? {}, field)) continue;
