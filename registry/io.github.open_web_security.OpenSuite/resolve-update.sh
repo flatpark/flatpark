@@ -1,6 +1,12 @@
 #!/usr/bin/env bash
 # Update resolver for Open Suite: prints the latest release and its Linux
 # x86_64 and arm64 AppImages as JSON on stdout. Logs go to stderr.
+#
+# The arm64 AppImage has no bundled Chromium (upstream expects a host install),
+# so aarch64 also gets Google Chrome for Testing's current Stable linux-arm64
+# browser and the chromedriver of the same version, from the official
+# last-known-good versions endpoint. apply_extra.sh stages them where the x86_64
+# AppImage carries its own.
 set -euo pipefail
 
 repo="open-web-security/open-suite"
@@ -35,7 +41,16 @@ source_json() {
 
 src_x86="$(source_json x86_64 opensuite-linux-x64.appimage)"
 src_arm="$(source_json aarch64 opensuite-linux-arm64.appimage)"
-echo "resolved Open Suite $version ($date)" >&2
 
-jq -n --arg v "$version" --arg d "$date" --argjson x "$src_x86" --argjson a "$src_arm" \
-  '{version:$v, releaseDate:$d, releaseUrl:("https://github.com/open-web-security/open-suite/releases/tag/" + $v), sources:[$x, $a]}'
+cft="$(curl -fsSL https://googlechromelabs.github.io/chrome-for-testing/last-known-good-versions-with-downloads.json)"
+src_chrome="$(jq -ce '.channels.Stable as $s
+  | ([$s.downloads.chrome[]? | select(.platform == "linux-arm64") | .url]) as $c
+  | ([$s.downloads.chromedriver[]? | select(.platform == "linux-arm64") | .url]) as $d
+  | if ($c | length) == 1 and ($d | length) == 1 then
+      [{filename:"chrome.zip", arch:"aarch64", url:$c[0]},
+       {filename:"chromedriver.zip", arch:"aarch64", url:$d[0]}]
+    else error("no Chrome for Testing Stable linux-arm64 chrome + chromedriver") end' <<<"$cft")"
+echo "resolved Open Suite $version ($date), Chrome for Testing $(jq -r '.channels.Stable.version' <<<"$cft") for aarch64" >&2
+
+jq -n --arg v "$version" --arg d "$date" --argjson x "$src_x86" --argjson a "$src_arm" --argjson c "$src_chrome" \
+  '{version:$v, releaseDate:$d, releaseUrl:("https://github.com/open-web-security/open-suite/releases/tag/" + $v), sources:([$x, $a] + $c)}'
