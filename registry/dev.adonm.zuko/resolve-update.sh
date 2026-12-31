@@ -14,14 +14,22 @@ tag="$(jq -er '.tag_name | select(test("^v[0-9]+\\.[0-9]+\\.[0-9]+$"))' <<<"$rel
 version="${tag#v}"
 date="$(jq -er '.published_at | split("T")[0]' <<<"$release")"
 asset="zuko-linux-${tag}-x86_64.tar.gz"
+arm64_asset="zuko-aarch64-unknown-linux-gnu.tar.gz"
 url="$(jq -er --arg name "$asset" \
   '[.assets[] | select(.name == $name)] | if length == 1 then .[0].browser_download_url else error("expected exactly one Linux archive") end' \
+  <<<"$release")"
+arm64_url="$(jq -er --arg name "$arm64_asset" \
+  '[.assets[] | select(.name == $name)] | if length == 1 then .[0].browser_download_url else error("expected exactly one Linux arm64 archive") end' \
   <<<"$release")"
 
 [[ "$url" == "https://github.com/adonm/zuko/releases/download/$tag/$asset" ]] || {
   echo "refusing unexpected release asset URL: $url" >&2
   exit 1
 }
-echo "resolved Zuko $version ($date): $url" >&2
-jq -n --arg v "$version" --arg d "$date" --arg u "$url" \
-  '{version:$v, releaseDate:$d, sources:[{filename:"zuko-linux-x86_64.tar.gz", url:$u}]}'
+[[ "$arm64_url" == "https://github.com/adonm/zuko/releases/download/$tag/$arm64_asset" ]] || {
+  echo "refusing unexpected release asset URL: $arm64_url" >&2
+  exit 1
+}
+echo "resolved Zuko $version ($date): $url, $arm64_url" >&2
+jq -n --arg v "$version" --arg d "$date" --arg u "$url" --arg a "$arm64_url" \
+  '{version:$v, releaseDate:$d, sources:[{filename:"zuko-linux-x86_64.tar.gz", arch:"x86_64", url:$u}, {filename:"zuko-linux-aarch64.tar.gz", arch:"aarch64", url:$a}]}'

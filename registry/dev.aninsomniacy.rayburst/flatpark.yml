@@ -10,6 +10,7 @@ build:
   manifest: dev.aninsomniacy.rayburst.yml
   branch: stable
   mode: extra-data
+  arches: [x86_64, aarch64]
 catalog:
   category: Network
   subcategories: [downloads]
@@ -26,32 +27,8 @@ catalog:
     # find it now that com.motrix.next is de-listed.
     - MotrixNext
     - Magnet Links
-  optional_overrides:
-    - id: save-folders
-      title:
-        en: Save to folders you choose
-        zh-Hans: 保存到你选的文件夹
-      detail:
-        en: "Lets Rayburst save downloads straight to the folders you choose, without going through the file chooser."
-        zh-Hans: "让 Rayburst 可以直接把下载保存到你选的文件夹，不用经过文件选择器。"
-      input: folders
-    - id: home-files
-      title:
-        en: Save to your whole home folder
-        zh-Hans: 保存到整个主目录
-      detail:
-        en: "Gives Rayburst read and write access to your whole home folder, so downloads can be saved anywhere in it. Without it, saving outside the Downloads folder goes through the file chooser."
-        zh-Hans: "让 Rayburst 读写你的整个主目录，下载可以保存到其中任意位置。不打开时，保存到下载文件夹以外的位置要经过文件选择器。"
-      args: ["--filesystem=home"]
   known_limitations:
-    - en: "The Rayburst Connect browser extension can connect to Rayburst after you start it. The package does not register the browser's native-messaging host, which would launch Rayburst on demand: that would mean writing into your browser's configuration directory on the host, which the sandbox cannot reach."
-      zh-Hans: "Rayburst Connect 浏览器扩展能在你启动 Rayburst 后连上。本包不注册浏览器的 native-messaging host（用于按需启动 Rayburst）：那需要写入宿主机上浏览器自己的配置目录，而沙盒访问不到它。"
-    - en: "Setting WEBKIT_DISABLE_COMPOSITING_MODE=1 turns compositing off, and since Rayburst's window is transparent, that can leave it see-through. Leave the variable unset."
-      zh-Hans: "设置 WEBKIT_DISABLE_COMPOSITING_MODE=1 会关闭合成，而 Rayburst 的窗口是透明窗口，这样窗口可能会变得透明、透出后面的内容。请保持该变量不设置。"
-    - en: "The in-app updater is not usable: it replaces the application binary in place, which a read-only Flatpak install does not allow."
-      zh-Hans: "应用内更新不可用：它会原地替换程序文件，而只读的 Flatpak 安装不允许这样做。"
-    - en: "Proxy auto-detection cannot read the host's GNOME proxy settings from inside the sandbox, so set a proxy explicitly in the app's own network settings if you need one."
-      zh-Hans: "代理自动检测在沙盒里读不到宿主机的 GNOME 代理设置，需要代理时请在应用自己的网络设置里显式填写。"
+    - en: "The browser extension can connect to Rayburst after you start it. The package does not register Native Messaging for on-demand launch."
 update:
   command: ./resolve-update.sh
 policy:

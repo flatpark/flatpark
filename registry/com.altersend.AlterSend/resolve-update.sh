@@ -25,9 +25,10 @@ date="$(jq -r '.published_at' <<<"$rel" | cut -c1-10)"
 # asset name rather than a suffix, so the same release's -arm64.AppImage can
 # never be picked by sort order.
 url="$(jq -r '.assets[] | select(.name == "AlterSend-x86_64.AppImage") | .browser_download_url' <<<"$rel" | head -n1)"
+arm64_url="$(jq -r '.assets[] | select(.name == "AlterSend-arm64.AppImage") | .browser_download_url' <<<"$rel" | head -n1)"
 
-[ -n "$version" ] && [ -n "$url" ] || { echo "failed to resolve altersend release" >&2; exit 1; }
-echo "resolved altersend $version ($date): $url" >&2
+[ -n "$version" ] && [ -n "$url" ] && [ -n "$arm64_url" ] || { echo "failed to resolve altersend release" >&2; exit 1; }
+echo "resolved altersend $version ($date): $url, $arm64_url" >&2
 
-jq -n --arg v "$version" --arg d "$date" --arg u "$url" \
-  '{version:$v, releaseDate:$d, sources:[{filename:"altersend.AppImage", url:$u}]}'
+jq -n --arg v "$version" --arg d "$date" --arg u "$url" --arg a "$arm64_url" \
+  '{version:$v, releaseDate:$d, sources:[{filename:"altersend.AppImage", arch:"x86_64", url:$u}, {filename:"altersend.AppImage", arch:"aarch64", url:$a}]}'
