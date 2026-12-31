@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Update resolver for Kelivo.
 #
-# Prints the current version + the Linux x86_64 .deb as JSON on stdout:
+# Prints the current version + the Linux x86_64 and arm64 .debs as JSON on stdout:
 #   { "version": "1.2.0", "releaseDate": "YYYY-MM-DD",
-#     "sources": [ { "filename": "app.deb", "url": "..." } ] }
+#     "sources": [ { "filename": "app.deb", "arch": "x86_64", "url": "..." },
+#                  { "filename": "app.deb", "arch": "aarch64", "url": "..." } ] }
 # Logs go to stderr. No hashing, no manifest rewriting — FlatPark downloads the
 # URL and computes the extra-data sha256/size at build time. The version is
 # compared against the latest <release> in the AppStream metainfo.
@@ -19,11 +20,11 @@ rel="$(curl -fsSL ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} \
 
 version="$(jq -r '.tag_name | ltrimstr("v")' <<<"$rel")"
 date="$(jq -r '.published_at' <<<"$rel" | cut -c1-10)"
-# The Linux x86_64 build is the `Kelivo_linux_<version>+<build>_amd64.deb` asset (the .rpm and
+# The Linux builds are the `Kelivo_linux_<version>+<build>_{amd64,arm64}.deb` assets (the .rpm and
 # .AppImage, the detached .sig files and the macOS/Windows builds are skipped). Since v1.3.3
 # upstream also publishes a `-NoImpeller` variant of each Linux build (Flutter's legacy Skia
 # renderer, a fallback for GPUs where Impeller misrenders); FlatPark ships the default build,
-# so the NoImpeller .deb is excluded.
+# so the NoImpeller .debs are excluded.
 url_x86="$(jq -r '[.assets[] | select(.name | test("_amd64\\.deb$")) | select(.name | test("NoImpeller") | not) | .browser_download_url]
               | if length == 1 then .[0] else empty end' <<<"$rel")"
 url_arm="$(jq -r '[.assets[] | select(.name | test("_arm64\\.deb$")) | select(.name | test("NoImpeller") | not) | .browser_download_url]

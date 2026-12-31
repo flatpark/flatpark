@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Update resolver for Cockpit Tools.
 #
-# Prints the current version + the Linux x86_64 .deb as JSON on stdout:
+# Prints the current version + the Linux x86_64 and arm64 .debs as JSON on stdout:
 #   { "version": "1.3.14", "releaseDate": "YYYY-MM-DD",
-#     "sources": [ { "filename": "cockpit-tools.deb", "url": "..." } ] }
+#     "sources": [ { "filename": "cockpit-tools.deb", "arch": "x86_64", "url": "..." },
+#                  { "filename": "cockpit-tools.deb", "arch": "aarch64", "url": "..." } ] }
 # Logs go to stderr. No hashing, no manifest rewriting — FlatPark downloads the
 # URL and computes the extra-data sha256/size at build time. The version is
 # compared against the latest <release> in the AppStream metainfo.

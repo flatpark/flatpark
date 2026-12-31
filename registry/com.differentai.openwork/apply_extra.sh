@@ -2,7 +2,7 @@
 set -eu
 
 # Runs offline at install time. Upstream ships the Linux build as a gzip
-# tarball with one version-stamped directory, openwork-linux-x64-<ver>, holding
+# tarball with one version-stamped directory, openwork-linux-<arch>-<ver>, holding
 # a standard electron-builder tree: the openwork Chromium binary, resources,
 # and the bundled OpenCode sidecars. That directory is renamed to the stable
 # path the wrapper execs, /app/extra/openwork, so a later pin refresh does not

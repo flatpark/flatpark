@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The latest Lovelycat release and its Linux x86_64 archive, as JSON on stdout.
+# The latest Lovelycat release and its Linux x86_64 and arm64 archives, as JSON on stdout.
 # Releases are tagged v<version>; the Linux archives have fixed names.
 set -euo pipefail
 

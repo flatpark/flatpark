@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Update resolver for Quiver Launcher: the latest GitHub release and its x86_64
-# AppImage. Prints { "version", "releaseDate", "sources": [...] } on stdout;
+# and aarch64 AppImages. Prints { "version", "releaseDate", "sources": [...] } on stdout;
 # logs go to stderr. FlatPark reads the sha256/size from the releases API itself.
 set -euo pipefail
 
