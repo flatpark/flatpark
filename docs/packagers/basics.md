@@ -156,7 +156,10 @@ packaging:                    # anything beyond a plain launch
   The desktop launcher has its own search metadata: `.desktop` `Keywords=`
   is a semicolon-separated list (with a trailing semicolon). Keep useful
   upstream keywords and localized entries; add terms where they help users find
-  the app. Neither desktop nor AppStream keywords replace `catalog.tags`.
+  the app. The site search matches them too, together with the metainfo's
+  `<keywords>`, and ranks them a step below `catalog.tags`. It reads only the
+  files in the registry directory, and only the untranslated entries plus the
+  site's languages. Neither desktop nor AppStream keywords replace `catalog.tags`.
   When changing search metadata, check representative queries in the site or
   desktop launcher (e.g. `Gio.DesktopAppInfo.search()` on GLib), and run
   `desktop-file-validate` on any edited desktop files.

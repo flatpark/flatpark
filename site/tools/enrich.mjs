@@ -411,6 +411,49 @@ function localizedNames(nameNodes, sourceName) {
   return out;
 }
 
+// Search keywords: what upstream says people type to find the app ("word",
+// "spreadsheet" for an office suite), from the .desktop's Keywords= and the
+// metainfo's <keywords>. Only the search index carries them. The untranslated
+// list plus every translation a site locale would pick, since the index is one
+// file for all locales and matches every name whatever the page's language.
+const siteLangTags = new Set(Object.values(languages).flatMap(({ appstream = [] }) => appstream));
+const keepLang = (tag) => tag == null || siteLangTags.has(normalizeAppstreamLang(tag));
+
+/** Keywords= / Keywords[xx]= of a .desktop's [Desktop Entry] group. */
+function desktopKeywords(text) {
+  const out = [];
+  let inEntry = false;
+  for (const line of text.split(/\r?\n/)) {
+    const group = line.match(/^\[(.+)\]\s*$/);
+    if (group) {
+      inEntry = group[1] === 'Desktop Entry';
+      continue;
+    }
+    const m = inEntry && line.match(/^Keywords(?:\[([^\]]+)\])?\s*=(.*)$/);
+    if (m && keepLang(m[1] ?? null)) out.push(...m[2].split(';'));
+  }
+  return out;
+}
+
+/** The app's keywords, deduplicated case-insensitively, in first-seen order. */
+function appKeywords(srcDir, comp) {
+  const all = toArray(comp?.keywords).flatMap((k) =>
+    keepLang(langOf(k)) ? toArray(k?.keyword ?? k).filter((w) => keepLang(langOf(w))).map(textOf) : [],
+  );
+  if (srcDir && existsSync(srcDir)) {
+    for (const f of readdirSync(srcDir).filter((f) => f.endsWith('.desktop')).sort()) {
+      all.push(...desktopKeywords(readFileSync(join(srcDir, f), 'utf8')));
+    }
+  }
+  const seen = new Set();
+  return all.map((w) => String(w ?? '').trim()).filter((w) => {
+    const key = w.toLowerCase();
+    if (!w || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 const xml = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: '@_', trimValues: true });
 // A second parser that preserves child order, so an AppStream <description>'s
 // <p> and <ul>/<ol> blocks keep the order they appear in the document.
@@ -862,6 +905,7 @@ async function enrichOne(file) {
   }
 
   // 2. AppStream metainfo -> description, screenshots, releases, developer, license, urls
+  let metainfo = null;
   try {
     const candidates = [
       join(srcDir || '', `${base.id}.metainfo.xml`),
@@ -871,6 +915,7 @@ async function enrichOne(file) {
     if (metainfoPath) {
       const rawXml = readFileSync(metainfoPath, 'utf8');
       const comp = xml.parse(rawXml).component || {};
+      metainfo = comp;
       out.description = descriptionBlocks(rawXml);
       out.screenshots = toArray(comp.screenshots?.screenshot).map((s) => {
         const imgs = toArray(s.image);
@@ -914,6 +959,8 @@ async function enrichOne(file) {
   } catch (e) {
     console.warn(`[enrich] ${base.id}: metainfo parse failed: ${e.message}`);
   }
+  const keywords = appKeywords(srcDir, metainfo);
+  if (keywords.length) out.keywords = keywords;
 
   // 3. flatpark.yml -> maintainer, website, policy and catalog details
   try {
