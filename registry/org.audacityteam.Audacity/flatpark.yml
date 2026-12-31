@@ -17,30 +17,49 @@ catalog:
   tags: [Audio, Recording, Editing, Music, Audio Editor]
   optional_overrides:
     - id: online-features
+      title:
+        en: Online features
+        zh-Hans: 在线功能
+      detail:
+        en: "Optional network access for audio.com and other online features."
+        zh-Hans: "开放网络访问，以使用 audio.com 和其他在线功能。"
       args: ["--share=network"]
-      detail:
-        en: "Enable audio.com and other online features."
-        zh-Hans: "启用 audio.com 和其他在线功能。"
     - id: wayland-backend
+      title:
+        en: Native Wayland backend
+        zh-Hans: 原生 Wayland 后端
+      detail:
+        en: "The window uses X11 by default, through Xwayland on Wayland desktops. This switches to Audacity's native Wayland backend."
+        zh-Hans: "默认使用 X11 显示窗口（在 Wayland 桌面上经 Xwayland）。打开这项会改用 Audacity 的原生 Wayland 后端。"
       args: ["--socket=wayland", "--env=AU_QT_QPA_PLATFORM=wayland"]
-      detail:
-        en: "Use Audacity’s native Wayland backend."
-        zh-Hans: "使用 Audacity 的原生 Wayland 后端。"
     - id: downloads
+      title:
+        en: Work in another folder
+        zh-Hans: 在其他文件夹中工作
+      detail:
+        en: "Grants Downloads, and any folder you add, so you can work outside the default Documents/Audacity4 and Music folders."
+        zh-Hans: "开放“下载”文件夹和你添加的任意文件夹，以便在默认的 Documents/Audacity4 和 Music 之外工作。"
       args: ["--filesystem=xdg-download"]
-      detail:
-        en: "Work with projects in Downloads."
-        zh-Hans: "处理“下载”文件夹中的工程。"
+      input: folders
     - id: vst-access
+      title:
+        en: Home audio plug-ins
+        zh-Hans: 主目录音频插件
+      detail:
+        en: "Access to the audio plug-ins installed in your home folder (~/.vst, ~/.vst3 and ~/.lv2), read-only."
+        zh-Hans: "以只读方式访问主目录（~/.vst、~/.vst3 和 ~/.lv2）中安装的音频插件。"
       args: ["--filesystem=~/.vst:ro", "--filesystem=~/.vst3:ro", "--filesystem=~/.lv2:ro"]
-      detail:
-        en: "Optional access to audio plug-ins installed in your home folder."
     - id: direct-pipewire
-      args: ["--filesystem=xdg-run/pipewire-0"]
+      title:
+        en: Direct PipeWire access
+        zh-Hans: 直接访问 PipeWire
       detail:
-        en: "Enable the ALSA PipeWire device. Direct PipeWire access also exposes cameras and other apps’ media streams."
+        en: "Enables the ALSA PipeWire device. Direct PipeWire access also lets the app open any camera and other apps' video streams."
+        zh-Hans: "启用 ALSA PipeWire 设备。直接访问 PipeWire 也会让应用打开任意摄像头和其他应用的视频流。"
+      args: ["--filesystem=xdg-run/pipewire-0"]
   known_limitations:
-    - en: "JACK through PipeWire is unavailable without a compatible JACK client library, which the package does not supply."
+    - en: "JACK through PipeWire requires a compatible JACK client library in addition to socket access; this package does not supply that library."
+      zh-Hans: "通过 PipeWire 使用 JACK，除了 socket 访问外还需要兼容的 JACK 客户端库；本包不提供该库。"
 update:
   command: ./resolve-update.sh
 policy:

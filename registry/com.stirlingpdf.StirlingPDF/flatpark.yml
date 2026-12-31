@@ -34,17 +34,28 @@ catalog:
     - Redaction
   optional_overrides:
     - id: share-network
+      title:
+        en: Sign in or use your own server
+        zh-Hans: 登录或使用自建服务器
+      detail:
+        en: "Sign in to a Stirling PDF account, or point the app at a Stirling PDF server you host yourself instead of the bundled local engine. Grants network access and lets the app store the login token in your keyring."
+        zh-Hans: "登录 Stirling PDF 账号，或让应用连接你自建的 Stirling PDF 服务器，而不是内置的本地引擎。会开放网络访问，并允许应用把登录令牌存入你的密钥环。"
       args: ["--share=network", "--talk-name=org.freedesktop.secrets"]
-      detail:
-        en: "Sign in to a Stirling PDF account or connect to a self-hosted server. Allow credentials to be stored in the keyring."
     - id: software-rendering
-      args: ["--env=WEBKIT_DISABLE_DMABUF_RENDERER=1"]
+      title:
+        en: Turn off GPU rendering
+        zh-Hans: 关闭 GPU 渲染
       detail:
-        en: "Disable WebKit GPU rendering if the window stays blank or black."
-        zh-Hans: "如果窗口一直空白或黑屏，请禁用 WebKit GPU 渲染。"
+        en: "If the window stays blank or black on your GPU, turn off WebKit's GPU renderer."
+        zh-Hans: "如果窗口在你的显卡上一直空白或黑屏，请关闭 WebKit 的 GPU 渲染器。"
+      args: ["--env=WEBKIT_DISABLE_DMABUF_RENDERER=1"]
   known_limitations:
-    - en: "OCR is English-only. Tools that depend on LibreOffice, WeasyPrint, Calibre, pdftohtml or unrar are unavailable, including Office conversion and PDF creation from URLs."
+    - en: "OCR is English-only. Tools that depend on LibreOffice, WeasyPrint, Calibre, pdftohtml or unrar stay in the tool list but are greyed out: extracting scanned images, the conversions to and from Office documents, converting to HTML, Markdown, RTF, XML, PDF/A, PDF/UA, EPUB or CBR, building a PDF from a URL, an HTML page or an .eml message, the accessibility report and automatic form detection. Everything else, compression and cropping included, runs in the engine itself."
+      zh-Hans: "OCR 只支持英语。依赖 LibreOffice、WeasyPrint、Calibre、pdftohtml 或 unrar 的工具会留在工具列表中，但呈灰色不可选：提取扫描图像、与 Office 文档互转、转换为 HTML、Markdown、RTF、XML、PDF/A、PDF/UA、EPUB 或 CBR、从 URL、HTML 页面或 .eml 邮件生成 PDF、无障碍报告和自动表单检测。其他工具（包括压缩和裁剪）都在引擎内运行。"
+    - en: "The in-app updater cannot replace a packaged build, so new upstream releases arrive as Flatpak updates instead."
+      zh-Hans: "应用内更新器无法替换已打包的版本，因此新的上游版本通过 Flatpak 更新送达。"
     - en: "With default permissions, the local HTTP API is reachable only from inside the sandbox."
+      zh-Hans: "默认权限下，本地 HTTP API 只能从沙盒内访问。"
 update:
   command: ./resolve-update.sh
   review: "bundles Debian/RPM/wheel libraries beside upstream's build; a new version can need different ones"
