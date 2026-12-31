@@ -1,0 +1,26 @@
+#!/bin/sh
+# Launch JEB Community Edition using the bundled Eclipse Temurin 21 JDK.
+# Because /app/extra/jeb is read-only inside the sandbox, jeb_linux.sh
+# automatically enables shared-mode (-Djeb.sharedProgram) and skips its
+# in-place updater.
+set -eu
+
+# Redirect Java's user.home into the sandbox's writable data directory so JEB's
+# shared-mode local directory (.jeb: EULA state, client config, plugins)
+# persists across restarts without granting host home filesystem access.
+JEB_HOME="${XDG_DATA_HOME:-$HOME/.local/share}/jeb-ce"
+mkdir -p "$JEB_HOME"
+export JDK_JAVA_OPTIONS="-Duser.home=$JEB_HOME${JDK_JAVA_OPTIONS:+ $JDK_JAVA_OPTIONS}"
+
+# jeb_linux.sh without -j/-c launches via jebi.jar --start-client, which spawns
+# the GUI in the background and exits; Flatpak tears down the sandbox when the
+# initial command exits. Passing -j starts the GUI directly in the foreground
+# while still allowing -c for headless CLI invocations.
+case "${1:-}" in
+    -c|-j)
+        exec /app/extra/jeb/jeb_linux.sh "$@"
+        ;;
+    *)
+        exec /app/extra/jeb/jeb_linux.sh -j "$@"
+        ;;
+esac

@@ -1,0 +1,80 @@
+id: com.pnfsoftware.JEBCommunityEdition
+# JEB's desktop client is built on Java and Eclipse SWT, which links GTK 3/4,
+# ATK, Cairo and GLX on Linux, so it runs on org.gnome.Platform.
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: jeb-ce
+separate-locales: false
+build-options:
+  no-debuginfo: true
+# JEB Community Edition and the Eclipse Temurin 21 JDK are fetched as
+# extra-data and unpacked by apply_extra on the user's machine; modules here
+# only install the launcher, icon and desktop metadata. The full JDK (not JRE)
+# is used because JEB's Java script plugin manager requires javac at startup.
+finish-args:
+  # Eclipse SWT on Wayland or X11, with GPU acceleration for graph views.
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # First-run free license key generation ("Generate a Key") contacts
+  # pnfsoftware.com; without network it fails with "Server did not respond with
+  # a license key" (Manual Key Generation in a browser is the offline
+  # alternative). Once activated, users can revoke network access with
+  # `flatpak override --user --unshare=network` (documented in the metainfo).
+  - --share=network
+  # Point JEB's launcher at the bundled Eclipse Temurin 21 JDK.
+  - --env=JAVA_HOME=/app/extra/jdk
+  # Files are opened and saved through the desktop file chooser portal.
+
+modules:
+  - name: jeb-ce
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 jeb-wrapper /app/bin/jeb-ce
+      - install -Dm644 com.pnfsoftware.JEBCommunityEdition.desktop /app/share/applications/com.pnfsoftware.JEBCommunityEdition.desktop
+      - install -Dm644 com.pnfsoftware.JEBCommunityEdition.metainfo.xml /app/share/metainfo/com.pnfsoftware.JEBCommunityEdition.metainfo.xml
+      - install -Dm644 com.pnfsoftware.JEBCommunityEdition.png /app/share/icons/hicolor/128x128/apps/com.pnfsoftware.JEBCommunityEdition.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: jeb-ce.zip
+        only-arches:
+          - x86_64
+        url: https://jebbuilds2.s3.amazonaws.com/jeb4ce/jeb-ce-5.48.0.202610071539-JEBDecompiler-624458483834837192.zip
+        sha256: 709e7fe8e88bb0e9e2bc03b028f8b9fc78cec0289d04abe54fc26cda6369e175
+        size: 697549250
+      - type: extra-data
+        filename: jeb-ce.zip
+        only-arches:
+          - aarch64
+        url: https://jebbuilds2.s3.amazonaws.com/jeb4ce/jeb-ce-5.48.0.202610071539-JEBDecompiler-624458483834837192.zip
+        sha256: 709e7fe8e88bb0e9e2bc03b028f8b9fc78cec0289d04abe54fc26cda6369e175
+        size: 697549250
+      - type: extra-data
+        filename: temurin-jdk.tar.gz
+        only-arches:
+          - x86_64
+        url: https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B2/OpenJDK21U-jdk_x64_linux_hotspot_21.0.13.1_2.tar.gz
+        sha256: bb8a93f9ae6e7a693b2b721e85dbeff26ae1a77447985a8d7afcdd9c7cf6222e
+        size: 207869899
+      - type: extra-data
+        filename: temurin-jdk.tar.gz
+        only-arches:
+          - aarch64
+        url: https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B2/OpenJDK21U-jdk_aarch64_linux_hotspot_21.0.13.1_2.tar.gz
+        sha256: 8c72816a6b308842d5ed1f13e5826b69c567da4784f7238d7e800efa71fe54b1
+        size: 206031041
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: jeb-wrapper
+      - type: file
+        path: com.pnfsoftware.JEBCommunityEdition.desktop
+      - type: file
+        path: com.pnfsoftware.JEBCommunityEdition.metainfo.xml
+      - type: file
+        path: com.pnfsoftware.JEBCommunityEdition.png
