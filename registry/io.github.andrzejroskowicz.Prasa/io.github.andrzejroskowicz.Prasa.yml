@@ -1,0 +1,51 @@
+id: io.github.andrzejroskowicz.Prasa
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+command: prasa
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Qt Quick rendering on Wayland or X11.
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --share=ipc
+  - --device=dri
+  # Discover and refresh feeds and load article images.
+  - --share=network
+  # Register the optional system tray icon when running in the background.
+  - --talk-name=org.kde.StatusNotifierWatcher
+  # Read the Plasma color scheme, fonts and icon theme.
+  - --filesystem=xdg-config/kdeglobals:ro
+  # Copy the portable reader's library on first launch.
+  - --filesystem=xdg-data/Prasa/Prasa:ro
+modules:
+  - name: prasa
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 prasa-wrapper /app/bin/prasa
+      - install -Dm644 io.github.andrzejroskowicz.Prasa.desktop /app/share/applications/io.github.andrzejroskowicz.Prasa.desktop
+      - install -Dm644 io.github.andrzejroskowicz.Prasa.metainfo.xml /app/share/metainfo/io.github.andrzejroskowicz.Prasa.metainfo.xml
+      - install -Dm644 io.github.andrzejroskowicz.Prasa.png /app/share/icons/hicolor/128x128/apps/io.github.andrzejroskowicz.Prasa.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: prasa.tar.gz
+        only-arches:
+          - x86_64
+        url: https://github.com/andrzejroskowicz/Prasa/releases/download/v1.1.0/Prasa-linux-x86_64.tar.gz
+        sha256: ff135d0ba7186ff82c2d36ec8df7959fa4cf3c90f8969b2601f05d5b4338dd5e
+        size: 102280419
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: prasa-wrapper
+      - type: file
+        path: io.github.andrzejroskowicz.Prasa.desktop
+      - type: file
+        path: io.github.andrzejroskowicz.Prasa.metainfo.xml
+      - type: file
+        path: io.github.andrzejroskowicz.Prasa.png
