@@ -49,8 +49,11 @@ Check the app isn't handled already: not in `registry/`, and not in
 section is met. A developer who declined, or whose upstream didn't back the
 listing, is not asked again; only their own public yes brings the app back.
 
-Before packaging an app from an `[App Request]` issue, check it isn't assigned
-to someone else, then comment `/claim` on it; for a row of an `[App Discover]`
+Before packaging an app from an `[App Request]` issue, follow
+[answering an app request](finding-apps.md#answering-an-app-request), including
+the tester consent check. Do not claim or start packaging while the request
+has `needs-testers`. Once it is ready, check it isn't assigned to someone
+else, then comment `/claim` on it; for a row of an `[App Discover]`
 scan, comment `/claim <App>` or `/claim <#>`
 ([claims](../reviewers/issues.md#claims)). Link the issue from the PR:
 `Closes #<n>` for a request, `Refs #<n>` for a scan.

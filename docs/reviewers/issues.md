@@ -39,9 +39,16 @@ What it is waiting for (add and remove as the issue moves):
 | Label | Means | Remove when |
 |---|---|---|
 | `needs-info` | The reporter has to add something: an output, a step, which app | They answer |
-| `needs-testers` | Needs an account, hardware or a setup we don't have (a GPU vendor, aarch64, a desktop) | Someone has tested |
+| `needs-testers` | An app request waiting for tester consent, or a bug/PR needing an account, hardware or setup we don't have | On an app request, the requester agrees to test; otherwise someone has tested |
 | `report-to-upstream` | The cause is in the app itself, not the package | Never; link the developer's issue in a comment once it is filed |
 | `help wanted` | Open for anyone to pick up | Someone takes it (`/claim` removes it) |
+
+On an **app request**, `needs-testers` means packaging is on hold until the
+requester explicitly agrees to test ([answering an app request](../packagers/finding-apps.md#answering-an-app-request)).
+The bot asks once, rejects `/claim` while the label remains, and closes the
+request as not planned after seven days without a reply from the requester.
+A reply alone does not remove the label: a maintainer checks for agreement
+and removes it, or reopens the issue if the requester agrees later.
 
 `needs-testers` on a **PR** also publishes it (check it first, as in
 [opening a test build](triage.md#opening-a-test-build)): once pr-checks passes, the PR

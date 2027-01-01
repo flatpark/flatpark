@@ -1,0 +1,71 @@
+# A new app that needs a tester is not packaged until the requester agrees.
+# Only app-request issues are affected, never existing app bugs or test PRs.
+name: request-testers
+
+on:
+  issues:
+    types: [labeled]
+  schedule:
+    - cron: "41 4 * * *"
+
+permissions:
+  issues: write
+
+jobs:
+  ask-or-expire:
+    if: >-
+      github.event_name == 'schedule' ||
+      (github.event.issue.state == 'open' &&
+       contains(github.event.issue.labels.*.name, 'app-request') &&
+       contains(github.event.issue.labels.*.name, 'needs-testers') &&
+       (github.event.label.name == 'app-request' || github.event.label.name == 'needs-testers'))
+    runs-on: ubuntu-latest
+    concurrency:
+      group: request-testers
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      ISSUE: ${{ github.event.issue.number }}
+    steps:
+      - name: Ask for tester consent or close unanswered requests
+        run: |
+          set -euo pipefail
+          marker='<!-- request-tester-consent -->'
+          closed='<!-- request-tester-expired -->'
+          cutoff="$(date -u -d '7 days ago' +%FT%TZ)"
+          numbers="$ISSUE"
+          if [ -z "$numbers" ]; then
+              numbers="$(gh api --paginate "repos/$GH_REPO/issues?state=open&labels=app-request%2Cneeds-testers&per_page=100" \
+                  | jq -r '.[] | select(.pull_request == null) | .number')"
+          fi
+          while read -r number; do
+              [ -n "$number" ] || continue
+              issue="$(gh api "repos/$GH_REPO/issues/$number")"
+              if ! jq -e '.state == "open" and .pull_request == null and .user.type == "User" and any(.labels[]; .name == "app-request") and any(.labels[]; .name == "needs-testers")' <<<"$issue" >/dev/null; then
+                  continue
+              fi
+              author="$(jq -r '.user.login' <<<"$issue")"
+              author_id="$(jq -r '.user.id' <<<"$issue")"
+              comments="$(gh api --paginate "repos/$GH_REPO/issues/$number/comments?per_page=100" | jq -s 'add // []')"
+              # Only the workflow bot's own markers count. Don't re-close a
+              # request a maintainer has reopened.
+              if jq -e --arg closed "$closed" 'any(.[]; .user.login == "github-actions[bot]" and (.body | contains($closed)))' <<<"$comments" >/dev/null; then
+                  continue
+              fi
+              asked="$(jq -r --arg marker "$marker" '[.[] | select(.user.login == "github-actions[bot]" and (.body | contains($marker))) | .created_at] | max // ""' <<<"$comments")"
+              # Check the live issue again since labels or comments may have
+              # changed while we read the comments.
+              fresh="$(gh api "repos/$GH_REPO/issues/$number")"
+              [[ "$(jq -cS . <<<"$fresh")" == "$(jq -cS . <<<"$issue")" ]] || continue
+              if [ -z "$asked" ]; then
+                  gh issue comment "$number" --body "@$author This app needs testing that we cannot skip. Can you safely test a future FlatPark PR build and confirm the required results? Please reply if you agree. Use an isolated profile, disposable accounts and test data; never share credentials or use real funds. We will not start packaging until you agree. If we receive no reply within 7 days, this request will be closed.
+
+          $marker"
+              elif [[ "$asked" < "$cutoff" || "$asked" == "$cutoff" ]] &&
+                  jq -e --argjson author "$author_id" --arg asked "$asked" 'all(.[]; .user.id != $author or .created_at < $asked)' <<<"$comments" >/dev/null; then
+                  gh issue close "$number" --reason 'not planned' --comment "Closing this request after 7 days without a reply to the testing question. If you can safely test the packaged app, please reply and ask us to reopen it.
+
+          $closed"
+              fi
+          done <<<"$numbers"

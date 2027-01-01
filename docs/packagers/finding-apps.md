@@ -305,14 +305,23 @@ asks for nothing else on purpose. Fill in the rest yourself:
 
    ## Next step
 
-   <Package it, then ask upstream / Prototype X first>
+   <Package it, then ask upstream / Prototype X first / Wait for tester consent>
    ```
 
    Anything the requester wrote (what they use it for, the download, a Flathub
-   package) goes in with credit. For apps with irreversible failure consequences
-   or those needing an account or setup we lack, ask if the requester can test
-   a PR build safely and is willing to be pinged for testing. Never ask them
-   to share credentials. Record any volunteers on the issue or PR.
+   package) goes in with credit. For apps with
+   [irreversible failure consequences](../reviewers/testing-playbook.md#applications-with-irreversible-failure-consequences)
+   (file sync and backup, credential and key management, wallets, trading or
+   digital signatures), or those needing an account or setup we lack, add
+   `needs-testers` before claiming or starting packaging. The bot asks the
+   requester whether they can safely test a future PR build. Do not package
+   the app until the requester explicitly agrees; then remove the label and
+   record the agreement on the issue. If they have already explicitly agreed
+   on the issue, no new question is needed. Never ask them to share credentials.
+   No reply from the requester within seven days of the bot's question closes
+   the request as not planned. A reply that does not agree to test leaves
+   packaging on hold. The PR still needs the required test results before
+   merging.
 4. Don't edit the requester's text, and don't rename the issue beyond
    `[App Request] <Name>`.
 

@@ -235,6 +235,16 @@ jobs:
               exit 0
           fi
 
+          # App requests waiting for consent to test cannot be claimed yet.
+          if [ "$cmd" = /claim ]; then
+              labels="$(gh issue view "$ISSUE" --json labels -q '.labels[].name')"
+              if grep -qxF needs-testers <<<"$labels"; then
+                  reply "This request is waiting for the requester to agree to test. Please wait until the needs-testers label is removed before packaging."
+                  react confused
+                  exit 0
+              fi
+          fi
+
           # Read fresh, not from the event: an earlier run in this
           # concurrency group may have just assigned someone.
           mapfile -t holders < <(gh issue view "$ISSUE" --json assignees -q '.assignees[].login')
