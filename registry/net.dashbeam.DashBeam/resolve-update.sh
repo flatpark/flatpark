@@ -25,12 +25,14 @@ version="$(jq -r '.tag_name | ltrimstr("v")' <<<"$rel")"
 date="$(jq -r '.published_at' <<<"$rel" | cut -c1-10)"
 url="$(jq -r '[.assets[] | select(.name | test("^DashBeam_[^/]*_amd64\\.deb$")) | .browser_download_url]
               | if length == 1 then .[0] else empty end' <<<"$rel")"
+arm64_url="$(jq -r '[.assets[] | select(.name | test("^DashBeam_[^/]*_arm64\\.deb$")) | .browser_download_url]
+              | if length == 1 then .[0] else empty end' <<<"$rel")"
 
-[ -n "$version" ] && [ -n "$date" ] && [ -n "$url" ] || {
+[ -n "$version" ] && [ -n "$date" ] && [ -n "$url" ] && [ -n "$arm64_url" ] || {
   echo "failed to resolve DashBeam release" >&2
   exit 1
 }
-echo "resolved DashBeam $version ($date): $url" >&2
+echo "resolved DashBeam $version ($date): $url, $arm64_url" >&2
 
-jq -n --arg v "$version" --arg d "$date" --arg u "$url" \
-  '{version:$v, releaseDate:$d, sources:[{filename:"dashbeam.deb", url:$u}]}'
+jq -n --arg v "$version" --arg d "$date" --arg u "$url" --arg a "$arm64_url" \
+  '{version:$v, releaseDate:$d, sources:[{filename:"dashbeam.deb", arch:"x86_64", url:$u}, {filename:"dashbeam.deb", arch:"aarch64", url:$a}]}'

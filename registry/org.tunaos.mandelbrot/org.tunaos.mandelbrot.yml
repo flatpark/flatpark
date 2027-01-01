@@ -1,0 +1,82 @@
+id: org.tunaos.mandelbrot
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: fractal
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # A GTK 4 app, native on Wayland. fallback-x11 (with ipc) only for X11
+  # sessions.
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --share=ipc
+  - --device=dri
+  # The homeserver, media and calls.
+  - --share=network
+  # Voice messages, media playback and calls. Camera and screen sharing go
+  # through the portals.
+  - --socket=pulseaudio
+  # Asks Lifafa, when installed, about Matrix bridges. As upstream's manifest.
+  - --talk-name=org.tunaos.lifafa
+  # The settings schemas arrive with the release tarball, so that they move with
+  # the binary that reads them.
+  # FLATPARK_ADD: Upstream installs them to /app/share at build time.
+  - --env=GSETTINGS_SCHEMA_DIR=/app/extra/mandelbrot/share/glib-2.0/schemas
+modules:
+  - name: mandelbrot
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 mandelbrot-wrapper /app/bin/fractal
+      # The release tarball is upstream's /app tree, built for that prefix. These
+      # links point the paths compiled into the binary at where it is unpacked.
+      - mkdir -p /app/share
+      - ln -s /app/extra/mandelbrot/share/fractal /app/share/fractal
+      # Only en_GB: the tarball's other translations are links into the Locale
+      # extension of upstream's own build, which it does not carry.
+      - ln -s /app/extra/mandelbrot/share/locale /app/share/locale
+      - ln -s /app/extra/mandelbrot/share/hunspell /app/share/hunspell
+      # Renders document previews, in a sub-sandbox of its own.
+      - ln -s /app/extra/mandelbrot/bin/suite-convert /app/bin/suite-convert
+      - install -Dm644 org.tunaos.mandelbrot.desktop /app/share/applications/org.tunaos.mandelbrot.desktop
+      - install -Dm644 org.tunaos.mandelbrot.metainfo.xml /app/share/metainfo/org.tunaos.mandelbrot.metainfo.xml
+      - install -Dm644 org.tunaos.mandelbrot.svg /app/share/icons/hicolor/scalable/apps/org.tunaos.mandelbrot.svg
+      - install -Dm644 org.tunaos.mandelbrot-symbolic.svg /app/share/icons/hicolor/symbolic/apps/org.tunaos.mandelbrot-symbolic.svg
+      # SearchProvider2 + D-Bus activation, as upstream ships them.
+      - install -Dm644 org.tunaos.mandelbrot.search-provider.ini /app/share/gnome-shell/search-providers/org.tunaos.mandelbrot.search-provider.ini
+      - install -Dm644 org.tunaos.mandelbrot.service /app/share/dbus-1/services/org.tunaos.mandelbrot.service
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: mandelbrot.tar.gz
+        only-arches:
+          - x86_64
+        url: https://github.com/tuna-os/gtk-office-suite/releases/download/mandelbrot-v14.3.0/mandelbrot-x86_64.tar.gz
+        sha256: 1079cc35e16f45973380528cdebf2b9d8833e1604b392bc6d1ff77e0fc99ba91
+        size: 79638302
+      - type: extra-data
+        filename: mandelbrot.tar.gz
+        only-arches:
+          - aarch64
+        url: https://github.com/tuna-os/gtk-office-suite/releases/download/mandelbrot-v14.3.0/mandelbrot-aarch64.tar.gz
+        sha256: 12b02b13e15cbe4fff3166ac3fdaccce02ed1302e79b21046c2d48ef45ac81e9
+        size: 73784152
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: mandelbrot-wrapper
+      - type: file
+        path: org.tunaos.mandelbrot.desktop
+      - type: file
+        path: org.tunaos.mandelbrot.metainfo.xml
+      - type: file
+        path: org.tunaos.mandelbrot.svg
+      - type: file
+        path: org.tunaos.mandelbrot-symbolic.svg
+      - type: file
+        path: org.tunaos.mandelbrot.search-provider.ini
+      - type: file
+        path: org.tunaos.mandelbrot.service

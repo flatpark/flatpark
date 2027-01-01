@@ -26,8 +26,12 @@ for package in libtcl8.6 libtk8.6; do
     [ -f "$package.deb" ] || { echo "missing $package.deb" >&2; exit 1; }
     bsdtar -xOf "$package.deb" 'data.tar*' | bsdtar --no-same-owner -xf - -C tcltk
 done
-[ -f tcltk/usr/lib/x86_64-linux-gnu/libtk8.6.so ]
-[ -f tcltk/usr/lib/x86_64-linux-gnu/libtcl8.6.so ]
+case "$(uname -m)" in
+    aarch64) triplet=aarch64-linux-gnu ;;
+    *)       triplet=x86_64-linux-gnu ;;
+esac
+[ -f "tcltk/usr/lib/$triplet/libtk8.6.so" ]
+[ -f "tcltk/usr/lib/$triplet/libtcl8.6.so" ]
 [ -f tcltk/usr/share/tcltk/tcl8.6/init.tcl ]
 [ -f tcltk/usr/share/tcltk/tk8.6/tk.tcl ]
 rm -rf stage energyplus.tar.gz libtcl8.6.deb libtk8.6.deb
