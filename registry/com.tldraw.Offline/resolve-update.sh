@@ -17,19 +17,26 @@ tag="$(jq -er '.tag_name | select(test("^v[0-9]+\\.[0-9]+\\.[0-9]+$"))' <<<"$rel
 version="${tag#v}"
 date="$(jq -er '.published_at | split("T")[0]' <<<"$release")"
 
-# The asset name is version-independent, so match it exactly: this excludes the
-# arm64/x86_64 AppImages (not an accepted artifact), the macOS and Windows
-# builds, and the electron-updater latest*.yml metadata.
+# The asset names are version-independent, so match them exactly: x86_64 uses
+# the .deb and ARM64 uses the AppImage (no arm64 .deb is published).
 # v1.24.0 also renamed the asset (tldraw-offline-* -> tldraw-office-*).
 asset="tldraw-office-linux-amd64.deb"
+arm64_asset="tldraw-office-linux-arm64.AppImage"
 url="$(jq -er --arg name "$asset" \
   '[.assets[] | select(.name == $name)] | if length == 1 then .[0].browser_download_url else error("expected exactly one amd64 .deb") end' \
+  <<<"$release")"
+arm64_url="$(jq -er --arg name "$arm64_asset" \
+  '[.assets[] | select(.name == $name)] | if length == 1 then .[0].browser_download_url else error("expected exactly one arm64 AppImage") end' \
   <<<"$release")"
 
 [[ "$url" == "https://github.com/$repo/releases/download/$tag/$asset" ]] || {
   echo "refusing unexpected release asset URL: $url" >&2
   exit 1
 }
-echo "resolved tldraw office $version ($date): $url" >&2
-jq -n --arg v "$version" --arg d "$date" --arg u "$url" \
-  '{version:$v, releaseDate:$d, sources:[{filename:"tldraw-offline.deb", url:$u}]}'
+[[ "$arm64_url" == "https://github.com/$repo/releases/download/$tag/$arm64_asset" ]] || {
+  echo "refusing unexpected release asset URL: $arm64_url" >&2
+  exit 1
+}
+echo "resolved tldraw office $version ($date): $url, $arm64_url" >&2
+jq -n --arg v "$version" --arg d "$date" --arg u "$url" --arg a "$arm64_url" \
+  '{version:$v, releaseDate:$d, sources:[{filename:"tldraw-offline.deb", arch:"x86_64", url:$u}, {filename:"tldraw-offline.AppImage", arch:"aarch64", url:$a}]}'

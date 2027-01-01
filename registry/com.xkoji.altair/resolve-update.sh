@@ -24,12 +24,14 @@ version="$(jq -r '.tag_name | ltrimstr("v")' <<<"$rel")"
 date="$(jq -r '.published_at' <<<"$rel" | cut -c1-10)"
 url="$(jq -r '[.assets[] | select(.name | test("_amd64_linux\\.deb$")) | .browser_download_url]
               | if length == 1 then .[0] else empty end' <<<"$rel")"
+arm64_url="$(jq -r '[.assets[] | select(.name | test("_arm64_linux\\.AppImage$")) | .browser_download_url]
+              | if length == 1 then .[0] else empty end' <<<"$rel")"
 
-[ -n "$version" ] && [ -n "$date" ] && [ -n "$url" ] || {
+[ -n "$version" ] && [ -n "$date" ] && [ -n "$url" ] && [ -n "$arm64_url" ] || {
   echo "failed to resolve Altair GraphQL Client release" >&2
   exit 1
 }
-echo "resolved Altair GraphQL Client $version ($date): $url" >&2
+echo "resolved Altair GraphQL Client $version ($date): $url, $arm64_url" >&2
 
-jq -n --arg v "$version" --arg d "$date" --arg u "$url" \
-  '{version:$v, releaseDate:$d, sources:[{filename:"app.deb", url:$u}]}'
+jq -n --arg v "$version" --arg d "$date" --arg u "$url" --arg a "$arm64_url" \
+  '{version:$v, releaseDate:$d, sources:[{filename:"app.deb", arch:"x86_64", url:$u}, {filename:"app.AppImage", arch:"aarch64", url:$a}]}'

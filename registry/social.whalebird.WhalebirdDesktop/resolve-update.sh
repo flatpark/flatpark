@@ -19,14 +19,14 @@ rel="$(curl -fsSL ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} \
 
 version="$(jq -r '.tag_name | ltrimstr("v")' <<<"$rel")"
 date="$(jq -r '.published_at' <<<"$rel" | cut -c1-10)"
-# The x86_64 desktop build is `Whalebird-<ver>-linux-amd64.deb`. Anchor the match
-# so the same release's `-linux-x64.tar.bz2`, `-linux-arm64.tar.bz2`,
-# `-linux-x86_64.rpm`, `-linux-x86_64.AppImage` and the macOS/Windows installers
-# are all excluded. Only amd64 is packaged: upstream ships no arm64 .deb.
+# The x86_64 desktop build is `Whalebird-<ver>-linux-amd64.deb`; upstream ships
+# ARM64 only as `Whalebird-<ver>-linux-arm64.tar.bz2`. Anchor both matches so
+# other assets are excluded.
 url="$(jq -r '.assets[] | select(.name | test("^Whalebird-[^/]*-linux-amd64\\.deb$")) | .browser_download_url' <<<"$rel" | head -n1)"
+arm64_url="$(jq -r '.assets[] | select(.name | test("^Whalebird-[^/]*-linux-arm64\\.tar\\.bz2$")) | .browser_download_url' <<<"$rel" | head -n1)"
 
-[ -n "$version" ] && [ -n "$url" ] || { echo "failed to resolve Whalebird release" >&2; exit 1; }
-echo "resolved Whalebird $version ($date): $url" >&2
+[ -n "$version" ] && [ -n "$url" ] && [ -n "$arm64_url" ] || { echo "failed to resolve Whalebird release" >&2; exit 1; }
+echo "resolved Whalebird $version ($date): $url, $arm64_url" >&2
 
-jq -n --arg v "$version" --arg d "$date" --arg u "$url" \
-  '{version:$v, releaseDate:$d, sources:[{filename:"whalebird.deb", url:$u}]}'
+jq -n --arg v "$version" --arg d "$date" --arg u "$url" --arg a "$arm64_url" \
+  '{version:$v, releaseDate:$d, sources:[{filename:"whalebird.deb", arch:"x86_64", url:$u}, {filename:"whalebird.tar.bz2", arch:"aarch64", url:$a}]}'
