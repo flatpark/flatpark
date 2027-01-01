@@ -65,8 +65,12 @@ launcher="$(basename "${exec_line%% *}")"
 
 [ -f "$app/usr/lib/libwebkit2gtk-4.1.so.0" ] \
     || { echo "bundled libwebkit2gtk-4.1 missing from the AppDir" >&2; exit 1; }
-[ -x "$app/usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/WebKitWebProcess" ] \
-    && [ -x "$app/usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/WebKitNetworkProcess" ] \
+case "$(uname -m)" in
+    aarch64) triplet=aarch64-linux-gnu ;;
+    *)       triplet=x86_64-linux-gnu ;;
+esac
+[ -x "$app/usr/lib/$triplet/webkit2gtk-4.1/WebKitWebProcess" ] \
+    && [ -x "$app/usr/lib/$triplet/webkit2gtk-4.1/WebKitNetworkProcess" ] \
     || { echo "bundled WebKit helper processes missing from the AppDir" >&2; exit 1; }
 [ -x "$app/usr/bin/aria2-next" ] || { echo "Aria2 Next engine missing from the AppDir" >&2; exit 1; }
 [ -d "$app/usr/lib/Rayburst" ]   || { echo "resource tree usr/lib/Rayburst missing from the AppDir" >&2; exit 1; }

@@ -23,9 +23,11 @@ date="$(jq -r '.published_at' <<<"$rel" | cut -c1-10)"
 # nor the macOS packages.
 url="$(jq -r --arg n "OpenCloud_Desktop-$tag-linux-gcc-x86_64.AppImage" \
   '.assets[] | select(.name == $n) | .browser_download_url' <<<"$rel" | head -n1)"
+arm64_url="$(jq -r --arg n "OpenCloud_Desktop-$tag-linux-gcc-arm64.AppImage" \
+  '.assets[] | select(.name == $n) | .browser_download_url' <<<"$rel" | head -n1)"
 
-[ -n "$version" ] && [ "$tag" != null ] && [ -n "$url" ] || { echo "failed to resolve OpenCloud Desktop release" >&2; exit 1; }
-echo "resolved OpenCloud Desktop $version ($date): $url" >&2
+[ -n "$version" ] && [ "$tag" != null ] && [ -n "$url" ] && [ -n "$arm64_url" ] || { echo "failed to resolve OpenCloud Desktop release" >&2; exit 1; }
+echo "resolved OpenCloud Desktop $version ($date): $url, $arm64_url" >&2
 
-jq -n --arg v "$version" --arg d "$date" --arg u "$url" \
-  '{version:$v, releaseDate:$d, sources:[{filename:"opencloud.AppImage", url:$u}]}'
+jq -n --arg v "$version" --arg d "$date" --arg u "$url" --arg a "$arm64_url" \
+  '{version:$v, releaseDate:$d, sources:[{filename:"opencloud.AppImage", arch:"x86_64", url:$u}, {filename:"opencloud.AppImage", arch:"aarch64", url:$a}]}'

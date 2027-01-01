@@ -30,19 +30,22 @@ releases="$(curl -fsSL ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"}
 # order decide.
 rel="$(jq '[ .[] | select(.draft == false)
              | (.tag_name | ltrimstr("v")) as $v
-             | select(any(.assets[]; .name == ("Rayburst_" + $v + "_amd64.AppImage"))) ]
+             | select(any(.assets[]; .name == ("Rayburst_" + $v + "_amd64.AppImage")))
+             | select(any(.assets[]; .name == ("Rayburst_" + $v + "_aarch64.AppImage"))) ]
            | sort_by(.published_at) | last // empty' <<<"$releases")"
 
 version="$(jq -r '.tag_name // "" | ltrimstr("v")' <<<"${rel:-null}")"
 date="$(jq -r '.published_at // ""' <<<"${rel:-null}" | cut -c1-10)"
 url="$(jq -r --arg v "$version" \
   '.assets[]? | select(.name == ("Rayburst_" + $v + "_amd64.AppImage")) | .browser_download_url' <<<"${rel:-null}")"
+arm64_url="$(jq -r --arg v "$version" \
+  '.assets[]? | select(.name == ("Rayburst_" + $v + "_aarch64.AppImage")) | .browser_download_url' <<<"${rel:-null}")"
 
-if [ -z "$version" ] || [ -z "$url" ]; then
-    echo "failed to resolve a release with Rayburst_<version>_amd64.AppImage" >&2
+if [ -z "$version" ] || [ -z "$url" ] || [ -z "$arm64_url" ]; then
+    echo "failed to resolve a release with Rayburst_<version>_amd64.AppImage and aarch64.AppImage" >&2
     exit 1
 fi
-echo "resolved rayburst $version ($date): $url" >&2
+echo "resolved rayburst $version ($date): $url, $arm64_url" >&2
 
-jq -n --arg v "$version" --arg d "$date" --arg u "$url" \
-  '{version:$v, releaseDate:$d, sources:[{filename:"rayburst.AppImage", url:$u}]}'
+jq -n --arg v "$version" --arg d "$date" --arg u "$url" --arg a "$arm64_url" \
+  '{version:$v, releaseDate:$d, sources:[{filename:"rayburst.AppImage", arch:"x86_64", url:$u}, {filename:"rayburst.AppImage", arch:"aarch64", url:$a}]}'
