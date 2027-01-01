@@ -1,11 +1,17 @@
 #!/usr/bin/env bash
 set -euo pipefail
-# Upstream attaches the same-named FlatPark archive to every release.
+# Upstream attaches the FlatPark archive for x86_64 and aarch64 to every
+# release: corvus-linux-<arch>-flatpark.tar.gz.
 release="$(curl -fsSL ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} \
   https://api.github.com/repos/ada-h00k/Corvus/releases/latest)"
-version="$(jq -r '.tag_name | ltrimstr("v")' <<<"$release")"
-date="$(jq -r '.published_at' <<<"$release" | cut -c1-10)"
-url="$(jq -r '.assets[] | select(.name == "corvus-linux-x86_64-flatpark.tar.gz") | .browser_download_url' <<<"$release")"
-[ -n "$version" ] && [ -n "$url" ] || { echo "failed to resolve Corvus release" >&2; exit 1; }
-jq -n --arg version "$version" --arg releaseDate "$date" --arg url "$url" \
-  '{version:$version, releaseDate:$releaseDate, releaseUrl:("https://github.com/ada-h00k/Corvus/releases/tag/v"+$version), sources:[{filename:"corvus.tar.gz", arch:"x86_64", url:$url}]}'
+jq -e '
+  (.tag_name | ltrimstr("v")) as $version |
+  .assets as $assets |
+  {version: $version, releaseDate: (.published_at | split("T")[0]),
+   releaseUrl: ("https://github.com/ada-h00k/Corvus/releases/tag/v" + $version),
+   sources: ["x86_64", "aarch64" | . as $arch |
+     [$assets[] | select(.name == ("corvus-linux-" + $arch + "-flatpark.tar.gz"))] as $a |
+     if ($a | length) != 1 then error("failed to resolve Corvus release: no unique corvus-linux-" + $arch + "-flatpark.tar.gz")
+     else {filename: "corvus.tar.gz", arch: $arch, url: $a[0].browser_download_url} end]} |
+  if (.version | length) > 0 and (.releaseDate | length) > 0 then . else error("missing release metadata") end
+' <<<"$release"
