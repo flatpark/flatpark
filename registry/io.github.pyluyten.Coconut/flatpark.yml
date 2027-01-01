@@ -1,0 +1,31 @@
+id: io.github.pyluyten.Coconut
+name: Coconut
+summary: Edit configuration files and notes side by side
+website: https://github.com/pyluyten/coconut
+source_url: https://github.com/pyluyten/coconut
+developer:
+  type: person
+  github: pyluyten
+build:
+  manifest: io.github.pyluyten.Coconut.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64]
+catalog:
+  category: Development
+  subcategories: [editors-ides]
+  upstream_issues: https://github.com/pyluyten/coconut/issues
+  tags: [Text Editor, Configuration, Markdown, Org Mode, GTK]
+update:
+  command: ./resolve-update.sh
+upstream:
+  manifest: io.github.pyluyten.Coconut.yml
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --filesystem=host
+      reason: >-
+        Coconut opens and saves configuration files across directories, including
+        files passed on the command line. The dashboard keeps their original paths.
+        This gives Coconut read and write access to files outside the sandbox
+        wherever Flatpak and your account allow it.

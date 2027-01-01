@@ -1,0 +1,48 @@
+id: io.github.pyluyten.Coconut
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: coconut
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # GTK 4 rendering on Wayland and X11.
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # Open and save configuration files across directories, including paths
+  # passed on the command line. Keep stable original paths in the dashboard
+  # and recent files so users can distinguish files with identical names.
+  - --filesystem=host
+  # Open as Administrator uses the host GVfs admin backend and Polkit.
+  - --talk-name=org.gtk.vfs.*
+  - --filesystem=xdg-run/gvfsd
+modules:
+  - name: coconut
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 coconut-wrapper /app/bin/coconut
+      - install -Dm644 io.github.pyluyten.Coconut.desktop /app/share/applications/io.github.pyluyten.Coconut.desktop
+      - install -Dm644 io.github.pyluyten.Coconut.metainfo.xml /app/share/metainfo/io.github.pyluyten.Coconut.metainfo.xml
+      - install -Dm644 io.github.pyluyten.Coconut.png /app/share/icons/hicolor/512x512/apps/io.github.pyluyten.Coconut.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: coconut.tar.gz
+        url: https://github.com/pyluyten/coconut/releases/download/v0.3.2/coconut-0.3.2-linux-x86_64.tar.gz
+        sha256: ebda4e6bbce993b1814454316d6c45df4e11f8f07aff71bc806adcf053e5ab2d
+        size: 587505
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: coconut-wrapper
+      - type: file
+        path: io.github.pyluyten.Coconut.desktop
+      - type: file
+        path: io.github.pyluyten.Coconut.metainfo.xml
+      - type: file
+        path: io.github.pyluyten.Coconut.png
