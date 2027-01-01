@@ -16,6 +16,12 @@ unset ELECTRON_RUN_AS_NODE
 # Flatpak exposes under /run/host.
 export XCURSOR_PATH="$HOME/.icons:/run/host/user-share/icons:/run/host/share/icons${XCURSOR_PATH:+:$XCURSOR_PATH}"
 
+# The native (C++/SDL2) build: run it straight from the AppDir with its own libraries.
+if [ "$(cat /app/extra/launcher 2>/dev/null || true)" = native ]; then
+    export LD_LIBRARY_PATH="/app/extra/couchtunes/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+    exec /app/extra/couchtunes/usr/bin/couchtunes-native "$@"
+fi
+
 # Native Wayland when there is one, X11 otherwise. Upstream's own Flatpak keeps
 # a switch to force X11 for desktops where Wayland misbehaves:
 #   flatpak run --env=COUCHTUNES_X11=1 io.github.captechomar.Couchtunes
