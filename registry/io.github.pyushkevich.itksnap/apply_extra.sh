@@ -20,7 +20,7 @@ bsdtar --no-same-owner -xf libssh-4.deb -C stage/deb
 set -- stage/deb/data.tar.*
 [ "$#" -eq 1 ] && [ -f "$1" ] || { echo "Debian data archive missing" >&2; exit 1; }
 bsdtar --no-same-owner -xf "$1" -C support
-[ -f support/usr/lib/x86_64-linux-gnu/libssh.so.4 ] || { echo "libssh missing" >&2; exit 1; }
+[ -f "support/usr/lib/$(uname -m)-linux-gnu/libssh.so.4" ] || { echo "libssh missing" >&2; exit 1; }
 bsdtar --no-same-owner --strip-components=1 -xf krb5-gss.tar.xz -C krb5-gss
 [ -f krb5-gss/lib/libgssapi_krb5.so.2 ] || { echo "GSSAPI library missing" >&2; exit 1; }
 rm -rf stage itksnap.tar.gz libssh-4.deb krb5-gss.tar.xz
