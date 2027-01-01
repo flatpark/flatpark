@@ -23,4 +23,10 @@ fi
 mv stage/usr/bin/mithrandir mithrandir
 chmod +x mithrandir
 
+if [ -f stage/usr/libexec/mithrandir-glamdring-helper ]; then
+    mkdir -p libexec
+    mv stage/usr/libexec/mithrandir-glamdring-helper libexec/mithrandir-glamdring-helper
+    chmod +x libexec/mithrandir-glamdring-helper
+fi
+
 rm -rf stage mithrandir.deb
