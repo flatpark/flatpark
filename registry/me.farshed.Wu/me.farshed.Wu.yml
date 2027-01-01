@@ -1,0 +1,94 @@
+id: me.farshed.Wu
+# Wu is a code editor and agent workspace that runs git, language servers and
+# the agent CLIs, so it uses the Sdk, which ships git, ssh and python3.
+runtime: org.freedesktop.Sdk
+runtime-version: '26.08'
+sdk: org.freedesktop.Sdk
+command: wu
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Display: GPUI renders with Vulkan/OpenGL through the DRI devices.
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # Extensions from the Zed extension registry, language server downloads,
+  # git remotes and the agent CLIs' model APIs.
+  - --share=network
+  # Terminal bell and other editor sounds.
+  - --socket=pulseaudio
+  # Wu stores credentials (git hosting, remote connections) through the
+  # Secret Service (oo7).
+  - --talk-name=org.freedesktop.secrets
+  # git over SSH with the host's agent, and signed commits through gpg-agent.
+  - --socket=ssh-auth
+  - --socket=gpg-agent
+  # Host access through flatpak-spawn --host: the integrated terminal and
+  # tasks start the user's host login shell (wu-host-shell), and the agent
+  # CLI shims (claude, codex, opencode, agy) run the copies installed on the
+  # host. The home folder is not granted.
+  # Declared in flatpark.yml policy.dangerous_permissions.
+  - --talk-name=org.freedesktop.Flatpak
+  # Wu still reads the ZED_* variables it inherited from Zed. With this set,
+  # the built-in updater stops polling and "Check for Updates" explains that
+  # the package manager updates the app; flatpak update brings new releases.
+  - --env=ZED_UPDATE_EXPLANATION=Wu is updated by Flatpak (flatpak update me.farshed.Wu).
+  # mise comes first, as required for the shared mise extension. The agent
+  # CLI shims live in /app/bin and are used unless a mise shim of the same name exists.
+  - --env=PATH=/app/lib/flatpark-mise/bin:/var/data/mise/shims:/app/bin:/usr/bin
+add-extensions:
+  org.flatpark.Mise:
+    directory: lib/flatpark-mise
+    version: '1'
+modules:
+  - name: wu
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 wu-wrapper /app/bin/wu
+      - install -Dm755 wu-host-shell /app/bin/wu-host-shell
+      # One shim per agent CLI Wu looks up, named after the CLI.
+      - install -Dm755 wu-host-agent /app/bin/claude
+      - ln -s claude /app/bin/codex
+      - ln -s claude /app/bin/opencode
+      - ln -s claude /app/bin/agy
+      - install -Dm755 sdk-extension-launcher.sh /app/bin/flatpark-sdk-extension-launcher
+      - mkdir -p /app/lib/flatpark-mise
+      - install -Dm644 me.farshed.Wu.desktop /app/share/applications/me.farshed.Wu.desktop
+      - install -Dm644 me.farshed.Wu.metainfo.xml /app/share/metainfo/me.farshed.Wu.metainfo.xml
+      - install -Dm644 me.farshed.Wu.png /app/share/icons/hicolor/512x512/apps/me.farshed.Wu.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: wu.tar.gz
+        only-arches:
+          - x86_64
+        url: https://github.com/dstrml/wu/releases/download/v1.9.0/wu-linux-x86_64.tar.gz
+        sha256: 9eb7d95d727f2ec44381d7ab424fcc50298fa6128b3c36e38a388fa5ab0ab777
+        size: 63137935
+      - type: extra-data
+        filename: wu.tar.gz
+        only-arches:
+          - aarch64
+        url: https://github.com/dstrml/wu/releases/download/v1.9.0/wu-linux-aarch64.tar.gz
+        sha256: 6849729fe25e4cf189970691a0f5c2b2ef2971fbcb55a4e90d74c4e0a7d595c3
+        size: 63416764
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: wu-wrapper
+      - type: file
+        path: wu-host-shell
+      - type: file
+        path: wu-host-agent
+      - type: file
+        path: ../_shared/sdk-extension-launcher.sh
+      - type: file
+        path: me.farshed.Wu.desktop
+      - type: file
+        path: me.farshed.Wu.metainfo.xml
+      - type: file
+        path: me.farshed.Wu.png
