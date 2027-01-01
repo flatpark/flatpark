@@ -28,6 +28,7 @@ combined documentation at [llms-full.txt](https://flatpark.org/llms-full.txt).
 - Testing a package or a change to one: the [testing playbook](reviewers/testing-playbook.md);
   for a runtime upgrade or a prebuilt re-cut, [batch changes](reviewers/batch-changes.md).
 - Reviewing a PR: follow the [review runbook](reviewers/review-runbook.md).
+- Member PR review (only when explicitly requested): follow the [member review runbook](reviewers/member-review-runbook.md).
 - Sorting a new issue, and what each label means: [issues and labels](reviewers/issues.md).
 - Installing a PR's build from its test repository and trying what it's waiting on, approving its CI, opening its test build (the triage team): [triage](reviewers/triage.md).
 - A fix for a listed app: add a row to the [incident list](reference/incidents.md).
