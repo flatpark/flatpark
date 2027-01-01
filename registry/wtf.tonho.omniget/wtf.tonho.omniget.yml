@@ -1,0 +1,105 @@
+id: wtf.tonho.omniget
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: omniget
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  - --share=ipc
+  # Downloading media from the web is the core feature; the local MCP server
+  # that coding agents connect to also listens on 127.0.0.1 only.
+  - --share=network
+  # FLATPARK_DROP: The clipboard plugin (arboard) falls back to X11 inside
+  # Flatpak, and fallback-x11 withholds X11 on a Wayland session.
+  # - --socket=fallback-x11
+  # FLATPARK_ADD: Copying and pasting through tauri-plugin-clipboard-manager;
+  # the window itself stays Wayland-native.
+  - --socket=x11
+  - --socket=wayland
+  # Account cookies and API keys are kept in the Secret Service keyring.
+  - --talk-name=org.freedesktop.secrets
+  # Audio and video preview of downloaded media.
+  - --socket=pulseaudio
+  - --device=dri
+  # Default output folders for downloads, videos and music. Any other folder
+  # is chosen through the FileChooser portal.
+  - --filesystem=xdg-download
+  - --filesystem=xdg-videos
+  - --filesystem=xdg-music
+  # Notification when a download finishes.
+  - --talk-name=org.freedesktop.Notifications
+  # Tray icon: the app keeps running in the background while downloads finish.
+  - --talk-name=org.kde.StatusNotifierWatcher
+  # FLATPARK_ADD: Tauri's tray (libayatana-appindicator) writes its icon files
+  # here so the host's tray can read them.
+  - --filesystem=xdg-run/tray-icon:create
+  # FLATPARK_ADD: tauri-plugin-single-instance 2.5 owns this name; without it
+  # a second launch, or an omniget:// link, starts a second copy.
+  - --own-name=wtf.tonho.omniget.SingleInstance
+  # "Show in folder" for a finished download opens the file manager with the
+  # file selected; the OpenURI portal can only open the folder.
+  - --talk-name=org.freedesktop.FileManager1
+  # Deno is run by yt-dlp only; its own update check has nothing to update.
+  - --env=DENO_NO_UPDATE_CHECK=1
+modules:
+  # Tauri's tray-icon dlopens libayatana-appindicator at startup; the GNOME
+  # runtime does not ship it. Prebuilt ayatana tray stack from
+  # https://github.com/flatpark/prebuilt, built against org.gnome.Sdk//51.
+  - name: ayatana-stack
+    buildsystem: simple
+    build-commands:
+      - cp -a ./. /app/
+    sources:
+      - type: archive
+        only-arches:
+          - x86_64
+        url: https://github.com/flatpark/prebuilt/releases/download/ayatana-v3/ayatana-stack-ayatana-v3-gnome-51-x86_64.tar.xz
+        sha256: 21b02738793af6cd8d3355a1c5008697096b3000c9d2a4d7dfdbc43375a70056
+  - name: omniget
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 omniget-wrapper /app/bin/omniget
+      - install -Dm644 wtf.tonho.omniget.desktop /app/share/applications/wtf.tonho.omniget.desktop
+      - install -Dm644 wtf.tonho.omniget.metainfo.xml /app/share/metainfo/wtf.tonho.omniget.metainfo.xml
+      - install -Dm644 wtf.tonho.omniget.png /app/share/icons/hicolor/256x256/apps/wtf.tonho.omniget.png
+    sources:
+      # OmniGet's .deb, then the yt-dlp onedir build and Deno, the JavaScript
+      # runtime yt-dlp uses for YouTube. Inside a Flatpak OmniGet downloads
+      # neither itself and expects them in the sandbox; both have their own
+      # releases, so resolve-update.sh resolves them with the app.
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: omniget.deb
+        only-arches:
+          - x86_64
+        url: https://github.com/tonhowtf/omniget/releases/download/v1.0.6/omniget_1.0.6_amd64.deb
+        sha256: 0a0e754c962db11845d39592f2c0edc042b1c460b814b8e94868a3586e8784dc
+        size: 103347054
+      - type: extra-data
+        filename: yt-dlp.zip
+        only-arches:
+          - x86_64
+        url: https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.12/yt-dlp_linux.zip
+        sha256: 37490532c844b62736f0625b355ef7af7f9006ffc7a7fcb51a4a0edd07294367
+        size: 41508826
+      - type: extra-data
+        filename: deno.zip
+        only-arches:
+          - x86_64
+        url: https://github.com/denoland/deno/releases/download/v2.9.10/deno-x86_64-unknown-linux-gnu.zip
+        sha256: 8ce63c0f2940d01c56d01c24669876398f2308ace98791f0648e882e09cb2b63
+        size: 43006120
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: omniget-wrapper
+      - type: file
+        path: wtf.tonho.omniget.desktop
+      - type: file
+        path: wtf.tonho.omniget.metainfo.xml
+      - type: file
+        path: wtf.tonho.omniget.png

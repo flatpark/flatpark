@@ -1,0 +1,20 @@
+#!/bin/sh
+set -eu
+
+# OmniGet is a Tauri (WebKitGTK) app staged by apply_extra under
+# /app/extra/omniget/usr. It links only libraries in org.gnome.Platform, plus
+# libayatana-appindicator, which it dlopens for its tray icon and which the
+# manifest installs into /app/lib from FlatPark's prebuilt ayatana-stack.
+#
+# No WEBKIT_* variable here: OmniGet sets WEBKIT_DISABLE_DMABUF_RENDERER=1
+# itself when it is unset (src-tauri/src/main.rs), so a value the user sets
+# still wins.
+
+# In a Flatpak OmniGet downloads none of its helper tools and finds them on
+# PATH: yt-dlp, and Deno, which yt-dlp needs for YouTube. FFmpeg and ffprobe
+# come from the runtime's /usr/bin. PATH is a list, so it is extended here
+# rather than set in finish-args.
+PATH="/app/extra/yt-dlp:/app/extra/deno:$PATH"
+export PATH
+
+exec /app/extra/omniget/usr/bin/wtf.tonho.omniget "$@"

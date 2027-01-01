@@ -1,0 +1,79 @@
+id: wtf.tonho.omniget
+name: OmniGet
+summary: Download videos, audio, torrents and direct links, with a toolbox for coding agents
+website: https://getomniget.com
+source_url: https://github.com/tonhowtf/omniget
+developer:
+  type: person
+  github: tonhowtf
+build:
+  manifest: wtf.tonho.omniget.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64]
+catalog:
+  category: Network
+  subcategories: [downloads]
+  tags:
+    - Downloader
+    - yt-dlp
+    - YouTube
+    - Video
+    - Torrent
+    - MCP
+  known_limitations:
+    - en: "The Canvas terminals and the System Cleaner work inside the sandbox and can't reach coding agents or system tools installed on the host."
+      zh-Hans: "Canvas 终端和系统清理在沙箱内运行，用不到宿主机上安装的编程智能体和系统工具。"
+    - en: "Launch at login is unavailable."
+      zh-Hans: "无法在登录时自动启动。"
+  tested:
+    version: "1.0.6"
+    date: 2027-01-02
+    on: [Arch Linux Hyprland]
+    results:
+      - feature: {en: Main window, zh-Hans: 主窗口}
+        result: works
+        note:
+          en: Runs natively on Wayland.
+          zh-Hans: 原生 Wayland 运行。
+      - feature: {en: Tray icon, zh-Hans: 托盘图标}
+        result: works
+      - feature: {en: Single instance, zh-Hans: 单实例}
+        result: works
+        note:
+          en: A second launch hands over to the running window.
+          zh-Hans: 再次启动会交给已打开的窗口。
+      - feature: {en: YouTube download, zh-Hans: YouTube 下载}
+        result: works
+        note:
+          en: The bundled yt-dlp and Deno download a video, and the runtime's FFmpeg merges it into an MP4.
+          zh-Hans: 内置的 yt-dlp 和 Deno 下载视频，运行时自带的 FFmpeg 合并为 MP4。
+update:
+  command: ./resolve-update.sh
+# The update sweep fetches this file from source_url's default branch and opens
+# an issue when its finish-args or modules differ. It does not edit this package.
+upstream:
+  manifest: flatpak/wtf.tonho.omniget.yml
+  accept_missing_modules:
+    # The tray's AppIndicator libraries come from FlatPark's prebuilt
+    # ayatana-stack instead of being built here.
+    - intltool
+    - libayatana-appindicator
+    - libdbusmenu
+    - ayatana-ido
+    - libayatana-indicator
+    # yt-dlp and Deno are extra-data downloads resolved with the app; FFmpeg
+    # and ffprobe come from the GNOME runtime.
+    - ffmpeg
+    - yt-dlp
+    - deno
+  accept_extra_modules:
+    # FlatPark's prebuilt AppIndicator libraries.
+    - ayatana-stack
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        OmniGet keeps account cookies and API keys in the system keyring
+        (GNOME Keyring and other Secret Service keyrings).
