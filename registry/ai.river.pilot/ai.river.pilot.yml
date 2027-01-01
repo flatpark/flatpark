@@ -1,0 +1,90 @@
+id: ai.river.pilot
+# Sdk, not Platform: River Pilot is an AI agent app whose threads run git and
+# shell commands, and the Sdk ships git, ssh, python3, make and compilers for
+# the sandbox.
+runtime: org.gnome.Sdk
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: river-pilot
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Tauri v2 / WebKitGTK 4.1 (GTK 3) desktop app. The official .deb's window
+  # binary links only libraries in org.gnome.Sdk (gtk-3, webkit2gtk-4.1,
+  # libsoup-3, javascriptcoregtk-4.1).
+  - --share=ipc
+  # Model provider API calls, git remotes, phone relay and SSH hosts.
+  - --share=network
+  - --socket=wayland
+  # --socket=x11 instead of --socket=fallback-x11: the clipboard plugin uses
+  # arboard, whose Wayland data-control protocol is filtered by Flatpak's
+  # Wayland socket, so copy and paste fall back to X11, which fallback-x11
+  # withholds on a Wayland session. The window itself stays Wayland-native
+  # (docs/packagers/solutions/system-services.md#copy-and-paste).
+  - --socket=x11
+  # WebKitGTK hardware rendering.
+  - --device=dri
+  # Audio output for the audio and video previews (VideoPreview, sound.ts).
+  - --socket=pulseaudio
+  # AI agent app (docs/packagers/permissions.md#ai-agent-apps): threads work on
+  # repositories wherever they live in your home folder, and run the commands
+  # the work needs there.
+  - --filesystem=home
+  # Agents push and fetch git over SSH; the host's ssh-agent keys are used
+  # through SSH_AUTH_SOCK (~/.ssh is already visible through home access).
+  - --socket=ssh-auth
+  # Agent progress and Needs-you notifications. tauri-plugin-notification
+  # posts them with notify-rust straight to org.freedesktop.Notifications, not
+  # through the Notification portal, so without this grant they are dropped.
+  - --talk-name=org.freedesktop.Notifications
+  # System tray icon. The tray uses Tauri's tray-icon with its ksni backend
+  # (no libayatana-appindicator), which owns
+  # org.kde.StatusNotifierItem-<pid>-<n>. The wrapper execs the app, so the
+  # window is PID 2 in the sandbox and its single icon is item 1.
+  - --talk-name=org.kde.StatusNotifierWatcher
+  - --own-name=org.kde.StatusNotifierItem-2-1
+  # A second launch focuses the running window instead of starting a second
+  # copy (tauri-plugin-single-instance 2.5 owns <identifier>.SingleInstance).
+  - --own-name=ai.river.pilot.SingleInstance
+  # The window is opaque (no transparent: true in tauri.conf.json): disabling
+  # WebKitGTK's DMABUF renderer avoids a blank window on some drivers and the
+  # GNOME 51 web-process crash when switching views; the optional
+  # gpu-rendering override turns it back on.
+  - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
+modules:
+  - name: river-pilot
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 river-pilot-wrapper /app/bin/river-pilot
+      - install -Dm644 ai.river.pilot.desktop /app/share/applications/ai.river.pilot.desktop
+      - install -Dm644 ai.river.pilot.metainfo.xml /app/share/metainfo/ai.river.pilot.metainfo.xml
+      - install -Dm644 ai.river.pilot.png /app/share/icons/hicolor/256x256/apps/ai.river.pilot.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: river-pilot.deb
+        only-arches:
+          - x86_64
+        url: https://github.com/riverai-org/river-pilot/releases/download/river-pilot/270101-e71f469a/River-Pilot-linux-x86_64.deb
+        sha256: 455f4f6fee19a8c2b472c66bd2f8a962a47c3f17e6de80bd72e53dc0ac07649e
+        size: 124226634
+      - type: extra-data
+        filename: river-pilot.deb
+        only-arches:
+          - aarch64
+        url: https://github.com/riverai-org/river-pilot/releases/download/river-pilot/270101-e71f469a/River-Pilot-linux-aarch64.deb
+        sha256: 126bd7c0bb05810090c7af931e01c58eec399932e527c96b45d944f21d4dffe4
+        size: 125766390
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: river-pilot-wrapper
+      - type: file
+        path: ai.river.pilot.desktop
+      - type: file
+        path: ai.river.pilot.metainfo.xml
+      - type: file
+        path: ai.river.pilot.png
