@@ -1,17 +1,21 @@
 #!/usr/bin/env bash
+# Resolve both architectures from the same stable upstream release.
+# Exact filenames exclude alternate formats, variants and checksum files.
 set -euo pipefail
 
 repo="SubtitleEdit/subtitleedit"
-
 rel="$(curl -fsSL ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} \
-  "https://api.github.com/repos/${repo}/releases/latest")"
+  "https://api.github.com/repos/$repo/releases/latest")"
 
-version="$(jq -r '.tag_name | ltrimstr("v")' <<<"$rel")"
-date="$(jq -r '.published_at | split("T")[0]' <<<"$rel")"
-url="$(jq -r '.assets[] | select(.name == "SubtitleEdit-Linux-x64.tar.gz") | .browser_download_url' <<<"$rel")"
-
-[ "$version" != "null" ] && [ -n "$url" ] || { echo "failed to resolve Subtitle Edit release" >&2; exit 1; }
-echo "resolved Subtitle Edit $version ($date): $url" >&2
-
-jq -n --arg v "$version" --arg d "$date" --arg u "$url" \
-  '{version:$v, releaseDate:$d, sources:[{filename:"subtitleedit.tar.gz", url:$u}]}'
+jq -e '
+  (.tag_name | ltrimstr("v")) as $v |
+  [.assets[] | select(.name == ("SubtitleEdit-Linux-x64.tar.gz"))] as $x |
+  [.assets[] | select(.name == ("SubtitleEdit-Linux-ARM64.tar.gz"))] as $a |
+  if ($v | length) == 0 or ($x | length) != 1 or ($a | length) != 1 or
+     ($x[0].browser_download_url | type) != "string" or
+     ($a[0].browser_download_url | type) != "string" then
+    error("expected exactly one Linux payload per architecture")
+  else {version:$v, releaseDate:(.published_at[:10]), sources:[
+    {filename:"subtitleedit.tar.gz", arch:"x86_64", url:$x[0].browser_download_url},
+    {filename:"subtitleedit.tar.gz", arch:"aarch64", url:$a[0].browser_download_url}
+  ]} end' <<<"$rel"

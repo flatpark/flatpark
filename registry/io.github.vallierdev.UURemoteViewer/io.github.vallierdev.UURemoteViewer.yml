@@ -67,19 +67,20 @@ modules:
       # is built with --disable-decoder=h264,hevc by freedesktop-sdk, so it
       # cannot decode the streams this viewer receives.
       #
-      # x86_64 only: prebuilt publishes ffmpeg-full for the x86_64 base, and
-      # this package does not add an aarch64 FFmpeg of its own. build.arches
-      # stays at the x86_64 default for the same reason.
-      #
       # Outside the managed block: update-pins.mjs rewrites that block whole
       # from the resolver's sources and would drop this pin.
       - type: extra-data
         filename: ffmpeg-full.tar.xz
-        only-arches:
-          - x86_64
-        url: https://github.com/flatpark/prebuilt/releases/download/ffmpeg-full-v3/ffmpeg-full-ffmpeg-full-v3-gnome-51-x86_64.tar.xz
-        sha256: 3ae0b24a8d7e134ca034e9f0eb0a6efbfc7e467fd90bf967a750fd3872055e28
-        size: 13655872
+        only-arches: [x86_64]
+        url: https://github.com/flatpark/prebuilt/releases/download/ffmpeg-full-v4/ffmpeg-full-ffmpeg-full-v4-gnome-51-x86_64.tar.xz
+        sha256: PLACEHOLDER_SHA256_FFMPEG_FULL_V4_X86_64
+        size: PLACEHOLDER_SIZE_FFMPEG_FULL_V4_X86_64
+      - type: extra-data
+        filename: ffmpeg-full.tar.xz
+        only-arches: [aarch64]
+        url: https://github.com/flatpark/prebuilt/releases/download/ffmpeg-full-v4/ffmpeg-full-ffmpeg-full-v4-gnome-51-aarch64.tar.xz
+        sha256: PLACEHOLDER_SHA256_FFMPEG_FULL_V4_AARCH64
+        size: PLACEHOLDER_SIZE_FFMPEG_FULL_V4_AARCH64
       # BEGIN MANAGED EXTRA-DATA
       - type: extra-data
         filename: uu-remote-linux.tar.gz
@@ -88,6 +89,12 @@ modules:
         url: https://github.com/VallierDev/uu-remote-linux/releases/download/v0.2.98/uu-remote-linux-v0.2.98-x86_64-linux.tar.gz
         sha256: 27394ca06cab9b8f8d519c97e807bfc9a23d43b5800bde77ee1201b72e4106e6
         size: 17135370
+      - type: extra-data
+        filename: uu-remote-linux.tar.gz
+        only-arches: [aarch64]
+        url: https://github.com/VallierDev/uu-remote-linux/releases/download/v0.2.98/uu-remote-linux-v0.2.98-aarch64-linux.tar.gz
+        sha256: c1dffe63b9d1ee9563ba4f2111c127a52b614e73442df5683fff00f0c74c89b2
+        size: 17389419
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh
