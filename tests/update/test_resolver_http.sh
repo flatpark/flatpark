@@ -13,7 +13,7 @@ case "${*: -1}" in
     https://work.weixin.qq.com/*|https://download.10jqka.com.cn/*|https://tenzen.studio/api/v1/photon/download\?*)
         printf '%s' "$DOWNLOAD_URL" ;;
     https://tenzen.studio/api/v1/photon/releases/latest)
-        printf '%s' '{"version":"0.1.98","targets":[{"platform":"linux","arch":"x64","formats":["appimage"]}]}' ;;
+        printf '%s' '{"version":"0.1.98","targets":[{"platform":"linux","arch":"x64","formats":["appimage"]},{"platform":"linux","arch":"arm64","formats":["appimage"]}]}' ;;
     https://www.jianguoyun.com/static/exe/latestVersion\?*)
         jq -n --arg url "$DOWNLOAD_URL" '[{OS:"linux-jdk7-x64",stVer:"6.4.3",stUrl:$url}]' ;;
     https://global.wps.com/*)
