@@ -1,0 +1,42 @@
+id: io.github.bartkrauler.Regenschirm
+name: Umbrella
+summary: Weather forecast and rain radar
+website: https://github.com/bartkrauler/Regenschirm
+source_url: https://github.com/bartkrauler/Regenschirm
+developer:
+  type: person
+  github: bartkrauler
+  name: Philip
+build:
+  manifest: io.github.bartkrauler.Regenschirm.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64]
+catalog:
+  category: Utility
+  upstream_approved: true
+  upstream_issues: https://github.com/bartkrauler/Regenschirm/issues
+  tags:
+    - Weather
+    - Forecast
+    - Radar
+    - Rain
+    - Warnings
+    - Pollen
+    - Air quality
+    - Wetter
+update:
+  command: ./resolve-update.sh
+upstream:
+  manifest: io.github.bartkrauler.Regenschirm.json
+  # libshumate and protobuf-c come prebuilt inside upstream's release tarball.
+  accept_missing_modules:
+    - protobuf-c
+    - libshumate
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --filesystem=xdg-data/gnome-shell/extensions/regenschirm@bartkrauler.github.io:create
+      reason: Installs and updates the optional Umbrella widget extension into the host's GNOME Shell extension directory, where GNOME Shell loads its code outside the sandbox.
+    - permission: --talk-name=org.gnome.Shell.Extensions
+      reason: Enables, disables, and checks status of the optional Umbrella widget extension from Preferences. The service can also enable or request installation of other extensions, which run outside the sandbox.
