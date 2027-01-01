@@ -3,14 +3,14 @@
 #
 # Ely Office releases on GitHub (ELY-Open-Source/ElyOffice; it moved there from
 # the developer's own Forgejo in 2026-10). Since v0.1.17 one installer per
-# platform holds every app of the suite; on Linux x86_64 that is the single
-# `ely-office_<version>-<revision>_amd64.deb` asset. Up to v0.1.16 each app had
+# platform holds every app of the suite; on Linux the assets are
+# `ely-office_<version>-<revision>_{amd64,arm64}.deb`. Up to v0.1.16 each app had
 # a .deb of its own, and the suite deb carried no Linux build FlatPark could
 # use, so only v0.1.17 and later match.
 #
 # Not every release carries Linux builds (v0.1.1 and v0.1.2 carry no assets;
 # v0.1.7 never reached GitHub), so this walks the newest releases and takes
-# the most recently published one that has the suite .deb, rather than
+# the most recently published one that has both matching suite .debs, rather than
 # trusting the latest release. Up to v0.1.16 that skips every release, since
 # none has the suite .deb.
 #
@@ -30,10 +30,12 @@ out="$(jq -c --arg slug "$slug" '
         | . as $r
         | ($r.assets[]
            | select(.name | test("^" + $slug + "_[0-9][0-9A-Za-z.+~]*-[0-9]+_amd64\\.deb$"))
-           | {rel: $r, asset: .}) ]
+           | . as $x
+           | ($r.assets[] | select(.name == ($x.name | sub("_amd64\\.deb$"; "_arm64.deb")))) as $a
+           | {rel: $r, asset: $x, arm: $a}) ]
   | sort_by(.rel.published_at) | last // empty' <<<"$rels")"
 
-[ -n "$out" ] || { echo "no release with ${slug}_*_amd64.deb" >&2; exit 1; }
+[ -n "$out" ] || { echo "no release with matching ${slug} amd64 and arm64 .debs" >&2; exit 1; }
 
 tag="$(jq -r '.rel.tag_name | ltrimstr("v")' <<<"$out")"
 name="$(jq -r '.asset.name' <<<"$out")"
@@ -48,5 +50,8 @@ jq --arg v "$version" '{
   version: $v,
   releaseDate: (.rel.published_at | .[0:10]),
   releaseUrl: .rel.html_url,
-  sources: [{filename: "ely-office.deb", url: .asset.browser_download_url, size: .asset.size}]
+  sources: [
+    {filename: "ely-office.deb", arch: "x86_64", url: .asset.browser_download_url, size: .asset.size},
+    {filename: "ely-office.deb", arch: "aarch64", url: .arm.browser_download_url, size: .arm.size}
+  ]
 }' <<<"$out"
