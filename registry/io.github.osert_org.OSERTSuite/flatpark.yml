@@ -23,6 +23,15 @@ catalog:
     - HTTP
     - Scanner
     - Intercept
+  optional_overrides:
+    - id: ui-scale
+      title:
+        en: Set the interface scale
+        zh-Hans: 手动设置界面缩放
+      detail:
+        en: "OSERT Suite runs on XWayland and, unless a scale is chosen in its settings, leaves it to Java, which doesn't read Xft.dpi; on a HiDPI screen the interface is then too small. This sets OSERTSUITE_SCALE=2, which OSERT Suite's launcher applies; change the number for another scale. Java on Linux only uses whole numbers, so 1.5 or 1.875 falls back to 1."
+        zh-Hans: "OSERT Suite 运行在 XWayland 上，没在它的设置里选缩放时交给 Java 决定，而 Java 不读 Xft.dpi，所以在 HiDPI 屏幕上界面会过小。这项设置 OSERTSUITE_SCALE=2，由 OSERT Suite 的启动脚本应用；要其他比例可自行改数字。Linux 上 Java 只支持整数缩放，1.5 或 1.875 会退回 1。"
+      args: ["--env=OSERTSUITE_SCALE=2"]
 update:
   command: ./resolve-update.sh
   # The version's first number moves on every release, so it is no sign of a
