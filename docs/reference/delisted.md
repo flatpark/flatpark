@@ -141,6 +141,7 @@ that, when users had to switch by hand.
 | `io.github.d0s1s.BluefinHardening` | `io.github.d0s1s.ImmutableShield` (renamed upstream to drop a distro trademark; installed copies don't move by themselves: `flatpak install flatpark io.github.d0s1s.ImmutableShield`) | [#2309](https://github.com/flatpark/flatpark/pull/2309), 2026-12-20 |
 | `io.github.fastrizwaan.GoBird` | `io.github.fastrizwaan.Globe` (renamed upstream in 0.3.0; `flatpak update` moves installed copies over, since 2026-12-31) | [#2635](https://github.com/flatpark/flatpark/pull/2635), 2026-12-28 |
 | `com.rokartur.rscode` | `io.github.rokartur.rscode` (the id of upstream's own Flatpak, [rokartur/rscode#2005](https://github.com/rokartur/rscode/issues/2005)) | 2026-12-30 |
+| `io.github.open_web_security.OpenSuite` | `io.github.osert_org.OSERTSuite` (upstream renamed Open Suite to OSERT Suite and moved to [osert-org/osert-suite](https://github.com/osert-org/osert-suite)) | 2027-01-01 |
 
 ## Stopped or broken
 

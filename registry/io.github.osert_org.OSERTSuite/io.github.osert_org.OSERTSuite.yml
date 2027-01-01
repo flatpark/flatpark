@@ -1,11 +1,11 @@
-id: io.github.open_web_security.OpenSuite
+id: io.github.osert_org.OSERTSuite
 # Java Swing application; the official AppImage carries its own Java 25 runtime,
 # the ZAP scan engine and the Chromium testing browser. The GTK3, NSS, CUPS,
 # ATK, ALSA and X11 stacks they link come from org.freedesktop.Platform 26.08.
 runtime: org.freedesktop.Platform
 runtime-version: '26.08'
 sdk: org.freedesktop.Sdk
-command: opensuite
+command: osertsuite
 separate-locales: false
 build-options:
   no-debuginfo: true
@@ -19,8 +19,8 @@ finish-args:
   # GPU rendering for the bundled Chromium and Java.
   - --device=dri
   # Without home access, $HOME is a throwaway overlay. Persist the whole
-  # sandbox home under ~/.var/app/io.github.open_web_security.OpenSuite, so
-  # the app's .opensuite state, Java preferences and default project files
+  # sandbox home under ~/.var/app/io.github.osert_org.OSERTSuite, so
+  # the app's .osertsuite state, Java preferences and default project files
   # survive restarts without exposing the host home folder.
   - --persist=.
   # Java's Swing file chooser does not use the desktop portal; Documents is
@@ -28,15 +28,15 @@ finish-args:
   # metainfo.
   - --filesystem=xdg-documents
 modules:
-  - name: opensuite
+  - name: osertsuite
     buildsystem: simple
     build-commands:
       - install -Dm755 apply_extra.sh /app/bin/apply_extra
-      - install -Dm755 opensuite-wrapper /app/bin/opensuite
-      - install -Dm644 SeedPrefs.java /app/share/opensuite/SeedPrefs.java
-      - install -Dm644 io.github.open_web_security.OpenSuite.desktop /app/share/applications/io.github.open_web_security.OpenSuite.desktop
-      - install -Dm644 io.github.open_web_security.OpenSuite.metainfo.xml /app/share/metainfo/io.github.open_web_security.OpenSuite.metainfo.xml
-      - install -Dm644 io.github.open_web_security.OpenSuite.png /app/share/icons/hicolor/256x256/apps/io.github.open_web_security.OpenSuite.png
+      - install -Dm755 osertsuite-wrapper /app/bin/osertsuite
+      - install -Dm644 SeedPrefs.java /app/share/osertsuite/SeedPrefs.java
+      - install -Dm644 io.github.osert_org.OSERTSuite.desktop /app/share/applications/io.github.osert_org.OSERTSuite.desktop
+      - install -Dm644 io.github.osert_org.OSERTSuite.metainfo.xml /app/share/metainfo/io.github.osert_org.OSERTSuite.metainfo.xml
+      - install -Dm644 io.github.osert_org.OSERTSuite.png /app/share/icons/hicolor/256x256/apps/io.github.osert_org.OSERTSuite.png
     sources:
       # The two-tool stack that lets apply_extra open the AppImage offline with
       # no libfuse: appimage-offset prints the appended-SquashFS byte offset and
@@ -62,19 +62,19 @@ modules:
       # chromedriver for aarch64 and keeps them updated with the AppImage.
       # BEGIN MANAGED EXTRA-DATA
       - type: extra-data
-        filename: opensuite.appimage
+        filename: osertsuite.appimage
         only-arches:
           - x86_64
-        url: https://github.com/open-web-security/open-suite/releases/download/20261231-101840/opensuite-linux-x64.appimage
-        sha256: 53d171e2c1fde8fecf1c7d0d40772bdfe677a3c39e5fa0b93f24230289699112
-        size: 458951160
+        url: https://github.com/osert-org/osert-suite/releases/download/20261231-182631/osert-suite-linux-x64.appimage
+        sha256: 9fdb07605157489528177ea8004055784e6ac17e13a71f7892154bb37b6dd2ce
+        size: 458996216
       - type: extra-data
-        filename: opensuite.appimage
+        filename: osertsuite.appimage
         only-arches:
           - aarch64
-        url: https://github.com/open-web-security/open-suite/releases/download/20261231-101840/opensuite-linux-arm64.appimage
-        sha256: 92a58daba27720f5715ce7e4f5d284b3519d6836b463d9fd2254bd59a73017e0
-        size: 268147208
+        url: https://github.com/osert-org/osert-suite/releases/download/20261231-182631/osert-suite-linux-arm64.appimage
+        sha256: a3e260d49c684c0df64576b353e18b9d58e2413962204ca9c23071ef0fb52415
+        size: 268122632
       - type: extra-data
         filename: chrome.zip
         only-arches:
@@ -93,12 +93,12 @@ modules:
       - type: file
         path: apply_extra.sh
       - type: file
-        path: opensuite-wrapper
+        path: osertsuite-wrapper
       - type: file
         path: SeedPrefs.java
       - type: file
-        path: io.github.open_web_security.OpenSuite.desktop
+        path: io.github.osert_org.OSERTSuite.desktop
       - type: file
-        path: io.github.open_web_security.OpenSuite.metainfo.xml
+        path: io.github.osert_org.OSERTSuite.metainfo.xml
       - type: file
-        path: io.github.open_web_security.OpenSuite.png
+        path: io.github.osert_org.OSERTSuite.png

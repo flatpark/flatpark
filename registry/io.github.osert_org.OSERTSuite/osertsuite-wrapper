@@ -1,0 +1,32 @@
+#!/bin/sh
+set -eu
+
+app=/app/extra/osertsuite
+
+# Java AWT draws through X11; drop a Wayland display name that may leak in so
+# the bundled Chromium also stays on X11.
+unset WAYLAND_DISPLAY || true
+
+# Upstream renamed Open Suite to OSERT Suite and its state folder from
+# ~/.opensuite to ~/.osertsuite, without moving the old one. Copies moved over
+# from io.github.open_web_security.OpenSuite by the end-of-life rebase bring
+# ~/.opensuite along; move it once so the CA, projects list and logs carry on.
+if [ -d "$HOME/.opensuite" ] && [ ! -e "$HOME/.osertsuite" ]; then
+    mv "$HOME/.opensuite" "$HOME/.osertsuite"
+    rm -f "$HOME/.osertsuite/.browser-nosandbox-seeded"
+fi
+
+# Chromium's namespace sandbox cannot start inside Flatpak. Seed OSERT Suite's
+# own supported browser setting on first launch so the testing browser uses
+# --no-sandbox; the setting stays changeable under Settings > Tools > Browser.
+# The same run copies Open Suite's Java preferences to the renamed node.
+marker="$HOME/.osertsuite/.browser-nosandbox-seeded"
+if [ ! -e "$marker" ]; then
+    mkdir -p "$HOME/.osertsuite"
+    if "$app/usr/lib/runtime/bin/java" -Djava.awt.headless=true \
+            /app/share/osertsuite/SeedPrefs.java >/dev/null 2>&1; then
+        touch "$marker"
+    fi
+fi
+
+exec "$app/AppRun" "$@"
