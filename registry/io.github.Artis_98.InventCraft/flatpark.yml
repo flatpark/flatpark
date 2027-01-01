@@ -1,0 +1,80 @@
+id: io.github.Artis_98.InventCraft
+name: InventCraft
+summary: Free parametric 3D CAD for parts, assemblies and drawings
+website: https://ic.iiteg.com
+source_url: https://github.com/Artis-98/inventcraft
+developer:
+  type: person
+  github: Artis-98
+build:
+  manifest: io.github.Artis_98.InventCraft.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64, aarch64]
+catalog:
+  category: Graphics
+  subcategories: [cad-bim]
+  upstream_approved: false
+  tags:
+    - CAD
+    - 3D
+    - Parametric
+    - Assembly
+    - Sheet Metal
+    - STEP
+    - STL
+    - 3MF
+    - CNC
+  host_setup:
+    - en: "A CNC controller on a USB serial port needs your user in the serial group (usually dialout) on the host; a 3Dconnexion SpaceMouse needs the 3Dconnexion udev rule on the host."
+      zh-Hans: "通过 USB 串口连接的 CNC 控制器需要宿主机上的用户属于串口用户组（通常是 dialout）；3Dconnexion SpaceMouse 需要宿主机上安装 3Dconnexion 的 udev 规则。"
+  optional_overrides:
+    - id: home-files
+      title:
+        en: Files anywhere in your home folder
+        zh-Hans: 主文件夹任意位置的文件
+      detail:
+        en: "Open and save models and referenced files anywhere under your home folder."
+        zh-Hans: "打开并保存主文件夹任意位置的模型及其引用的文件。"
+      args: ["--filesystem=home"]
+    - id: removable-drives
+      title:
+        en: Files on removable drives
+        zh-Hans: 可移动设备上的文件
+      detail:
+        en: "Open and save models on USB sticks, SD cards and external drives."
+        zh-Hans: "打开并保存 U 盘、SD 卡和外接硬盘上的模型。"
+      args: ["--filesystem=/media", "--filesystem=/run/media"]
+    - id: socket-cups
+      title:
+        en: Printing with CUPS
+        zh-Hans: 使用 CUPS 打印
+      detail:
+        en: "Print drawings through the system CUPS service."
+        zh-Hans: "通过系统 CUPS 服务打印工程图。"
+      args: ["--socket=cups"]
+  known_limitations:
+    - en: "Send to Slicer cannot start a slicer installed on the host inside the sandbox; export the part as 3MF, STL or STEP and open it in the slicer instead."
+      zh-Hans: "在沙盒内， Send to Slicer 无法启动宿主机上安装的切片软件；请改为将零件导出为 3MF、STL 或 STEP，再在切片软件中打开。"
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --device=all
+      reason: >-
+        The Machine panel drives CNC controllers over USB serial ports, and
+        SpaceMouse support reads 3Dconnexion devices through hidraw. Flatpak
+        has no narrower grant for serial ports; --device=usb alone does not
+        expose them.
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        The optional AI Chat keeps its Anthropic API key in the system keyring
+        (GNOME Keyring and other Secret Service keyrings).
+# InventCraft asks GitHub and its own feed on every start whether a newer
+# release exists. That flag is Qt's settings file, seeded only when absent.
+packaging:
+  - kind: seeded-config
+    detail:
+      en: "On first launch, turns off InventCraft's automatic startup update check; Flatpak delivers updates instead. An existing settings file is left as it is."
+      zh-Hans: "首次启动时关闭 InventCraft 的自动启动更新检查，改由 Flatpak 负责更新。已有的设置文件保持原样。"

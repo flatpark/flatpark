@@ -1,0 +1,82 @@
+id: io.github.Artis_98.InventCraft
+# InventCraft publishes no Flatpak of its own. The app id replaces the hyphen
+# in the GitHub owner Artis-98 with an underscore, which AppStream requires.
+# The payload is the official Linux tarball, a self-contained PyInstaller
+# tree (Python, PySide6 / Qt 6, OpenCASCADE and VTK). Nothing Qt or Python
+# comes from the runtime.
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+command: inventcraft
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  - --share=ipc
+  # The 3D view and the OpenCASCADE viewer always run through X11 (XWayland
+  # on a Wayland desktop); the app forces QT_QPA_PLATFORM=xcb unless
+  # INVENTCRAFT_QT_PLATFORM says otherwise. Wayland is granted as well so
+  # trying the bundled Qt Wayland plugin remains possible.
+  - --socket=wayland
+  - --socket=x11
+  # The OpenGL 3D view is the application.
+  - --device=dri
+  # AI Chat (Anthropic), the news and feedback notices, the local agent
+  # bridge, machine connections over TCP or WebSocket, and the update check
+  # in Help. The automatic startup update check is turned off by the wrapper.
+  - --share=network
+  # A model references components, drawings and decals by path, and reopening
+  # it needs those paths reachable. Documents is also where InventCraft keeps
+  # its own projects. Models elsewhere are an opt-in override in the metainfo.
+  - --filesystem=xdg-documents
+  - --filesystem=xdg-download
+  - --filesystem=xdg-pictures
+  # The Machine panel drives CNC controllers over USB serial ports, and
+  # SpaceMouse support reads the device through hidraw. Flatpak has no
+  # narrower grant for serial ports.
+  - --device=all
+  # The optional AI Chat keeps its Anthropic API key in the system keyring
+  # (GNOME Keyring and other Secret Service keyrings).
+  - --talk-name=org.freedesktop.secrets
+modules:
+  - name: inventcraft
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 inventcraft-wrapper /app/bin/inventcraft
+      - install -Dm644 io.github.Artis_98.InventCraft.desktop /app/share/applications/io.github.Artis_98.InventCraft.desktop
+      - install -Dm644 io.github.Artis_98.InventCraft.metainfo.xml /app/share/metainfo/io.github.Artis_98.InventCraft.metainfo.xml
+      - install -Dm644 io.github.Artis_98.InventCraft.mime.xml /app/share/mime/packages/io.github.Artis_98.InventCraft.xml
+      - install -Dm644 io.github.Artis_98.InventCraft.png /app/share/icons/hicolor/512x512/apps/io.github.Artis_98.InventCraft.png
+      - install -Dm644 io.github.Artis_98.InventCraft-256.png /app/share/icons/hicolor/256x256/apps/io.github.Artis_98.InventCraft.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: inventcraft.tar.gz
+        only-arches:
+          - x86_64
+        url: https://github.com/Artis-98/inventcraft/releases/download/v0.7.0/InventCraft-0.7.0-linux-x86_64.tar.gz
+        sha256: 2cde02b76fac57a4d48c3bc4efac86a0eba633f335ae797b46b13d7b11b61f74
+        size: 419747943
+      - type: extra-data
+        filename: inventcraft.tar.gz
+        only-arches:
+          - aarch64
+        url: https://github.com/Artis-98/inventcraft/releases/download/v0.7.0/InventCraft-0.7.0-linux-aarch64.tar.gz
+        sha256: f660cd3406229255c9489ad0ff77af3a60fcb3c0a542792b35602c995faad5bb
+        size: 369596190
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: inventcraft-wrapper
+      - type: file
+        path: io.github.Artis_98.InventCraft.desktop
+      - type: file
+        path: io.github.Artis_98.InventCraft.metainfo.xml
+      - type: file
+        path: io.github.Artis_98.InventCraft.mime.xml
+      - type: file
+        path: io.github.Artis_98.InventCraft.png
+      - type: file
+        path: io.github.Artis_98.InventCraft-256.png

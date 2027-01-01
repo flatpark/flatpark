@@ -1,0 +1,15 @@
+#!/bin/sh
+set -eu
+
+# InventCraft's own updater cannot replace a read-only Flatpak install;
+# updates come from flatpak update. Turn the automatic startup check off in
+# Qt's settings file, and only when the file does not exist yet. The setting
+# can be turned back on in the app; an existing file is left as it is.
+settings="${XDG_CONFIG_HOME:-$HOME/.config}/IITEG/InventCraft.conf"
+if [ ! -e "$settings" ]; then
+    mkdir -p "$(dirname "$settings")"
+    printf '%s\n' '[update]' 'check_on_start=false' > "$settings"
+    chmod 600 "$settings"
+fi
+
+exec /app/extra/inventcraft/InventCraft "$@"
