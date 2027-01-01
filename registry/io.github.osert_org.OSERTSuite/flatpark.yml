@@ -1,0 +1,51 @@
+id: io.github.osert_org.OSERTSuite
+name: OSERT Suite
+summary: Web application security workspace with intercepting proxy and scanner
+website: https://osert-org.github.io/osert-suite/
+source_url: https://github.com/osert-org/osert-suite
+developer:
+  type: organization
+  github: osert-org
+build:
+  manifest: io.github.osert_org.OSERTSuite.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64, aarch64]
+catalog:
+  category: Development
+  subcategories: [security-testing]
+  upstream_issues: https://github.com/osert-org/osert-suite/issues
+  tags:
+    - Proxy
+    - Web Security
+    - Security Testing
+    - Pentest
+    - HTTP
+    - Scanner
+    - Intercept
+  optional_overrides:
+    - id: ui-scale
+      title:
+        en: Set the interface scale
+        zh-Hans: 手动设置界面缩放
+      detail:
+        en: "OSERT Suite runs on XWayland and, unless a scale is chosen in its settings, leaves it to Java, which doesn't read Xft.dpi; on a HiDPI screen the interface is then too small. This sets OSERTSUITE_SCALE=2, which OSERT Suite's launcher applies; change the number for another scale. Java on Linux only uses whole numbers, so 1.5 or 1.875 falls back to 1."
+        zh-Hans: "OSERT Suite 运行在 XWayland 上，没在它的设置里选缩放时交给 Java 决定，而 Java 不读 Xft.dpi，所以在 HiDPI 屏幕上界面会过小。这项设置 OSERTSUITE_SCALE=2，由 OSERT Suite 的启动脚本应用；要其他比例可自行改数字。Linux 上 Java 只支持整数缩放，1.5 或 1.875 会退回 1。"
+      args: ["--env=OSERTSUITE_SCALE=2"]
+update:
+  command: ./resolve-update.sh
+  # The version's first number moves on every release, so it is no sign of a
+  # major change here (scripts/update/needs-review.sh).
+  major_review: false
+policy:
+  proprietary: false
+  dangerous_permissions: []
+packaging:
+  - kind: seeded-config
+    detail:
+      en: "Seeds the setting \"Allow OSERT Suite's browser to run without a sandbox\" on first launch so its bundled testing browser starts; the setting can still be changed under Settings > Tools > Browser."
+      zh-Hans: "首次启动时预设“允许 OSERT Suite 的浏览器在无沙箱模式下运行”，使内置的测试浏览器能够启动；该设置仍可在“设置 > 工具 > 浏览器”中修改。"
+  - kind: sandbox-off
+    detail:
+      en: "The bundled Chromium testing browser runs without its own sandbox: Chromium's namespace sandbox cannot start inside Flatpak, so the Flatpak sandbox is the only boundary around the browser."
+      zh-Hans: "内置的 Chromium 测试浏览器不启用自身的沙箱：Chromium 的命名空间沙箱无法在 Flatpak 内启动，因此 Flatpak 沙箱是浏览器外围的唯一隔离边界。"
