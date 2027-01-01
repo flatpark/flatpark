@@ -25,18 +25,22 @@ finish-args:
   # git over SSH with the host's agent, and signed commits through gpg-agent.
   - --socket=ssh-auth
   - --socket=gpg-agent
-  # Host access through flatpak-spawn --host: the integrated terminal and
-  # tasks start the user's host login shell (wu-host-shell), and the agent
-  # CLI shims (claude, codex, opencode, agy) run the copies installed on the
-  # host. The home folder is not granted.
+  # git identity and settings for the Sdk's git, read-only.
+  - --filesystem=~/.gitconfig:ro
+  - --filesystem=xdg-config/git:ro
+  # AI agent app (docs/packagers/permissions.md#ai-agent-apps): the built-in
+  # agents work on projects wherever they live, and the agent CLIs Wu drives
+  # (Claude Code, Codex, OpenCode, Antigravity) are installed by the user in
+  # ~/.local/bin, ~/.claude/local, ~/.opencode/bin and the like and keep their
+  # sign-ins in ~/.claude, ~/.codex and similar, which persist only in the real
+  # home and are shared with the same CLIs on the host.
   # Declared in flatpark.yml policy.dangerous_permissions.
-  - --talk-name=org.freedesktop.Flatpak
+  - --filesystem=home
   # Wu still reads the ZED_* variables it inherited from Zed. With this set,
   # the built-in updater stops polling and "Check for Updates" explains that
   # the package manager updates the app; flatpak update brings new releases.
   - --env=ZED_UPDATE_EXPLANATION=Wu is updated by Flatpak (flatpak update me.farshed.Wu).
-  # mise comes first, as required for the shared mise extension. The agent
-  # CLI shims live in /app/bin and are used unless a mise shim of the same name exists.
+  # mise comes first, as required for the shared mise extension.
   - --env=PATH=/app/lib/flatpark-mise/bin:/var/data/mise/shims:/app/bin:/usr/bin
 add-extensions:
   org.flatpark.Mise:
@@ -48,12 +52,6 @@ modules:
     build-commands:
       - install -Dm755 apply_extra.sh /app/bin/apply_extra
       - install -Dm755 wu-wrapper /app/bin/wu
-      - install -Dm755 wu-host-shell /app/bin/wu-host-shell
-      # One shim per agent CLI Wu looks up, named after the CLI.
-      - install -Dm755 wu-host-agent /app/bin/claude
-      - ln -s claude /app/bin/codex
-      - ln -s claude /app/bin/opencode
-      - ln -s claude /app/bin/agy
       - install -Dm755 sdk-extension-launcher.sh /app/bin/flatpark-sdk-extension-launcher
       - mkdir -p /app/lib/flatpark-mise
       - install -Dm644 me.farshed.Wu.desktop /app/share/applications/me.farshed.Wu.desktop
@@ -80,10 +78,6 @@ modules:
         path: apply_extra.sh
       - type: file
         path: wu-wrapper
-      - type: file
-        path: wu-host-shell
-      - type: file
-        path: wu-host-agent
       - type: file
         path: ../_shared/sdk-extension-launcher.sh
       - type: file
