@@ -1,0 +1,58 @@
+id: io.github.anifyuli.qroku
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+command: qroku
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # Synchronising: OneDrive, Nextcloud, WebDAV, S3, Joplin Server.
+  - --share=network
+  # The tray icon, for a new note with the window closed.
+  - --talk-name=org.kde.StatusNotifierWatcher
+modules:
+  - name: qroku
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 qroku-wrapper /app/bin/qroku
+      - install -Dm644 io.github.anifyuli.qroku.desktop /app/share/applications/io.github.anifyuli.qroku.desktop
+      - install -Dm644 io.github.anifyuli.qroku.metainfo.xml /app/share/metainfo/io.github.anifyuli.qroku.metainfo.xml
+      - install -Dm644 io.github.anifyuli.qroku.svg /app/share/icons/hicolor/scalable/apps/io.github.anifyuli.qroku.svg
+      # The tray icon, by name: the panel gives it its own colour.
+      - install -Dm644 io.github.anifyuli.qroku-symbolic.svg /app/share/icons/hicolor/symbolic/apps/io.github.anifyuli.qroku-symbolic.svg
+    sources:
+      # Opens the AppImage offline, without running it. Outside the managed
+      # block, which the updater rewrites.
+      - type: extra-data
+        filename: appimage-tools.tar.xz
+        only-arches: [x86_64]
+        url: https://github.com/flatpark/prebuilt/releases/download/appimage-tools-v3/appimage-tools-appimage-tools-v3-fd-26.08-x86_64.tar.xz
+        sha256: 2ad7847e871c2f7f24506ecf202ea971ab684aaa457e2f6a594f6bfac96f1297
+        size: 57508
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: qroku.AppImage
+        only-arches:
+          - x86_64
+        url: https://github.com/Anifyuli/qroku/releases/download/v0.1.1/Qroku_Calmnote-0.1.1-x86_64.AppImage
+        sha256: 01cd7b0923a46d863cb7440438d3edf5247c4e84e62557c1e8dfc0cd03153fc5
+        size: 55011832
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: qroku-wrapper
+      - type: file
+        path: io.github.anifyuli.qroku.desktop
+      - type: file
+        path: io.github.anifyuli.qroku.metainfo.xml
+      - type: file
+        path: io.github.anifyuli.qroku.svg
+      - type: file
+        path: io.github.anifyuli.qroku-symbolic.svg
