@@ -1,0 +1,89 @@
+id: me.farshed.Wu
+name: Wu
+summary: Fast, native code editor with built-in coding agents
+website: https://wu.dstrml.org/
+source_url: https://github.com/dstrml/wu
+developer:
+  type: organization
+  github: dstrml
+build:
+  manifest: me.farshed.Wu.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64, aarch64]
+catalog:
+  category: Development
+  subcategories: [editors-ides, coding-agents]
+  tags: [Wu, Zed, Editor, IDE, AI, Agents, Claude Code, Codex, OpenCode, Rust]
+  upstream_issues: https://github.com/dstrml/wu/issues
+  optional_overrides:
+    - id: limit-home
+      title:
+        en: Only your project folders
+        zh-Hans: 只开放项目文件夹
+      detail:
+        en: "Replaces access to your whole home folder with ~/.claude, where Claude Code keeps its sessions and settings, and the folders you choose."
+        zh-Hans: "收回整个主目录的权限，只留 ~/.claude（Claude Code 的会话和设置）和你选的文件夹。"
+      args: ["--nofilesystem=home", "--filesystem=~/.claude:create"]
+      input: folders
+  known_limitations:
+    - en: "Wu's own command-line launcher (bin/wu) cannot be used inside the sandbox; open files with flatpak run me.farshed.Wu <path> instead."
+      zh-Hans: "Wu 自带的命令行启动器（bin/wu）在沙箱内无法使用；请改用 flatpak run me.farshed.Wu <路径> 打开文件。"
+  tested:
+    version: "1.9.0"
+    date: 2027-01-01
+    on: [Debian container, Xvfb with Mesa software rendering]
+    results:
+      - feature: {en: Launch and open a project, zh-Hans: 启动并打开项目}
+        result: works
+        note:
+          en: With home access, flatpak run me.farshed.Wu ~/wu-host-proj opened the project at its real path /home/box/wu-host-proj. After Trust and Continue on the Restricted Mode prompt, the project panel listed data.json and main.rs, and main.rs opened in the editor.
+          zh-Hans: 授予主目录权限后，flatpak run me.farshed.Wu ~/wu-host-proj 以真实路径 /home/box/wu-host-proj 打开了项目。在受限模式提示中选择信任并继续后，项目面板列出了 data.json 和 main.rs，main.rs 在编辑器中打开。
+      - feature: {en: Edit and save a file, zh-Hans: 编辑并保存文件}
+        result: works
+      - feature: {en: Integrated terminal, zh-Hans: 集成终端}
+        result: works
+        note:
+          en: 'The terminal runs the sandbox shell: SHELL=/bin/sh, /.flatpak-info exists, prompt sh-5.3, cwd /home/box/wu-host-proj. /app/bin holds only apply_extra, flatpark-sdk-extension-launcher and wu.'
+          zh-Hans: 终端运行沙箱内的 shell：SHELL=/bin/sh，存在 /.flatpak-info，提示符为 sh-5.3，工作目录为 /home/box/wu-host-proj。/app/bin 中只有 apply_extra、flatpark-sdk-extension-launcher 和 wu。
+      - feature: {en: Install an extension, zh-Hans: 安装扩展}
+        result: works
+        note:
+          en: The TOML and HTML extensions installed earlier from the Zed extension registry were still installed after the update and restarts (extensions updated, loading 2).
+          zh-Hans: 之前从 Zed 扩展库安装的 TOML 和 HTML 扩展在更新和多次重启后仍然保留（日志显示 extensions updated, loading 2）。
+      - feature: {en: Agent chat finds Claude Code, zh-Hans: agent 聊天找到 Claude Code}
+        result: works
+        note:
+          en: 'Tested with a stub claude script in ~/.local/bin, not a real Claude Code session. With home access and no shim in /app/bin, "agent chat: new claude chat" made Wu''s agent harness run the stub from /home/box/.local/bin/claude inside the sandbox (--version, then the stream-json session whose initialize request reached the stub), and the log recorded binary_path=/home/box/.local/bin/claude binary_version="2.0.99". A new Claude chat opened.'
+          zh-Hans: '使用 ~/.local/bin 中的 claude 桩脚本测试，不是真实的 Claude Code 会话。授予主目录权限且 /app/bin 中没有垫片时，执行 "agent chat: new claude chat" 后，Wu 的 agent harness 在沙箱内运行了 /home/box/.local/bin/claude 的桩脚本（先 --version，然后是 stream-json 会话，初始化请求到达了桩脚本），日志记录 binary_path=/home/box/.local/bin/claude binary_version="2.0.99"。新建的 Claude 聊天已打开。'
+      - feature: {en: Language server persistence, zh-Hans: 语言服务器持久化}
+        result: works
+        note:
+          en: rust-analyzer is stored in ~/.var/app/me.farshed.Wu/data/wu/languages/rust-analyzer. After a restart it started from that binary (sha256 4d456606…b7070, unchanged) and the log had no new download. Extensions stay under data/wu/extensions.
+          zh-Hans: rust-analyzer 存放在 ~/.var/app/me.farshed.Wu/data/wu/languages/rust-analyzer。重启后从该二进制启动（sha256 4d456606…b7070，未变化），日志中没有再次下载。扩展保留在 data/wu/extensions。
+      - feature: {en: Limit home access override, zh-Hans: 限制主目录访问的 override}
+        result: works
+        note:
+          en: After flatpak override --user --nofilesystem=home --filesystem=~/.claude:create me.farshed.Wu, the sandbox home listed only .claude, .gitconfig, .local and .var; ~/.claude was visible and writable, while ~/wu-host-proj and ~/.local/bin were not visible, and opening ~/wu-host-proj failed with "Failed to open".
+          zh-Hans: 执行 flatpak override --user --nofilesystem=home --filesystem=~/.claude:create me.farshed.Wu 后，沙箱内的主目录只列出 .claude、.gitconfig、.local 和 .var；~/.claude 可见且可写，~/wu-host-proj 和 ~/.local/bin 不可见，打开 ~/wu-host-proj 时提示 "Failed to open"。
+      - feature: {en: Built-in update check, zh-Hans: 内置更新检查}
+        result: works
+        note:
+          en: The auto update check reports that Wu was installed via a package manager and is updated by Flatpak.
+          zh-Hans: "自动更新检查提示 Wu 由包管理器安装，由 Flatpak 负责更新。"
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --filesystem=home
+      reason: >-
+        Wu is an AI agent app: a task can touch whatever in your home folder
+        it needs, your projects, documents and the agents' own settings, so
+        it can read and change any file there, SSH keys and shell startup
+        files included.
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        Wu keeps credentials such as Git hosting tokens and remote connection
+        passwords in the system keyring (GNOME Keyring and other Secret
+        Service keyrings).
