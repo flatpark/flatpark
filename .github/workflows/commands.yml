@@ -33,6 +33,10 @@
 # bot comment: posted once, when the issue first gets one of the two labels
 # (the app request form sets it; a scan sets it on its [App Discover] issue).
 #
+# ---- Unanswered developer app requests ----
+# Only a request for the author's own upstream repo can expire; ordinary
+# requests for someone else's app never expire here.
+#
 # ---- /approve-ci (job approve-ci) ----
 #
 # `/approve-ci` on a pull request: approves the pr-checks runs GitHub is
@@ -55,6 +59,8 @@ on:
     types: [created]
   issues:
     types: [labeled]
+  schedule:
+    - cron: "23 4 * * *"  # daily: unanswered developer app requests
 
 permissions: {}
 
@@ -93,7 +99,7 @@ jobs:
           # our own scans, where a thank-you would read oddly.
           if [ "$LABEL" = app-request ]; then
               lead="Thanks for the request! We'll look the app up and reply here with what we find."
-              dev="If you are the app's developer, we'd much rather you open the PR yourself: it's your app, so you decide how it is packaged and what is said about it. Say in the PR that you are the developer and the app gets the developer-approved shield. See [your app on FlatPark](https://flatpark.org/docs/developers/your-app/)."
+              dev="If you are the app's developer, we'd much rather you open the PR yourself: it's your app, so you decide how it is packaged and what is said about it. Say in the PR that you are the developer and the app gets the developer-approved shield. See [your app on FlatPark](https://flatpark.org/docs/developers/your-app/). Unassigned requests for your own app may be closed after 7 days without a human reply; requests for other developers’ apps are not affected."
           else
               lead="Every app in this scan is open for anyone to package."
           fi
@@ -103,6 +109,67 @@ jobs:
               printf '%s\n\n%s\n' "$agent" "$marker"
           } > body.md
           gh issue comment "$ISSUE" --body-file body.md >/dev/null
+
+  expire-developer-requests:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Close unanswered requests from upstream developers
+        run: |
+          set -euo pipefail
+          cutoff="$(date -u -d '7 days ago' +%FT%TZ)"
+          marker='<!-- developer-request-expired -->'
+          # Paginate the issue list; never expire PRs or claimed requests.
+          numbers="$(gh api --paginate "repos/$GH_REPO/issues?state=open&labels=app-request&per_page=100" \
+              | jq -r --arg cutoff "$cutoff" '.[] | select(.pull_request == null and .created_at <= $cutoff and (.assignees | length) == 0) | .number')"
+          while read -r number; do
+              [ -n "$number" ] || continue
+              issue="$(gh api "repos/$GH_REPO/issues/$number")"
+              if ! jq -e --arg cutoff "$cutoff" '.state == "open" and .pull_request == null and .created_at <= $cutoff and (.assignees | length) == 0 and any(.labels[]; .name == "app-request") and .user.type == "User"' <<<"$issue" >/dev/null; then
+                  continue
+              fi
+
+              # Only a single, direct GitHub repo URL in the form's Which app
+              # answer is unambiguous. Names, organisations, forks and URLs
+              # mentioned elsewhere in the issue cannot establish ownership.
+              url="$(jq -r '.body // ""' <<<"$issue" | tr -d '\r' | awk '
+                  /^### Which app[[:space:]]*$/ { in_app=1; next }
+                  /^### / { in_app=0 }
+                  in_app && NF { print }
+              ' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
+              if [[ ! "$url" =~ ^https://github\.com/([a-zA-Z0-9-]+)/([a-zA-Z0-9._-]+)/?$ ]]; then
+                  continue
+              fi
+              repo="${BASH_REMATCH[1]}/${BASH_REMATCH[2]}"
+              owner="${BASH_REMATCH[1]}"
+              author="$(jq -r '.user.login' <<<"$issue")"
+              [[ "${owner,,}" == "${author,,}" ]] || continue
+              author_id="$(jq -r '.user.id' <<<"$issue")"
+              if ! upstream="$(gh api "repos/$repo")" ||
+                  ! jq -e --argjson id "$author_id" '.owner.type == "User" and .owner.id == $id and .fork == false and .mirror_url == null' <<<"$upstream" >/dev/null; then
+                  continue
+              fi
+
+              # The claim hint is a bot comment, not a human reply. Leave any
+              # human comment alone (including the author's follow-up), and
+              # let a maintainer reopen an expired request without re-closing it.
+              if ! gh api --paginate "repos/$GH_REPO/issues/$number/comments?per_page=100" \
+                  | jq -se --arg marker "$marker" 'all(.[]; all(.[]; .user.type == "Bot" and (.body | contains($marker) | not)))' >/dev/null; then
+                  continue
+              fi
+              # Re-read before closing in case someone replied or claimed it
+              # while the upstream repo and comments were being checked.
+              fresh="$(gh api "repos/$GH_REPO/issues/$number")"
+              [[ "$(jq -cS . <<<"$fresh")" == "$(jq -cS . <<<"$issue")" ]] || continue
+              gh issue close "$number" --reason 'not planned' --comment "Closing this request for your own app after 7 days without a human reply. You are welcome to submit a packaging PR yourself: see [your app on FlatPark](https://flatpark.org/docs/developers/your-app/).
+
+          $marker"
+          done <<<"$numbers"
 
   claim:
     if: >-

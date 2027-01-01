@@ -86,6 +86,16 @@ Closing: `duplicate` with a link to the earlier issue; GitHub's "not planned"
 for an app that can't be listed or a proposal that was declined, with the
 reason in the last comment. `wontfix` and `invalid` aren't used.
 
+The bot checks app requests daily. After 7 days it closes an unassigned
+request for the requester's own app as not planned if nobody has commented
+except bots, and invites the developer to open a packaging PR. It only does
+this when the form's "Which app" answer is a single GitHub repository URL
+and the issue author is the verified personal owner of that non-fork,
+non-mirrored repository. Requests for other developers' apps, uncertain
+ownership, and requests with any human comment (including the author's own)
+stay open. A maintainer can reopen an automatically closed issue without
+the bot closing it again.
+
 ### Titles
 
 Every issue title starts with the prefix of its "what it is about" label,
