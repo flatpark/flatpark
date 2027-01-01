@@ -37,31 +37,38 @@ case "$offset" in
 esac
 "$tools/unsquashfs" -q -no-xattrs -o "$offset" -d couchtunes couchtunes.AppImage >/dev/null
 
-# Which file is the Electron launcher? electron-builder names it after
-# executableName, which upstream can change between releases, and pin
-# refreshes are merged without a human (a hardcoded name broke installs of
-# com.tldraw.Offline, issue #130). The AppDir's own AppRun names it:
-#
-#   BIN="$APPDIR/couchtunes"
-#
-# Some electron-builder versions put a shell shim there with the real ELF
-# beside it as "<name>.bin"; prefer that, so zypak wraps Chromium itself.
+# Upstream used to ship an Electron AppImage and now ships a native (C++/SDL2)
+# one under the same file name; handle both so pin refreshes keep working.
 [ -f couchtunes/AppRun ] || { echo "AppRun missing from the AppDir" >&2; exit 1; }
-name="$(sed -n 's|^BIN="\$APPDIR/\([^"]*\)".*|\1|p' couchtunes/AppRun | head -n1)"
-[ -n "$name" ] || { echo "could not read the launcher name from the AppDir's AppRun" >&2; exit 1; }
-if [ -x "couchtunes/$name.bin" ]; then
-    launcher="$name.bin"
-elif [ -x "couchtunes/$name" ]; then
-    launcher="$name"
+if [ -x couchtunes/usr/bin/couchtunes-native ]; then
+    # Native build: linuxdeploy bundles its libraries in usr/lib, fonts and images sit beside the binary.
+    printf '%s\n' native > launcher
 else
-    echo "launcher '$name' from AppRun not executable in the AppDir" >&2
-    exit 1
-fi
-[ -f couchtunes/resources/app.asar ] || { echo "resources/app.asar missing in the AppDir" >&2; exit 1; }
+    # Which file is the Electron launcher? electron-builder names it after
+    # executableName, which upstream can change between releases, and pin
+    # refreshes are merged without a human (a hardcoded name broke installs of
+    # com.tldraw.Offline, issue #130). The AppDir's own AppRun names it:
+    #
+    #   BIN="$APPDIR/couchtunes"
+    #
+    # Some electron-builder versions put a shell shim there with the real ELF
+    # beside it as "<name>.bin"; prefer that, so zypak wraps Chromium itself.
+    name="$(sed -n 's|^BIN="\$APPDIR/\([^"]*\)".*|\1|p' couchtunes/AppRun | head -n1)"
+    [ -n "$name" ] || { echo "could not read the launcher name from the AppDir's AppRun" >&2; exit 1; }
+    if [ -x "couchtunes/$name.bin" ]; then
+        launcher="$name.bin"
+    elif [ -x "couchtunes/$name" ]; then
+        launcher="$name"
+    else
+        echo "launcher '$name' from AppRun not executable in the AppDir" >&2
+        exit 1
+    fi
+    [ -f couchtunes/resources/app.asar ] || { echo "resources/app.asar missing in the AppDir" >&2; exit 1; }
 
-# The wrapper reads the resolved name from here. It sits beside the app tree,
-# not inside it, so the upstream tree stays as shipped.
-printf '%s\n' "$launcher" > launcher
+    # The wrapper reads the resolved name from here. It sits beside the app tree,
+    # not inside it, so the upstream tree stays as shipped.
+    printf '%s\n' "$launcher" > launcher
+fi
 
 # Drop the AppImage and the extractor now that the tree is staged; otherwise
 # both stay on the user's disk for the life of the install.
