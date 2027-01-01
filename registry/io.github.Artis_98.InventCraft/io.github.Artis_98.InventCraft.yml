@@ -31,13 +31,10 @@ finish-args:
   - --filesystem=xdg-documents
   - --filesystem=xdg-download
   - --filesystem=xdg-pictures
-  # The Machine panel drives CNC controllers over USB serial ports, and
-  # SpaceMouse support reads the device through hidraw. Flatpak has no
-  # narrower grant for serial ports.
-  - --device=all
-  # The optional AI Chat keeps its Anthropic API key in the system keyring
-  # (GNOME Keyring and other Secret Service keyrings).
-  - --talk-name=org.freedesktop.secrets
+  # Hardware access for the Machine panel (USB serial CNC controllers) and
+  # 3Dconnexion SpaceMouse (hidraw) is opt-in in the metainfo as
+  # --device=all, as is --talk-name=org.freedesktop.secrets for the optional
+  # AI Chat's keyring. Ordinary modelling needs neither.
 modules:
   - name: inventcraft
     buildsystem: simple

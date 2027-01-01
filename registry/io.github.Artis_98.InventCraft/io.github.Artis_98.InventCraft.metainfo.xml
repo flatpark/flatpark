@@ -15,13 +15,16 @@
   <description>
     <p>InventCraft is a free, open-source parametric CAD program for sketches, parts, assemblies, drawings, sheet metal, frames, 3D printing and 3-axis milling. It opens Inventor (.ipt, .iam) and Fusion (.f3d, .f3z) files through a bundled plugin, runs on the OpenCASCADE kernel, and ships with an MCP server and an optional AI chat for coding agents.</p>
     <p>This is a community package of InventCraft, maintained independently and unaffiliated with the InventCraft project. It repackages the official upstream Linux build unmodified — unpacked at install time, not rebuilt — and follows upstream releases automatically.</p>
-    <p>Permissions: this package grants read-write access to Documents, Downloads and Pictures, because a model keeps components and drawings by path and they have to stay reachable when the file is reopened. GPU access is required for the 3D view. Network access is used by the optional AI chat, the news and feedback notices, the local agent bridge and machine connections over TCP or WebSocket. All devices are exposed for CNC controllers on USB serial ports and for 3Dconnexion SpaceMouse devices. The optional AI chat keeps its Anthropic API key in the system keyring. Settings stay inside the sandbox. On first launch the automatic startup update check is turned off; updates come from flatpak update.</p>
-    <p>A few optional capabilities are not granted by default; enable the ones you need with "flatpak override":</p>
+    <p>Permissions: this package grants read-write access to Documents, Downloads and Pictures, because a model keeps components and drawings by path and they have to stay reachable when the file is reopened. GPU access is required for the 3D view. Network access is used by the optional AI chat, the news and feedback notices, the local agent bridge and machine connections over TCP or WebSocket. Settings stay inside the sandbox. On first launch the automatic startup update check is turned off; updates come from flatpak update. No USB, serial, hidraw or keyring access and no home folder access is granted by default; ordinary modelling needs none of them.</p>
+    <p>Optional hardware and AI capabilities are opt-in; enable the ones you need with "flatpak override":</p>
     <ul>
+      <li>CNC controllers on USB serial ports and 3Dconnexion SpaceMouse devices (this grants access to all devices): <code>flatpak override --user --device=all io.github.Artis_98.InventCraft</code></li>
+      <li>Keeping the optional AI Chat's Anthropic API key in the system keyring; without it the key is held only until InventCraft closes: <code>flatpak override --user --talk-name=org.freedesktop.secrets io.github.Artis_98.InventCraft</code></li>
       <li>Models and referenced files anywhere under your home folder: <code>flatpak override --user --filesystem=home io.github.Artis_98.InventCraft</code></li>
       <li>Files on removable drives: <code>flatpak override --user --filesystem=/media --filesystem=/run/media io.github.Artis_98.InventCraft</code></li>
       <li>Printing through the system CUPS service: <code>flatpak override --user --socket=cups io.github.Artis_98.InventCraft</code></li>
     </ul>
+    <p>On aarch64, static simulation is unavailable: upstream does not bundle the Netgen mesher or the PyAMG solver for ARM Linux, so the solver check reports that simulation is unavailable. Modeling, assemblies, drawings, sheet metal and CAM work on both architectures.</p>
     <p>Sending a part directly to a slicer installed on the host (Send to Slicer) is not available inside the sandbox; export the part as 3MF, STL or STEP and open it in the slicer instead. On the host, serial access for a CNC controller needs your user in the serial group (usually dialout) and a 3Dconnexion SpaceMouse needs the 3Dconnexion udev rule.</p>
   </description>
   <launchable type="desktop-id">io.github.Artis_98.InventCraft.desktop</launchable>
@@ -40,7 +43,7 @@
     </screenshot>
     <screenshot>
       <image>https://raw.githubusercontent.com/Artis-98/inventcraft/v0.7.0/docs/readme/simulation.jpg</image>
-      <caption>A push bar with a force applied in the Simulation tab</caption>
+      <caption>A push bar under force in the Simulation tab (x86_64 only)</caption>
     </screenshot>
   </screenshots>
   <categories>
