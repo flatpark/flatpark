@@ -31,6 +31,30 @@ catalog:
       args: ["--filesystem=~/.ssh:ro", "--socket=ssh-auth"]
       detail:
         en: "Reuse host SSH keys and the SSH agent for tunnels."
+    - id: additional-folders
+      title:
+        en: "Additional data folders"
+        zh-Hans: "其它数据文件夹"
+      detail:
+        en: "Grant read-write access to chosen data folders."
+        zh-Hans: "允许读写已选数据文件夹。"
+      input: folders
+    - id: native-dbeaver
+      title:
+        en: "Import native DBeaver connections"
+        zh-Hans: "导入原生 DBeaver 连接"
+      detail:
+        en: "Read saved connections in the native DBeaver data directory."
+        zh-Hans: "以只读方式访问原生 DBeaver 数据目录中的连接。"
+      args: ["--filesystem=~/.local/share/DBeaverData:ro"]
+    - id: flatpak-dbeaver
+      title:
+        en: "Import Flatpak DBeaver connections"
+        zh-Hans: "导入 Flatpak DBeaver 连接"
+      detail:
+        en: "Read saved connections in the Flatpak DBeaver data directory."
+        zh-Hans: "以只读方式访问 Flatpak DBeaver 数据目录中的连接。"
+      args: ["--filesystem=~/.var/app/io.dbeaver.DBeaverCommunity:ro"]
   known_limitations:
     - en: "ODBC connections and AWS Systems Manager tunnels are unavailable."
   # Test report: https://github.com/flatpark/flatpark/pull/2047

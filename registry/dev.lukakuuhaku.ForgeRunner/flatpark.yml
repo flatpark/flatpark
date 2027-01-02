@@ -23,8 +23,17 @@ catalog:
     - Podman
     - CI
   host_setup:
-    - en: "Enable and start your user’s Podman socket on the host before managing runners."
-      zh-Hans: "管理运行器前，请在宿主机上启用并启动当前用户的 Podman 套接字。"
+    - en: "Enable and start your user’s Podman socket on the host before managing runners: systemctl --user enable --now podman.socket."
+      zh-Hans: "管理 runner 前，在宿主机上启用并启动用户 Podman socket：systemctl --user enable --now podman.socket。"
+  optional_overrides:
+    - id: disable-podman
+      title:
+        en: "Revoke Podman socket"
+        zh-Hans: "撤销 Podman socket"
+      detail:
+        en: "Revoke access to the host Podman socket; runner management no longer works."
+        zh-Hans: "撤销宿主 Podman socket 访问；将无法管理 runner。"
+      args: ["--nofilesystem=xdg-run/podman"]
   # Test report: https://github.com/flatpark/flatpark/pull/2144
   tested:
     version: "0.1.0"

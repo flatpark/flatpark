@@ -21,6 +21,23 @@ catalog:
     - Player
     - HiFi
     - FLAC
+  optional_overrides:
+    - id: gpu-rendering
+      title:
+        en: "Try GPU rendering"
+        zh-Hans: "尝试 GPU 渲染"
+      detail:
+        en: "Try the faster WebKit GPU rendering path instead of the default blank-window workaround."
+        zh-Hans: "尝试更快的 WebKit GPU 渲染路径，代替默认的空白窗口变通设置。"
+      args: ["--env=WEBKIT_DISABLE_DMABUF_RENDERER=0"]
+    - id: usb-gpu
+      title:
+        en: "USB and GPU only"
+        zh-Hans: "仅 USB 和 GPU"
+      detail:
+        en: "On Flatpak 1.16 or later, narrow device access to USB DACs for exclusive playback and graphics."
+        zh-Hans: "Flatpak 1.16 或更高版本可仅允许独占播放所需 USB DAC 及图形设备。"
+      args: ["--nodevice=all", "--device=usb", "--device=dri"]
   # Test report: https://github.com/flatpark/flatpark/pull/38
   tested:
     version: "1.9.7"

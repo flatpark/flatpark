@@ -21,6 +21,21 @@ catalog:
     launch:
       en: "Start Unsloth Desktop and let it finish first-run setup. Set an account password in the desktop app, then open the URL in your browser and sign in."
       zh-Hans: "启动 Unsloth Desktop 并等待首次配置完成。在桌面应用中设置账号密码，然后在浏览器中打开此地址并登录。"
+  optional_overrides:
+    - id: cpu-only
+      title:
+        en: "CPU only"
+        zh-Hans: "仅 CPU"
+      detail:
+        en: "Remove broad GPU/device access when using CPU inference only."
+        zh-Hans: "仅使用 CPU 推理时撤销广泛 GPU／设备访问。"
+      args: ["--nodevice=all"]
+  known_limitations:
+    - en: "To access model files outside the default locations, grant the documented path read-only manually: flatpak override --user --filesystem=/path/to/models:ro ai.unsloth.studio. Replace the example path with your own."
+      zh-Hans: "如需访问默认位置之外的模型文件，请手动授予文档所述路径的只读访问：flatpak override --user --filesystem=/path/to/models:ro ai.unsloth.studio。将示例路径替换为实际路径。"
+  host_setup:
+    - en: "GPU inference and training need compatible host GPU devices and drivers. NVIDIA GPUs also need a matching Flatpak NVIDIA driver extension."
+      zh-Hans: "GPU 推理和训练需要兼容的宿主 GPU 设备及驱动；NVIDIA GPU 还需要匹配的 Flatpak NVIDIA 驱动扩展。"
   # Test report: https://github.com/flatpark/flatpark/pull/1582
   # Dakota-specific crash removed from package disclosure in #1594 (host fix: projectbluefin/dakota#1944).
   tested:
