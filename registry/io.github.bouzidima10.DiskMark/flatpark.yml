@@ -1,0 +1,56 @@
+id: io.github.bouzidima10.DiskMark
+name: DiskMark
+summary: Measure storage throughput, IOPS and latency with fio
+website: https://github.com/bouzidima10/DiskMark
+source_url: https://github.com/bouzidima10/DiskMark
+developer:
+  type: person
+  github: bouzidima10
+build:
+  manifest: io.github.bouzidima10.DiskMark.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64, aarch64]
+catalog:
+  category: System
+  subcategories: [system-tools]
+  tags: [Benchmark, Storage, SSD, NVMe, fio, IOPS, Disk]
+  upstream_issues: https://github.com/bouzidima10/DiskMark/issues
+  optional_overrides:
+    - id: gpu-rendering
+      title:
+        en: Try GPU rendering
+        zh-Hans: 尝试 GPU 渲染
+      detail:
+        en: >-
+          DiskMark uses Cairo (GSK_RENDERER=cairo) to draw without GPU access.
+          This can increase CPU use. Enable this option to grant graphics device
+          access and use GTK’s GL renderer.
+        zh-Hans: >-
+          DiskMark 默认使用 Cairo 软件渲染 (GSK_RENDERER=cairo)，无需访问显卡，但可能增加 CPU 占用。
+          启用此选项后，应用可访问显卡并使用 GTK 的 GL 渲染器。
+      args: ["--device=dri", "--env=GSK_RENDERER=gl"]
+    - id: benchmark-folders
+      title:
+        en: Benchmark folders directly
+        zh-Hans: 直接测试指定文件夹
+      detail:
+        en: >-
+          The document portal can slow down I/O and hide the drive model.
+          Grant read and write access only to dedicated test folders. After
+          restart, GDK_DEBUG=no-portals makes GTK use local dialogs for Browse
+          and export. Only paths visible inside the sandbox are available.
+          Press Ctrl+L in Browse to enter the full folder path.
+        zh-Hans: >-
+          文档门户可能降低读写速度并隐藏硬盘型号。请仅授予专用测试文件夹的读写权限。
+          重启后，GDK_DEBUG=no-portals 会让 GTK 使用本地对话框浏览和导出文件，
+          仅可选择沙盒可见的路径。在“浏览”中按 Ctrl+L 输入完整路径。
+      args: ["--env=GDK_DEBUG=no-portals"]
+      input: folders
+upstream:
+  manifest: io.github.bouzidima10.DiskMark.json
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions: []

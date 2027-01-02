@@ -1,0 +1,55 @@
+id: io.github.bouzidima10.DiskMark
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: diskmark
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # GTK display and shared memory for X11 fallback. Folders are granted by the portal.
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --share=ipc
+  # Match the upstream software renderer without granting GPU access.
+  - --env=GSK_RENDERER=cairo
+  - --env=DISKMARK_LOCALEDIR=/app/extra/app/share/locale
+modules:
+  - name: diskmark
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 diskmark-wrapper /app/bin/diskmark
+      - install -Dm644 io.github.bouzidima10.DiskMark.desktop /app/share/applications/io.github.bouzidima10.DiskMark.desktop
+      - install -Dm644 io.github.bouzidima10.DiskMark.metainfo.xml /app/share/metainfo/io.github.bouzidima10.DiskMark.metainfo.xml
+      - install -Dm644 io.github.bouzidima10.DiskMark.svg /app/share/icons/hicolor/scalable/apps/io.github.bouzidima10.DiskMark.svg
+      - install -Dm644 io.github.bouzidima10.DiskMark-symbolic.svg /app/share/icons/hicolor/symbolic/apps/io.github.bouzidima10.DiskMark-symbolic.svg
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: diskmark.tar.gz
+        only-arches:
+          - x86_64
+        url: https://github.com/bouzidima10/DiskMark/releases/download/v1.1/DiskMark-1.1-x86_64.tar.gz
+        sha256: e443e4a0ca1f1fb40acf95882a0f207072d4a9f1c84cbe8dd3b4cd3b9c40bb35
+        size: 918871
+      - type: extra-data
+        filename: diskmark.tar.gz
+        only-arches:
+          - aarch64
+        url: https://github.com/bouzidima10/DiskMark/releases/download/v1.1/DiskMark-1.1-aarch64.tar.gz
+        sha256: 31946a1cd419fc958562c460b10e7e436936a46a62ea55a785e417f61a5c101b
+        size: 859288
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: diskmark-wrapper
+      - type: file
+        path: io.github.bouzidima10.DiskMark.desktop
+      - type: file
+        path: io.github.bouzidima10.DiskMark.metainfo.xml
+      - type: file
+        path: io.github.bouzidima10.DiskMark.svg
+      - type: file
+        path: io.github.bouzidima10.DiskMark-symbolic.svg
