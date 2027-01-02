@@ -52,12 +52,24 @@ finish-args:
   # GNOME 51 web-process crash when switching views; the optional
   # gpu-rendering override turns it back on.
   - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
+  # mise (org.flatpark.Mise) first: tools the user installs with it for this
+  # app, globally or per project, come before the SDK's. Users switch it off
+  # with FLATPARK_MISE=off (docs/packagers/toolchains.md).
+  - --env=PATH=/app/lib/flatpark-mise/bin:/var/data/mise/shims:/app/bin:/usr/bin
+add-extensions:
+  org.flatpark.Mise:
+    directory: lib/flatpark-mise
+    version: '1'
 modules:
   - name: river-pilot
     buildsystem: simple
     build-commands:
       - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - mkdir -p /app/lib/flatpark-mise
       - install -Dm755 river-pilot-wrapper /app/bin/river-pilot
+      # gh is a suggested tool (mise.toml), which mise copies into the app's
+      # config the first time it runs; `mise install` then installs it.
+      - install -Dm644 mise.toml /app/share/flatpark/mise/config.toml
       - install -Dm644 ai.river.pilot.desktop /app/share/applications/ai.river.pilot.desktop
       - install -Dm644 ai.river.pilot.metainfo.xml /app/share/metainfo/ai.river.pilot.metainfo.xml
       - install -Dm644 ai.river.pilot.png /app/share/icons/hicolor/256x256/apps/ai.river.pilot.png
@@ -80,6 +92,8 @@ modules:
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh
+      - type: file
+        path: mise.toml
       - type: file
         path: river-pilot-wrapper
       - type: file
