@@ -22,6 +22,23 @@ catalog:
       args: ["--filesystem=/run/media"]
       detail:
         en: "Read or write media on removable drives."
+  # Test report: https://github.com/flatpark/flatpark/pull/1344
+  tested:
+    version: "ffmpeg-full-v3"
+    date: 2026-11-17
+    results:
+      - feature: {en: "Encode video and inspect output", zh-Hans: "编码视频及检查输出"}
+        result: works
+        note:
+          en: "Generated sample encoded with libx264 and probed using ffprobe."
+          zh-Hans: "使用 libx264 编码生成的样本，并通过 ffprobe 检查。"
+      - feature: {en: "Interactive terminal tools", zh-Hans: "交互式终端工具"}
+        result: works
+      - feature: {en: "HTTPS decoding and HTTP input/output", zh-Hans: "HTTPS 解码及 HTTP 输入输出"}
+        result: works
+        note:
+          en: "Local server test verified received transcoded audio; hardware acceleration untested."
+          zh-Hans: "本地服务器测试验证转码后的音频；未测试硬件加速。"
 update:
   command: ./resolve-update.sh
   # flatpark/prebuilt carries one tag line per library; only ffmpeg-full-v*

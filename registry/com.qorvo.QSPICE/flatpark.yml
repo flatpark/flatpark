@@ -22,6 +22,32 @@ catalog:
       args: ["--socket=pulseaudio"]
       detail:
         en: "Enable Tone Generator playback and SoundScope capture."
+  # Test report: https://github.com/flatpark/flatpark/pull/1563
+  tested:
+    version: "20260204001734"
+    date: 2026-11-24
+    on: ["GNOME Xwayland", "Wine 11.0"]
+    results:
+      - feature: {en: "First launch and installation persistence", zh-Hans: "首次启动及安装持久化"}
+        result: works
+        note:
+          en: "Default and custom Windows directories were tested."
+          zh-Hans: "已测试默认及自定义 Windows 目录。"
+      - feature: {en: "Open schematic and run simulation", zh-Hans: "打开原理图并运行模拟"}
+        result: works
+        note:
+          en: "Bode plot gain and phase rendered; file forwarding and settings survived restart."
+          zh-Hans: "增益及相位图正常渲染；重启后文件转发及设置保留。"
+      - feature: {en: "Tone Generator and SoundScope", zh-Hans: "音频发生器及示波器"}
+        result: works
+        note:
+          en: "Tested with a temporary PulseAudio grant and virtual loopback."
+          zh-Hans: "通过临时 PulseAudio 权限及虚拟回环测试。"
+      - feature: {en: "SCPI local test instrument connection", zh-Hans: "连接 SCPI 本地测试仪器"}
+        result: broken
+        note:
+          en: "The tested package lacked the Windows VISA runtime; no later FlatPark fix found."
+          zh-Hans: "受测软件包缺少 Windows VISA 运行时；未找到后续 FlatPark 修复。"
 requires:
   - remote: flathub
     ref: org.winehq.Wine//stable-26.08

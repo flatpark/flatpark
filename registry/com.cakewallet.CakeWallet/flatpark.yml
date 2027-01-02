@@ -20,6 +20,26 @@ catalog:
       args: ["--device=all"]
       detail:
         en: "Connect a USB hardware wallet. This exposes all devices."
+  # Test report: https://github.com/flatpark/flatpark/pull/1304
+  tested:
+    version: "6.4.4"
+    date: 2026-11-16
+    on: ["X11", "Native Wayland"]
+    results:
+      - feature: {en: "Launch on X11 and Wayland", zh-Hans: "在 X11 及 Wayland 启动"}
+        result: works
+      - feature: {en: "Create disposable wallet and sync dashboard", zh-Hans: "创建临时钱包及同步仪表板"}
+        result: works
+        note:
+          en: "Zero-balance test wallet only; no funded transactions."
+          zh-Hans: "仅测试零余额临时钱包；未进行有资金的交易。"
+      - feature: {en: "Restart and unlock wallet", zh-Hans: "重启及解锁钱包"}
+        result: works
+      - feature: {en: "Backup export via portal", zh-Hans: "通过 portal 导出备份"}
+        result: works
+        note:
+          en: "Encrypted backup saved and checksum matched; restore and hardware wallets untested."
+          zh-Hans: "加密备份成功保存且校验和一致；未测试恢复及硬件钱包。"
 update:
   command: ./resolve-update.sh
 # The update sweep fetches this file from source_url's default branch and opens
