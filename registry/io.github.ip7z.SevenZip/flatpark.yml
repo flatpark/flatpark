@@ -22,6 +22,26 @@ catalog:
       args: ["--filesystem=/run/media"]
       detail:
         en: "Read and write archives on removable drives."
+  # Test report: https://github.com/flatpark/flatpark/pull/1323
+  tested:
+    version: "26.06"
+    date: 2026-11-17
+    on: ["x86_64"]
+    results:
+      - feature: {en: "Create, list, test and extract archives", zh-Hans: "创建、列出、测试及解压归档"}
+        result: works
+        note:
+          en: "7z and ZIP extraction matched original bytes, including nested, Unicode, empty and binary files."
+          zh-Hans: "7z 及 ZIP 解压字节与原文件一致，包括嵌套路径、Unicode、空文件及二进制文件。"
+      - feature: {en: "Encrypted 7z archives", zh-Hans: "加密 7z 归档"}
+        result: works
+        note:
+          en: "Header-encrypted archives worked; a wrong password returned the expected error."
+          zh-Hans: "头部加密归档正常；错误密码返回预期错误。"
+      - feature: {en: "Binary-safe stdin and stdout", zh-Hans: "二进制安全的标准输入及输出"}
+        result: works
+      - feature: {en: "SHA-256 checksum", zh-Hans: "SHA-256 校验"}
+        result: works
 update:
   command: ./resolve-update.sh
 policy:

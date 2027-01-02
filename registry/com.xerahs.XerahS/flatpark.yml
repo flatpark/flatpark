@@ -22,6 +22,29 @@ catalog:
     - Upload
     - ShareX
     - Screen Recording
+  # Test report: https://github.com/flatpark/flatpark/pull/436; https://github.com/flatpark/flatpark/pull/460
+  tested:
+    version: "0.25.5"
+    date: 2026-09-29
+    on: ["Hyprland", "Xwayland"]
+    results:
+      - feature: {en: "Full-screen capture through portal", zh-Hans: "通过 portal 全屏截图"}
+        result: works
+        note:
+          en: "Captured a real session, saved the image, copied to clipboard and added to history."
+          zh-Hans: "捕获真实会话，保存图像、复制至剪贴板并加入历史。"
+      - feature: {en: "Tray icon and recording indicator", zh-Hans: "托盘图标及录制指示"}
+        result: works
+      - feature: {en: "Screen recording to MP4", zh-Hans: "录屏并保存 MP4"}
+        result: partial
+        note:
+          en: "Both GStreamer pipelines produced playable recordings, but intermittent frame delivery stalled and left some files incomplete."
+          zh-Hans: "两种 GStreamer 管线均生成可播放录像，但间歇性画面传输卡住导致部分文件不完整。"
+      - feature: {en: "System and microphone audio recording", zh-Hans: "系统及麦克风音频录制"}
+        result: works
+        note:
+          en: "The PulseAudio source ran during recording; sound quality was not assessed."
+          zh-Hans: "录制期间 PulseAudio 音源运行；未评估声音质量。"
 update:
   command: ./resolve-update.sh
 # The update sweep fetches this file from source_url's default branch and opens

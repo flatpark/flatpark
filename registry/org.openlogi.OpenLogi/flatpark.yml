@@ -27,6 +27,26 @@ catalog:
       zh-Hans: "请按“关于”中的命令在宿主机上安装随附的 udev 规则，然后重新连接接收器或设备并重启 OpenLogi。"
   known_limitations:
     - en: "Launch at login is unavailable. Open OpenLogi after login to start its remapping agent."
+  # Test report: https://github.com/flatpark/flatpark/pull/1640
+  tested:
+    version: "0.9.0"
+    date: 2026-11-28
+    on: ["Private Xwayland", "Native Wayland", "Logitech ERGO M575"]
+    results:
+      - feature: {en: "Launch on Wayland and X11", zh-Hans: "在 Wayland 及 X11 下启动"}
+        result: works
+      - feature: {en: "Detect Logitech devices", zh-Hans: "识别 Logitech 设备"}
+        result: works
+        note:
+          en: "With the host udev rules installed, a real trackball was listed and worked."
+          zh-Hans: "安装主机 udev 规则后，真实轨迹球成功列出并使用。"
+      - feature: {en: "Button remapping", zh-Hans: "按键重映射"}
+        result: works
+        note:
+          en: "Remapping and settings applied on real hardware."
+          zh-Hans: "实体硬件上的重映射及设置正常生效。"
+      - feature: {en: "Settings persistence", zh-Hans: "设置持久化"}
+        result: works
 update:
   command: ./resolve-update.sh
 upstream:

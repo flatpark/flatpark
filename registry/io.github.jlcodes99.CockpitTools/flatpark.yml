@@ -55,6 +55,23 @@ catalog:
   known_limitations:
     - en: "Launching clients, managing client instances, restarting a client after switching accounts and launch at login are unavailable."
     - en: "Account switching cannot recover session data encrypted with keys from the host keyring."
+  # Test report: https://github.com/flatpark/flatpark/pull/148
+  tested:
+    version: "1.3.14"
+    date: 2026-07-27
+    on: ["x86_64", "Hyprland Wayland"]
+    results:
+      - feature: {en: "Native Wayland window", zh-Hans: "Wayland 原生窗口"}
+        result: works
+      - feature: {en: "Tray menu and quit", zh-Hans: "托盘菜单及退出"}
+        result: works
+      - feature: {en: "CLI proxy startup", zh-Hans: "CLI 代理启动"}
+        result: works
+      - feature: {en: "Plugin WebSocket service", zh-Hans: "插件 WebSocket 服务"}
+        result: works
+        note:
+          en: "A handshake returned HTTP 101; real account switching was not tested."
+          zh-Hans: "握手返回 HTTP 101；未测试实际账号切换。"
 update:
   command: ./resolve-update.sh
 policy:

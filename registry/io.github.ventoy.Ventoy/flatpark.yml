@@ -17,6 +17,32 @@ catalog:
   host_setup:
     - en: "Install PolicyKit and run an authentication agent on a host with a supported GTK or Qt toolkit."
       zh-Hans: "请在配有受支持的 GTK 或 Qt 工具包的宿主机上安装 PolicyKit，并运行身份验证代理。"
+  # Test report: https://github.com/flatpark/flatpark/pull/2451
+  tested:
+    version: "1.1.19"
+    date: 2026-12-24
+    on: ["x86_64", "GNOME Wayland", "File-backed USB gadget, QEMU legacy BIOS"]
+    results:
+      - feature: {en: "Launch GUI and enumerate disks", zh-Hans: "启动界面及枚举磁盘"}
+        result: works
+        note:
+          en: "PolicyKit authorized the GTK GUI."
+          zh-Hans: "PolicyKit 成功授权 GTK 图形界面。"
+      - feature: {en: "Install Ventoy on test USB", zh-Hans: "在测试 USB 上安装 Ventoy"}
+        result: works
+        note:
+          en: "A file-backed 256 MiB gadget received the Ventoy and VTOYEFI partitions."
+          zh-Hans: "文件支持的 256 MiB USB 设备成功创建 Ventoy 及 VTOYEFI 分区。"
+      - feature: {en: "Boot ISO with legacy BIOS", zh-Hans: "通过传统 BIOS 启动 ISO"}
+        result: works
+        note:
+          en: "A snapshot of the test disk booted the Tiny Core shell under QEMU."
+          zh-Hans: "测试磁盘快照在 QEMU 中成功启动 Tiny Core shell。"
+      - feature: {en: "In-place same-version update", zh-Hans: "同版本原地更新"}
+        result: works
+        note:
+          en: "Update succeeded and preserved the ISO byte for byte; cross-version and physical USB tests were not performed."
+          zh-Hans: "更新成功且 ISO 字节完全保留；未测试跨版本升级或实体 USB。"
 update:
   command: ./resolve-update.sh
 policy:

@@ -25,6 +25,46 @@ catalog:
       detail:
         en: "Use controllers through Linux input devices. This also exposes other local input devices."
         zh-Hans: "通过 Linux 输入设备使用控制器。此选项也会授予对其他本地输入设备的访问权限。"
+  # Test report: https://github.com/flatpark/flatpark/pull/2202; https://github.com/flatpark/flatpark/issues/2711
+  tested:
+    version: "1.20.2"
+    date: 2026-12-17
+    on: ["Private Xwayland display", "Android 16 guest with KVM"]
+    results:
+      - feature: {en: "Window and single-instance handoff", zh-Hans: "窗口及单实例交接"}
+        result: works
+      - feature: {en: "SDK setup and boot Android", zh-Hans: "SDK 配置及启动 Android"}
+        result: works
+        note:
+          en: "Downloaded verified Google SDK packages, booted Android 16 with KVM and rendered Settings."
+          zh-Hans: "下载经验证的 Google SDK 包，通过 KVM 启动 Android 16 并渲染设置。"
+      - feature: {en: "Guest network and setting persistence", zh-Hans: "客户机网络及设置持久化"}
+        result: works
+        note:
+          en: "The guest reached an HTTP endpoint and a changed setting survived restarting."
+          zh-Hans: "客户机访问 HTTP 端点，修改的设置在重启后保留。"
+      - feature: {en: "Install and open APK", zh-Hans: "安装并打开 APK"}
+        result: works
+        note:
+          en: "Installed the VLC APK via the CLI and document portal, and opened it in the guest."
+          zh-Hans: "通过命令行及文档 portal 安装 VLC APK，并在客户机内打开。"
+      - feature: {en: "Save and restore guest state", zh-Hans: "保存及恢复客户机状态"}
+        result: works
+      - feature: {en: "Screenshot and video recording", zh-Hans: "截图及屏幕录像"}
+        result: works
+        note:
+          en: "Saved PNG and a valid WebM recording."
+          zh-Hans: "保存 PNG 及有效 WebM 录像。"
+      - feature: {en: "Record touch macro", zh-Hans: "录制触控宏"}
+        result: works
+        note:
+          en: "The recorded macro appeared in the list; replay was not verified."
+          zh-Hans: "录制的宏显示在列表中；未验证回放。"
+      - feature: {en: "Guest audio playback", zh-Hans: "客户机音频播放"}
+        result: works
+        note:
+          en: "Later verified on FlatPark Androidbox 1.26.0 on 2026-12-31 (#2711); the guest volume slider was audible on the host. Microphone was not tested."
+          zh-Hans: "后续于 2026-12-31 在 FlatPark Androidbox 1.26.0 中验证（#2711）；主机可听到客户机音量调节声音。未测试麦克风。"
 update:
   command: ./resolve-update.sh
 policy:

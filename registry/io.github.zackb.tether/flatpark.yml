@@ -21,6 +21,29 @@ catalog:
       zh-Hans: "要使用蓝牙，请用 --bt-setup 参数运行 Tether 的配置工具，并按输出完成宿主机设置。具体命令见“关于”。"
   known_limitations:
     - en: "Clipboard sync is unavailable because the required Wayland protocol is not exposed to the sandbox."
+  # Test report: https://github.com/flatpark/flatpark/pull/1551
+  tested:
+    version: "0.3.6"
+    date: 2026-11-24
+    on: ["x86_64", "Hyprland", "Intel Bluetooth"]
+    results:
+      - feature: {en: "Launch desktop app and daemon", zh-Hans: "启动桌面应用及守护进程"}
+        result: works
+        note:
+          en: "GUI spawned tetherd and connected over its socket."
+          zh-Hans: "GUI 启动 tetherd 并通过 socket 连接。"
+      - feature: {en: "Bluetooth adapter and GATT service", zh-Hans: "蓝牙适配器及 GATT 服务"}
+        result: works
+        note:
+          en: "Read hci0, registered LAN-info GATT service and started the TCP listener; no iPhone pairing was tested."
+          zh-Hans: "成功读取 hci0、注册 LAN-info GATT 服务并启动 TCP 监听；未测试 iPhone 配对。"
+      - feature: {en: "Store secret through portal", zh-Hans: "通过 portal 保存密钥"}
+        result: works
+      - feature: {en: "Tray registration", zh-Hans: "托盘注册"}
+        result: partial
+        note:
+          en: "The item registered, but the tested version supplied only a theme icon name that the host could not resolve."
+          zh-Hans: "托盘条目成功注册，但受测版本仅提供主机无法解析的主题图标名称。"
 update:
   command: ./resolve-update.sh
 # The update sweep fetches this file from source_url's default branch and opens

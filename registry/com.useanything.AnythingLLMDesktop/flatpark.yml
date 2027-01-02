@@ -23,6 +23,40 @@ catalog:
   known_limitations:
     - en: "Meeting Assistant transcription and meeting-audio imports are unavailable."
     - en: "The app cannot run host commands, install host software or control other desktop apps."
+  # Test report: https://github.com/flatpark/flatpark/pull/911
+  tested:
+    version: "1.19.0"
+    date: 2026-10-30
+    on: ["x86_64", "Native Wayland and X11", "Intel GPU, Vulkan"]
+    results:
+      - feature: {en: "Launch and onboarding", zh-Hans: "启动及首次使用向导"}
+        result: works
+      - feature: {en: "Import GGUF and local inference", zh-Hans: "导入 GGUF 并进行本地推理"}
+        result: works
+        note:
+          en: "Vulkan inference used Intel graphics; software mode also worked with render-device access removed."
+          zh-Hans: "Vulkan 推理使用 Intel 显卡；关闭渲染设备访问后软件模式也正常。"
+      - feature: {en: "TXT, PDF and DOCX retrieval", zh-Hans: "TXT、PDF 及 DOCX 检索"}
+        result: works
+        note:
+          en: "Parsed and embedded documents; fresh chats retrieved distinctive document text correctly."
+          zh-Hans: "解析并嵌入文档；新对话成功检索文件中特定文本。"
+      - feature: {en: "Models, chats and vector data persistence", zh-Hans: "模型、对话及向量数据持久化"}
+        result: works
+      - feature: {en: "Tray and Hide/Show controls", zh-Hans: "托盘及隐藏/显示控件"}
+        result: works
+        note:
+          en: "Verified with a temporary protocol host."
+          zh-Hans: "通过临时协议宿主验证。"
+      - feature: {en: "MPRIS pause and play", zh-Hans: "MPRIS 暂停及播放"}
+        result: works
+      - feature: {en: "File chooser and document grants", zh-Hans: "文件选择器及文档授权"}
+        result: works
+        note:
+          en: "Tested GTK/GNOME open, cancel, multiple selection, save and grant revocation."
+          zh-Hans: "测试 GTK/GNOME 打开、取消、多选、保存及撤销授权。"
+      - feature: {en: "Single-instance relaunch", zh-Hans: "单实例重新启动"}
+        result: works
 update:
   command: ./resolve-update.sh
 policy:

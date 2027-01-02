@@ -22,6 +22,36 @@ catalog:
         en: "Capture system audio. Direct PipeWire access also exposes cameras and other media streams."
   known_limitations:
     - en: "Browser sign-in is unavailable in this package."
+  # Test report: https://github.com/flatpark/flatpark/pull/1039; https://github.com/flatpark/flatpark/pull/2738
+  tested:
+    version: "1.11.0"
+    date: 2026-11-07
+    on: ["x86_64", "X11"]
+    results:
+      - feature: {en: "Account-free setup and model download", zh-Hans: "无需账号配置及模型下载"}
+        result: works
+        note:
+          en: "Downloaded Whisper Tiny through the UI."
+          zh-Hans: "通过界面下载 Whisper Tiny。"
+      - feature: {en: "Record and transcribe speech", zh-Hans: "录制及转录语音"}
+        result: works
+        note:
+          en: "Used a simulated microphone with a public speech fixture; no physical microphone was tested."
+          zh-Hans: "使用模拟麦克风和公开语音样本；未测试实体麦克风。"
+      - feature: {en: "Automatic paste into another application", zh-Hans: "自动粘贴至其他应用"}
+        result: works
+        note:
+          en: "The transcribed text pasted into a separate X11 GTK editor."
+          zh-Hans: "转录文本粘贴至独立 X11 GTK 编辑器。"
+      - feature: {en: "Model, shortcut and history persistence", zh-Hans: "模型、快捷键及历史持久化"}
+        result: works
+      - feature: {en: "Tray and single-instance handoff", zh-Hans: "托盘及单实例交接"}
+        result: works
+      - feature: {en: "Notification portal", zh-Hans: "通知 portal"}
+        result: works
+        note:
+          en: "Later tested on 1.12.8 in #2738 with direct notification access denied: a visible copy notification arrived through the portal."
+          zh-Hans: "后续在 #2738 的 1.12.8 中禁用直接通知权限测试；通过 portal 成功显示复制通知。"
 update:
   command: ./resolve-update.sh
 policy:

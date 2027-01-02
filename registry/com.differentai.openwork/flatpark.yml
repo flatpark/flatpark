@@ -24,6 +24,25 @@ catalog:
     - OpenCode
   known_limitations:
     - en: "Agent commands cannot use tools installed on the host."
+  # Test report: https://github.com/flatpark/flatpark/pull/1699
+  tested:
+    version: "0.18.74"
+    date: 2026-12-01
+    on: ["x86_64", "Private Xwayland"]
+    results:
+      - feature: {en: "Launch and render window", zh-Hans: "启动及渲染窗口"}
+        result: works
+      - feature: {en: "Agent task with a local Ollama model", zh-Hans: "使用本地 Ollama 模型执行 agent 任务"}
+        result: works
+        note:
+          en: "A retry invoked the shell tool and wrote the Git version into a workspace file."
+          zh-Hans: "重试后调用 shell 工具并将 Git 版本写入工作区文件。"
+      - feature: {en: "Task, model and workspace persistence", zh-Hans: "任务、模型及工作区持久化"}
+        result: works
+      - feature: {en: "Settings persistence", zh-Hans: "设置持久化"}
+        result: works
+      - feature: {en: "Single-instance behavior", zh-Hans: "单实例行为"}
+        result: works
 update:
   command: ./resolve-update.sh
 policy:

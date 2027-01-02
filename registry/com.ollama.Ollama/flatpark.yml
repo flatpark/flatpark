@@ -38,6 +38,31 @@ catalog:
       input: folders
   known_limitations:
     - en: "Commands that install or launch host coding tools are unavailable. The package does not install a background system service."
+  # Test report: https://github.com/flatpark/flatpark/pull/1252
+  tested:
+    version: "0.40.16"
+    date: 2026-11-15
+    on: ["CPU test host", "NVIDIA host (user test)"]
+    results:
+      - feature: {en: "Start local API", zh-Hans: "启动本地 API"}
+        result: works
+      - feature: {en: "Download and list model", zh-Hans: "下载并列出模型"}
+        result: works
+        note:
+          en: "Downloaded smollm2:135m and list/show commands worked."
+          zh-Hans: "下载 smollm2:135m 模型，list/show 命令正常。"
+      - feature: {en: "CPU inference through API and CLI", zh-Hans: "通过 API 及命令行进行 CPU 推理"}
+        result: works
+      - feature: {en: "NVIDIA GPU inference", zh-Hans: "NVIDIA GPU 推理"}
+        result: works
+        note:
+          en: "User confirmed a response and ollama ps reported 100% GPU for the test model."
+          zh-Hans: "用户确认模型生成回复，ollama ps 报告测试模型使用 100% GPU。"
+      - feature: {en: "Model and key persistence", zh-Hans: "模型及密钥持久化"}
+        result: works
+        note:
+          en: "Model remains listed and key digest is unchanged across restart."
+          zh-Hans: "重启后模型仍显示且密钥摘要保持不变。"
 update:
   command: ./resolve-update.sh
 policy:

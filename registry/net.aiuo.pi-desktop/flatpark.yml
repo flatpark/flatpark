@@ -27,6 +27,28 @@ catalog:
         en: "Store remote-host pairing tokens in your desktop keyring to enable remote connections."
   known_limitations:
     - en: "The tray icon is unavailable. Host tools and Git credential helpers are unavailable inside the sandbox."
+  # Test report: https://github.com/flatpark/flatpark/pull/1701
+  tested:
+    version: "0.23.0"
+    date: 2026-12-01
+    on: ["x86_64", "Private Xwayland"]
+    results:
+      - feature: {en: "Launch and render window", zh-Hans: "启动及渲染窗口"}
+        result: works
+      - feature: {en: "Model provider and project persistence", zh-Hans: "模型服务商及项目持久化"}
+        result: works
+      - feature: {en: "SDK Git init and commit", zh-Hans: "SDK Git 初始化及提交"}
+        result: works
+        note:
+          en: "The project service registered a disposable repository and found its branch."
+          zh-Hans: "项目服务注册测试仓库并识别其分支。"
+      - feature: {en: "Local Ollama agent task", zh-Hans: "本地 Ollama agent 任务"}
+        result: works
+        note:
+          en: "The local model received prompts and made a commit."
+          zh-Hans: "本地模型接收提示并创建提交。"
+      - feature: {en: "Open second window", zh-Hans: "打开第二个窗口"}
+        result: works
 update:
   command: ./resolve-update.sh
 policy:

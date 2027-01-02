@@ -19,6 +19,26 @@ catalog:
   host_setup:
     - en: "To use A3 tokens or smart cards, install the vendor driver on the host, start pcscd, and register the driver with p11-kit if needed."
       zh-Hans: "使用 A3 令牌或智能卡时，请在宿主机上安装供应商驱动，启动 pcscd，并按需向 p11-kit 注册驱动。"
+  # Test report: https://github.com/flatpark/flatpark/pull/431
+  tested:
+    version: "2.5.16"
+    date: 2026-09-25
+    results:
+      - feature: {en: "Signer service startup", zh-Hans: "签名服务启动"}
+        result: works
+        note:
+          en: "The local version endpoint responds."
+          zh-Hans: "本地版本检测端点正常响应。"
+      - feature: {en: "Load A1 certificate", zh-Hans: "载入 A1 证书"}
+        result: works
+        note:
+          en: "Opened and unlocked a test PFX with its PIN; actual signatures were not tested."
+          zh-Hans: "通过 PIN 打开并解锁测试 PFX；未测试实际签名。"
+      - feature: {en: "Detect A3 PKCS#11 certificate", zh-Hans: "识别 A3 PKCS#11 证书"}
+        result: works
+        note:
+          en: "A host p11-kit SoftHSM test token exposed a certificate; physical tokens were not tested."
+          zh-Hans: "主机 p11-kit 的 SoftHSM 测试令牌成功显示证书；未测试实体令牌。"
 update:
   command: ./resolve-update.sh
 policy:

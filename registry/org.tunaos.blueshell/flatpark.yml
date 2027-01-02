@@ -23,6 +23,28 @@ catalog:
     - Distrobox
     - Toolbox
     - Podman
+  # Test report: https://github.com/flatpark/flatpark/pull/717
+  tested:
+    version: "1.3.1"
+    date: 2026-10-18
+    on: ["x86_64", "Headless Sway", "Debian sid, private Xwayland"]
+    results:
+      - feature: {en: "Launch terminal window", zh-Hans: "启动终端窗口"}
+        result: works
+      - feature: {en: "Open host shell", zh-Hans: "打开主机 shell"}
+        result: works
+      - feature: {en: "Shell integration and terminfo", zh-Hans: "Shell 集成及 terminfo"}
+        result: works
+        note:
+          en: "Host shell integration injected and xterm-ghostty terminfo resolved after fixes."
+          zh-Hans: "修复后成功注入主机 shell 集成并解析 xterm-ghostty terminfo。"
+      - feature: {en: "Container picker", zh-Hans: "容器选择器"}
+        result: works
+        note:
+          en: "Lists host containers; entering one was not tested."
+          zh-Hans: "列出主机容器；未测试进入容器。"
+      - feature: {en: "Open multiple windows", zh-Hans: "打开多个窗口"}
+        result: works
 update:
   command: ./resolve-update.sh
   # tuna-os/blueshell also publishes Tuna's Ghostty packaging as ghostty-*

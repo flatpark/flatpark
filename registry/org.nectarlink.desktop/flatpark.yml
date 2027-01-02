@@ -57,6 +57,40 @@ catalog:
         en: "Let the phone browse your whole home folder."
   known_limitations:
     - en: "Launch at login, the file manager’s Send to action and browsing phone storage from the file manager are unavailable."
+  # Test report: https://github.com/flatpark/flatpark/pull/1421
+  tested:
+    version: "0.1.5"
+    date: 2026-11-20
+    on: ["x86_64", "Hyprland Wayland", "real Android phone"]
+    results:
+      - feature: {en: "Native Wayland window", zh-Hans: "Wayland 原生窗口"}
+        result: works
+      - feature: {en: "LocalSend file transfer", zh-Hans: "LocalSend 文件传输"}
+        result: works
+        note:
+          en: "Accepted a file and verified it arrived byte-identical in Downloads."
+          zh-Hans: "接受文件后确认其完整保存至下载目录。"
+      - feature: {en: "Phone pairing", zh-Hans: "手机配对"}
+        result: works
+      - feature: {en: "Phone notifications and replies", zh-Hans: "手机通知及回复"}
+        result: works
+      - feature: {en: "Two-way clipboard sync", zh-Hans: "双向剪贴板同步"}
+        result: works
+      - feature: {en: "Phone-to-PC file transfer", zh-Hans: "手机向电脑传输文件"}
+        result: works
+      - feature: {en: "Screen mirroring with phone audio", zh-Hans: "屏幕镜像及手机音频"}
+        result: works
+      - feature: {en: "Settings persistence", zh-Hans: "设置持久化"}
+        result: works
+      - feature: {en: "Tray and MPRIS registration", zh-Hans: "托盘及 MPRIS 注册"}
+        result: works
+      - feature: {en: "Single-instance handoff", zh-Hans: "单实例交接"}
+        result: works
+      - feature: {en: "X11 rendering", zh-Hans: "X11 渲染"}
+        result: partial
+        note:
+          en: "The old build sometimes crashed with hardware GL on Xwayland, including outside Flatpak; software rendering worked."
+          zh-Hans: "旧构建在 Xwayland 硬件 GL 下有时崩溃，沙箱外也复现；软件渲染正常。"
 update:
   command: ./resolve-update.sh
 policy:
