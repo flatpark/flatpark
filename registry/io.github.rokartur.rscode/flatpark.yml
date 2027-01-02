@@ -20,6 +20,24 @@ catalog:
     - Editor
     - VS Code Alternative
   upstream_approved: true
+  optional_overrides:
+    - id: limit-home
+      title:
+        en: "Only chosen folders"
+        zh-Hans: "仅选定的文件夹"
+      detail:
+        en: "Replace access to the whole home folder with the folders you choose. Retain access to ~/.rscode:create, ~/.vscode-gpui-shared:create."
+        zh-Hans: "以所选文件夹替代整个主目录访问。 同时保留对 ~/.rscode:create、~/.vscode-gpui-shared:create 的访问。"
+      args: ["--nofilesystem=home", "--filesystem=~/.rscode:create", "--filesystem=~/.vscode-gpui-shared:create"]
+      input: folders
+    - id: dmabuf
+      title:
+        en: "Try normal DMA-BUF rendering"
+        zh-Hans: "尝试普通 DMA-BUF 渲染"
+      detail:
+        en: "Try disabling the documented forced shared-memory rendering workaround."
+        zh-Hans: "尝试关闭文档中所述的强制共享内存渲染变通设置。"
+      args: ["--env=WEBKIT_DMABUF_RENDERER_FORCE_SHM=0"]
   # Test report: https://github.com/flatpark/flatpark/pull/2125; https://github.com/flatpark/flatpark/pull/2771
   tested:
     version: "1.151.0.6"

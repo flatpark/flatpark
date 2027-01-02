@@ -24,12 +24,22 @@ catalog:
   host_setup:
     - en: "phpo needs a running Docker-compatible service. It uses host Docker by default. See About to configure Podman or another endpoint."
       zh-Hans: "phpo 需要运行中的 Docker 兼容服务，默认使用宿主机上的 Docker。如需配置 Podman 或其他端点，请参阅“关于”。"
+    - en: "For Podman, use flatpak override --user --filesystem=xdg-run/podman --env=DOCKER_HOST=unix:///run/user/1000/podman/podman.sock io.github.xiaokentrl.phpo (replace 1000 with your user ID)."
+      zh-Hans: "如需使用 Podman，请运行 flatpak override --user --filesystem=xdg-run/podman --env=DOCKER_HOST=unix:///run/user/1000/podman/podman.sock io.github.xiaokentrl.phpo（将 1000 替换为自己的用户 ID）。"
   optional_overrides:
     - id: faster-rendering
       args: ["--env=WEBKIT_DISABLE_DMABUF_RENDERER=0"]
       detail:
         en: "Try the faster WebKit rendering path. Switch this off again if the window appears blank."
         zh-Hans: "尝试更快的 WebKit 渲染方式。如果窗口显示空白，请关闭此选项。"
+    - id: additional-folders
+      title:
+        en: "Additional folders"
+        zh-Hans: "其它文件夹"
+      detail:
+        en: "Allow read-write access to selected folders for project files."
+        zh-Hans: "允许读写所选文件夹中的项目文件。"
+      input: folders
   known_limitations:
     - en: "phpo cannot add sites to the host’s /etc/hosts. Add an entry yourself when needed."
   # Test report: https://github.com/flatpark/flatpark/pull/516

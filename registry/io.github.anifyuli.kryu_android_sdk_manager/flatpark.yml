@@ -36,6 +36,15 @@ catalog:
       zh-Hans: "只能找到主目录中的 JDK（mise、SDKMAN、~/.jdks 或其中 Android Studio 的 jbr），或在设置中指定的 Java Home；/usr/lib/jvm 中的系统 JDK 在沙盒之外。"
     - en: "Host tools are not visible: use the SDK's own adb (the default Tools source), and device sound, which needs a host scrcpy, does not play."
       zh-Hans: "看不到宿主机上的工具：请使用 SDK 自带的 adb（默认的工具来源）；设备声音需要宿主机的 scrcpy，因此不会播放。"
+  optional_overrides:
+    - id: usb-kvm-gpu
+      title:
+        en: "USB, KVM and GPU only"
+        zh-Hans: "仅 USB、KVM 和 GPU"
+      detail:
+        en: "On Flatpak 1.16 or later, restrict device access to USB, KVM for the emulator, and DRI for graphics."
+        zh-Hans: "Flatpak 1.16 或更高版本可仅允许 USB、模拟器所需 KVM 及图形设备。"
+      args: ["--nodevice=all", "--device=usb", "--device=kvm", "--device=dri"]
   # Test report: https://github.com/flatpark/flatpark/pull/2688
   tested:
     version: "1.2.2"

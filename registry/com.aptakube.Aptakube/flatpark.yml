@@ -23,6 +23,34 @@ catalog:
   host_setup:
     - en: "For clusters that use exec authentication, install the supported credential helper named in your kubeconfig on the host. See About for the list of forwarded commands."
       zh-Hans: "对于使用 exec 身份验证的集群，请在宿主机上安装 kubeconfig 中指定的受支持凭据辅助程序。支持转发的命令列表见“关于”。"
+  optional_overrides:
+    - id: additional-folders
+      title:
+        en: "Additional folders"
+        zh-Hans: "其它文件夹"
+      detail:
+        en: "Allow read-write access to selected folders for supporting files."
+        zh-Hans: "允许读写所选文件夹中的辅助文件。"
+      input: folders
+    - id: gpu-rendering
+      title:
+        en: "Try GPU rendering"
+        zh-Hans: "尝试 GPU 渲染"
+      detail:
+        en: "Try the faster WebKit GPU rendering path instead of the default blank-window workaround."
+        zh-Hans: "尝试更快的 WebKit GPU 渲染路径，代替默认的空白窗口变通设置。"
+      args: ["--env=WEBKIT_DISABLE_DMABUF_RENDERER=0"]
+    - id: disable-host-commands
+      title:
+        en: "Revoke host command access"
+        zh-Hans: "撤销宿主命令访问"
+      detail:
+        en: "For kubeconfigs with their own certificates or tokens, revoke host command access. Cloud authentication helpers and Open Shell then stop working."
+        zh-Hans: "对于自带证书或令牌的 kubeconfig，可撤销宿主命令访问；云身份验证辅助程序和打开 Shell 将不可用。"
+      args: ["--no-talk-name=org.freedesktop.Flatpak"]
+  known_limitations:
+    - en: "Only the documented authentication helpers and terminals are forwarded to the host; other exec plugins are unavailable."
+      zh-Hans: "仅转发文档列出的身份验证辅助程序和终端到宿主机；其它 exec 插件不可用。"
   # Test report: https://github.com/flatpark/flatpark/pull/91
   tested:
     version: "1.18.4"
