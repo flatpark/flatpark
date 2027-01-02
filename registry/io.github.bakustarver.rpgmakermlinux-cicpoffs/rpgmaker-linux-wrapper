@@ -1,0 +1,149 @@
+#!/bin/sh
+set -eu
+
+# The launcher expects the tree that upstream's install.sh puts in
+# ~/desktopapps/nwjs, and writes into it: it stores package.json and the www
+# link or mount point inside the NW.js folder, and downloads extra NW.js
+# versions next to the bundled one. /app is read-only, so keep a writable copy
+# in the app's data directory and point the launcher at it through the
+# custom-path file it reads, ~/.config/defrpgmakerlinuxpath.txt (upstream's
+# documented way to move the installation).
+src=/app/extra/rpgmakerlinux
+# A standalone bundle cannot fetch extra-data, so that variant bakes the same
+# tree into /app/lib. Flatpak does not deploy /app/extra unless the app has
+# extra-data, so the bundle uses /app/lib/rpgmakerlinux.
+if [ ! -f "$src/version" ] && [ -f /app/lib/rpgmakerlinux/version ]; then
+    src=/app/lib/rpgmakerlinux
+fi
+data="${XDG_DATA_HOME:-$HOME/.local/share}/rpgmaker-linux"
+version="$(cat "$src/version")"
+
+# Upstream install.sh copies the tarball's nwjs/ into <install>/nwjs, so the
+# launcher, which uses $mainfd/nwjs/nwjs, finds <install>/nwjs/nwjs.
+if [ ! -x "$data/nwjs/nwjs/packagefiles/nwjsstart-cicpoffs.sh" ] ||
+   [ "$(cat "$data/.version" 2>/dev/null || true)" != "$version" ]; then
+    mkdir -p "$data/nwjs"
+    rm -rf "$data/nwjs/nwjs.new" "$data/nwjs/packagefiles" "$data/nwjs/cicpoffs" "$data/nwjs/dwnwjs.sh" "$data/nwjs/patchgame" "$data/nwjs/nwjs"
+    cp -a "$src/nwjs" "$data/nwjs/nwjs.new"
+    mv "$data/nwjs/nwjs.new" "$data/nwjs/nwjs"
+    printf '%s\n' "$version" > "$data/.version"
+fi
+
+mkdir -p "$HOME/.config"
+if [ "$(cat "$HOME/.config/defrpgmakerlinuxpath.txt" 2>/dev/null || true)" != "$data" ]; then
+    printf '%s\n' "$data" > "$HOME/.config/defrpgmakerlinuxpath.txt"
+fi
+
+launcher="$data/nwjs/nwjs/packagefiles/nwjsstart-cicpoffs.sh"
+
+# flatpak run --file-forwarding passes the @@ markers through as a literal "--".
+if [ "${1:-}" = "--" ]; then
+    shift
+fi
+
+# Started from the menu without a game, the launcher looks for a game in the
+# current directory and otherwise exits. Ask for the game folder instead.
+if [ "$#" -eq 0 ] && [ -z "${gamef:-}" ]; then
+    if ! { [ -d ./www ] && [ -f ./package.json ]; } &&
+       ! { [ -d ./js ] && [ -d ./data ] && [ -f ./package.json ]; } &&
+       ! { [ -e ./Game.ini ] && [ -e ./Game.exe ]; }; then
+        # Ask the file chooser portal directly. The chosen folder is exported
+        # through the document portal and arrives as
+        # /run/user/<uid>/doc/<id>/<folder>, which is writable, so no
+        # filesystem permission is needed. The runtime's zenity is not used:
+        # its GTK file dialog can abort while loading icon themes.
+        game="$(python3 /app/bin/rpgmaker-linux-portal-pick \
+            'Choose an RPG Maker game folder')" || exit 0
+        [ -n "$game" ] || exit 0
+        set -- --gamepath "$game"
+    fi
+fi
+
+# Map a document-portal path the host reported onto the path visible in the
+# sandbox, /run/user/<uid>/doc/<id>/...
+map_doc_path() {
+    _p="$1"
+    case "$_p" in
+        file://*) _p="${_p#file://}" ;;
+    esac
+    if [ ! -e "$_p" ]; then
+        case "$_p" in
+            */doc/*)
+                _mapped="/run/user/$(id -u)/doc/${_p#*/doc/}"
+                if [ -e "$_mapped" ]; then
+                    _p="$_mapped"
+                fi
+                ;;
+        esac
+    fi
+    printf '%s\n' "$_p"
+}
+
+looks_like_game() {
+    _d="$1"
+    [ -d "$_d" ] || return 1
+    if [ -d "$_d/www" ] && [ -f "$_d/package.json" ]; then return 0; fi
+    if [ -d "$_d/js" ] && [ -d "$_d/data" ] && [ -f "$_d/package.json" ]; then return 0; fi
+    if [ -d "$_d/www" ]; then return 0; fi
+    return 1
+}
+
+# "Open With" exports only the chosen file. The document portal records the
+# host path in user.document-portal.host-path. If that file's folder was
+# already exported (for example by the folder picker), reuse that export.
+folder_from_exported_file() {
+    _file="$1"
+    _dir="$(dirname -- "$_file")"
+    if looks_like_game "$_dir"; then
+        printf '%s\n' "$_dir"
+        return 0
+    fi
+    _host="$(python3 -c 'import os,sys
+try:
+    print(os.getxattr(sys.argv[1], "user.document-portal.host-path").decode())
+except OSError:
+    pass' "$_file" 2>/dev/null || true)"
+    [ -n "$_host" ] || return 1
+    _parent="$(dirname -- "$_host")"
+    _root="/run/user/$(id -u)/doc"
+    [ -d "$_root" ] || return 1
+    for _id in "$_root"/*; do
+        [ -d "$_id" ] || continue
+        for _cand in "$_id" "$_id"/*; do
+            [ -d "$_cand" ] || continue
+            _hp="$(python3 -c 'import os,sys
+try:
+    print(os.getxattr(sys.argv[1], "user.document-portal.host-path").decode())
+except OSError:
+    pass' "$_cand" 2>/dev/null || true)"
+            if [ "$_hp" = "$_parent" ] && looks_like_game "$_cand"; then
+                printf '%s\n' "$_cand"
+                return 0
+            fi
+        done
+    done
+    return 1
+}
+
+# A file passed on the command line or by "Open With" (Game.exe) means its folder.
+if [ "$#" -eq 1 ]; then
+    arg="$(map_doc_path "$1")"
+    if [ -f "$arg" ]; then
+        if game="$(folder_from_exported_file "$arg")"; then
+            set -- --gamepath "$game"
+        else
+            # The document portal exported only this file, and its folder is
+            # not already available. Ask for the folder through the portal.
+            game="$(python3 /app/bin/rpgmaker-linux-portal-pick \
+                'Choose the folder that contains this game')" || exit 0
+            [ -n "$game" ] || exit 0
+            set -- --gamepath "$game"
+        fi
+    elif [ -d "$arg" ]; then
+        set -- --gamepath "$arg"
+    else
+        set -- "$arg"
+    fi
+fi
+
+exec "$launcher" "$@"

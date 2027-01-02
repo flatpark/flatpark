@@ -1,0 +1,194 @@
+#!/usr/bin/env python3
+"""Ask xdg-desktop-portal's file chooser for a folder and print its path.
+
+The returned path is the document-portal export (/run/user/<uid>/doc/<id>/...),
+which the sandbox can read and write without a filesystem permission.
+
+The Response signal is delivered only to the connection that called OpenFile,
+so this talks to D-Bus through libdbus directly instead of a separate
+gdbus monitor process.
+"""
+import ctypes
+import os
+import sys
+import time
+from urllib.parse import unquote
+
+lib = ctypes.CDLL("libdbus-1.so.3")
+
+class DBusError(ctypes.Structure):
+    _fields_ = [("name", ctypes.c_char_p), ("message", ctypes.c_char_p),
+                ("dummy1", ctypes.c_uint), ("dummy2", ctypes.c_uint),
+                ("dummy3", ctypes.c_uint), ("dummy4", ctypes.c_uint),
+                ("dummy5", ctypes.c_uint), ("padding1", ctypes.c_void_p)]
+
+class DBusMessageIter(ctypes.Structure):
+    _fields_ = [("dummy1", ctypes.c_void_p), ("dummy2", ctypes.c_void_p),
+                ("dummy3", ctypes.c_uint32), ("dummy4", ctypes.c_int),
+                ("dummy5", ctypes.c_int), ("dummy6", ctypes.c_int),
+                ("dummy7", ctypes.c_int), ("dummy8", ctypes.c_int),
+                ("dummy9", ctypes.c_int), ("dummy10", ctypes.c_int),
+                ("dummy11", ctypes.c_int), ("pad1", ctypes.c_int),
+                ("pad2", ctypes.c_void_p), ("pad3", ctypes.c_void_p)]
+
+def sig(fn, args, res=None):
+    fn.argtypes = args
+    if res is not None:
+        fn.restype = res
+
+P = ctypes.c_void_p
+sig(lib.dbus_error_init, [ctypes.POINTER(DBusError)])
+sig(lib.dbus_bus_get, [ctypes.c_int, ctypes.POINTER(DBusError)], P)
+sig(lib.dbus_bus_get_unique_name, [P], ctypes.c_char_p)
+sig(lib.dbus_bus_add_match, [P, ctypes.c_char_p, ctypes.POINTER(DBusError)])
+sig(lib.dbus_message_new_method_call, [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_char_p, ctypes.c_char_p], P)
+sig(lib.dbus_message_iter_init_append, [P, ctypes.POINTER(DBusMessageIter)])
+sig(lib.dbus_message_iter_append_basic, [ctypes.POINTER(DBusMessageIter), ctypes.c_int, P], ctypes.c_uint)
+sig(lib.dbus_message_iter_open_container, [ctypes.POINTER(DBusMessageIter), ctypes.c_int, ctypes.c_char_p, ctypes.POINTER(DBusMessageIter)], ctypes.c_uint)
+sig(lib.dbus_message_iter_close_container, [ctypes.POINTER(DBusMessageIter), ctypes.POINTER(DBusMessageIter)], ctypes.c_uint)
+sig(lib.dbus_connection_send_with_reply_and_block, [P, P, ctypes.c_int, ctypes.POINTER(DBusError)], P)
+sig(lib.dbus_connection_read_write, [P, ctypes.c_int], ctypes.c_uint)
+sig(lib.dbus_connection_pop_message, [P], P)
+sig(lib.dbus_connection_flush, [P])
+sig(lib.dbus_message_is_signal, [P, ctypes.c_char_p, ctypes.c_char_p], ctypes.c_uint)
+sig(lib.dbus_message_get_path, [P], ctypes.c_char_p)
+sig(lib.dbus_message_iter_init, [P, ctypes.POINTER(DBusMessageIter)], ctypes.c_uint)
+sig(lib.dbus_message_iter_next, [ctypes.POINTER(DBusMessageIter)], ctypes.c_uint)
+sig(lib.dbus_message_iter_get_arg_type, [ctypes.POINTER(DBusMessageIter)], ctypes.c_int)
+sig(lib.dbus_message_iter_get_basic, [ctypes.POINTER(DBusMessageIter), P])
+sig(lib.dbus_message_iter_recurse, [ctypes.POINTER(DBusMessageIter), ctypes.POINTER(DBusMessageIter)])
+sig(lib.dbus_message_unref, [P])
+
+def die(msg):
+    print(msg, file=sys.stderr)
+    sys.exit(1)
+
+def append_str(it, s):
+    buf = ctypes.c_char_p(s.encode())
+    if not lib.dbus_message_iter_append_basic(it, ord("s"), ctypes.byref(buf)):
+        die("append failed")
+
+def append_bool(it, v):
+    b = ctypes.c_uint(1 if v else 0)
+    if not lib.dbus_message_iter_append_basic(it, ord("b"), ctypes.byref(b)):
+        die("append bool failed")
+
+def dict_entry(arr, key, variant_sig, writer, value):
+    entry = DBusMessageIter()
+    if not lib.dbus_message_iter_open_container(arr, ord("e"), None, ctypes.byref(entry)):
+        die("entry")
+    append_str(ctypes.byref(entry), key)
+    var = DBusMessageIter()
+    if not lib.dbus_message_iter_open_container(ctypes.byref(entry), ord("v"), variant_sig.encode(), ctypes.byref(var)):
+        die("variant")
+    writer(ctypes.byref(var), value)
+    lib.dbus_message_iter_close_container(ctypes.byref(entry), ctypes.byref(var))
+    lib.dbus_message_iter_close_container(arr, ctypes.byref(entry))
+
+def parse_response(m):
+    it = DBusMessageIter()
+    if not lib.dbus_message_iter_init(m, ctypes.byref(it)):
+        return 1, None
+    code = ctypes.c_uint32()
+    lib.dbus_message_iter_get_basic(ctypes.byref(it), ctypes.byref(code))
+    if not lib.dbus_message_iter_next(ctypes.byref(it)):
+        return code.value, None
+    arr = DBusMessageIter()
+    lib.dbus_message_iter_recurse(ctypes.byref(it), ctypes.byref(arr))
+    uri = None
+    while lib.dbus_message_iter_get_arg_type(ctypes.byref(arr)) != 0:
+        if lib.dbus_message_iter_get_arg_type(ctypes.byref(arr)) == ord("e"):
+            entry = DBusMessageIter()
+            lib.dbus_message_iter_recurse(ctypes.byref(arr), ctypes.byref(entry))
+            key = ctypes.c_char_p()
+            lib.dbus_message_iter_get_basic(ctypes.byref(entry), ctypes.byref(key))
+            lib.dbus_message_iter_next(ctypes.byref(entry))
+            if key.value == b"uris":
+                var = DBusMessageIter()
+                lib.dbus_message_iter_recurse(ctypes.byref(entry), ctypes.byref(var))
+                uris = DBusMessageIter()
+                lib.dbus_message_iter_recurse(ctypes.byref(var), ctypes.byref(uris))
+                if lib.dbus_message_iter_get_arg_type(ctypes.byref(uris)) == ord("s"):
+                    u = ctypes.c_char_p()
+                    lib.dbus_message_iter_get_basic(ctypes.byref(uris), ctypes.byref(u))
+                    uri = u.value.decode()
+        lib.dbus_message_iter_next(ctypes.byref(arr))
+    return code.value, uri
+
+def main():
+    title = sys.argv[1] if len(sys.argv) > 1 else "Choose a folder"
+    err = DBusError()
+    lib.dbus_error_init(ctypes.byref(err))
+    conn = lib.dbus_bus_get(0, ctypes.byref(err))
+    if not conn:
+        die("cannot connect to session bus: %s" % (err.message or b"").decode())
+    unique = lib.dbus_bus_get_unique_name(conn).decode()
+    token = "rpgm%d" % os.getpid()
+    sender = unique[1:].replace(".", "_")
+    handle = "/org/freedesktop/portal/desktop/request/%s/%s" % (sender, token)
+    lib.dbus_bus_add_match(
+        conn,
+        ("type='signal',interface='org.freedesktop.portal.Request',member='Response',path='%s'" % handle).encode(),
+        ctypes.byref(err),
+    )
+
+    msg = lib.dbus_message_new_method_call(
+        b"org.freedesktop.portal.Desktop",
+        b"/org/freedesktop/portal/desktop",
+        b"org.freedesktop.portal.FileChooser",
+        b"OpenFile",
+    )
+    it = DBusMessageIter()
+    lib.dbus_message_iter_init_append(msg, ctypes.byref(it))
+    append_str(ctypes.byref(it), "")
+    append_str(ctypes.byref(it), title)
+    arr = DBusMessageIter()
+    if not lib.dbus_message_iter_open_container(ctypes.byref(it), ord("a"), b"{sv}", ctypes.byref(arr)):
+        die("array")
+    dict_entry(ctypes.byref(arr), "handle_token", "s", append_str, token)
+    dict_entry(ctypes.byref(arr), "directory", "b", append_bool, True)
+    lib.dbus_message_iter_close_container(ctypes.byref(it), ctypes.byref(arr))
+
+    reply = lib.dbus_connection_send_with_reply_and_block(conn, msg, 120000, ctypes.byref(err))
+    lib.dbus_message_unref(msg)
+    if not reply:
+        die("OpenFile failed: %s" % (err.message or b"").decode())
+    rit = DBusMessageIter()
+    if lib.dbus_message_iter_init(reply, ctypes.byref(rit)):
+        p = ctypes.c_char_p()
+        lib.dbus_message_iter_get_basic(ctypes.byref(rit), ctypes.byref(p))
+        if p.value:
+            handle = p.value.decode()
+    lib.dbus_message_unref(reply)
+    lib.dbus_connection_flush(conn)
+
+    deadline = time.time() + 1800
+    while time.time() < deadline:
+        lib.dbus_connection_read_write(conn, 1000)
+        while True:
+            m = lib.dbus_connection_pop_message(conn)
+            if not m:
+                break
+            if lib.dbus_message_is_signal(m, b"org.freedesktop.portal.Request", b"Response"):
+                path = lib.dbus_message_get_path(m)
+                if path and path.decode() == handle:
+                    code, uri = parse_response(m)
+                    lib.dbus_message_unref(m)
+                    if code != 0 or not uri:
+                        sys.exit(1)
+                    if uri.startswith("file://"):
+                        uri = unquote(uri[len("file://"):])
+                    # The portal may report the host runtime directory
+                    # (/run/user/<uid>/doc or another XDG_RUNTIME_DIR). Inside
+                    # the sandbox the same export is at /run/user/<uid>/doc.
+                    if not os.path.exists(uri) and "/doc/" in uri:
+                        mapped = "/run/user/%d/doc/%s" % (os.getuid(), uri.split("/doc/", 1)[1])
+                        if os.path.exists(mapped):
+                            uri = mapped
+                    print(uri)
+                    sys.exit(0)
+            lib.dbus_message_unref(m)
+    sys.exit(1)
+
+if __name__ == "__main__":
+    main()
