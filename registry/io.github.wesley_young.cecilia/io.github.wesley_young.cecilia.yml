@@ -1,0 +1,91 @@
+id: io.github.wesley_young.cecilia
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+# Electron app: layer in the Electron base app, which ships zypak. zypak
+# redirects Chromium's SUID sandbox onto the Flatpak sandbox so the app keeps an
+# internal sandbox (the wrapper runs it via zypak-wrapper). The payload is the
+# vendor's release, fetched as extra-data.
+base: org.electronjs.Electron2.BaseApp
+base-version: "26.08"
+command: cecilia
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Electron (Chromium) QQ client. Upstream ships its only Linux build as a
+  # Velopack AppImage for x86_64; this repackages the AppDir inside it
+  # unmodified. The bundle carries Chromium, its own ffmpeg/SwiftShader and the
+  # app sources; the libraries it links come from the runtime (0 missing).
+  - --share=ipc
+  # Connects to QQ (directly or through a remote cecilia-server) and to the
+  # signing service configured for each account.
+  - --share=network
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # Voice messages are recorded from the microphone, and voice/audio messages
+  # are played back.
+  - --socket=pulseaudio
+  # Desktop notifications for new messages.
+  - --talk-name=org.freedesktop.Notifications
+  # Tray icon with unread/offline state.
+  - --talk-name=org.kde.StatusNotifierWatcher
+  # Electron safeStorage keeps the key for saved credentials in the system
+  # keyring; without it secrets are stored unencrypted.
+  - --talk-name=org.freedesktop.secrets
+  - --talk-name=org.kde.kwalletd5
+  - --talk-name=org.kde.kwalletd6
+  # Received files are saved into the Downloads folder without a dialog
+  # (downloads service writes to app.getPath('downloads')). Sending files and
+  # saving elsewhere go through the file chooser portal and need no grant.
+  - --filesystem=xdg-download
+  # Not granted by default:
+  #   --filesystem=~/.config/QQ:ro  -> import chat history from a local NTQQ
+  #                                   install (the import can also pick the
+  #                                   folder through the portal)
+  # Strip a leaked ELECTRON_RUN_AS_NODE from the sandbox env so the binary — and
+  # zypak's spawned zygote children, which the wrapper's own `unset` cannot
+  # reach — always start as the GUI app rather than as plain Node.
+  - --unset-env=ELECTRON_RUN_AS_NODE
+modules:
+  - name: cecilia
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 cecilia-wrapper /app/bin/cecilia
+      - install -Dm644 io.github.wesley_young.cecilia.desktop /app/share/applications/io.github.wesley_young.cecilia.desktop
+      - install -Dm644 io.github.wesley_young.cecilia.metainfo.xml /app/share/metainfo/io.github.wesley_young.cecilia.metainfo.xml
+      - install -Dm644 io.github.wesley_young.cecilia.png /app/share/icons/hicolor/512x512/apps/io.github.wesley_young.cecilia.png
+    sources:
+      # The offline AppImage extractor (appimage-offset + unsquashfs) from
+      # https://github.com/flatpark/prebuilt. A second extra-data source because
+      # apply_extra runs in a sandbox that binds only the runtime /usr and
+      # /app/extra. Kept OUTSIDE the managed block, which the updater rebuilds
+      # from the resolver output.
+      - type: extra-data
+        filename: appimage-tools.tar.xz
+        only-arches:
+          - x86_64
+        url: https://github.com/flatpark/prebuilt/releases/download/appimage-tools-v3/appimage-tools-appimage-tools-v3-fd-26.08-x86_64.tar.xz
+        sha256: 2ad7847e871c2f7f24506ecf202ea971ab684aaa457e2f6a594f6bfac96f1297
+        size: 57508
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: app.AppImage
+        only-arches:
+          - x86_64
+        url: https://github.com/Wesley-Young/Cecilia/releases/download/v0.31.0/Cecilia-0.31.0-linux-x64.AppImage
+        sha256: e774c1f329adc384eb28c8235c3e6a5877bbe6ac73ee4d9f6703809ecec444fa
+        size: 137267704
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: cecilia-wrapper
+      - type: file
+        path: io.github.wesley_young.cecilia.desktop
+      - type: file
+        path: io.github.wesley_young.cecilia.metainfo.xml
+      - type: file
+        path: io.github.wesley_young.cecilia.png
