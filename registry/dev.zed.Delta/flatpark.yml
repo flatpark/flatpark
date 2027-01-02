@@ -25,8 +25,19 @@ catalog:
       - feature: {en: "Signed-out setting persistence", zh-Hans: "未登录时设置持久化"}
         result: partial
         note:
-          en: "A changed setting reverted on restart; signed-in persistence was not tested. No later FlatPark fix found."
-          zh-Hans: "重启后改动的设置被还原；未测试登录后持久化。未找到后续 FlatPark 修复。"
+          en: "A changed setting reverted on restart while signed out; the separate signed-in user test succeeded."
+          zh-Hans: "未登录时重启后改动的设置被还原；另一次登录后的用户测试正常。"
+      # Issue test report: https://github.com/flatpark/flatpark/issues/1901
+      - feature: {en: "GitHub sign-in and signed-in settings persistence", zh-Hans: "GitHub 登录及登录后设置持久化"}
+        result: works
+        note:
+          en: "2026-12-07, x86_64 Fedora 45 Silverblue, GNOME 51, version not reported: User confirmed GitHub sign-in, session and changed settings persisted after restart."
+          zh-Hans: "2026-12-07，x86_64 Fedora 45 Silverblue、GNOME 51，版本未报告：用户确认 GitHub 登录、会话及已修改设置在重启后保留。"
+      - feature: {en: "Open project and agent edit", zh-Hans: "打开项目及 agent 修改"}
+        result: works
+        note:
+          en: "2026-12-07, x86_64 Fedora 45 Silverblue, GNOME 51, version not reported: User opened a project after granting home access and the agent successfully edited it. Tooling inside the sandbox was limited; terminal command and review were not separately confirmed."
+          zh-Hans: "2026-12-07，x86_64 Fedora 45 Silverblue、GNOME 51，版本未报告：用户授予主目录访问权限后打开项目，agent 成功修改项目；沙箱工具有限，未单独确认终端命令及审阅。"
 update:
   command: ./resolve-update.sh
 policy:

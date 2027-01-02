@@ -53,6 +53,18 @@ catalog:
           zh-Hans: "窗口正常打开及退出；未测试登录后的聊天。"
       - feature: {en: "Sandboxed app data", zh-Hans: "沙箱内应用数据"}
         result: works
+      # Issue test report: https://github.com/flatpark/flatpark/issues/1405
+      # Issue test report: https://github.com/flatpark/flatpark/issues/2326
+      - feature: {en: "Cowork VM, folder sharing and shell", zh-Hans: "Cowork 虚拟机、文件夹共享及 shell"}
+        result: works
+        note:
+          en: "2026-11-24, Fedora, 6.28899.6 PR #1562 test build: With the documented opt-in host setup and overrides, the VM booted, a folder selected through the portal mounted and shell commands worked. Earlier 5.11492.5 was also tested on 2026-11-20."
+          zh-Hans: "2026-11-24，Fedora，6.28899.6（#1562 测试构建）：配置文档中的宿主依赖与可选 override 后，虚拟机启动、通过 Portal 选择的文件夹挂载及 shell 正常；2026-11-20 也验证了 5.11492.5。"
+      - feature: {en: "Claude Code conversations and restart persistence", zh-Hans: "Claude Code 会话及重启持久化"}
+        result: partial
+        note:
+          en: "2026-12-21, x86_64 Fedora 45 Silverblue, GNOME Wayland, version not reported: User used Claude Code and reproduced missing transcripts after quit/reopen; persisting ~/.claude resolved it for the user. #2329 subsequently changed packaging; no explicit post-update retest in the issue."
+          zh-Hans: "2026-12-21，x86_64 Fedora 45 Silverblue、GNOME Wayland，版本未报告：用户实际使用 Claude Code 并复现退出重启后记录丢失；增加 ~/.claude 持久化后问题解决。后续 #2329 修改打包，issue 未见更新后的明确复测。"
 update:
   command: ./resolve-update.sh
 policy:
