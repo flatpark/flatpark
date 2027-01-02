@@ -49,8 +49,8 @@ catalog:
       - feature: {en: "Bundled Codex app-server startup", zh-Hans: "内置 Codex app-server 启动"}
         result: works
         note:
-          en: "The process starts and completes its protocol handshake; actual Codex work was not tested."
-          zh-Hans: "进程成功启动并完成协议握手；未测试实际 Codex 工作任务。"
+          en: "The process starts and completes its protocol handshake; actual Codex work was not tested in this initial check."
+          zh-Hans: "进程成功启动并完成协议握手；该次初始测试未运行实际 Codex 工作任务。"
       - feature: {en: "Tray icon", zh-Hans: "托盘图标"}
         result: works
       - feature: {en: "Host Git integration", zh-Hans: "主机 Git 集成"}
@@ -58,6 +58,17 @@ catalog:
         note:
           en: "Host Git runs in a granted repository with the working directory preserved and reads host configuration."
           zh-Hans: "在已授权的仓库中运行主机 Git，工作目录保持正确，并读取主机配置。"
+      # Issue test report: https://github.com/flatpark/flatpark/issues/2199
+      - feature: {en: "Codex shell and managed browser (normal launch)", zh-Hans: "Codex shell 及托管浏览器（正常启动）"}
+        result: broken
+        note:
+          en: "2026-12-29, Bluefin, 26.1218.102019: Shell commands failed during bubblewrap initialization, and browser validation failed. A local experimental host-side trial launcher passed both checks, but was not the normal published launcher."
+          zh-Hans: "2026-12-29，Bluefin，26.1218.102019：shell 命令在 bubblewrap 初始化时失败，浏览器验证失败；本地实验性宿主启动器通过两项检查，但不是正常发布的启动器。"
+      - feature: {en: "Project sources and direct attachments", zh-Hans: "项目源文件及直接附件"}
+        result: partial
+        note:
+          en: "2026-12-29, Bluefin, 26.1218.102019: Adding a Project source succeeded and bytes were verified. Direct attachments and Library transfers failed in the reported tests; Codex mode could read and edit the local attachment."
+          zh-Hans: "2026-12-29，Bluefin，26.1218.102019：添加 Project 源文件成功且验证文件内容；直接附件及 Library 传输失败，Codex 模式能读写本地附件。"
 update:
   command: ./resolve-update.sh
 policy:

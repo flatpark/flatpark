@@ -35,12 +35,24 @@ catalog:
       - feature: {en: "Launch and render login screen", zh-Hans: "启动及渲染登录页面"}
         result: works
         note:
-          en: "No account was connected; file operations were not tested."
-          zh-Hans: "未连接账户；未测试文件操作。"
+          en: "The initial smoke test did not connect an account; see the later user report."
+          zh-Hans: "初次冒烟测试未连接账户；参见后续用户测试记录。"
       - feature: {en: "Single-instance behavior", zh-Hans: "单实例行为"}
         result: works
       - feature: {en: "Tray bus registration", zh-Hans: "托盘总线注册"}
         result: works
+      # Issue test report: https://github.com/flatpark/flatpark/issues/988
+      # Issue test report: https://github.com/flatpark/flatpark/issues/1052
+      - feature: {en: "Telegram sign-in and file upload/download", zh-Hans: "Telegram 登录、上传及下载"}
+        result: works
+        note:
+          en: "2026-11-05, version and system not reported: A user confirmed signing in, uploading and downloading files."
+          zh-Hans: "2026-11-05，版本及系统未报告：用户确认登录、文件上传及下载正常。"
+      - feature: {en: "Folder Sync", zh-Hans: "文件夹同步"}
+        result: partial
+        note:
+          en: "2026-11-05 to 2026-11-08 (4.1.3 discussed in #1052): Sync worked, but after reopening, mappings paused until the Telegram client connected; manually toggling pause resumed them. 4.1.4 was suggested for retest, not confirmed there."
+          zh-Hans: "2026-11-05 至 2026-11-08（#1052 讨论 4.1.3）：同步正常，但重新打开后映射因 Telegram 尚未连接而暂停；手动切换暂停状态可恢复。建议复测 4.1.4，未见确认。"
 update:
   command: ./resolve-update.sh
   review: "syncs or uploads the user's files; a broken update can delete or duplicate them"
