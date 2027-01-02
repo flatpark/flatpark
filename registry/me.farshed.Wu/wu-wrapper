@@ -1,11 +1,19 @@
 #!/bin/sh
 set -eu
 
-# Start the editor binary directly. Wu's CLI (bin/wu) sees FLATPAK_ID
-# me.farshed.Wu and re-launches itself on the host through flatpak-spawn --host
-# (crates/cli/src/main.rs, flatpak::try_restart_to_host), which the sandbox
-# cannot do; libexec/wu-editor is the program the CLI ends up starting.
+# Wu's CLI forwards files to an already running editor, or starts the editor.
+# Starting libexec/wu-editor directly does not forward subsequent file opens.
+# ZED_FLATPAK_NO_ESCAPE keeps the CLI inside the sandbox instead of trying to
+# relaunch on the host through flatpak-spawn --host.
+# Specify the editor explicitly because extra-data lives under /app/extra;
+# this also preserves the manifest's ZED_UPDATE_EXPLANATION.
 # The bundled libraries are found through the binary's $ORIGIN/../lib RPATH,
 # so no LD_LIBRARY_PATH is needed.
 # SDK extensions the user installs (FLATPAK_ENABLE_SDK_EXT) are put on PATH.
-exec /app/bin/flatpark-sdk-extension-launcher /app/extra/wu.app/libexec/wu-editor "$@"
+
+# This diagnostic option is only supported by the editor itself.
+if [ "$#" -eq 1 ] && [ "$1" = "--system-specs" ]; then
+    exec /app/bin/flatpark-sdk-extension-launcher /app/extra/wu.app/libexec/wu-editor "$@"
+fi
+
+exec /app/bin/flatpark-sdk-extension-launcher /app/extra/wu.app/bin/wu --zed /app/extra/wu.app/libexec/wu-editor "$@"

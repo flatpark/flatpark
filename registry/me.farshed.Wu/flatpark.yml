@@ -26,14 +26,16 @@ catalog:
         zh-Hans: "收回整个主目录的权限，只留 ~/.claude（Claude Code 的会话和设置）和你选的文件夹。"
       args: ["--nofilesystem=home", "--filesystem=~/.claude:create"]
       input: folders
-  known_limitations:
-    - en: "Wu's own command-line launcher (bin/wu) cannot be used inside the sandbox; open files with flatpak run me.farshed.Wu <path> instead."
-      zh-Hans: "Wu 自带的命令行启动器（bin/wu）在沙箱内无法使用；请改用 flatpak run me.farshed.Wu <路径> 打开文件。"
   tested:
     version: "1.9.0"
-    date: 2027-01-01
+    date: 2027-01-02
     on: [Debian container, Xvfb with Mesa software rendering]
     results:
+      - feature: {en: Open files in a running instance, zh-Hans: 在已运行的实例中打开文件}
+        result: works
+        note:
+          en: On 2027-01-02, after starting Wu with a file, flatpak run opened a second file with spaces and Chinese characters, and the exported desktop entry opened a third file. Both opened in the existing window of the same editor process. The New workspace desktop action created another workspace in that process.
+          zh-Hans: 2027-01-02，Wu 打开一个文件后，通过 flatpak run 打开了第二个含空格和中文字符的文件，并通过导出的桌面入口打开了第三个文件。两个文件都在同一编辑器进程的现有窗口中打开。桌面入口的新建工作区操作在同一进程中创建了另一个工作区。
       - feature: {en: Launch and open a project, zh-Hans: 启动并打开项目}
         result: works
         note:
