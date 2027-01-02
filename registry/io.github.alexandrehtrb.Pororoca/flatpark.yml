@@ -32,6 +32,21 @@ catalog:
         zh-Hans: "允许使用实验性 Wayland 后端。请以 --wayland 选项启动 Pororoca。"
   known_limitations:
     - en: "HTTP/3 requests are unavailable because msquic is not in the runtime."
+  # Test report: https://github.com/flatpark/flatpark/pull/1748
+  tested:
+    version: "4.0.0"
+    date: 2026-12-03
+    on: ["Private Xwayland display", "Hyprland Xwayland"]
+    results:
+      - feature: {en: "Launch and create collection and request", zh-Hans: "启动及创建集合与请求"}
+        result: works
+      - feature: {en: "HTTP request to local server", zh-Hans: "向本地服务发送 HTTP 请求"}
+        result: works
+        note:
+          en: "Response body displayed; HTTP/3 untested."
+          zh-Hans: "正常显示响应正文；未测试 HTTP/3。"
+      - feature: {en: "Preserve first-launch preferences", zh-Hans: "保留首次运行偏好"}
+        result: works
 update:
   command: ./resolve-update.sh
 policy:

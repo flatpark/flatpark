@@ -36,6 +36,27 @@ catalog:
       zh-Hans: "只能找到主目录中的 JDK（mise、SDKMAN、~/.jdks 或其中 Android Studio 的 jbr），或在设置中指定的 Java Home；/usr/lib/jvm 中的系统 JDK 在沙盒之外。"
     - en: "Host tools are not visible: use the SDK's own adb (the default Tools source), and device sound, which needs a host scrcpy, does not play."
       zh-Hans: "看不到宿主机上的工具：请使用 SDK 自带的 adb（默认的工具来源）；设备声音需要宿主机的 scrcpy，因此不会播放。"
+  # Test report: https://github.com/flatpark/flatpark/pull/2688
+  tested:
+    version: "1.2.2"
+    date: 2026-12-29
+    on: ["Fedora 45", "Nested KDE Plasma Wayland", "AMD Radeon Vega"]
+    results:
+      - feature: {en: "Launch GUI with OpenGL on Wayland", zh-Hans: "在 Wayland 使用 OpenGL 启动"}
+        result: works
+        note:
+          en: "Black window on 1.2.1 resolved in tested 1.2.2."
+          zh-Hans: "1.2.1 黑屏问题在受测 1.2.2 修复。"
+      - feature: {en: "Install JBR and Android platform tools", zh-Hans: "安装 JBR 及 Android 平台工具"}
+        result: works
+        note:
+          en: "Tested on 1.2.1 before rendering fix."
+          zh-Hans: "在渲染修复前的 1.2.1 版测试。"
+      - feature: {en: "Start headless emulator and detect via ADB", zh-Hans: "启动无界面模拟器及通过 ADB 识别"}
+        result: works
+        note:
+          en: "1.2.1 tested with default and narrower device grants; physical USB hardware untested."
+          zh-Hans: "1.2.1 使用默认及更窄设备权限测试；未测试真实 USB 硬件。"
 update:
   command: ./resolve-update.sh
 policy:

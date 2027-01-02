@@ -20,6 +20,30 @@ catalog:
       zh-Hans: "请在宿主机上安装 Podman，配置从属 UID 和 GID 范围，并配置支持 seccomp 的 OCI 运行时。"
   known_limitations:
     - en: "The package does not run on Tails."
+  # Test report: https://github.com/flatpark/flatpark/pull/2068
+  tested:
+    version: "0.11.2"
+    date: 2026-12-13
+    on: ["Fedora 45 x86_64", "Podman 6.2.1", "Xwayland", "Headless Mutter Wayland"]
+    results:
+      - feature: {en: "Convert to searchable PDF and open via portal", zh-Hans: "转换为可搜索 PDF 并通过 portal 打开"}
+        result: works
+      - feature: {en: "CLI stdin/stdout OCR conversion", zh-Hans: "命令行标准输入输出 OCR 转换"}
+        result: works
+      - feature: {en: "Native Wayland rendering", zh-Hans: "原生 Wayland 渲染"}
+        result: works
+      - feature: {en: "Cancel and time out converter", zh-Hans: "取消及超时终止转换程序"}
+        result: works
+      - feature: {en: "Fresh profile with empty converter store", zh-Hans: "空转换器存储的新配置"}
+        result: works
+        note:
+          en: "Verified image download and OCR on isolated store."
+          zh-Hans: "在隔离存储中验证镜像下载及 OCR。"
+      - feature: {en: "Fresh profile with cached image", zh-Hans: "已有缓存镜像的新配置"}
+        result: partial
+        note:
+          en: "Vendor installer hit ImageAlreadyUpToDate before recording per-profile verification; no FlatPark fix found."
+          zh-Hans: "上游安装程序记录配置验证之前遇到 ImageAlreadyUpToDate；未找到 FlatPark 修复。"
 update:
   command: ./resolve-update.sh
   review: "bundles Debian/RPM/wheel libraries beside upstream's build; a new version can need different ones"

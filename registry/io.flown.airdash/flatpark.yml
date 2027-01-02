@@ -18,6 +18,24 @@ catalog:
     - File Transfer
     - File Sharing
     - Flutter
+  # Test report: https://github.com/flatpark/flatpark/pull/2338
+  tested:
+    version: "3.0.0"
+    date: 2026-12-21
+    on: ["Wayland", "Xwayland"]
+    results:
+      - feature: {en: "Launch and paired-profile persistence", zh-Hans: "启动及配对配置持久化"}
+        result: works
+      - feature: {en: "Transfer selected file through portal", zh-Hans: "通过 portal 传输所选文件"}
+        result: works
+        note:
+          en: "Two profiles on one machine transferred a test file byte for byte; physical devices untested."
+          zh-Hans: "同一机器上的两个配置逐字节传输测试文件；未测试真实不同设备。"
+      - feature: {en: "Drag-and-drop transfer", zh-Hans: "拖放传输"}
+        result: broken
+        note:
+          en: "Final Xwayland test showed a blank sender window and Flutter exception; no later FlatPark fix found."
+          zh-Hans: "最终 Xwayland 测试发送窗口空白并记录 Flutter 异常；未找到后续 FlatPark 修复。"
 update:
   command: ./resolve-update.sh
 policy:

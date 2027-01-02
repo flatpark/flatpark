@@ -17,6 +17,28 @@ catalog:
   tags: [Tasks, CalDAV, Todo, Nextcloud]
   known_limitations:
     - en: "The in-app Launch at login switch is unavailable. Use your desktop’s startup-applications settings instead."
+  # Test report: https://github.com/flatpark/flatpark/pull/1053; https://github.com/flatpark/flatpark/pull/1264
+  tested:
+    version: "1.0.0"
+    date: 2026-11-07
+    on: ["Native Wayland", "GNOME"]
+    results:
+      - feature: {en: "Local tasks and Radicale synchronization", zh-Hans: "本地任务及 Radicale 同步"}
+        result: works
+      - feature: {en: "Settings and credential persistence", zh-Hans: "设置及凭据持久化"}
+        result: works
+      - feature: {en: "Reminder and overdue notifications", zh-Hans: "提醒及过期通知"}
+        result: works
+      - feature: {en: "Tray and single instance", zh-Hans: "托盘及单实例"}
+        result: partial
+        note:
+          en: "Tray worked normally but conflicting tray bus name blocked startup in original follow-up. Later #1264 concerned rendering, not tray collision."
+          zh-Hans: "托盘通常正常运行，但原后续测试发现总线名称冲突时启动受阻。后续 #1264 涉及渲染，而非托盘冲突。"
+      - feature: {en: "Quiet startup", zh-Hans: "静默启动"}
+        result: works
+        note:
+          en: "Built-in login-start switch not working in sandbox."
+          zh-Hans: "沙箱中内置登录启动开关无效。"
 update:
   command: ./resolve-update.sh
 policy:

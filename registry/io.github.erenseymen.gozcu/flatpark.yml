@@ -17,6 +17,23 @@ catalog:
   subcategories: [system-tools]
   tags: [System monitor, Task manager, Process manager, CPU, Memory, GPU, PSI, cgroups, systemd, GNOME, GTK, Rust]
   upstream_approved: true
+  # Test report: https://github.com/flatpark/flatpark/pull/2407
+  tested:
+    version: "0.1.0"
+    date: 2026-12-23
+    on: ["Ubuntu 26.04.1 GNOME", "Private Xwayland display"]
+    results:
+      - feature: {en: "Host process and device charts", zh-Hans: "宿主进程及设备图表"}
+        result: works
+      - feature: {en: "Pause, resume and end disposable test process", zh-Hans: "暂停、恢复及结束临时测试进程"}
+        result: works
+      - feature: {en: "Existing background recording and Memory Guard", zh-Hans: "已有后台记录及 Memory Guard"}
+        result: works
+        note:
+          en: "Existing services continued running; enable/disable and automatic process closure untested."
+          zh-Hans: "已有服务继续运行；未测试启用、禁用及自动结束进程。"
+      - feature: {en: "Settings persistence and single instance", zh-Hans: "设置持久化及单实例"}
+        result: works
 update:
   command: ./resolve-update.sh
 policy:

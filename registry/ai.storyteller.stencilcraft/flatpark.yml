@@ -36,6 +36,19 @@ catalog:
       args: ["--filesystem=home"]
       detail:
         en: "Open files by path elsewhere in your home folder with the command-line tool."
+  # Test report: https://github.com/flatpark/flatpark/pull/2406
+  tested:
+    version: "0.1.0"
+    date: 2026-12-23
+    on: ["x86_64", "Hyprland native Wayland"]
+    results:
+      - feature: {en: "Launch and render example in English", zh-Hans: "启动及渲染英文界面示例"}
+        result: works
+      - feature: {en: "Chinese UI labels", zh-Hans: "中文界面标签"}
+        result: broken
+        note:
+          en: "Translated labels rendered as boxes in v0.1.0; reproduced in vendor build, no later FlatPark fix confirmed."
+          zh-Hans: "0.1.0 翻译标签显示方框；上游构建也复现，未确认后续 FlatPark 修复。"
 update:
   command: ./resolve-update.sh
 # The update sweep fetches this file from source_url's default branch and opens

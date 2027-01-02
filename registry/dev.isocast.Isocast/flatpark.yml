@@ -17,6 +17,21 @@ catalog:
   tags: [Screen Recorder, Recording, Streaming, Camera, OBS]
   known_limitations:
     - en: "The virtual camera needs a v4l2loopback device set up on the host."
+  # Test report: https://github.com/flatpark/flatpark/pull/2756
+  tested:
+    version: "0.0.18"
+    date: 2026-12-30
+    on: ["x86_64", "Headless Sway", "Flatpak 1.19"]
+    results:
+      - feature: {en: "Launch first-run screen", zh-Hans: "启动首次运行界面"}
+        result: works
+      - feature: {en: "OpenH264 download and detection", zh-Hans: "下载及识别 OpenH264"}
+        result: works
+      - feature: {en: "CLI test-pattern recording", zh-Hans: "命令行测试图案录制"}
+        result: works
+        note:
+          en: "Synthetic pattern and tone recorded with no dropped frames; real capture untested."
+          zh-Hans: "模拟图案及音调录制无丢帧；未测试真实录制。"
 update:
   command: ./resolve-update.sh
 policy:

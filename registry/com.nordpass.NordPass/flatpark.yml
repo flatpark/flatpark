@@ -19,6 +19,19 @@ catalog:
       zh-Hans: "登录 NordPass 前，请启动并解锁桌面密钥环。"
   known_limitations:
     - en: "Business features that require a TPM are unsupported."
+  # Test report: https://github.com/flatpark/flatpark/pull/2340
+  tested:
+    version: "7.14.7"
+    date: 2026-12-21
+    on: ["Private X11", "Private GNOME Keyring", "Wayland"]
+    results:
+      - feature: {en: "Launch and sign-in screen", zh-Hans: "启动及登录界面"}
+        result: works
+        note:
+          en: "Actual account login and vault access untested."
+          zh-Hans: "未测试实际账户登录及密码库访问。"
+      - feature: {en: "Privacy preference persistence through update", zh-Hans: "更新后隐私偏好持久化"}
+        result: works
 update:
   command: ./resolve-update.sh
   review: "holds the user's passwords or 2FA secrets in an encrypted vault; a broken update can lock them out"

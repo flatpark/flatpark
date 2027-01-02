@@ -15,6 +15,35 @@ catalog:
   category: Science
   subcategories: [simulation]
   tags: [Physics, Robotics, Simulation]
+  # Test report: https://github.com/flatpark/flatpark/pull/897
+  tested:
+    version: "3.17.0"
+    date: 2026-10-29
+    on: ["x86_64 Intel GPU", "llvmpipe", "ARM64 QEMU", "Nested Weston GNOME Mutter and KWin"]
+    results:
+      - feature: {en: "Bundled model simulation", zh-Hans: "内置模型模拟"}
+        result: works
+        note:
+          en: "All 91 bundled XML models exercised on x86_64 and emulated ARM64; no physical ARM64 testing."
+          zh-Hans: "在 x86_64 及模拟 ARM64 上测试全部 91 个内置 XML 模型；未测试物理 ARM64。"
+      - feature: {en: "Interactive model viewing and rendering", zh-Hans: "交互式模型查看及渲染"}
+        result: works
+        note:
+          en: "Hardware and software rendering verified on tested x86_64 host; ARM64 emulated softpipe rendered a scene."
+          zh-Hans: "在受测 x86_64 主机验证硬件及软件渲染；模拟 ARM64 使用 softpipe 渲染场景。"
+      - feature: {en: "Drag-and-drop models and assets", zh-Hans: "拖放模型及资源"}
+        result: works
+      - feature: {en: "Pause, resume and reset", zh-Hans: "暂停、继续及重置"}
+        result: works
+      - feature: {en: "XML, MJB and screenshot/data export", zh-Hans: "XML、MJB 及截图/数据导出"}
+        result: works
+        note:
+          en: "MJB round-trip verified; XML reload requires referenced assets."
+          zh-Hans: "已验证 MJB 往返；XML 重新加载需要引用的资源。"
+      - feature: {en: "Persistence and multiple instances", zh-Hans: "持久化及多实例"}
+        result: works
+      - feature: {en: "Desktop launcher with model path", zh-Hans: "通过桌面启动器打开模型路径"}
+        result: works
 update:
   command: ./resolve-update.sh
 policy:

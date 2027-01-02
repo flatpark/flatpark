@@ -20,6 +20,26 @@ catalog:
       args: ["--filesystem=~/Projects"]
       detail:
         en: "Access the Projects folder directly."
+  # Test report: https://github.com/flatpark/flatpark/pull/1902
+  tested:
+    version: "1.1.25"
+    date: 2026-12-07
+    on: ["Private X11"]
+    results:
+      - feature: {en: "Open repository and inspect history", zh-Hans: "打开仓库及检查历史"}
+        result: works
+      - feature: {en: "Commit and push to test remote", zh-Hans: "提交并推送至测试远程仓库"}
+        result: works
+        note:
+          en: "Disposable local SSH remote used."
+          zh-Hans: "使用临时本地 SSH 远程仓库。"
+      - feature: {en: "Project persistence and second-instance handoff", zh-Hans: "项目持久化及第二实例转发"}
+        result: works
+      - feature: {en: "Restart after forced stop", zh-Hans: "强制停止后重启"}
+        result: partial
+        note:
+          en: "Stale lock prevented startup until cleared; no later FlatPark fix found."
+          zh-Hans: "残留锁阻止启动，清除后恢复；未找到后续 FlatPark 修复。"
 update:
   command: ./resolve-update.sh
 policy:

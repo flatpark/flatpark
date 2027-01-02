@@ -17,6 +17,30 @@ catalog:
     - 欧路词典
     - Offline Dictionary
     - Translation
+  # Test report: https://github.com/flatpark/flatpark/pull/1356; https://github.com/flatpark/flatpark/pull/1357
+  tested:
+    version: "26.9.1"
+    date: 2026-11-18
+    on: ["Fedora 45", "GNOME 51.1 Wayland via Xwayland", "x86_64"]
+    results:
+      - feature: {en: "Chinese text, tray and desktop integration", zh-Hans: "中文文字、托盘及桌面集成"}
+        result: works
+      - feature: {en: "Online word lookup and pronunciation", zh-Hans: "联网查词及发音"}
+        result: works
+      - feature: {en: "Account login", zh-Hans: "账户登录"}
+        result: works
+      - feature: {en: "Manual theme persistence", zh-Hans: "手动主题持久化"}
+        result: works
+      - feature: {en: "Wayland-session startup with inherited Qt settings", zh-Hans: "继承 Qt 设置时在 Wayland 会话启动"}
+        result: works
+        note:
+          en: "#1357 reproduced failure and verified launch with equivalent final XWayland settings."
+          zh-Hans: "#1357 复现失败并使用等效最终 XWayland 设置验证启动。"
+      - feature: {en: "Daily Sentence link", zh-Hans: "每日一句链接"}
+        result: broken
+        note:
+          en: "Opened an unavailable file handler on tested build; no later FlatPark fix found."
+          zh-Hans: "受测构建打开了不可用的文件处理程序；未找到后续 FlatPark 修复。"
 update:
   command: ./resolve-update.sh
 policy:
