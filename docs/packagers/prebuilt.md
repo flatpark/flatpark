@@ -33,12 +33,12 @@ ones.
 | `ayatana-stack` | `ayatana-v3` | GNOME 51 | 0.1 MB | libdbusmenu, ayatana-ido, libayatana-indicator, libayatana-appindicator: the tray library used by Tauri and other apps | archive | Apps with a tray icon, e.g. AeroFTP, DBX, Handy, Voquill, NyaTerm, Alma |
 | `appimage-tools` | `appimage-tools-v3` | fd 26.08 | 0.1 MB | `appimage-offset` and `unsquashfs`: open an AppImage without running it | extra-data | AppImage packages (e.g. Compass, Audacity, darktable, LosOS) and other SquashFS payloads (DaVinci Resolve, Stirling PDF); Strata runs `unsquashfs` for AppImage icons |
 | `mpv-stack` | `mpv-v3` | GNOME 51 | 1.5 MB | libmpv and the `mpv` player, with libass, libplacebo and libXpresent; Wayland, X11 and DRM output | extra-data | Nuvio, SubtitleEdit, PiliPlus, Mornye, Love Iwara |
-| `libxdo` | `libxdo-v2` | GNOME 51 | <0.1 MB | `libxdo.so.3` (xdotool 3.x) for X11 input automation (the enigo crate); not the `xdotool` CLI | extra-data | Vibe, NextAI Translator |
-| `ffmpeg-full` | `ffmpeg-full-v3` | GNOME 51 | 13.0 MB | FFmpeg 9.0 `ffmpeg`/`ffprobe` with x264, x265, LAME, Rubber Band, libass, VAAPI, NVENC; ships those codec libraries too, so one pin is enough | extra-data | SubtitleEdit, UU Remote Viewer, FFmpeg |
-| `tesseract` | `tesseract-v2` | GNOME 51 | 1.6 MB | Tesseract 5.5 OCR library and CLI; no language data | extra-data | SubtitleEdit, Stirling PDF, Filee |
-| `leptonica` | `leptonica-v2` | GNOME 51 | 1.2 MB | `libleptonica.so.6`, needed by `tesseract` | extra-data | SubtitleEdit, Stirling PDF, Filee |
-| `uchardet` | `uchardet-v2` | GNOME 51 | 0.1 MB | `libuchardet.so.0`, guesses a text file's encoding | extra-data | SubtitleEdit |
-| `sevenzip` | `sevenzip-v2` | GNOME 51 | 0.5 MB | 7-Zip `7zr`, `.7z` only (an app that unpacks other formats needs the full `7z`) | extra-data | SubtitleEdit |
+| `libxdo` | `libxdo-v3` | GNOME 51 | <0.1 MB | `libxdo.so.3` (xdotool 3.x) for X11 input automation (the enigo crate); not the `xdotool` CLI | extra-data | Vibe, NextAI Translator |
+| `ffmpeg-full` | `ffmpeg-full-v4` | GNOME 51 | 13.0 MB | FFmpeg 9.0 `ffmpeg`/`ffprobe` with x264, x265, LAME, Rubber Band, libass, VAAPI, NVENC; ships those codec libraries too, so one pin is enough | extra-data | SubtitleEdit, UU Remote Viewer, FFmpeg |
+| `tesseract` | `tesseract-v3` | GNOME 51 | 1.6 MB | Tesseract 5.5 OCR library and CLI; no language data | extra-data | SubtitleEdit, Stirling PDF, Filee |
+| `leptonica` | `leptonica-v3` | GNOME 51 | 1.2 MB | `libleptonica.so.6`, needed by `tesseract` | extra-data | SubtitleEdit, Stirling PDF, Filee |
+| `uchardet` | `uchardet-v3` | GNOME 51 | 0.1 MB | `libuchardet.so.0`, guesses a text file's encoding | extra-data | SubtitleEdit |
+| `sevenzip` | `sevenzip-v3` | GNOME 51 | 0.5 MB | 7-Zip `7zr`, `.7z` only (an app that unpacks other formats needs the full `7z`) | extra-data | SubtitleEdit |
 | `imagemagick` | `imagemagick-v1` | fd 26.08 | 2.5 MB | ImageMagick 7 `magick`/`convert` with LibRaw for camera RAW, plus LibRaw's `raw-identify`, `simple_dcraw`, `dcraw_emu`; statically linked, runs with no environment | extra-data | Strata |
 | `ffmpegthumbnailer` | `ffmpegthumbnailer-v1` | fd 26.08 | 0.1 MB | `ffmpegthumbnailer`, video thumbnails on the runtime's FFmpeg; statically linked, runs with no environment | extra-data | Strata |
 | `poppler-glib` | `poppler-glib-v2` | GNOME 51 | 1.5 MB | `libpoppler-glib.so.8` and `libpoppler`, PDF rendering for GLib apps | extra-data | Flux, Hylki, Inua, Ovenbird |
@@ -47,7 +47,7 @@ ones.
 | `opencv-imgproc` | `opencv-imgproc-v3` | fd 26.08 | 4.4 MB | OpenCV 4.13 core and imgproc | extra-data | WeMeet (loaded by the screen-share hook) |
 | `wemeet-screenshare-hook` | `wemeet-screenshare-hook-v2` | fd 26.08 | 0.1 MB | libportal and the XWayland screen-share hook | extra-data | WeMeet |
 | `openssl-4` | `openssl-4-v1` | fd 26.08 | 2.3 MB | `libssl.so.4` and `libcrypto.so.4` (OpenSSL 4.1) for payloads linked on an OpenSSL 4 host, plus its own `etc/openssl.cnf`: set `OPENSSL_CONF` to it, since the runtime's loads an engine OpenSSL 4 lacks and every TLS connection fails | extra-data | Mixtapes |
-| `krb5-gss` | `krb5-gss-v2` | fd 26.08 | 0.5 MB | `libgssapi_krb5.so.2` and its load-time closure, for a bundled Qt built with GSSAPI | extra-data | IBKR Desktop, Ely Office, Euro-Office, ITK-SNAP, NectarLink |
+| `krb5-gss` | `krb5-gss-v3` | fd 26.08 | 0.5 MB | `libgssapi_krb5.so.2` and its load-time closure, for a bundled Qt built with GSSAPI | extra-data | IBKR Desktop, Ely Office, Euro-Office, ITK-SNAP, NectarLink |
 | `libvips` | `libvips-v1` | fd 26.08 | 1.1 MB | libvips 8.17 linked against the runtime's GLib, for sharp before 0.33, whose own libvips carries a second GLib and aborts in Electron; JPEG, PNG, WebP, TIFF, GIF load only | extra-data | WPS协作 |
 | `noto-fonts` | `noto-fonts-v1` | any (`noarch`) | 11.2 MB | Noto Sans CJK Regular (`.ttc`, SC/TC/HK/JP/KR) and Noto Sans Regular, byte-identical to upstream, in `share/fonts` | extra-data | Apps whose toolkit builds its own font database (GPUI, Slint): Navop, FluxDown, Zedis, DBFlux, DBDelve, NyaTerm, MeatShell, Concat, Longbridge, bawkseek, Hydra, MarkVerse |
 
@@ -156,8 +156,9 @@ runs it, and a system-wide install runs that script with only the runtime's
 `/usr` and `/app/extra` visible. A copy in `/app/bin` passes a `--user` test
 and fails on a system install.
 
-Copy the current pin (URL, SHA-256 and size) from a package that already uses
-the stack, not from this page.
+For new packages, use the current published stack release for the runtime base.
+Verify the URL, SHA-256 and size for each supported architecture against the
+release assets rather than copying an older pin from an existing package.
 
 ### A stack per runtime base
 
