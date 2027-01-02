@@ -1,0 +1,75 @@
+id: me.pinlo.coffer
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: coffer
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --share=ipc
+  - --device=dri
+  # cloud, SFTP and REST targets
+  - --share=network
+  # SFTP keys from the SSH agent
+  - --socket=ssh-auth
+  # reads the selected folders and restores to the original location
+  - --filesystem=host
+  # repository passwords and storage keys
+  - --talk-name=org.freedesktop.secrets
+  # results of scheduled backups
+  - --talk-name=org.freedesktop.Notifications
+  # tray icon
+  - --talk-name=org.kde.StatusNotifierWatcher
+  # schedules are systemd user timers on the host
+  - --talk-name=org.freedesktop.Flatpak
+modules:
+  - name: coffer
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 coffer-wrapper /app/bin/coffer
+      - ln -s /app/extra/restic /app/bin/restic
+      - install -Dm644 me.pinlo.coffer.desktop /app/share/applications/me.pinlo.coffer.desktop
+      - install -Dm644 me.pinlo.coffer.metainfo.xml /app/share/metainfo/me.pinlo.coffer.metainfo.xml
+      - install -Dm644 me.pinlo.coffer.svg /app/share/icons/hicolor/scalable/apps/me.pinlo.coffer.svg
+      - install -Dm644 me.pinlo.coffer-symbolic.svg /app/share/icons/hicolor/symbolic/apps/me.pinlo.coffer-symbolic.svg
+    sources:
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: coffer-wrapper
+      - type: file
+        path: me.pinlo.coffer.desktop
+      - type: file
+        path: me.pinlo.coffer.metainfo.xml
+      - type: file
+        path: me.pinlo.coffer.svg
+      - type: file
+        path: me.pinlo.coffer-symbolic.svg
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: coffer.deb
+        only-arches:
+          - x86_64
+          - aarch64
+        url: https://github.com/MalteKiefer/coffer/releases/download/v1.0.0/coffer_1.0.0_all.deb
+        sha256: a6d3275eb7bc3014a9519eb4eb5cddba1203faff475e143356d3dcabc67aeb54
+        size: 73792
+      - type: extra-data
+        filename: restic.bz2
+        only-arches:
+          - x86_64
+        url: https://github.com/restic/restic/releases/download/v0.20.0/restic_0.20.0_linux_amd64.bz2
+        sha256: 0ccd9fa7885074a24603b051e01bf9bd8b5e45d6a1791e9d9887e9e9372107f7
+        size: 12639573
+      - type: extra-data
+        filename: restic.bz2
+        only-arches:
+          - aarch64
+        url: https://github.com/restic/restic/releases/download/v0.20.0/restic_0.20.0_linux_arm64.bz2
+        sha256: 1188daded239bccb5952a01d2ad33e77a0d3dc34f9d9fc1e7fdda618d44938ef
+        size: 11274882
+      # END MANAGED EXTRA-DATA
