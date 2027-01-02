@@ -1,0 +1,28 @@
+#!/bin/bash
+set -eu
+
+# River Pilot is a Tauri (WebKitGTK 4.1) app. apply_extra stages the upstream
+# Debian package's usr tree under /app/extra/river-pilot/usr. This runs the
+# window binary directly, like upstream's .deb desktop entry runs its
+# river-pilot-window launcher, but without that launcher's
+# RIVER_PILOT_HUB_COMMAND: under Flatpak, ~/.local/share/river-pilot is the
+# host's directory (home is visible), and the window must instead use its own
+# daemon and XDG directories inside the sandbox. The window starts
+# `river-pilot daemon start` from the same binary; that daemon keeps threads
+# running while the window is closed and lives in this app's sandbox.
+#
+# argv[0] is set to the app id, without an ai.river.pilot symlink on disk:
+# - GTK and WebKitGTK take WM_CLASS (StartupWMClass=ai.river.pilot) and the
+#   MPRIS name (org.mpris.MediaPlayer2.ai.river.pilot.…) from the program name,
+#   which is argv[0]'s basename.
+# - River Pilot treats a symlink or binary under any other name than
+#   river-pilot as a renamed side-by-side instance: it switches to an isolated
+#   profile, labels the window "ai.river.pilot" and bypasses
+#   tauri-plugin-single-instance. A bare argv[0] with a real path for
+#   /proc/self/exe keeps the default instance: the window title stays
+#   "River Pilot", data lives in the normal river-pilot folders, and
+#   ai.river.pilot.SingleInstance stays on the bus.
+#
+# No WEBKIT_* variable is exported here: WEBKIT_DISABLE_DMABUF_RENDERER is a
+# finish-arg so users can turn it off with the gpu-rendering override.
+exec -a ai.river.pilot /app/extra/river-pilot/usr/lib/river-pilot/river-pilot "$@"

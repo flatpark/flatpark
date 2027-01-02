@@ -1,0 +1,52 @@
+id: ai.river.pilot
+name: River Pilot
+summary: Desktop harness for teams of coding agents
+website: https://river.ai/pilot
+source_url: https://github.com/riverai-org/river-pilot
+developer:
+  type: organization
+  github: riverai-org
+build:
+  manifest: ai.river.pilot.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64, aarch64]
+catalog:
+  category: AI
+  subcategories: [coding-agents]
+  tags:
+    - AI
+    - Agents
+    - Coding
+    - Git
+    - Worktree
+    - SSH
+    - Tauri
+  optional_overrides:
+    - id: limit-home
+      title:
+        en: Only your project folders
+      detail:
+        en: "Replaces access to your whole home folder with ~/.claude and ~/.agents, where agent skills shared with the host live, ~/River Pilot, River Pilot's default working folder, and the folders you choose."
+      args: ["--nofilesystem=home", "--filesystem=~/.claude:create", "--filesystem=~/.agents:create", "--filesystem=~/River Pilot:create"]
+      input: folders
+    - id: gpu-rendering
+      title:
+        en: Try GPU rendering
+      detail:
+        en: "Re-enables WebKit's DMABUF renderer. Switch it off again if the window stays blank or black."
+      args: ["--env=WEBKIT_DISABLE_DMABUF_RENDERER=0"]
+  known_limitations:
+    - en: "The .deb is a package-manager build, so River Pilot's own updater is off and updates come with the Flatpak."
+    - en: "Hosts, git and shell commands run inside the sandbox; tools installed only on the host are not visible to agents unless they are in the SDK, under home, or installed for the app with mise."
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --filesystem=home
+      reason: >-
+        River Pilot is an AI agent app: a thread can touch whatever in your
+        home folder it needs, your projects, documents and the agents' own
+        settings, so it can read and change any file there, SSH keys and shell
+        startup files included.
