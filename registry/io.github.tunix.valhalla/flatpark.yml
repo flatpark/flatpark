@@ -19,6 +19,31 @@ catalog:
     - Wallpaper
     - GNOME
     - GTK
+  # Test report: https://github.com/flatpark/flatpark/pull/961
+  tested:
+    version: "1.6.0"
+    date: 2026-11-03
+    on: ["Headless VM (Xvfb)"]
+    results:
+      - feature: {en: "Application startup", zh-Hans: "应用启动"}
+        result: works
+        note:
+          en: "The window maps and is exposed over AT-SPI; window contents could not be visually confirmed."
+          zh-Hans: "窗口已映射并可通过 AT-SPI 访问；未目视确认窗口内容。"
+      - feature: {en: "Fetch wallpaper sources", zh-Hans: "获取壁纸源"}
+        result: works
+        note:
+          en: "The scheduler starts and fetches sources into the sandbox cache."
+          zh-Hans: "调度器启动并将壁纸源获取至沙箱缓存。"
+      - feature: {en: "Wallpaper portal request", zh-Hans: "壁纸 portal 请求"}
+        result: works
+        note:
+          en: "The app issued a real wallpaper portal request; the headless test could not verify wallpaper application on a desktop."
+          zh-Hans: "应用成功发出真实壁纸 portal 请求；无界面测试无法验证桌面壁纸是否实际生效。"
+      - feature: {en: "Single-instance behavior", zh-Hans: "单实例行为"}
+        result: works
+      - feature: {en: "Settings persistence", zh-Hans: "设置持久化"}
+        result: works
 update:
   command: ./resolve-update.sh
 upstream:

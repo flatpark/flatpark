@@ -62,6 +62,29 @@ catalog:
         en: "Turns off desktop notifications from outside the app."
         zh-Hans: "从应用外关闭桌面通知。"
       args: ["--no-talk-name=org.freedesktop.Notifications"]
+  # Test report: https://github.com/flatpark/flatpark/pull/355
+  tested:
+    version: "0.14.0"
+    date: 2026-09-17
+    on: ["x86_64"]
+    results:
+      - feature: {en: "Application window startup", zh-Hans: "应用窗口启动"}
+        result: works
+        note:
+          en: "The window maps and the graphics context initializes; the UI was not visually inspected."
+          zh-Hans: "窗口已映射，图形上下文成功初始化；未目视确认界面。"
+      - feature: {en: "WhatsApp transport connection", zh-Hans: "WhatsApp 传输连接"}
+        result: works
+        note:
+          en: "The session connects to the server and receives keepalive replies; account linking and messaging were not tested."
+          zh-Hans: "会话连接服务器并收到保活响应；未测试账号绑定和收发消息。"
+      - feature: {en: "Encrypted archive and keyring", zh-Hans: "加密归档及密钥环"}
+        result: works
+        note:
+          en: "The archive is encrypted and its key round-trips through Secret Service."
+          zh-Hans: "归档已加密，密钥可通过 Secret Service 成功写入并读回。"
+      - feature: {en: "Tray bus registration", zh-Hans: "托盘总线注册"}
+        result: works
 update:
   command: ./resolve-update.sh
 # The update sweep fetches this file from source_url's default branch and opens

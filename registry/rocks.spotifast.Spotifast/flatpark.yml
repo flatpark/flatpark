@@ -48,6 +48,37 @@ catalog:
   known_limitations:
     - en: "A sign-in saved by an older version of this package is not carried over; sign in again once."
       zh-Hans: "本包早期版本保存的登录状态不会保留，需要重新登录一次。"
+  # Test report: https://github.com/flatpark/flatpark/pull/594
+  tested:
+    version: "0.12.0"
+    date: 2026-10-10
+    on: ["Fedora 44 aarch64 (ThinkPad X13s, Adreno 690)", "x86_64 local install"]
+    results:
+      - feature: {en: "Application launch", zh-Hans: "应用启动"}
+        result: works
+        note:
+          en: "Tested on ARM64 and x86_64."
+          zh-Hans: "在 ARM64 和 x86_64 上测试。"
+      - feature: {en: "Spotify sign-in and persistence", zh-Hans: "Spotify 登录及状态持久化"}
+        result: works
+        note:
+          en: "On ARM64, tested before the app ID rename, sign-in survived quitting and relaunching."
+          zh-Hans: "在应用 ID 改名前的 ARM64 测试中，退出并重启后仍保持登录。"
+      - feature: {en: "Music playback", zh-Hans: "音乐播放"}
+        result: works
+        note:
+          en: "Local playback was tested on ARM64 before the app ID rename."
+          zh-Hans: "应用 ID 改名前在 ARM64 上测试了本地播放。"
+      - feature: {en: "Tray icon and MPRIS", zh-Hans: "托盘图标及 MPRIS"}
+        result: works
+        note:
+          en: "ARM64 media keys worked before the rename; x86_64 registered the tray and MPRIS names after the rename."
+          zh-Hans: "改名前 ARM64 媒体键可用；改名后 x86_64 成功注册托盘及 MPRIS 名称。"
+      - feature: {en: "Single-instance handoff", zh-Hans: "单实例交接"}
+        result: works
+        note:
+          en: "Checked on x86_64 after the ID rename."
+          zh-Hans: "应用 ID 改名后在 x86_64 上测试。"
 update:
   command: ./resolve-update.sh
 upstream:

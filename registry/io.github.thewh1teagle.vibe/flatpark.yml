@@ -25,6 +25,26 @@ catalog:
     - Captions
   known_limitations:
     - en: "Dictation into the focused application requires X11. Transcription still works on Wayland."
+  # Test report: https://github.com/flatpark/flatpark/pull/227
+  tested:
+    version: "3.0.23"
+    date: 2026-08-18
+    on: ["Hyprland Wayland", "Intel Arc, Mesa Vulkan"]
+    results:
+      - feature: {en: "Launch on Wayland", zh-Hans: "在 Wayland 下启动"}
+        result: works
+      - feature: {en: "Download and use Whisper model", zh-Hans: "下载并使用 Whisper 模型"}
+        result: works
+      - feature: {en: "Transcribe video", zh-Hans: "转录视频"}
+        result: works
+        note:
+          en: "Extracted audio from MP4 with FFmpeg and returned correct transcription using Vulkan."
+          zh-Hans: "通过 FFmpeg 从 MP4 提取音频，并使用 Vulkan 返回正确转录文本。"
+      - feature: {en: "Microphone recording and live transcription", zh-Hans: "麦克风录音及实时转录"}
+        result: works
+        note:
+          en: "Reported working after merge, including Chinese."
+          zh-Hans: "合并后的测试报告通过，包括中文。"
 update:
   command: ./resolve-update.sh
 policy:

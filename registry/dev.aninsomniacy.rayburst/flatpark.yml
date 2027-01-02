@@ -53,6 +53,23 @@ catalog:
       zh-Hans: "应用内更新不可用：它会原地替换程序文件，而只读的 Flatpak 安装不允许这样做。"
     - en: "Proxy auto-detection cannot read the host's GNOME proxy settings from inside the sandbox, so set a proxy explicitly in the app's own network settings if you need one."
       zh-Hans: "代理自动检测在沙盒里读不到宿主机的 GNOME 代理设置，需要代理时请在应用自己的网络设置里显式填写。"
+  # Test report: https://github.com/flatpark/flatpark/pull/363
+  tested:
+    version: "4.0.0-beta.2"
+    date: 2026-09-19
+    results:
+      - feature: {en: "Application window", zh-Hans: "应用窗口"}
+        result: works
+      - feature: {en: "Aria2 Next engine startup", zh-Hans: "Aria2 Next 引擎启动"}
+        result: works
+        note:
+          en: "The engine starts; actual downloads were not exercised."
+          zh-Hans: "引擎成功启动；未测试实际下载。"
+      - feature: {en: "Tray library initialization", zh-Hans: "托盘库初始化"}
+        result: works
+        note:
+          en: "The Ayatana tray stack loads; actual tray interaction was not verified."
+          zh-Hans: "Ayatana 托盘组件成功加载；未验证实际托盘交互。"
 update:
   command: ./resolve-update.sh
 policy:

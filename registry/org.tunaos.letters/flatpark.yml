@@ -21,6 +21,45 @@ catalog:
     - WordProcessor
     - Document
     - GNOME
+  # Test report: https://github.com/flatpark/flatpark/pull/1031
+  # Follow-up: upstream #2063 is included in the current v2.1.150 pin.
+  tested:
+    version: "2.1.0"
+    date: 2026-11-07
+    on: ["x86_64", "GNOME 51 runtime", "X11 test display and native Wayland"]
+    results:
+      - feature: {en: "Launch on Wayland and X11", zh-Hans: "在 Wayland 及 X11 下启动"}
+        result: works
+        note:
+          en: "The maintainer tested the newer main artifact attached to the v2.1.0 release."
+          zh-Hans: "维护者测试的是附在 v2.1.0 release 上的较新主分支构建。"
+      - feature: {en: "Open DOCX and render formatting", zh-Hans: "打开 DOCX 并渲染格式"}
+        result: works
+        note:
+          en: "Headings, bold, italic and CJK text rendered correctly."
+          zh-Hans: "标题、粗体、斜体及中日韩文本正常渲染。"
+      - feature: {en: "Edit and save DOCX", zh-Hans: "编辑并保存 DOCX"}
+        result: works
+        note:
+          en: "Saved in place; text and original bold/italic formatting were preserved."
+          zh-Hans: "原地保存成功；文本及原粗体、斜体格式得以保留。"
+      - feature: {en: "Open Markdown", zh-Hans: "打开 Markdown"}
+        result: works
+        note:
+          en: "Headings, emphasis and lists rendered."
+          zh-Hans: "标题、强调和列表正常渲染。"
+      - feature: {en: "Spell-check dictionary loading", zh-Hans: "拼写检查词典加载"}
+        result: works
+        note:
+          en: "The runtime dictionary loaded and the checker ran. Underlines were fixed upstream in #2063 after this test; the current FlatPark pin includes the fix, but a new hand test is not recorded."
+          zh-Hans: "运行时词典加载正常，检查器运行。测试后上游 #2063 修复下划线；当前 FlatPark 固定版本包含修复，但无新的手动测试记录。"
+      - feature: {en: "Settings and recent-file persistence", zh-Hans: "设置及最近文件持久化"}
+        result: works
+        note:
+          en: "Stored zoom applied after restart; its label did not reflect the value."
+          zh-Hans: "重启后应用已保存的缩放值，但标签未显示正确数值。"
+      - feature: {en: "Single-instance file handoff", zh-Hans: "单实例文件交接"}
+        result: works
 update:
   command: ./resolve-update.sh
 # The update sweep fetches this file from source_url's default branch and opens

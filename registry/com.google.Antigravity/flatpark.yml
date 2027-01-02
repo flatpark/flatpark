@@ -31,6 +31,33 @@ catalog:
         en: "Gives the agents read-only access to the keys and config in ~/.ssh on your system."
         zh-Hans: "让智能体以只读方式使用宿主机 ~/.ssh 里的密钥和配置。"
       args: ["--filesystem=~/.ssh:ro"]
+  # Test report: https://github.com/flatpark/flatpark/pull/1702; https://github.com/flatpark/flatpark/issues/1704
+  tested:
+    version: "2.36.0"
+    date: 2026-12-02
+    on: ["Fedora Silverblue 44, GNOME 50 Wayland", "GNOME Boxes VM, x86_64"]
+    results:
+      - feature: {en: "Launch and render", zh-Hans: "启动及渲染"}
+        result: works
+      - feature: {en: "Google sign-in and browser callback", zh-Hans: "Google 登录及浏览器回调"}
+        result: works
+      - feature: {en: "Git inside the sandbox", zh-Hans: "沙箱内 Git"}
+        result: works
+        note:
+          en: "The agent initialized a repo, committed, read its history and showed a diff without host command permission."
+          zh-Hans: "无需主机命令权限，agent 成功初始化仓库、提交、查阅历史及差异。"
+      - feature: {en: "Python script execution", zh-Hans: "执行 Python 脚本"}
+        result: works
+        note:
+          en: "The agent ran a Python script inside the sandbox."
+          zh-Hans: "agent 在沙箱内成功运行 Python 脚本。"
+      - feature: {en: "Compile and run C program", zh-Hans: "编译并运行 C 程序"}
+        result: works
+        note:
+          en: "GCC built and ran a small program without host command permission."
+          zh-Hans: "无需主机命令权限，GCC 成功编译并执行小程序。"
+      - feature: {en: "Reopen project after restart", zh-Hans: "重启后重新打开项目"}
+        result: works
 update:
   command: ./resolve-update.sh
 policy:

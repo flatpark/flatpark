@@ -30,6 +30,29 @@ catalog:
         en: "Lets you drag files in from a host file manager and reach footage outside Videos without the file chooser, by giving Concat read and write access to your whole home folder. By default only your Videos folder is readable and writable; anything else goes through the file chooser."
         zh-Hans: "让 Concat 读写整个主目录，以便从宿主机的文件管理器拖入文件，或不经文件选择器直接使用 Videos 以外的素材。默认只能读写 Videos 文件夹，其他文件都要经文件选择器打开。"
       args: ["--filesystem=home"]
+  # Test report: https://github.com/flatpark/flatpark/pull/452
+  # Follow-up: https://github.com/jub0t/Concat/issues/153 (closed as fixed).
+  tested:
+    version: "0.2.4"
+    date: 2026-09-28
+    on: ["Hyprland Wayland", "Intel Lunar Lake, Mesa 26.2"]
+    results:
+      - feature: {en: "Launch on Hyprland Wayland", zh-Hans: "在 Hyprland Wayland 下启动"}
+        result: works
+      - feature: {en: "Chinese UI text", zh-Hans: "中文界面文本"}
+        result: works
+      - feature: {en: "Import footage through portal", zh-Hans: "通过 portal 导入视频素材"}
+        result: works
+      - feature: {en: "Timeline preview", zh-Hans: "时间轴预览"}
+        result: works
+        note:
+          en: "Footage played during the test. The intermittent flicker was subsequently marked fixed in upstream issue #153; the FlatPark package was not retested."
+          zh-Hans: "测试期间素材可播放。后续上游 issue #153 将间歇性闪烁标记为已修复；FlatPark 包未重新测试。"
+      - feature: {en: "Export and play result", zh-Hans: "导出并播放结果"}
+        result: works
+        note:
+          en: "The exported file played correctly."
+          zh-Hans: "导出的文件可以正常播放。"
 update:
   command: ./resolve-update.sh
 policy:

@@ -39,6 +39,30 @@ catalog:
   known_limitations:
     - en: "Launching emulators that are installed as Flatpaks is unavailable."
       zh-Hans: "无法启动以 Flatpak 安装的模拟器。"
+  # Test report: https://github.com/flatpark/flatpark/pull/2118
+  # Earlier Hydra 4 UMU/controller packaging problems addressed by #1657; superseded by the Hydra 5 repackage and tests in #2118.
+  tested:
+    version: "5.0.2"
+    date: 2026-12-15
+    on: ["x86_64", "Hyprland, private Xwayland display"]
+    results:
+      - feature: {en: "Launch and render home page", zh-Hans: "启动及渲染首页"}
+        result: works
+        note:
+          en: "Tested after Hydra 5 replaced the previous Electron launcher."
+          zh-Hans: "在 Hydra 5 替换旧 Electron 启动器后测试。"
+      - feature: {en: "Chinese UI rendering", zh-Hans: "中文界面渲染"}
+        result: works
+        note:
+          en: "Regular and bold CJK text rendered."
+          zh-Hans: "普通及粗体中日韩文本正常渲染。"
+      - feature: {en: "Tray registration", zh-Hans: "托盘注册"}
+        result: works
+      - feature: {en: "Legendary, UMU and 7-Zip startup", zh-Hans: "Legendary、UMU 及 7-Zip 启动"}
+        result: works
+        note:
+          en: "The tools run; game downloads, gameplay and physical gamepads were not retested on Hydra 5."
+          zh-Hans: "工具可运行；Hydra 5 未重新测试游戏下载、游玩及实体手柄。"
 update:
   command: ./resolve-update.sh
 policy:

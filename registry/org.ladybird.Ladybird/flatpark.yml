@@ -39,6 +39,31 @@ catalog:
         en: "Lets web pages use gamepads, by giving the browser access to input devices."
         zh-Hans: "让网页可以使用手柄，为此会开放输入设备给浏览器。"
       args: ["--device=input"]
+  # Test report: https://github.com/flatpark/flatpark/pull/1545
+  tested:
+    version: "2026.47.7"
+    date: 2026-11-24
+    on: ["Xwayland test display", "Wayland desktop"]
+    results:
+      - feature: {en: "X11 and native Wayland launch", zh-Hans: "X11 及 Wayland 原生启动"}
+        result: works
+      - feature: {en: "First run and web browsing", zh-Hans: "首次启动及网页浏览"}
+        result: works
+        note:
+          en: "The welcome page and Wikipedia rendered on X11."
+          zh-Hans: "欢迎页和维基百科在 X11 上正常渲染。"
+      - feature: {en: "Download file", zh-Hans: "下载文件"}
+        result: works
+        note:
+          en: "A downloaded file landed in Downloads."
+          zh-Hans: "下载文件保存至下载目录。"
+      - feature: {en: "Settings persistence and restart", zh-Hans: "设置持久化及重启"}
+        result: works
+        note:
+          en: "Settings survived a clean restart; relaunch also succeeded after forced termination."
+          zh-Hans: "正常重启后设置保留；强制终止后也能成功启动。"
+      - feature: {en: "Open URL in running browser", zh-Hans: "在运行中的浏览器打开网址"}
+        result: works
 update:
   command: ./resolve-update.sh
 # The update sweep fetches this file from source_url's default branch and opens

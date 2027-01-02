@@ -31,6 +31,24 @@ catalog:
   known_limitations:
     - en: "Plugins built for your distribution link against its libraries, not the Flatpak runtime's, and may fail to load; the org.freedesktop.LinuxAudio.Plugins extensions from Flathub are built for the runtime."
       zh-Hans: "为发行版编译的插件链接的是发行版的库而不是 Flatpak runtime 的，可能加载失败；Flathub 上的 org.freedesktop.LinuxAudio.Plugins 扩展是为 runtime 编译的。"
+  # Test report: https://github.com/flatpark/flatpark/pull/591
+  tested:
+    version: "0.3.0"
+    date: 2026-10-09
+    on: ["x86_64", "Wayland"]
+    results:
+      - feature: {en: "Demo window on Wayland", zh-Hans: "Wayland 下的示例窗口"}
+        result: works
+        note:
+          en: "The Edit window rendered the demo session."
+          zh-Hans: "编辑窗口正常渲染示例会话。"
+      - feature: {en: "PipeWire audio client", zh-Hans: "PipeWire 音频客户端"}
+        result: works
+        note:
+          en: "The demo reported audio on and a client appeared in PipeWire; audible playback was not explicitly verified."
+          zh-Hans: "示例显示音频已开启，PipeWire 中出现客户端；未明确验证实际听到声音。"
+      - feature: {en: "CLI startup", zh-Hans: "命令行启动"}
+        result: works
 update:
   command: ./resolve-update.sh
 # The update sweep fetches this file from source_url's default branch and opens

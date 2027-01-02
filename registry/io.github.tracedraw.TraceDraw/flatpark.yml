@@ -21,6 +21,39 @@ catalog:
     - Page Layout
     - CorelDRAW
     - Rust
+  # Test report: https://github.com/flatpark/flatpark/pull/1046
+  tested:
+    version: "0.41.0"
+    date: 2026-11-07
+    on: ["x86_64", "Hyprland Xwayland and native Wayland", "Intel GPU"]
+    results:
+      - feature: {en: "Launch on Xwayland and Wayland", zh-Hans: "在 Xwayland 及 Wayland 启动"}
+        result: works
+        note:
+          en: "Native Wayland testing was limited to startup and window class."
+          zh-Hans: "Wayland 原生测试仅覆盖启动及窗口类。"
+      - feature: {en: "Open and save CDR", zh-Hans: "打开并保存 CDR"}
+        result: works
+        note:
+          en: "CDR renders and saving to Documents writes to the host."
+          zh-Hans: "CDR 正常渲染，保存到文档目录会写入主机。"
+      - feature: {en: "Open file through file forwarding", zh-Hans: "通过文件转发打开文件"}
+        result: works
+        note:
+          en: "Opened a CDR outside Documents."
+          zh-Hans: "成功打开文档目录以外的 CDR。"
+      - feature: {en: "Recover edits after crash", zh-Hans: "崩溃后恢复编辑"}
+        result: works
+        note:
+          en: "Recovery restored the last drawing edits after forced termination."
+          zh-Hans: "强制终止后，恢复功能还原了图纸最后的编辑内容。"
+      - feature: {en: "Settings and recent files persistence", zh-Hans: "设置及最近文件持久化"}
+        result: works
+      - feature: {en: "File conversion (CLI)", zh-Hans: "文件转换（命令行）"}
+        result: works
+        note:
+          en: "Converted SVG to PNG, PDF, CDR and TDRAW, and CDR to PNG."
+          zh-Hans: "成功将 SVG 转换为 PNG、PDF、CDR、TDRAW，并将 CDR 转换为 PNG。"
 update:
   command: ./resolve-update.sh
 policy:

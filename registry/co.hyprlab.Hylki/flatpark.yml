@@ -30,6 +30,39 @@ catalog:
         en: "Installs Hylki’s GNOME Files (Nautilus) extension."
         zh-Hans: "安装 Hylki 的 GNOME Files（Nautilus）扩展。"
       args: ["--talk-name=org.gnome.Nautilus", "--filesystem=xdg-data/nautilus-python/extensions:create"]
+  # Test report: https://github.com/flatpark/flatpark/pull/1007
+  tested:
+    version: "1.47.1"
+    date: 2026-11-05
+    on: ["Ubuntu", "Xvfb with real session bus"]
+    results:
+      - feature: {en: "Fresh-profile setup wizard", zh-Hans: "首次使用设置向导"}
+        result: works
+        note:
+          en: "The language, account-form and privacy pages complete; real account sync was not tested."
+          zh-Hans: "语言、账号表单及隐私各页面均可完成；未测试真实邮箱同步。"
+      - feature: {en: "Demo mailbox and HTML reader", zh-Hans: "演示邮箱及 HTML 邮件阅读"}
+        result: works
+        note:
+          en: "Sample plain-text and HTML messages render using the WebKit sub-sandbox."
+          zh-Hans: "样例纯文本及 HTML 邮件在 WebKit 子沙箱中正常渲染。"
+      - feature: {en: "Settings persistence", zh-Hans: "设置持久化"}
+        result: works
+        note:
+          en: "Sender-logo and conversation-view settings survive restart."
+          zh-Hans: "发件人标志及会话视图设置在重启后保留。"
+      - feature: {en: "German UI translation", zh-Hans: "德语界面翻译"}
+        result: works
+      - feature: {en: "Single-instance handoff", zh-Hans: "单实例交接"}
+        result: works
+        note:
+          en: "A second launch exits and leaves one application bus owner."
+          zh-Hans: "再次启动正常退出，仅保留一个应用总线所有者。"
+      - feature: {en: "Restart service activation", zh-Hans: "重启服务激活"}
+        result: works
+        note:
+          en: "The D-Bus service successfully started its helper; an actual new window could not be confirmed because the headless D-Bus activation environment had no DISPLAY."
+          zh-Hans: "D-Bus 服务成功启动辅助进程；由于无界面 D-Bus 激活环境没有 DISPLAY，未确认实际重启窗口。"
 update:
   command: ./resolve-update.sh
 # The update sweep fetches this file from source_url's default branch and opens

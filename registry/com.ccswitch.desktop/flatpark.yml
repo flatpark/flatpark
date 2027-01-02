@@ -23,6 +23,24 @@ catalog:
   known_limitations:
     - en: "Launch at login is unavailable."
       zh-Hans: "无法在登录时自动启动。"
+  # Test report: https://github.com/flatpark/flatpark/pull/23
+  tested:
+    version: "3.16.3"
+    date: 2026-06-22
+    on: ["x86_64", "Wayland host"]
+    results:
+      - feature: {en: "Launch and render window", zh-Hans: "启动及渲染窗口"}
+        result: works
+      - feature: {en: "Read existing provider configurations", zh-Hans: "读取已有服务商配置"}
+        result: works
+        note:
+          en: "The app accesses the scoped Claude, Codex, Gemini, OpenCode and OpenClaw configuration paths."
+          zh-Hans: "应用可访问限定范围的 Claude、Codex、Gemini、OpenCode 及 OpenClaw 配置路径。"
+      - feature: {en: "System tray and provider menu", zh-Hans: "系统托盘及服务商菜单"}
+        result: works
+        note:
+          en: "The tray menu works without a startup panic."
+          zh-Hans: "托盘菜单正常运行，启动未崩溃。"
 update:
   command: ./resolve-update.sh
 # The update sweep fetches this file from source_url's default branch and opens

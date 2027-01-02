@@ -24,6 +24,22 @@ catalog:
   host_setup:
     - en: "Set up pcscd with the CCID driver on the host and enable your user’s p11-kit-server.socket."
       zh-Hans: "请在宿主机上配置带 CCID 驱动的 pcscd，并启用当前用户的 p11-kit-server.socket。"
+  # Test report: https://github.com/flatpark/flatpark/pull/903
+  tested:
+    version: "0.1.0"
+    date: 2026-10-30
+    on: ["Bluefin", "GD Burti SafeSign token", "SerproID cloud certificate"]
+    results:
+      - feature: {en: "Launch and driver status", zh-Hans: "启动及驱动状态"}
+        result: works
+        note:
+          en: "The installed package showed the three drivers, token and system connection as active."
+          zh-Hans: "已安装的软件包显示三个驱动、令牌及系统连接处于活动状态。"
+      - feature: {en: "Digital signing in PJeOffice Pro", zh-Hans: "在 PJeOffice Pro 中进行数字签名"}
+        result: works
+        note:
+          en: "Signing via the installed FlatPark package was verified; other clients were tested with the same upstream release tree, not explicitly this package."
+          zh-Hans: "已验证通过 FlatPark 包进行签名；其他客户端是在相同上游版本文件上测试，未明确确认使用本包。"
 update:
   command: ./resolve-update.sh
 upstream:

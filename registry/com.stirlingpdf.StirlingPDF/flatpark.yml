@@ -56,6 +56,25 @@ catalog:
       zh-Hans: "应用内更新器无法替换已打包的版本，因此新的上游版本通过 Flatpak 更新送达。"
     - en: "With default permissions, the local HTTP API is reachable only from inside the sandbox."
       zh-Hans: "默认权限下，本地 HTTP API 只能从沙盒内访问。"
+  # Test report: https://github.com/flatpark/flatpark/pull/369
+  tested:
+    version: "2.14.3"
+    date: 2026-09-19
+    results:
+      - feature: {en: "Launch desktop and local engine", zh-Hans: "启动桌面界面及本地引擎"}
+        result: works
+      - feature: {en: "Open PDF, run operation and export", zh-Hans: "打开 PDF、执行操作并导出"}
+        result: works
+        note:
+          en: "A PDF was opened by hand, sidebar tools were selected, an operation ran and the result exported."
+          zh-Hans: "手动打开 PDF，切换侧栏工具，执行操作并导出结果。"
+      - feature: {en: "Data persistence", zh-Hans: "数据持久化"}
+        result: works
+      - feature: {en: "Clean engine shutdown", zh-Hans: "引擎正常关闭"}
+        result: works
+        note:
+          en: "Closing the window terminates the local engine."
+          zh-Hans: "关闭窗口后本地引擎进程终止。"
 update:
   command: ./resolve-update.sh
   review: "bundles Debian/RPM/wheel libraries beside upstream's build; a new version can need different ones"

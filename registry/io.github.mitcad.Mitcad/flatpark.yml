@@ -28,6 +28,22 @@ catalog:
         en: "This package works offline and sets MITCAD_NO_UPDATE_CHECK=1, so no update request is made; updates arrive through Flatpak. This grants network access, which Insert › Component from Web needs, and turns the update check back on, including Help › Check for Updates."
         zh-Hans: "本包可离线使用，并设置了 MITCAD_NO_UPDATE_CHECK=1，因此不会发出任何更新请求；更新通过 Flatpak 送达。打开这项会开放网络访问（“插入 › 从 Web 获取组件”需要），并重新启用更新检查，包括“帮助 › 检查更新”。"
       args: ["--share=network", "--env=MITCAD_NO_UPDATE_CHECK=0"]
+  # Test report: https://github.com/flatpark/flatpark/pull/1297
+  tested:
+    version: "0.64.0"
+    date: 2026-11-16
+    on: ["x86_64"]
+    results:
+      - feature: {en: "Start page and new design", zh-Hans: "开始页面及新建设计"}
+        result: works
+        note:
+          en: "The new design shows the 3D grid, origin and view cube; saving was not tested."
+          zh-Hans: "新建设计显示 3D 网格、原点和视图立方体；未测试保存。"
+      - feature: {en: "CLI startup", zh-Hans: "命令行启动"}
+        result: works
+        note:
+          en: "The version command reports 0.64.0."
+          zh-Hans: "版本命令输出 0.64.0。"
 update:
   command: ./resolve-update.sh
 policy:
