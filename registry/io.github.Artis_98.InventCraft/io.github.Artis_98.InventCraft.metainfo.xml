@@ -25,6 +25,8 @@
       <li>Printing through the system CUPS service: <code>flatpak override --user --socket=cups io.github.Artis_98.InventCraft</code></li>
     </ul>
     <p>On aarch64, static simulation is unavailable: upstream does not bundle the Netgen mesher or the PyAMG solver for ARM Linux, so the solver check reports that simulation is unavailable. Modeling, assemblies, drawings, sheet metal and CAM work on both architectures.</p>
+    <p>MCP for AI agents: the automatic setup (Preferences &gt; AI, or <code>--mcp setup</code>) writes the Flatpak-internal executable path into the client configuration, which a host MCP client cannot start. Configure the client manually instead with the command <code>flatpak</code> and the arguments <code>run io.github.Artis_98.InventCraft --mcp --host headless --tools all --allow-dir &lt;project folder&gt;</code>.</p>
+    <p>Known upstream v0.7.0 issues, with fixes planned for 0.7.1: on cutting sheets keep Lead in / out at 0, because with a lead the cut enters a hole through the part; and Convert Mesh can turn two blind holes with a very thin wall between them into a faulty body without a warning.</p>
     <p>Sending a part directly to a slicer installed on the host (Send to Slicer) is not available inside the sandbox; export the part as 3MF, STL or STEP and open it in the slicer instead. On the host, serial access for a CNC controller needs your user in the serial group (usually dialout) and a 3Dconnexion SpaceMouse needs the 3Dconnexion udev rule.</p>
   </description>
   <launchable type="desktop-id">io.github.Artis_98.InventCraft.desktop</launchable>
