@@ -1,0 +1,42 @@
+id: io.github.wesley_young.cecilia
+name: Cecilia
+summary: Desktop QQ client built on Electron
+website: https://github.com/Wesley-Young/Cecilia
+source_url: https://github.com/Wesley-Young/Cecilia
+developer:
+  type: person
+  github: Wesley-Young
+build:
+  manifest: io.github.wesley_young.cecilia.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64]
+catalog:
+  category: Communication
+  subcategories: [chat]
+  tags:
+    - QQ
+    - Chat
+    - Messaging
+    - InstantMessaging
+    - Electron
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        Cecilia is an Electron app: it encrypts saved login credentials and
+        signing-service tokens with Electron's safeStorage, whose key is kept in
+        the system keyring (GNOME Keyring and other Secret Service keyrings).
+    - permission: --talk-name=org.kde.kwalletd5
+      reason: >-
+        Cecilia is an Electron app: it encrypts saved login credentials and
+        signing-service tokens with Electron's safeStorage, whose key is kept in
+        the system keyring (KWallet on KDE Plasma 5).
+    - permission: --talk-name=org.kde.kwalletd6
+      reason: >-
+        Cecilia is an Electron app: it encrypts saved login credentials and
+        signing-service tokens with Electron's safeStorage, whose key is kept in
+        the system keyring (KWallet on KDE Plasma 6).
