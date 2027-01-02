@@ -20,6 +20,35 @@ catalog:
       args: ["--filesystem=~/.config/google-chrome:ro"]
       detail:
         en: "Import a native Google Chrome profile."
+  # Test report: https://github.com/flatpark/flatpark/pull/1158
+  tested:
+    version: "0.52.1.1"
+    date: 2026-11-12
+    on: ["Xwayland", "Native Wayland", "GNOME portals"]
+    results:
+      - feature: {en: "Browser launch and onboarding", zh-Hans: "浏览器启动及首次配置"}
+        result: works
+      - feature: {en: "Bundled MCP browser navigation", zh-Hans: "内置 MCP 浏览器导航"}
+        result: works
+        note:
+          en: "The agent opened, read and navigated pages."
+          zh-Hans: "agent 成功打开、读取及导航网页。"
+      - feature: {en: "Upload and save through file portals", zh-Hans: "通过文件 portal 上传及保存"}
+        result: works
+        note:
+          en: "User-selected paths outside Downloads and their contents verified."
+          zh-Hans: "验证下载目录以外用户选择的路径及文件内容。"
+      - feature: {en: "Notifications", zh-Hans: "通知"}
+        result: works
+      - feature: {en: "MPRIS registration", zh-Hans: "MPRIS 注册"}
+        result: works
+        note:
+          en: "A silent WAV registered the media session; audible output was not tested."
+          zh-Hans: "静音 WAV 成功注册媒体会话；未测试实际声音。"
+      - feature: {en: "Settings and agent data persistence", zh-Hans: "设置及 agent 数据持久化"}
+        result: works
+      - feature: {en: "Single-instance handoff", zh-Hans: "单实例交接"}
+        result: works
 update:
   command: ./resolve-update.sh
 policy:

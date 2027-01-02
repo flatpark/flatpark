@@ -29,6 +29,28 @@ catalog:
         zh-Hans: "如果无法检测到 CUDA，可授予对所有设备的访问权限，包括摄像头及 USB 设备。"
   known_limitations:
     - en: "The Python model-conversion tools are not included."
+  # Test report: https://github.com/flatpark/flatpark/pull/1253
+  tested:
+    version: "b12359"
+    date: 2026-11-15
+    on: ["CPU test host", "NVIDIA GeForce RTX user test"]
+    results:
+      - feature: {en: "Download and load GGUF model", zh-Hans: "下载并加载 GGUF 模型"}
+        result: works
+      - feature: {en: "CPU CLI and server inference", zh-Hans: "CPU 命令行及服务推理"}
+        result: works
+      - feature: {en: "Cached model reuse offline", zh-Hans: "离线复用缓存模型"}
+        result: works
+      - feature: {en: "CUDA device discovery and inference", zh-Hans: "CUDA 设备识别及推理"}
+        result: works
+        note:
+          en: "User confirmed CUDA0 and GPU offloading on an NVIDIA GeForce RTX host."
+          zh-Hans: "用户确认 NVIDIA GeForce RTX 主机上的 CUDA0 及 GPU 卸载推理正常。"
+      - feature: {en: "GPU-backed browser interface", zh-Hans: "GPU 后端浏览器界面"}
+        result: works
+        note:
+          en: "User confirmed GPU server and browser tests passed."
+          zh-Hans: "用户确认 GPU 服务及浏览器测试通过。"
 update:
   command: ./resolve-update.sh
   # The version's first number moves on every release, so it is no sign of a

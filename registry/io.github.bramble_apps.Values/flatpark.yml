@@ -20,6 +20,24 @@ catalog:
     - Rust
   known_limitations:
     - en: "Equations, Speak and web video playback are unavailable because their external tools are not in the runtime."
+  # Test report: https://github.com/flatpark/flatpark/pull/1384
+  tested:
+    version: "0.5.2"
+    date: 2026-11-19
+    on: ["Private Xwayland display"]
+    results:
+      - feature: {en: "Launch spreadsheet", zh-Hans: "启动表格应用"}
+        result: works
+      - feature: {en: "Open Numbers document and render chart", zh-Hans: "打开 Numbers 文档并渲染图表"}
+        result: works
+        note:
+          en: "The file was opened via document portal forwarding; saving was not tested."
+          zh-Hans: "通过文档 portal 转发打开文件；未测试保存。"
+      - feature: {en: "Printer discovery", zh-Hans: "打印机发现"}
+        result: works
+        note:
+          en: "The host printer was listed; no print job sent."
+          zh-Hans: "成功列出主机打印机；未发送打印任务。"
 update:
   command: ./resolve-update.sh
 policy:

@@ -33,6 +33,29 @@ catalog:
         en: "Reuse host SSH keys and the SSH agent for tunnels."
   known_limitations:
     - en: "ODBC connections and AWS Systems Manager tunnels are unavailable."
+  # Test report: https://github.com/flatpark/flatpark/pull/2047
+  tested:
+    version: "0.8.1"
+    date: 2026-12-12
+    on: ["x86_64", "Private X display", "Real desktop"]
+    results:
+      - feature: {en: "Launch and cursor rendering", zh-Hans: "启动及光标渲染"}
+        result: works
+      - feature: {en: "SQLite file through portal", zh-Hans: "通过 portal 打开 SQLite 文件"}
+        result: works
+      - feature: {en: "PostgreSQL connection and queries", zh-Hans: "PostgreSQL 连接及查询"}
+        result: works
+      - feature: {en: "Edit and write table cell", zh-Hans: "编辑并写入表格单元格"}
+        result: works
+      - feature: {en: "Save connection password", zh-Hans: "保存连接密码"}
+        result: works
+      - feature: {en: "SSH host trust persistence", zh-Hans: "SSH 主机信任持久化"}
+        result: works
+        note:
+          en: "A local test sshd saved and re-used its host key; full remote tunnel not tested."
+          zh-Hans: "本地测试 sshd 保存并复用主机密钥；未测试完整远程隧道。"
+      - feature: {en: "Connections and settings persist", zh-Hans: "连接及设置持久化"}
+        result: works
 update:
   command: ./resolve-update.sh
 policy:

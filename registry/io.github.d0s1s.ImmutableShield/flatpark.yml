@@ -17,6 +17,24 @@ catalog:
   subcategories: [system-tools]
   tags: [Security, Hardening, Bluefin, Immutable, Firewall]
   upstream_approved: true
+  # Test report: https://github.com/flatpark/flatpark/pull/2249; https://github.com/flatpark/flatpark/pull/2309
+  tested:
+    version: "0.8.7"
+    date: 2026-12-18
+    on: ["Bluefin Dakota", "GNOME 51 Wayland"]
+    results:
+      - feature: {en: "Launch and dark appearance", zh-Hans: "启动及深色外观"}
+        result: works
+        note:
+          en: "Tested under the former app ID; the 0.9.0 rename was not separately hand-tested."
+          zh-Hans: "在旧应用 ID 下测试；0.9.0 改名未单独手动测试。"
+      - feature: {en: "Status inspection and dry-run preview", zh-Hans: "状态检查及预览"}
+        result: works
+      - feature: {en: "Apply and reset managed configuration", zh-Hans: "应用及重置受管配置"}
+        result: works
+        note:
+          en: "Authenticated apply and reset were tested; original firewall state restored. Some runtime changes require a reboot."
+          zh-Hans: "已测试授权应用及重置，恢复原防火墙状态；部分运行时更改需要重启。"
 update:
   command: ./resolve-update.sh
 policy:

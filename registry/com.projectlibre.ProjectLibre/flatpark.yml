@@ -17,6 +17,25 @@ catalog:
       args: ["--share=network"]
       detail:
         en: "Enable optional registration and update checks."
+  # Test report: https://github.com/flatpark/flatpark/pull/1018
+  tested:
+    version: "1.9.8"
+    date: 2026-11-06
+    on: ["Private Xwayland display"]
+    results:
+      - feature: {en: "Launch and create project", zh-Hans: "启动及创建项目"}
+        result: works
+      - feature: {en: "Edit tasks and render Gantt bars", zh-Hans: "编辑任务及渲染甘特图"}
+        result: works
+      - feature: {en: "Save and reopen native POD", zh-Hans: "保存及重新打开原生 POD"}
+        result: works
+      - feature: {en: "Export Microsoft Project XML", zh-Hans: "导出 Microsoft Project XML"}
+        result: partial
+        note:
+          en: "Export contains task names and durations, but reopening that XML showed an empty task view. No later FlatPark fix found."
+          zh-Hans: "导出包含任务名称及工期，但重新打开该 XML 时任务视图为空；未找到后续 FlatPark 修复。"
+      - feature: {en: "Settings persistence", zh-Hans: "设置持久化"}
+        result: works
 update:
   command: ./resolve-update.sh
 policy:

@@ -25,6 +25,31 @@ catalog:
       args: ["--filesystem=home"]
       detail:
         en: "Access photos elsewhere in your home folder."
+  # Test report: https://github.com/flatpark/flatpark/pull/1114
+  tested:
+    version: "5.6.2"
+    date: 2026-11-10
+    on: ["Arch Hyprland", "Intel Lunar Lake iGPU", "Private Xwayland"]
+    results:
+      - feature: {en: "Launch and lighttable", zh-Hans: "启动及光台界面"}
+        result: works
+      - feature: {en: "Download and run AI denoise model", zh-Hans: "下载及运行 AI 降噪模型"}
+        result: works
+        note:
+          en: "CPU denoise preview ran on a Canon CR2."
+          zh-Hans: "在 Canon CR2 上成功运行 CPU 降噪预览。"
+      - feature: {en: "RAW development export", zh-Hans: "RAW 显影导出"}
+        result: works
+        note:
+          en: "CLI exported the CR2 to a 1200 px JPEG."
+          zh-Hans: "通过命令行将 CR2 导出为 1200 像素 JPEG。"
+      - feature: {en: "Settings, models and image persistence", zh-Hans: "设置、模型及图像持久化"}
+        result: works
+      - feature: {en: "OpenCL on test Intel GPU", zh-Hans: "测试 Intel GPU 上的 OpenCL"}
+        result: partial
+        note:
+          en: "The runtime found rusticl but the kernels failed to compile on the tested Intel GPU. CPU fallback worked; no later FlatPark OpenCL retest found."
+          zh-Hans: "运行时找到 rusticl，但在受测 Intel GPU 上内核编译失败。CPU 回退正常；未找到后续 FlatPark OpenCL 重测。"
 update:
   command: ./resolve-update.sh
 policy:

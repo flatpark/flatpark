@@ -14,6 +14,25 @@ catalog:
   tags: [Paint, Drawing, Animation]
   known_limitations:
     - en: "PDF import is unavailable because Poppler tools are not bundled."
+  # Test report: https://github.com/flatpark/flatpark/pull/1644
+  tested:
+    version: "0.0.8-beta"
+    date: 2026-11-28
+    on: ["x86_64", "X11 with llvmpipe"]
+    results:
+      - feature: {en: "Create canvas and draw", zh-Hans: "新建画布及绘制"}
+        result: works
+      - feature: {en: "Layers and visibility", zh-Hans: "图层及可见性"}
+        result: works
+      - feature: {en: "Reopen artwork after restart", zh-Hans: "重启后重新打开作品"}
+        result: works
+      - feature: {en: "Open PNG through document portal", zh-Hans: "通过文档 portal 打开 PNG"}
+        result: works
+      - feature: {en: "FFmpeg encoding and decoding", zh-Hans: "FFmpeg 编码及解码"}
+        result: works
+        note:
+          en: "H.264 MP4 round trip passed; graphical time-lapse export was not tested."
+          zh-Hans: "H.264 MP4 往返测试通过；未测试图形界面延时摄影导出。"
 update:
   command: ./resolve-update.sh
 policy:

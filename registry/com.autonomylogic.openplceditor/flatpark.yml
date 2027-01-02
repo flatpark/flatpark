@@ -24,6 +24,36 @@ catalog:
       args: ["--filesystem=~/Arduino:ro"]
       detail:
         en: "Read existing Arduino sketchbook libraries."
+  # Test report: https://github.com/flatpark/flatpark/pull/836
+  tested:
+    version: "4.3.2"
+    date: 2026-10-25
+    on: ["x86_64", "Private X11", "Hyprland native Wayland"]
+    results:
+      - feature: {en: "Launch and project editor", zh-Hans: "启动及项目编辑器"}
+        result: works
+        note:
+          en: "Native Wayland was verified on a real desktop in a follow-up test."
+          zh-Hans: "后续实际桌面测试确认 Wayland 原生运行。"
+      - feature: {en: "Create, edit and save project", zh-Hans: "创建、编辑及保存项目"}
+        result: works
+      - feature: {en: "Project and settings persistence", zh-Hans: "项目及设置持久化"}
+        result: works
+      - feature: {en: "Compile and run software PLC simulator", zh-Hans: "编译及运行软件 PLC 仿真器"}
+        result: works
+        note:
+          en: "Verified on a disposable software counter test, not physical hardware."
+          zh-Hans: "使用临时软件计数器测试验证，未测试实体硬件。"
+      - feature: {en: "Runtime connection and debugging", zh-Hans: "运行时连接及调试"}
+        result: works
+        note:
+          en: "Tested against a local disposable container with a sample counter project."
+          zh-Hans: "使用本地临时容器及示例计数器项目测试。"
+      - feature: {en: "CLI debug session", zh-Hans: "命令行调试会话"}
+        result: partial
+        note:
+          en: "Commands work within one sandbox; independent invocations lose the session. No later FlatPark fix for this was found."
+          zh-Hans: "同一沙箱内命令正常；独立调用会丢失会话。未找到后续 FlatPark 修复记录。"
 update:
   command: ./resolve-update.sh
 policy:

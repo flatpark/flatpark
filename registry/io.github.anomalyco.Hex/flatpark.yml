@@ -17,6 +17,21 @@ catalog:
   tags: [Dictation, Accessibility, Speech, Speech to Text, Voice Typing]
   known_limitations:
     - en: "On Wayland, bind a desktop shortcut to flatpak run io.github.anomalyco.Hex dictation toggle; on GNOME and KDE, paste with Ctrl+V. Launch at login is unavailable."
+  # Test report: https://github.com/flatpark/flatpark/pull/1490
+  tested:
+    version: "3.4.0"
+    date: 2026-11-22
+    on: ["x86_64", "Private X11 display", "Virtual microphone"]
+    results:
+      - feature: {en: "Offline dictation and paste", zh-Hans: "离线听写及粘贴"}
+        result: works
+        note:
+          en: "Synthetic speech transcribed and pasted into a separate text field."
+          zh-Hans: "合成语音成功转录并粘贴至独立文本框。"
+      - feature: {en: "Dictation history persistence", zh-Hans: "听写历史持久化"}
+        result: works
+      - feature: {en: "Launch and single instance", zh-Hans: "启动及单实例"}
+        result: works
 update:
   command: ./resolve-update.sh
   review: "bundles Debian/RPM/wheel libraries beside upstream's build; a new version can need different ones"
