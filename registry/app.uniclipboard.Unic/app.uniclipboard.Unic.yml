@@ -1,0 +1,45 @@
+id: app.uniclipboard.Unic
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: uniclipboard
+separate-locales: false
+finish-args:
+  # Pairing, device discovery and encrypted transfers.
+  - --share=network
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # Clipboard feedback and the desktop tray.
+  - --socket=pulseaudio
+  - --talk-name=org.kde.StatusNotifierWatcher
+modules:
+  - name: uniclipboard
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 uniclipboard-wrapper /app/bin/uniclipboard
+      - install -Dm644 app.uniclipboard.Unic.desktop /app/share/applications/app.uniclipboard.Unic.desktop
+      - install -Dm644 app.uniclipboard.Unic.metainfo.xml /app/share/metainfo/app.uniclipboard.Unic.metainfo.xml
+      - install -Dm644 app.uniclipboard.Unic.svg /app/share/icons/hicolor/scalable/apps/app.uniclipboard.Unic.svg
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: uniclipboard.deb
+        only-arches:
+          - x86_64
+        url: https://github.com/UniClipboard/UniClipboard/releases/download/desktop/v2.9.0-build.8/uniclipboard-2.9.0-build.8-linux-amd64.deb
+        sha256: a9c95fdafbd13d3f1eac3b067b9bbf4bb35b4c4a3b42ad7d3da55cc736896a79
+        size: 68021668
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: uniclipboard-wrapper
+      - type: file
+        path: app.uniclipboard.Unic.desktop
+      - type: file
+        path: app.uniclipboard.Unic.metainfo.xml
+      - type: file
+        path: app.uniclipboard.Unic.svg
