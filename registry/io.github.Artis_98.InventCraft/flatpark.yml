@@ -1,0 +1,94 @@
+id: io.github.Artis_98.InventCraft
+name: InventCraft
+summary: Free parametric 3D CAD for parts, assemblies and drawings
+website: https://ic.iiteg.com
+source_url: https://github.com/Artis-98/inventcraft
+developer:
+  type: person
+  github: Artis-98
+build:
+  manifest: io.github.Artis_98.InventCraft.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64, aarch64]
+catalog:
+  category: Graphics
+  subcategories: [cad-bim]
+  upstream_approved: false
+  tags:
+    - CAD
+    - 3D
+    - Parametric
+    - Assembly
+    - Sheet Metal
+    - STEP
+    - STL
+    - 3MF
+    - CNC
+  host_setup:
+    - en: "A CNC controller on a USB serial port needs your user in the serial group (usually dialout) on the host; a 3Dconnexion SpaceMouse needs the 3Dconnexion udev rule on the host."
+      zh-Hans: "通过 USB 串口连接的 CNC 控制器需要宿主机上的用户属于串口用户组（通常是 dialout）；3Dconnexion SpaceMouse 需要宿主机上安装 3Dconnexion 的 udev 规则。"
+  optional_overrides:
+    - id: hardware-devices
+      title:
+        en: CNC controllers and SpaceMouse
+        zh-Hans: CNC 控制器与 SpaceMouse
+      detail:
+        en: "Connect to CNC controllers on USB serial ports and read 3Dconnexion SpaceMouse devices through hidraw. Grants access to all devices, not only these; ordinary modelling needs none of it."
+        zh-Hans: "连接 USB 串口的 CNC 控制器，并通过 hidraw 读取 3Dconnexion SpaceMouse。此选项授予所有设备访问权限，而不仅是这些设备；普通建模不需要此权限。"
+      args: ["--device=all"]
+    - id: ai-keyring
+      title:
+        en: AI Chat key in the system keyring
+        zh-Hans: 将 AI Chat 密钥保存在系统密钥环
+      detail:
+        en: "Let the optional AI Chat keep its Anthropic API key in the system keyring (GNOME Keyring and other Secret Service keyrings). Without it the key is held only until InventCraft closes."
+        zh-Hans: "允许可选的 AI Chat 将其 Anthropic API 密钥保存在系统密钥环（GNOME Keyring 等 Secret Service 密钥环）中。不开启时，密钥仅在 InventCraft 关闭前保留。"
+      args: ["--talk-name=org.freedesktop.secrets"]
+    - id: home-files
+      title:
+        en: Files anywhere in your home folder
+        zh-Hans: 主文件夹任意位置的文件
+      detail:
+        en: "Open and save models and referenced files anywhere under your home folder."
+        zh-Hans: "打开并保存主文件夹任意位置的模型及其引用的文件。"
+      args: ["--filesystem=home"]
+    - id: removable-drives
+      title:
+        en: Files on removable drives
+        zh-Hans: 可移动设备上的文件
+      detail:
+        en: "Open and save models on USB sticks, SD cards and external drives."
+        zh-Hans: "打开并保存 U 盘、SD 卡和外接硬盘上的模型。"
+      args: ["--filesystem=/media", "--filesystem=/run/media"]
+    - id: socket-cups
+      title:
+        en: Printing with CUPS
+        zh-Hans: 使用 CUPS 打印
+      detail:
+        en: "Print drawings through the system CUPS service."
+        zh-Hans: "通过系统 CUPS 服务打印工程图。"
+      args: ["--socket=cups"]
+  known_limitations:
+    - en: "On aarch64, static simulation is unavailable: upstream does not bundle the Netgen mesher or the PyAMG solver for ARM Linux, so the solver check reports that simulation is unavailable. Modeling, assemblies, drawings, sheet metal and CAM work on both architectures."
+      zh-Hans: "在 aarch64 上无法使用静态仿真：上游没有为 ARM Linux 打包 Netgen 网格生成器或 PyAMG 求解器，因此求解器检查会提示仿真不可用。建模、装配、工程图、钣金和 CAM 在两种架构上均可用。"
+    - en: "The automatic MCP setup (Preferences > AI, or --mcp setup) writes the Flatpak-internal executable path into the client configuration; a host MCP client cannot start that path. Configure the client manually instead: command `flatpak`, arguments `run io.github.Artis_98.InventCraft --mcp --host headless --tools all --allow-dir <project folder>`."
+      zh-Hans: "自动 MCP 设置（首选项 > AI 或 --mcp setup）会把 Flatpak 内部的可执行文件路径写入客户端配置，宿主机上的 MCP 客户端无法启动该路径。请改为手动配置客户端：命令 `flatpak`，参数 `run io.github.Artis_98.InventCraft --mcp --host headless --tools all --allow-dir <项目文件夹>`。"
+    - en: "Upstream v0.7.0 cutting-sheet bug: keep Lead in / out at 0. With a lead, the cut enters a hole through the part. Upstream plans the fix for 0.7.1."
+      zh-Hans: "上游 v0.7.0 的板材切割问题：请将 Lead in / out 保持为 0。设置引入线时，切割会穿过零件进入孔内。上游计划在 0.7.1 修复。"
+    - en: "Upstream v0.7.0 Convert Mesh bug: two blind holes with a very thin wall between them can come out as a faulty body without a warning. Upstream plans the fix for 0.7.1."
+      zh-Hans: "上游 v0.7.0 的 Convert Mesh 问题：两个相隔极薄壁的盲孔可能在没有警告的情况下生成有缺陷的实体。上游计划在 0.7.1 修复。"
+    - en: "Send to Slicer cannot start a slicer installed on the host inside the sandbox; export the part as 3MF, STL or STEP and open it in the slicer instead."
+      zh-Hans: "在沙盒内， Send to Slicer 无法启动宿主机上安装的切片软件；请改为将零件导出为 3MF、STL 或 STEP，再在切片软件中打开。"
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions: []
+# InventCraft asks GitHub and its own feed on every start whether a newer
+# release exists. That flag is Qt's settings file, seeded only when absent.
+packaging:
+  - kind: seeded-config
+    detail:
+      en: "On first launch, turns off InventCraft's automatic startup update check; Flatpak delivers updates instead. An existing settings file is left as it is."
+      zh-Hans: "首次启动时关闭 InventCraft 的自动启动更新检查，改由 Flatpak 负责更新。已有的设置文件保持原样。"
