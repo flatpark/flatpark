@@ -60,6 +60,40 @@ catalog:
   known_limitations:
     - en: "JACK through PipeWire requires a compatible JACK client library in addition to socket access; this package does not supply that library."
       zh-Hans: "通过 PipeWire 使用 JACK，除了 socket 访问外还需要兼容的 JACK 客户端库；本包不提供该库。"
+  # Test report: https://github.com/flatpark/flatpark/pull/929
+  tested:
+    version: "4.0.1"
+    date: 2026-11-01
+    on: ["x86_64", "GNOME desktop, private Xwayland"]
+    results:
+      - feature: {en: "Launch and project window", zh-Hans: "启动及项目窗口"}
+        result: works
+      - feature: {en: "Import WAV and edit", zh-Hans: "导入 WAV 及编辑"}
+        result: works
+        note:
+          en: "Imported generated audio, cut/pasted and saved."
+          zh-Hans: "导入生成的音频，剪切粘贴并保存。"
+      - feature: {en: "Save and reopen AUP4", zh-Hans: "保存并重新打开 AUP4"}
+        result: works
+      - feature: {en: "Export WAV", zh-Hans: "导出 WAV"}
+        result: works
+        note:
+          en: "Exported non-zero 44.1 kHz 16-bit mono audio."
+          zh-Hans: "成功导出非零采样的 44.1 kHz 16 位单声道音频。"
+      - feature: {en: "Playback and microphone streams", zh-Hans: "播放及麦克风音频流"}
+        result: works
+        note:
+          en: "PipeWire-Pulse streams were observed; audio quality was not assessed."
+          zh-Hans: "观察到 PipeWire-Pulse 音频流；未评估声音质量。"
+      - feature: {en: "LV2 plug-in playback", zh-Hans: "LV2 插件播放"}
+        result: works
+        note:
+          en: "MDA Ambience loaded and ran during playback."
+          zh-Hans: "MDA Ambience 插件成功加载并在播放时运行。"
+      - feature: {en: "Theme and state persistence", zh-Hans: "主题及状态持久化"}
+        result: works
+      - feature: {en: "Single-instance handoff", zh-Hans: "单实例交接"}
+        result: works
 update:
   command: ./resolve-update.sh
 policy:

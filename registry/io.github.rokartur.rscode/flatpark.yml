@@ -20,6 +20,29 @@ catalog:
     - Editor
     - VS Code Alternative
   upstream_approved: true
+  # Test report: https://github.com/flatpark/flatpark/pull/2125; https://github.com/flatpark/flatpark/pull/2771
+  tested:
+    version: "1.151.0.6"
+    date: 2026-12-30
+    on: ["Hyprland Wayland, x86_64", "Debian trixie, Flatpak 1.16.6"]
+    results:
+      - feature: {en: "Application ID migration", zh-Hans: "应用 ID 迁移"}
+        result: works
+        note:
+          en: "The local EOL rebase installed the new ID, removed the old one and moved application data. Plain Flatpak does not migrate overrides; rpak gained support afterwards."
+          zh-Hans: "本地 EOL rebase 安装新 ID、移除旧 ID 并迁移应用数据。普通 Flatpak 不迁移 override；rpak 后续增加了支持。"
+      - feature: {en: "CLI startup after migration", zh-Hans: "迁移后命令行启动"}
+        result: works
+      - feature: {en: "Native Wayland and webviews", zh-Hans: "Wayland 原生窗口及 WebView"}
+        result: works
+        note:
+          en: "The original 1.150.0.1 package in #2125 rendered Welcome, Markdown preview and extension details; not retested visually after the ID rename."
+          zh-Hans: "原始 #2125 的 1.150.0.1 包正常渲染欢迎页、Markdown 预览及扩展详情；改名后未重新目视测试。"
+      - feature: {en: "Extension installation and sandbox tools", zh-Hans: "安装扩展及沙箱工具"}
+        result: works
+        note:
+          en: "On 1.150.0.1 before the ID rename, Open VSX install and Git, SSH push, Python, GCC and mise worked."
+          zh-Hans: "改名前的 1.150.0.1 中 Open VSX 扩展安装、Git、SSH push、Python、GCC 及 mise 均可用。"
 update:
   command: ./resolve-update.sh
 policy:

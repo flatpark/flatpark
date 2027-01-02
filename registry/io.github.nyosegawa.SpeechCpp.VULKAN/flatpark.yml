@@ -26,6 +26,30 @@ catalog:
       args: ["--socket=pulseaudio"]
       detail:
         en: "Enable microphone recording and audio playback."
+  # Test report: https://github.com/flatpark/flatpark/pull/1234
+  tested:
+    version: "0.11.0"
+    date: 2026-11-15
+    on: ["Virtual test host CPU fallback", "User's Vulkan host"]
+    results:
+      - feature: {en: "Model download and file-upload transcription", zh-Hans: "模型下载及上传文件转录"}
+        result: works
+      - feature: {en: "Voice activity detection", zh-Hans: "语音活动检测"}
+        result: works
+      - feature: {en: "Text-to-speech playback and WAV export", zh-Hans: "文本转语音播放及 WAV 导出"}
+        result: works
+      - feature: {en: "Custom voice reference, recording and reload", zh-Hans: "自定义语音参考、录音及重新加载"}
+        result: works
+        note:
+          en: "Synthetic microphone used; physical microphone not tested."
+          zh-Hans: "使用模拟麦克风；未测试物理麦克风。"
+      - feature: {en: "Model and voice persistence", zh-Hans: "模型及语音持久化"}
+        result: works
+      - feature: {en: "Vulkan execution", zh-Hans: "Vulkan 运行"}
+        result: works
+        note:
+          en: "Confirmed by user; automated inference used CPU fallback."
+          zh-Hans: "用户确认；自动推理测试使用 CPU 回退。"
 update:
   command: ./resolve-update.sh
 policy:

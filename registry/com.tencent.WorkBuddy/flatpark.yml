@@ -32,6 +32,25 @@ catalog:
   known_limitations:
     - en: "Agent shell commands cannot run with WorkBuddy’s built-in sandbox enabled: inside Flatpak the agent's command tool cannot start and reports a lost connection. Open Settings, Security Center and turn \"Sandbox security\" off; commands then run normally, confined by this package's Flatpak permissions. Chat, documents and any task that does not shell out work either way."
       zh-Hans: "开启 WorkBuddy 自带的沙盒时，智能体无法运行 shell 命令：在 Flatpak 里命令工具无法启动，只会报连接丢失。打开“设置 › 安全中心”，关闭“沙盒安全”即可；命令随后正常运行，并受本包的 Flatpak 权限约束。聊天、文档以及不需要执行命令的任务不受影响。"
+  # Test report: https://github.com/flatpark/flatpark/pull/328
+  tested:
+    version: "5.5.4.38151288-1ca4889a"
+    date: 2026-09-09
+    results:
+      - feature: {en: "Launch and CJK text", zh-Hans: "启动及中日韩文本"}
+        result: works
+      - feature: {en: "Tray bus registration", zh-Hans: "托盘总线注册"}
+        result: works
+      - feature: {en: "Sign-in and agent task", zh-Hans: "登录及 agent 任务"}
+        result: works
+        note:
+          en: "A real task completed with the built-in sandbox disabled."
+          zh-Hans: "关闭内置沙箱后成功完成真实任务。"
+      - feature: {en: "Sign-in persistence", zh-Hans: "登录状态持久化"}
+        result: partial
+        note:
+          en: "Persistence after relaunch was not observed on the tested build, even with a temporary home grant. Later #2329 grants home by default, but no WorkBuddy sign-in retest was recorded."
+          zh-Hans: "受测版本在重启后未观察到登录状态保留，即使临时授予主目录权限。后续 #2329 默认授予主目录权限，但未记录 WorkBuddy 登录重测。"
 update:
   command: ./resolve-update.sh
 policy:

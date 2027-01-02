@@ -30,6 +30,28 @@ catalog:
         en: "Gives Resolve access to Blackmagic USB control panels and licence keys."
         zh-Hans: "让 Resolve 访问 Blackmagic 的 USB 控制台和许可证密钥。"
       args: ["--device=usb"]
+  # Test report: https://github.com/flatpark/flatpark/pull/741
+  # Old file-argument rejection fixed in the current v0.0.14 installer (accepts positional files); portal chmod fix: https://github.com/night199uk/resolve-flatpak/pull/69.
+  tested:
+    version: "0.0.4"
+    date: 2026-10-19
+    on: ["Headless test environment", "GPU desktop (maintainer follow-up)"]
+    results:
+      - feature: {en: "Installer launch and edition selection", zh-Hans: "启动安装器及选择版本"}
+        result: works
+        note:
+          en: "The installer opens and distinguishes free and Studio editions; the full Resolve installation and launch were not completed."
+          zh-Hans: "安装器可打开并区分免费版和 Studio 版；未完成 Resolve 本体安装及启动。"
+      - feature: {en: "Installer download initiation", zh-Hans: "启动安装包下载"}
+        result: works
+        note:
+          en: "A valid registration form returned a download link and the download began; full download and install were not confirmed."
+          zh-Hans: "有效的注册表单返回下载链接并开始下载；未确认完整下载及安装。"
+      - feature: {en: "Read local installer through file portal", zh-Hans: "通过文件 portal 读取安装包"}
+        result: works
+        note:
+          en: "The original test could read the selected .run. The subsequent installer fix tolerates a read-only portal grant; a complete local installation was not tested."
+          zh-Hans: "原测试可读取所选 .run 文件。后续安装器修复了 portal 只读授权处理；未测试完整本地安装。"
 update:
   command: ./resolve-update.sh
 # The update sweep fetches this file from source_url's default branch and opens

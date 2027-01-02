@@ -36,6 +36,32 @@ catalog:
     - Wayland
     - OCR
     - Recording
+  # Test report: https://github.com/flatpark/flatpark/pull/416
+  tested:
+    version: "0.1.53"
+    date: 2026-09-22
+    on: ["Hyprland Wayland"]
+    results:
+      - feature: {en: "Launch and enumerate displays", zh-Hans: "启动及枚举显示器"}
+        result: works
+        note:
+          en: "Tested on the older Qt build; the later Rust rewrite in #1278 was not hand-retested in that PR."
+          zh-Hans: "旧 Qt 构建中测试；后续 #1278 的 Rust 重写版在该 PR 中未进行新的手动测试。"
+      - feature: {en: "Full-resolution screenshot through portal", zh-Hans: "通过 portal 全分辨率截图"}
+        result: works
+        note:
+          en: "The tested Qt build saved a 2560×1600 image to Pictures."
+          zh-Hans: "受测 Qt 构建将 2560×1600 图像保存至图片目录。"
+      - feature: {en: "Selection overlay and history", zh-Hans: "选择遮罩及历史"}
+        result: works
+        note:
+          en: "The tested version rendered its overlay, settings and history windows."
+          zh-Hans: "受测版本正常渲染选择遮罩、设置及历史窗口。"
+      - feature: {en: "Clipboard access", zh-Hans: "剪贴板访问"}
+        result: works
+        note:
+          en: "The tested version copied through wl-copy and read the result on the host."
+          zh-Hans: "受测版本通过 wl-copy 复制并在主机读回。"
 update:
   command: ./resolve-update.sh
 # The update sweep fetches this file from source_url's default branch and opens

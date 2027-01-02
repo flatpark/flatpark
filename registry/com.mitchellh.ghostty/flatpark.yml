@@ -20,6 +20,27 @@ catalog:
   tags:
     - Terminal
     - Ghostty
+  # Test report: https://github.com/flatpark/flatpark/pull/1853
+  tested:
+    version: "r47560701018a1-aa4b46bdc"
+    date: 2026-12-05
+    on: ["x86_64", "Ubuntu 24.04, headless Sway"]
+    results:
+      - feature: {en: "Launch terminal window", zh-Hans: "启动终端窗口"}
+        result: works
+        note:
+          en: "The earlier pre-1.4.0 installed build drew a window."
+          zh-Hans: "较早的 pre-1.4.0 已安装构建正常显示窗口。"
+      - feature: {en: "Host login shell and terminfo", zh-Hans: "主机登录 shell 及 terminfo"}
+        result: works
+        note:
+          en: "Earlier installed build ran host commands and infocmp; later patched 1.4.0 OCI build spawned the host shell on Ohio, but final FlatPark install was not retested."
+          zh-Hans: "较早已安装构建运行主机命令及 infocmp；后续打补丁的 1.4.0 OCI 构建在 Ohio 上成功启动主机 shell，但未重测最终 FlatPark 安装包。"
+      - feature: {en: "Host configuration and relaunch", zh-Hans: "主机配置及重启"}
+        result: works
+        note:
+          en: "Verified on the earlier installed build."
+          zh-Hans: "在较早的已安装构建中验证。"
 update:
   command: ./resolve-update.sh
 # The update sweep fetches this file from source_url's default branch and opens

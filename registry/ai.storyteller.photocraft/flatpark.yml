@@ -37,6 +37,24 @@ catalog:
         en: "Open files by path on USB sticks, SD cards and external drives, including from the command line."
         zh-Hans: "按路径打开 U 盘、SD 卡和外接硬盘上的文件，包括从命令行打开。"
       args: ["--filesystem=/media", "--filesystem=/run/media"]
+  # Test report: https://github.com/flatpark/flatpark/pull/550
+  tested:
+    version: "0.2.0"
+    date: 2026-10-06
+    on: ["x86_64", "Wayland", "X11"]
+    results:
+      - feature: {en: "Native Wayland window", zh-Hans: "Wayland 原生窗口"}
+        result: works
+      - feature: {en: "X11 fallback", zh-Hans: "X11 回退"}
+        result: works
+        note:
+          en: "The PSD opens from the command line, and the canvas, layers and panels render."
+          zh-Hans: "通过命令行打开 PSD，画布、图层和面板正常渲染。"
+      - feature: {en: "PNG to layered PSD (CLI)", zh-Hans: "PNG 转分层 PSD（命令行）"}
+        result: works
+        note:
+          en: "The converter writes the PSD and the info command reads its layer tree."
+          zh-Hans: "转换生成 PSD，info 命令可读取图层树。"
 update:
   command: ./resolve-update.sh
 # The update sweep fetches this file from source_url's default branch and opens

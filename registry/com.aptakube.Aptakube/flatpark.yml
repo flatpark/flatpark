@@ -23,6 +23,21 @@ catalog:
   host_setup:
     - en: "For clusters that use exec authentication, install the supported credential helper named in your kubeconfig on the host. See About for the list of forwarded commands."
       zh-Hans: "对于使用 exec 身份验证的集群，请在宿主机上安装 kubeconfig 中指定的受支持凭据辅助程序。支持转发的命令列表见“关于”。"
+  # Test report: https://github.com/flatpark/flatpark/pull/91
+  tested:
+    version: "1.18.4"
+    date: 2026-07-10
+    on: ["Real Wayland session", "Local kind cluster"]
+    results:
+      - feature: {en: "Native Wayland launch and kubeconfig loading", zh-Hans: "原生 Wayland 启动及 kubeconfig 加载"}
+        result: works
+      - feature: {en: "Connect to local Kubernetes cluster", zh-Hans: "连接本地 Kubernetes 集群"}
+        result: works
+        note:
+          en: "Isolated kubeconfig and test credential helper; real managed-cloud cluster untested."
+          zh-Hans: "使用隔离 kubeconfig 及测试凭据辅助程序；未测试真实托管云集群。"
+      - feature: {en: "Host credential helper and kubectl integration", zh-Hans: "宿主凭据辅助程序及 kubectl 集成"}
+        result: works
 update:
   command: ./resolve-update.sh
 policy:

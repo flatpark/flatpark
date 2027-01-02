@@ -20,6 +20,61 @@ catalog:
   host_setup:
     - en: "Install the upstream GNOME pointer extension to use the global drag gesture on GNOME Wayland."
       zh-Hans: "在 GNOME Wayland 中使用全局拖动手势前，请安装上游提供的 GNOME 指针扩展。"
+  # Test report: https://github.com/flatpark/flatpark/pull/948
+  tested:
+    version: "2.2.0"
+    date: 2026-11-02
+    on: ["Software rendering (llvmpipe)", "Private Xwayland display", "Native Wayland"]
+    results:
+      - feature: {en: "Native Wayland and X11 fallback", zh-Hans: "Wayland 原生及 X11 回退"}
+        result: works
+        note:
+          en: "Verified both display paths after the final default change; hardware GPU rendering was not tested."
+          zh-Hans: "最终默认设置更改后验证了两种显示路径；未测试硬件 GPU 渲染。"
+      - feature: {en: "GUI image conversion", zh-Hans: "图形界面图片转换"}
+        result: works
+        note:
+          en: "PNG converted to WebP and JPEG, with verified output and history."
+          zh-Hans: "PNG 成功转换为 WebP 及 JPEG，并验证输出与历史记录。"
+      - feature: {en: "CLI document, audio and archive conversions", zh-Hans: "命令行文档、音频及归档转换"}
+        result: works
+        note:
+          en: "PNG→JPG, CSV→XLSX, TXT→PDF, Markdown→DOCX, WAV→MP3 and PNG→ZIP succeeded."
+          zh-Hans: "PNG→JPG、CSV→XLSX、TXT→PDF、Markdown→DOCX、WAV→MP3 及 PNG→ZIP 均成功。"
+      - feature: {en: "File chooser portal", zh-Hans: "文件选择器 portal"}
+        result: works
+        note:
+          en: "An image outside Downloads was selected and converted; saving the result to Downloads persisted on the host."
+          zh-Hans: "成功选择并转换下载目录以外的图片；结果保存到主机下载目录。"
+      - feature: {en: "Drag files into app", zh-Hans: "将文件拖入应用"}
+        result: works
+        note:
+          en: "A host Nautilus file was dragged into the drop zone and converted successfully."
+          zh-Hans: "主机 Nautilus 文件拖入接收区域后成功转换。"
+      - feature: {en: "Global gesture conversion", zh-Hans: "全局手势转换"}
+        result: partial
+        note:
+          en: "The X11 hook recognized the file and opened its ring, but release onto a format was not verified. GNOME Wayland requires the upstream pointer extension (see host setup)."
+          zh-Hans: "X11 钩子识别文件并打开环形菜单，但未验证释放到格式后的转换。GNOME Wayland 需要上游指针扩展（见主机设置）。"
+      - feature: {en: "Optional conversion engines", zh-Hans: "可选转换引擎"}
+        result: works
+        note:
+          en: "Downloaded Pandoc, FFmpeg and calibre, then verified Markdown→ODT, WAV→FLAC and EPUB→MOBI output."
+          zh-Hans: "下载 Pandoc、FFmpeg 和 calibre 后，验证 Markdown→ODT、WAV→FLAC 及 EPUB→MOBI 输出。"
+      - feature: {en: "OCR on images and PDFs", zh-Hans: "图片及 PDF OCR"}
+        result: works
+        note:
+          en: "English OCR produced searchable PDFs, TXT and DOCX; an offline rerun reused cached models."
+          zh-Hans: "英文 OCR 成功生成可搜索 PDF、TXT 及 DOCX；离线重跑复用缓存模型。"
+      - feature: {en: "Settings and history persistence", zh-Hans: "设置及历史持久化"}
+        result: works
+      - feature: {en: "Single-instance argument forwarding", zh-Hans: "单实例参数转发"}
+        result: works
+      - feature: {en: "Tray D-Bus integration", zh-Hans: "托盘 D-Bus 集成"}
+        result: works
+        note:
+          en: "A test watcher queried the icon and status; a real desktop tray was not tested."
+          zh-Hans: "测试 watcher 可查询图标及状态；未测试真实桌面托盘。"
 update:
   command: ./resolve-update.sh
 policy:

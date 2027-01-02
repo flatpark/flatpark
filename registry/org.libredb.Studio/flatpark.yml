@@ -45,6 +45,24 @@ catalog:
       args: ["--filesystem=~/.ssh:ro"]
       detail:
         en: "Read host SSH keys for tunnels."
+  # Test report: https://github.com/flatpark/flatpark/pull/158
+  tested:
+    version: "0.9.62"
+    date: 2026-07-30
+    on: ["Linux X11", "GNOME 50 runtime", "x86_64"]
+    results:
+      - feature: {en: "Launch workspace and SQL editor", zh-Hans: "启动工作区及 SQL 编辑器"}
+        result: works
+      - feature: {en: "Embedded SQLite sample database", zh-Hans: "内置 SQLite 示例数据库"}
+        result: works
+        note:
+          en: "The sample database loaded and returned rows."
+          zh-Hans: "示例数据库成功加载并返回数据行。"
+      - feature: {en: "PostgreSQL connection and queries", zh-Hans: "PostgreSQL 连接及查询"}
+        result: works
+        note:
+          en: "Connected over TCP, ran SELECT 1 and returned three rows from a multi-row query."
+          zh-Hans: "通过 TCP 成功连接，运行 SELECT 1，并从多行查询返回三行数据。"
 update:
   command: ./resolve-update.sh
 upstream:

@@ -22,6 +22,52 @@ catalog:
       detail:
         en: "If CUDA is not detected, allow access to all devices, including cameras and USB devices."
         zh-Hans: "如果无法检测到 CUDA，可授予对所有设备的访问权限，包括摄像头及 USB 设备。"
+  # Test report: https://github.com/flatpark/flatpark/pull/971
+  tested:
+    version: "1.1.8"
+    date: 2026-11-05
+    on: ["x86_64 VM", "Physical NVIDIA host"]
+    results:
+      - feature: {en: "Launch and first-run setup", zh-Hans: "启动及首次运行设置"}
+        result: works
+        note:
+          en: "Retested after switching from the AppImage to the DEB payload."
+          zh-Hans: "从 AppImage 改为 DEB 后重新测试。"
+      - feature: {en: "Python and NVIDIA detection", zh-Hans: "Python 及 NVIDIA 检测"}
+        result: works
+        note:
+          en: "Tested on the original AppImage-based package on NVIDIA hardware."
+          zh-Hans: "在 NVIDIA 硬件上的原 AppImage 打包版本测试。"
+      - feature: {en: "Download and retain models", zh-Hans: "下载及保留模型"}
+        result: works
+        note:
+          en: "Model downloads persisted across restart in the original AppImage-based package."
+          zh-Hans: "原 AppImage 打包版本的模型下载在重启后保留。"
+      - feature: {en: "Image generation", zh-Hans: "图像生成"}
+        result: works
+        note:
+          en: "The original AppImage-based package generated an image on NVIDIA; not rerun with the DEB."
+          zh-Hans: "原 AppImage 打包版本在 NVIDIA 上成功生成图像；DEB 版本未重新测试。"
+      - feature: {en: "Install custom nodes", zh-Hans: "安装自定义节点"}
+        result: works
+        note:
+          en: "Tested with the original AppImage-based package."
+          zh-Hans: "使用原 AppImage 打包版本测试。"
+      - feature: {en: "XDG Desktop Portal integration", zh-Hans: "XDG Desktop Portal 集成"}
+        result: works
+        note:
+          en: "Reported in the initial AppImage-based test."
+          zh-Hans: "原 AppImage 打包版本中报告通过。"
+      - feature: {en: "Audio", zh-Hans: "音频"}
+        result: partial
+        note:
+          en: "The initial AppImage-based test passed with PulseAudio but failed with PipeWire; no later FlatPark audio retest was recorded."
+          zh-Hans: "原 AppImage 打包版本测试中 PulseAudio 通过，PipeWire 失败；未找到后续 FlatPark 音频重测记录。"
+      - feature: {en: "Shared models folder override", zh-Hans: "共享模型目录 override"}
+        result: works
+        note:
+          en: "The maintainer verified a real host folder mount with the DEB build and user override."
+          zh-Hans: "维护者在 DEB 构建上，通过用户 override 确认主机目录挂载。"
 update:
   command: ./resolve-update.sh
 policy:

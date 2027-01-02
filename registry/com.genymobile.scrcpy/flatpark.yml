@@ -26,6 +26,38 @@ catalog:
       detail:
         en: "Save recordings to Videos by passing an absolute path there to the recording option."
         zh-Hans: "使用录制选项并指定“视频”文件夹中的绝对路径，以保存录制内容。"
+  # Test report: https://github.com/flatpark/flatpark/pull/872
+  tested:
+    version: "5.0.1"
+    date: 2026-10-27
+    on: ["x86_64", "Android 17 device", "Private Xwayland and native Wayland"]
+    results:
+      - feature: {en: "USB mirroring and audio forwarding", zh-Hans: "USB 镜像及音频转发"}
+        result: works
+      - feature: {en: "Keyboard and mouse control", zh-Hans: "键盘及鼠标控制"}
+        result: works
+        note:
+          en: "Verified on a secondary Android Settings display."
+          zh-Hans: "在辅助 Android 设置显示屏上验证。"
+      - feature: {en: "Native Wayland rendering and decoding", zh-Hans: "Wayland 原生渲染及解码"}
+        result: works
+        note:
+          en: "Hardware and software-decoder paths both rendered."
+          zh-Hans: "硬件及软件解码路径均正常渲染。"
+      - feature: {en: "Video recording", zh-Hans: "视频录制"}
+        result: works
+        note:
+          en: "Produced and decoded valid H.264 MP4 recordings."
+          zh-Hans: "生成并成功解码有效 H.264 MP4 录像。"
+      - feature: {en: "OTG keyboard and mouse", zh-Hans: "OTG 键盘及鼠标"}
+        result: works
+      - feature: {en: "Wireless pairing and mirroring", zh-Hans: "无线配对及镜像"}
+        result: works
+        note:
+          en: "mDNS, pairing, TCP mirroring, recording and reconnect without a new code all worked."
+          zh-Hans: "mDNS、配对、TCP 镜像、录像及无需新验证码重连均通过。"
+      - feature: {en: "ADB authorization persistence", zh-Hans: "ADB 授权持久化"}
+        result: works
 update:
   command: ./resolve-update.sh
 policy:

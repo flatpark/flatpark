@@ -23,6 +23,26 @@ catalog:
     - Super Resolution
   known_limitations:
     - en: "H.264, HEVC and AAC video handling is unavailable because the app cannot find FFmpeg in the sandbox."
+  # Test report: https://github.com/flatpark/flatpark/pull/1480
+  tested:
+    version: "0.5.0-beta"
+    date: 2026-11-22
+    on: ["Hyprland Wayland", "CPU inference"]
+    results:
+      - feature: {en: "First-run and inference engine setup", zh-Hans: "首次运行及推理引擎配置"}
+        result: works
+      - feature: {en: "CPU image upscaling", zh-Hans: "CPU 图像放大"}
+        result: works
+        note:
+          en: "Downloaded a Quick model and upscaled an image 4×."
+          zh-Hans: "下载 Quick 模型并将图像放大 4 倍。"
+      - feature: {en: "Queue and settings persistence", zh-Hans: "队列及设置持久化"}
+        result: works
+      - feature: {en: "Open portal file chooser", zh-Hans: "打开 portal 文件选择器"}
+        result: works
+        note:
+          en: "The chooser opened; selection and output-folder workflow were not verified end to end."
+          zh-Hans: "选择器成功打开；未完整验证选取文件及输出目录。"
 update:
   command: ./resolve-update.sh
 policy:

@@ -20,6 +20,35 @@ catalog:
     - GTK
     - Rust
     - Open source
+  # Test report: https://github.com/flatpark/flatpark/pull/753
+  tested:
+    version: "0.2.1"
+    date: 2026-10-19
+    on: ["Private Xwayland display", "Real desktop"]
+    results:
+      - feature: {en: "Launch and browse host home", zh-Hans: "启动及浏览主机主目录"}
+        result: works
+      - feature: {en: "PDF and image thumbnails", zh-Hans: "PDF 及图片缩略图"}
+        result: works
+      - feature: {en: "Browse ZIP contents", zh-Hans: "浏览 ZIP 内容"}
+        result: works
+        note:
+          en: "Browsed the archive without extraction."
+          zh-Hans: "无需解压即可浏览归档内容。"
+      - feature: {en: "Read and write tags", zh-Hans: "读取及写入标签"}
+        result: works
+        note:
+          en: "Verified extended-attribute tags."
+          zh-Hans: "验证了扩展属性标签。"
+      - feature: {en: "Move files to host trash", zh-Hans: "将文件移动到主机回收站"}
+        result: works
+      - feature: {en: "Host Git integration", zh-Hans: "主机 Git 集成"}
+        result: works
+      - feature: {en: "Integrated terminal", zh-Hans: "集成终端"}
+        result: partial
+        note:
+          en: "F4 opens a shell in the current folder and commands execute, but input is not echoed on a real desktop."
+          zh-Hans: "F4 在当前目录打开 shell 且命令可执行，但真实桌面中输入字符不回显。"
 update:
   command: ./resolve-update.sh
 # The update sweep fetches this file from source_url's default branch and opens

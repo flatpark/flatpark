@@ -25,6 +25,26 @@ catalog:
   known_limitations:
     - en: "Launch at startup is unavailable: the autostart plugin writes ~/.config/autostart inside the sandbox, which the desktop session does not read."
       zh-Hans: "开机自启不可用：自启动插件把 ~/.config/autostart 写在沙盒内，桌面会话不会读取。"
+  # Test report: https://github.com/flatpark/flatpark/pull/2919
+  tested:
+    version: "2.2.0"
+    date: 2026-12-31
+    on: ["x86_64", "Xvfb", "GNOME 51"]
+    results:
+      - feature: {en: "Launch and first-run tour", zh-Hans: "启动及首次运行引导"}
+        result: works
+      - feature: {en: "Download and start frp binary", zh-Hans: "下载并启动 frp 二进制程序"}
+        result: works
+      - feature: {en: "Loopback forwarding and restart", zh-Hans: "本地回环转发及重启"}
+        result: works
+        note:
+          en: "Tested with a local server; configuration restored and forwarding repeated."
+          zh-Hans: "通过本地服务测试；恢复配置并再次成功转发。"
+      - feature: {en: "Host autostart", zh-Hans: "宿主自动启动"}
+        result: partial
+        note:
+          en: "Preference persisted but host autostart entry was not created."
+          zh-Hans: "偏好设置保留，但未创建宿主自动启动项。"
 update:
   command: ./resolve-update.sh
 policy:

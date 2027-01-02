@@ -25,6 +25,29 @@ catalog:
       args: ["--talk-name=org.kde.KWin"]
       detail:
         en: "On KDE Plasma, allow Serein to hide its window from the taskbar using KWin scripting."
+  # Test report: https://github.com/flatpark/flatpark/pull/1655
+  tested:
+    version: "1.0.0-nightly.20261126.105"
+    date: 2026-11-28
+    on: ["Xvfb", "XFCE X11, NVIDIA GTX 1660", "x86_64"]
+    results:
+      - feature: {en: "Login screen and QR code", zh-Hans: "登录界面及二维码"}
+        result: works
+      - feature: {en: "Open Discord login page", zh-Hans: "打开 Discord 登录页面"}
+        result: works
+        note:
+          en: "The WebKit window rendered the page."
+          zh-Hans: "WebKit 窗口正常渲染页面。"
+      - feature: {en: "Sign in with real account", zh-Hans: "使用真实账户登录"}
+        result: works
+        note:
+          en: "The contributor ran the installed build with a real account."
+          zh-Hans: "贡献者使用真实账户运行已安装的版本。"
+      - feature: {en: "Share entire X11 screen in call", zh-Hans: "通话中共享整个 X11 屏幕"}
+        result: works
+        note:
+          en: "Tested by the contributor on XFCE with NVIDIA hardware."
+          zh-Hans: "贡献者在 XFCE 及 NVIDIA 硬件上测试。"
 update:
   command: ./resolve-update.sh
 # The update sweep fetches this file from source_url's default branch and opens

@@ -35,6 +35,29 @@ catalog:
       zh-Hans: "OpenAI 的 Linux 预览版不包含 Computer Use。"
     - en: "Codex shell commands and managed browser control fail, because Flatpak blocks the nested bubblewrap sandbox Codex uses."
       zh-Hans: "Codex 无法执行 shell 命令，也无法控制内置浏览器：它依赖嵌套的 bubblewrap 沙箱，而 Flatpak 不允许这样嵌套。"
+  # Test report: https://github.com/flatpark/flatpark/pull/222
+  tested:
+    version: "26.810.52044"
+    date: 2026-08-17
+    on: ["x86_64", "Hyprland with Waybar"]
+    results:
+      - feature: {en: "Launch desktop window", zh-Hans: "启动桌面窗口"}
+        result: works
+        note:
+          en: "The window starts, but the test network was blocked by the service; sign-in and conversations were not verified."
+          zh-Hans: "窗口成功启动，但测试网络被服务拦截；未验证登录及对话。"
+      - feature: {en: "Bundled Codex app-server startup", zh-Hans: "内置 Codex app-server 启动"}
+        result: works
+        note:
+          en: "The process starts and completes its protocol handshake; actual Codex work was not tested."
+          zh-Hans: "进程成功启动并完成协议握手；未测试实际 Codex 工作任务。"
+      - feature: {en: "Tray icon", zh-Hans: "托盘图标"}
+        result: works
+      - feature: {en: "Host Git integration", zh-Hans: "主机 Git 集成"}
+        result: works
+        note:
+          en: "Host Git runs in a granted repository with the working directory preserved and reads host configuration."
+          zh-Hans: "在已授权的仓库中运行主机 Git，工作目录保持正确，并读取主机配置。"
 update:
   command: ./resolve-update.sh
 policy:

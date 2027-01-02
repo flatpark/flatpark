@@ -18,6 +18,26 @@ catalog:
   host_setup:
     - en: "Install and run usbmuxd on the host for device communication."
       zh-Hans: "请在宿主机上安装并运行 usbmuxd，以便与设备通信。"
+  # Test report: https://github.com/flatpark/flatpark/pull/944
+  tested:
+    version: "2.4.1"
+    date: 2026-11-02
+    on: ["x86_64", "Native Wayland and private X11"]
+    results:
+      - feature: {en: "Launch and render UI", zh-Hans: "启动及渲染界面"}
+        result: works
+      - feature: {en: "Connect iOS device", zh-Hans: "连接 iOS 设备"}
+        result: works
+        note:
+          en: "The final fresh-profile check detected the connected device through the host daemon."
+          zh-Hans: "最终全新配置测试通过主机守护进程识别已连接设备。"
+      - feature: {en: "Apple ID login and app installation", zh-Hans: "Apple ID 登录及安装应用"}
+        result: works
+        note:
+          en: "The user reported success before the final metadata/permission checks; not repeated during final fresh-profile verification."
+          zh-Hans: "用户在最终元数据及权限检查前报告成功；最终全新配置验证未重测。"
+      - feature: {en: "Anisette server setting persistence", zh-Hans: "Anisette 服务器设置持久化"}
+        result: works
 update:
   command: ./resolve-update.sh
 policy:

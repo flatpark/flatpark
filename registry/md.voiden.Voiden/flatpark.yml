@@ -27,6 +27,24 @@ catalog:
       args: ["--filesystem=home"]
       detail:
         en: "Open project folders anywhere in your home directory."
+  # Test report: https://github.com/flatpark/flatpark/pull/426; https://github.com/flatpark/flatpark/pull/2036
+  tested:
+    version: "2.5.0"
+    date: 2026-12-12
+    on: ["x86_64", "Private X11"]
+    results:
+      - feature: {en: "Launch and reopen", zh-Hans: "启动及重新打开"}
+        result: works
+      - feature: {en: "Integrated terminal tools", zh-Hans: "集成终端工具"}
+        result: works
+        note:
+          en: "SDK Git and Python worked; Node.js worked with the node26 extension enabled."
+          zh-Hans: "SDK 内 Git 及 Python 正常；启用 node26 扩展后 Node.js 正常。"
+      - feature: {en: "Send HTTP request and save .void file", zh-Hans: "发送 HTTP 请求及保存 .void 文件"}
+        result: works
+        note:
+          en: "Earlier 2.3.0 test returned HTTP 200 and saved an edited request. The built-in Git panel was not retested with the SDK."
+          zh-Hans: "较早的 2.3.0 测试返回 HTTP 200 并保存修改后的请求；SDK 构建未重测内置 Git 面板。"
 update:
   command: ./resolve-update.sh
 policy:

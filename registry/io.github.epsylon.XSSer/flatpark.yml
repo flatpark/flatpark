@@ -21,6 +21,29 @@ catalog:
     - Pentest
     - Scanner
     - GTK
+  # Test report: https://github.com/flatpark/flatpark/pull/2646
+  tested:
+    version: "1.9"
+    date: 2026-12-29
+    on: ["x86_64", "Wayland"]
+    results:
+      - feature: {en: "Launch GUI", zh-Hans: "启动图形界面"}
+        result: works
+        note:
+          en: "Maintainer verified installed PR build."
+          zh-Hans: "维护者验证已安装 PR 构建。"
+      - feature: {en: "Bundled GeoMap data", zh-Hans: "内置 GeoMap 数据"}
+        result: works
+      - feature: {en: "Local test scan and report export", zh-Hans: "本地测试扫描及报告导出"}
+        result: works
+        note:
+          en: "Verified on local test server with generated reports."
+          zh-Hans: "在本地测试服务中验证并生成报告。"
+      - feature: {en: "Full scan resource usage", zh-Hans: "完整扫描资源使用"}
+        result: partial
+        note:
+          en: "Default descriptor limit caused upstream error; test completed with adjusted limit. No later FlatPark fix found."
+          zh-Hans: "默认文件描述符上限触发上游错误；调整限制后测试完成。未找到后续 FlatPark 修复。"
 update:
   command: ./resolve-update.sh
 policy:

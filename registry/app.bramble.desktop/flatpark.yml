@@ -38,6 +38,25 @@ catalog:
   known_limitations:
     - en: "The SSH agent’s automatic setup cannot update the host SSH configuration. Use the SSH_AUTH_SOCK command shown in Bramble."
     - en: "Connect a browser cannot register the browser extension from the sandbox. Pair the extension as another device using a pairing code."
+  # Test report: https://github.com/flatpark/flatpark/pull/2402
+  tested:
+    version: "0.29.0"
+    date: 2026-12-23
+    on: ["x86_64", "Private X11"]
+    results:
+      - feature: {en: "Create vault and add test login", zh-Hans: "创建密码库及添加测试登录"}
+        result: works
+      - feature: {en: "Unlock and restore vault after restart", zh-Hans: "重启后解锁及恢复密码库"}
+        result: works
+      - feature: {en: "Copy credentials and automatic clipboard clearing", zh-Hans: "复制凭据及自动清除剪贴板"}
+        result: works
+      - feature: {en: "Tray and single instance", zh-Hans: "托盘及单实例"}
+        result: works
+      - feature: {en: "SSH agent integration", zh-Hans: "SSH agent 集成"}
+        result: works
+        note:
+          en: "Host terminal listed test key and completed signing."
+          zh-Hans: "宿主终端列出测试密钥并成功签名。"
 update:
   command: ./resolve-update.sh
   review: "holds the user's passwords or 2FA secrets in an encrypted vault; a broken update can lock them out"

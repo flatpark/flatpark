@@ -37,6 +37,24 @@ catalog:
         en: "Valent can show the artwork Firefox publishes for playing media. Lets it read the firefox-mpris folder of a Firefox installed from Flathub, read-only."
         zh-Hans: "Valent 可以显示 Firefox 为正在播放的媒体发布的封面。让它只读读取 Flathub 安装的 Firefox 的 firefox-mpris 目录。"
       args: ["--filesystem=~/.var/app/org.mozilla.firefox/data/firefox-mpris:ro"]
+  # Test report: https://github.com/flatpark/flatpark/pull/1852
+  tested:
+    version: "1.0.0.alpha.49.1"
+    date: 2026-12-05
+    on: ["x86_64", "Xvfb"]
+    results:
+      - feature: {en: "Launch device window and preferences", zh-Hans: "启动设备窗口及偏好设置"}
+        result: works
+        note:
+          en: "Installed 49.1 ran under Xvfb; after updating to 49.2 only CLI help was repeated."
+          zh-Hans: "已安装的 49.1 在 Xvfb 下运行；更新至 49.2 后仅重测命令行帮助。"
+      - feature: {en: "Device model and application bus", zh-Hans: "设备模型及应用总线"}
+        result: works
+        note:
+          en: "The model was exported on D-Bus; a real phone was not paired."
+          zh-Hans: "通过 D-Bus 导出模型；未配对真实手机。"
+      - feature: {en: "Quit action", zh-Hans: "退出操作"}
+        result: works
 update:
   command: ./resolve-update.sh
 policy:

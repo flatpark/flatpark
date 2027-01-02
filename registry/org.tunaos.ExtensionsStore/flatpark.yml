@@ -19,6 +19,27 @@ catalog:
   tags:
     - GNOME
     - Extensions
+  # Test report: https://github.com/flatpark/flatpark/pull/2165
+  tested:
+    version: "0.1.6"
+    date: 2026-12-16
+    on: ["Fedora 44, headless Mutter", "x86_64"]
+    results:
+      - feature: {en: "Launch and live extension catalog", zh-Hans: "启动及实时扩展目录"}
+        result: works
+        note:
+          en: "The catalog rendered on repeated launches."
+          zh-Hans: "多次启动均正常显示扩展目录。"
+      - feature: {en: "Install and remove extension", zh-Hans: "安装及移除扩展"}
+        result: works
+        note:
+          en: "Installed a catalog extension into the host extensions folder and removed it."
+          zh-Hans: "将目录中的扩展安装到主机扩展目录后成功移除。"
+      - feature: {en: "Read and write host extension settings", zh-Hans: "读取及写入主机扩展设置"}
+        result: works
+        note:
+          en: "The host dconf received the GSettings write; the enabled-extension list could be read."
+          zh-Hans: "主机 dconf 收到 GSettings 写入，已启用扩展列表可读取。"
 update:
   command: ./resolve-update.sh
 upstream:

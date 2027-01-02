@@ -16,6 +16,26 @@ catalog:
   subcategories: [chat]
   upstream_approved: true
   tags: [Signal, Matrix, IRC, Telegram, XMPP, Messenger, Chat, Qt]
+  # Test report: https://github.com/flatpark/flatpark/pull/1372
+  tested:
+    version: "1.3.2"
+    date: 2026-11-18
+    on: ["Private Xwayland display"]
+    results:
+      - feature: {en: "Launch and render window", zh-Hans: "启动及渲染窗口"}
+        result: works
+      - feature: {en: "System keychain persistence", zh-Hans: "系统密钥环持久化"}
+        result: works
+        note:
+          en: "The first-run key was stored, and the next start did not prompt again."
+          zh-Hans: "首次运行保存密钥，再次启动不再提示。"
+      - feature: {en: "Fetch device-link QR code", zh-Hans: "获取设备绑定二维码"}
+        result: works
+        note:
+          en: "Fetched a Signal link URI and rendered the QR code; real account linking was not tested."
+          zh-Hans: "获取 Signal 绑定 URI 并渲染二维码；未测试真实账户绑定。"
+      - feature: {en: "CLI startup", zh-Hans: "命令行启动"}
+        result: works
 update:
   command: ./resolve-update.sh
 upstream:

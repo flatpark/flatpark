@@ -23,6 +23,31 @@ catalog:
     - Electron
   known_limitations:
     - en: "Plugins that need npm, including the S3, Cloudflare R2 and MinIO uploaders, cannot be installed."
+  # Test report: https://github.com/flatpark/flatpark/pull/1747
+  tested:
+    version: "3.0.4"
+    date: 2026-12-03
+    on: ["Hyprland Wayland"]
+    results:
+      - feature: {en: "Launch, tray registration and single instance", zh-Hans: "启动、托盘注册及单实例"}
+        result: works
+      - feature: {en: "Local server and upload request handling", zh-Hans: "本地服务及上传请求处理"}
+        result: works
+        note:
+          en: "Image was read and passed to uploader; actual upload to image host was not tested."
+          zh-Hans: "图像成功读取并交给上传器；未测试实际上传至图床。"
+      - feature: {en: "Settings persistence", zh-Hans: "设置持久化"}
+        result: works
+      - feature: {en: "Built-in clipboard mode", zh-Hans: "内置剪贴板模式"}
+        result: partial
+        note:
+          en: "Removed missing wl-clipboard error; actual clipboard-image upload untested."
+          zh-Hans: "消除缺少 wl-clipboard 的错误；未测试实际剪贴板图片上传。"
+      - feature: {en: "Plugin installation", zh-Hans: "安装插件"}
+        result: broken
+        note:
+          en: "npm missing in the tested package; no later FlatPark fix found."
+          zh-Hans: "受测软件包中缺少 npm；未找到后续 FlatPark 修复。"
 update:
   command: ./resolve-update.sh
 policy:

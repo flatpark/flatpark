@@ -25,6 +25,26 @@ catalog:
   known_limitations:
     - en: The Local Files tab and folder selection for downloads are unavailable in the packaged WebKit view.
       zh-Hans: 此软件包使用的 WebKit 无法打开“本地文件”标签页中的音乐文件夹，也无法选择下载文件夹。
+  # Test report: https://github.com/flatpark/flatpark/pull/2576
+  tested:
+    version: "2.0.86"
+    date: 2026-12-27
+    on: ["x86_64", "Private Xwayland display"]
+    results:
+      - feature: {en: "Account-free search", zh-Hans: "无需账户搜索"}
+        result: works
+      - feature: {en: "Playlist and theme persistence", zh-Hans: "播放列表及主题持久化"}
+        result: works
+      - feature: {en: "Offline playback and MPRIS controls", zh-Hans: "离线播放及 MPRIS 控制"}
+        result: works
+        note:
+          en: "Generated local WAV used; catalog streaming and downloads untested."
+          zh-Hans: "使用生成的本地 WAV；未测试目录流媒体及下载。"
+      - feature: {en: "Save synthetic files to Downloads", zh-Hans: "保存模拟文件至下载目录"}
+        result: works
+        note:
+          en: "Worked with documented permission grant, not under default permissions."
+          zh-Hans: "通过文档所述权限授权通过，不适用于默认权限。"
 update:
   command: ./resolve-update.sh
 policy:

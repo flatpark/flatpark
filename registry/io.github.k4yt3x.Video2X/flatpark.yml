@@ -26,6 +26,26 @@ catalog:
       args: ["--filesystem=/run/media"]
       detail:
         en: "External drives."
+  # Test report: https://github.com/flatpark/flatpark/pull/1240
+  tested:
+    version: "6.4.0"
+    date: 2026-11-15
+    on: ["Software Vulkan llvmpipe"]
+    results:
+      - feature: {en: "Vulkan device enumeration and CLI launch", zh-Hans: "Vulkan 设备枚举及命令行启动"}
+        result: works
+      - feature: {en: "Anime4K, Real-ESRGAN and Real-CUGAN upscaling", zh-Hans: "Anime4K、Real-ESRGAN 及 Real-CUGAN 放大"}
+        result: works
+        note:
+          en: "Lossless test frames upscaled successfully; physical GPUs untested."
+          zh-Hans: "无损测试帧成功放大；未测试物理 GPU。"
+      - feature: {en: "RIFE frame interpolation", zh-Hans: "RIFE 补帧"}
+        result: works
+      - feature: {en: "H.264 input processing", zh-Hans: "H.264 输入处理"}
+        result: partial
+        note:
+          en: "One three-frame sample yielded only one output frame; no later FlatPark fix found."
+          zh-Hans: "一个三帧样本仅输出一帧；未找到后续 FlatPark 修复。"
 update:
   command: ./resolve-update.sh
 policy:

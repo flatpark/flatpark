@@ -25,6 +25,24 @@ catalog:
       args: ["--filesystem=/mnt"]
       detail:
         en: "Send or receive files on drives mounted under /mnt."
+  # Test report: https://github.com/flatpark/flatpark/pull/1489
+  tested:
+    version: "11.6.6"
+    date: 2026-11-22
+    on: ["x86_64", "Loopback relay"]
+    results:
+      - feature: {en: "Send and receive file", zh-Hans: "发送及接收文件"}
+        result: works
+        note:
+          en: "Two installed instances transferred a 1 MiB test file with matching checksum."
+          zh-Hans: "两个已安装实例传输 1 MiB 测试文件，校验和一致。"
+      - feature: {en: "Remembered settings persistence", zh-Hans: "记忆设置持久化"}
+        result: works
+      - feature: {en: "Terminal launcher", zh-Hans: "终端启动器"}
+        result: works
+        note:
+          en: "Tested in a pseudo-terminal; desktop menu activation untested."
+          zh-Hans: "在伪终端测试；未测试桌面菜单启动。"
 update:
   command: ./resolve-update.sh
 policy:

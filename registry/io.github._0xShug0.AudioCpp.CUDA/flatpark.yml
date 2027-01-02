@@ -29,6 +29,19 @@ catalog:
         zh-Hans: "如果无法检测到 CUDA，可授予对所有设备的访问权限，包括摄像头及 USB 设备。"
   known_limitations:
     - en: "The CUDA archive provides only the server. Python model conversion is unavailable."
+  # Test report: https://github.com/flatpark/flatpark/pull/1254
+  tested:
+    version: "0.9.5"
+    date: 2026-11-15
+    on: ["NVIDIA GPU host"]
+    results:
+      - feature: {en: "CUDA text-to-speech generation", zh-Hans: "CUDA 文本转语音生成"}
+        result: works
+        note:
+          en: "Confirmed by user on an NVIDIA host."
+          zh-Hans: "用户在 NVIDIA 主机上确认。"
+      - feature: {en: "Model persistence across restart", zh-Hans: "重启后模型持久化"}
+        result: works
 update:
   command: ./resolve-update.sh
   # Preview releases do not always ship the CUDA 12.8 Linux server

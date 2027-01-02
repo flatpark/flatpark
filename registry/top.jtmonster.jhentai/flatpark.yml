@@ -25,6 +25,21 @@ catalog:
       args: ["--filesystem=xdg-download"]
       detail:
         en: "Save files directly to Downloads. Select that folder in the app’s download settings."
+  # Test report: https://github.com/flatpark/flatpark/pull/2107
+  tested:
+    version: "8.0.18"
+    date: 2026-12-15
+    on: ["Debian 13", "Flatpak 1.16.6", "x86_64", "Xvfb xfwm4"]
+    results:
+      - feature: {en: "Launch and online home list", zh-Hans: "启动及在线首页列表"}
+        result: works
+      - feature: {en: "Settings persistence", zh-Hans: "设置持久化"}
+        result: works
+      - feature: {en: "Login dialog and offline state", zh-Hans: "登录对话框及离线状态"}
+        result: works
+        note:
+          en: "Login dialog opened but actual authentication, reader and download were not verified."
+          zh-Hans: "登录对话框正常打开，但未验证实际认证、阅读及下载。"
 update:
   command: ./resolve-update.sh
 policy:

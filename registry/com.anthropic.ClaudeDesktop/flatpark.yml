@@ -40,6 +40,19 @@ catalog:
       args: ["--device=all", "--filesystem=host-os:ro", "--talk-name=org.freedesktop.Flatpak"]
   known_limitations:
     - en: "Git credential helpers installed on the host are unavailable inside the sandbox."
+  # Test report: https://github.com/flatpark/flatpark/pull/72
+  tested:
+    version: "1.18286.0"
+    date: 2026-07-07
+    on: ["x86_64"]
+    results:
+      - feature: {en: "Launch and quit", zh-Hans: "启动并退出"}
+        result: works
+        note:
+          en: "The window opens and closes cleanly; signed-in chat was not tested."
+          zh-Hans: "窗口正常打开及退出；未测试登录后的聊天。"
+      - feature: {en: "Sandboxed app data", zh-Hans: "沙箱内应用数据"}
+        result: works
 update:
   command: ./resolve-update.sh
 policy:

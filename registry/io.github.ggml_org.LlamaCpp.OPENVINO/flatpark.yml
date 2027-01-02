@@ -23,6 +23,29 @@ catalog:
       zh-Hans: "启动器会在终端中运行 llama-server。请先使用 llama-cli 下载模型，再在浏览器中打开此地址。"
   known_limitations:
     - en: "The Python model-conversion tools are not included."
+  # Test report: https://github.com/flatpark/flatpark/pull/1273
+  tested:
+    version: "b12359"
+    date: 2026-11-16
+    on: ["Intel Core CPU"]
+    results:
+      - feature: {en: "OpenVINO device detection and benchmark", zh-Hans: "OpenVINO 设备识别及基准测试"}
+        result: works
+        note:
+          en: "CPU backend confirmed; Intel GPU and NPU were not tested."
+          zh-Hans: "确认 CPU 后端；未测试 Intel GPU 及 NPU。"
+      - feature: {en: "CLI inference and HTTP chat", zh-Hans: "命令行推理及 HTTP 聊天"}
+        result: works
+        note:
+          en: "Qwen3 0.6B Q4_K_M returned the expected answer."
+          zh-Hans: "Qwen3 0.6B Q4_K_M 返回预期答案。"
+      - feature: {en: "Router, health endpoint and model discovery", zh-Hans: "路由服务、健康端点及模型发现"}
+        result: works
+      - feature: {en: "Web UI chat and cache persistence", zh-Hans: "Web UI 聊天及缓存持久化"}
+        result: works
+        note:
+          en: "Browser chat and offline inference worked across restarts."
+          zh-Hans: "重启后浏览器聊天及离线推理正常。"
 update:
   command: ./resolve-update.sh
   # The version's first number moves on every release, so it is no sign of a

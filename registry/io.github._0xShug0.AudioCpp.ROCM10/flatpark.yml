@@ -23,6 +23,21 @@ catalog:
       zh-Hans: "启动应用后，服务器会在终端中运行。请在浏览器中打开此地址，并在使用网页界面时保持终端开启。"
   known_limitations:
     - en: "Python model conversion is unavailable. Run conversion separately before loading the model."
+  # Test report: https://github.com/flatpark/flatpark/pull/1346
+  tested:
+    version: "0.9.5"
+    date: 2026-11-17
+    on: ["Intel CPU"]
+    results:
+      - feature: {en: "Server health, HTML and model APIs", zh-Hans: "服务健康端点、HTML 及模型 API"}
+        result: works
+      - feature: {en: "Download model and CPU voice activity detection", zh-Hans: "下载模型及 CPU 语音活动检测"}
+        result: works
+        note:
+          en: "AMD GPU detection and HIP inference were not verified."
+          zh-Hans: "未验证 AMD GPU 识别及 HIP 推理。"
+      - feature: {en: "Model persistence, WAV upload and custom port", zh-Hans: "模型持久化、WAV 上传及自定义端口"}
+        result: works
 update:
   command: ./resolve-update.sh
   review: "bundles ROCm wheels beside upstream's build; a new version can need a different ROCm"

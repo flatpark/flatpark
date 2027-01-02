@@ -34,6 +34,36 @@ catalog:
     - PipeWire
     - Microphone
     - Rust
+  # Test report: https://github.com/flatpark/flatpark/pull/1250
+  tested:
+    version: "1.18.0"
+    date: 2026-11-15
+    on: ["x86_64", "X11"]
+    results:
+      - feature: {en: "Play sound through virtual microphone", zh-Hans: "通过虚拟麦克风播放声音"}
+        result: works
+        note:
+          en: "A recorded test tone was non-silent."
+          zh-Hans: "录制的测试音非静音。"
+      - feature: {en: "Daemon lifecycle", zh-Hans: "守护进程生命周期"}
+        result: works
+        note:
+          en: "GUI closes and reconnects to the same daemon; CLI can stop it."
+          zh-Hans: "关闭界面后可重新连接相同守护进程；命令行可停止。"
+      - feature: {en: "Launch and Chinese UI", zh-Hans: "启动及中文界面"}
+        result: works
+      - feature: {en: "Download audio through soundpad links", zh-Hans: "通过 soundpad 链接下载音频"}
+        result: works
+      - feature: {en: "File chooser and folder access", zh-Hans: "文件选择器及目录访问"}
+        result: works
+        note:
+          en: "The folder grant remains readable from a fresh sandbox."
+          zh-Hans: "重新启动沙箱后目录授权仍可读取。"
+      - feature: {en: "Global hotkeys with optional grant", zh-Hans: "通过可选授权使用全局快捷键"}
+        result: works
+        note:
+          en: "Tested with device=input and a per-keyboard ACL."
+          zh-Hans: "通过 device=input 和键盘专用 ACL 测试。"
 update:
   command: ./resolve-update.sh
 # The update sweep fetches this file from source_url's default branch and opens

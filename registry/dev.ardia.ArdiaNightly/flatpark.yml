@@ -37,6 +37,21 @@ catalog:
       args: ["--filesystem=xdg-run/pipewire-0"]
       detail:
         en: "Allow direct PipeWire camera and screen capture. This also exposes other media streams."
+  # Test report: https://github.com/flatpark/flatpark/pull/2304
+  tested:
+    version: "0.2.52-nightly.8"
+    date: 2026-12-20
+    on: ["x86_64", "Private Xwayland"]
+    results:
+      - feature: {en: "Launch and onboarding", zh-Hans: "启动及首次配置"}
+        result: works
+      - feature: {en: "Profile persistence", zh-Hans: "配置文件持久化"}
+        result: works
+        note:
+          en: "Chromium preferences survived quitting, killing and relaunching."
+          zh-Hans: "Chromium 偏好设置在退出、强制终止及重启后保留。"
+      - feature: {en: "Second-launch URL handoff", zh-Hans: "再次启动时交接网址"}
+        result: works
 update:
   command: ./resolve-update.sh
   # Upstream publishes CI engine artifacts as engine-* / windows-engine-*

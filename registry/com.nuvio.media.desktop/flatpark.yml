@@ -34,6 +34,31 @@ catalog:
   known_limitations:
     - en: "Nuvio's own updater is off inside Flatpak; updates arrive through flatpak update."
       zh-Hans: "Nuvio 自带的更新器在 Flatpak 里是关闭的；更新通过 flatpak update 提供。"
+  # Test report: https://github.com/flatpark/flatpark/pull/1227
+  tested:
+    version: "0.1.36-alpha"
+    date: 2026-11-15
+    on: ["Hyprland Xwayland (scale 2)"]
+    results:
+      - feature: {en: "Launch without account and create profile", zh-Hans: "无需账号启动并创建配置"}
+        result: works
+      - feature: {en: "Install add-on", zh-Hans: "安装插件"}
+        result: works
+        note:
+          en: "Installed a local Stremio-format test add-on."
+          zh-Hans: "成功安装本地 Stremio 格式测试插件。"
+      - feature: {en: "Video playback, audio and seeking", zh-Hans: "视频播放、音频及进度跳转"}
+        result: works
+        note:
+          en: "A local test add-on served a sample video over HTTP."
+          zh-Hans: "通过本地测试插件以 HTTP 提供样例视频。"
+      - feature: {en: "Profile, settings and add-on persistence", zh-Hans: "配置、设置及插件持久化"}
+        result: works
+      - feature: {en: "HiDPI scaling with override", zh-Hans: "通过 override 设置高分屏缩放"}
+        result: works
+        note:
+          en: "The Java UI scale override produces the correct size."
+          zh-Hans: "Java 界面缩放 override 可使界面尺寸正常。"
 update:
   command: ./resolve-update.sh
 # The update sweep fetches this file from source_url's default branch and opens

@@ -29,6 +29,31 @@ catalog:
       detail:
         en: "Needed behind a company proxy that reads the traffic: lets the app use the certificates the computer trusts. This also lets it read everything under the host's /etc."
         zh-Hans: "在会读取流量的公司代理后面需要此项：让应用使用本机信任的证书。应用也因此能读取宿主机 /etc 下的全部内容。"
+  # Test report: https://github.com/flatpark/flatpark/pull/2293
+  tested:
+    version: "0.11.0"
+    date: 2026-12-19
+    on: ["Native Wayland", "Isolated Xwayland"]
+    results:
+      - feature: {en: "Launch and render demos", zh-Hans: "启动并渲染演示"}
+        result: works
+      - feature: {en: "Demo chats, calendar and composer", zh-Hans: "演示聊天、日历及输入框"}
+        result: works
+        note:
+          en: "The demo is read-only; sending was not tested."
+          zh-Hans: "演示为只读；未测试发送。"
+      - feature: {en: "Sign-in browser launch", zh-Hans: "打开登录浏览器"}
+        result: works
+        note:
+          en: "The flow opened Brave; authentication did not complete."
+          zh-Hans: "流程成功打开 Brave；未完成认证。"
+      - feature: {en: "Notification and audio preview", zh-Hans: "通知及声音预览"}
+        result: works
+        note:
+          en: "The service accepted a notification and PipeWire observed a sound stream."
+          zh-Hans: "服务接受通知，PipeWire 观察到声音流。"
+      - feature: {en: "Settings and cache persistence", zh-Hans: "设置及缓存持久化"}
+        result: works
 upstream:
   manifest: packaging/linux/flatpak/io.github.danieldaeschle.RustyTeams.yml
 update:

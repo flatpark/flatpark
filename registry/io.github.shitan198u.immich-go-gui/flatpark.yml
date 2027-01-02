@@ -25,6 +25,39 @@ catalog:
     - iCloud
   known_limitations:
     - en: "The Monitor cannot read the Wi-Fi network name or detect host processes. Selecting “Only specific Wi-Fi” leaves uploads paused."
+  # Test report: https://github.com/flatpark/flatpark/pull/2388; https://github.com/flatpark/flatpark/pull/2882
+  tested:
+    version: "1.7.0"
+    date: 2026-12-22
+    on: ["Local Immich test server", "KWin", "Hyprland Wayland"]
+    results:
+      - feature: {en: "Launch main window", zh-Hans: "启动主窗口"}
+        result: works
+        note:
+          en: "Follow-up #2882 confirmed version 1.8.0 launch on Hyprland; the sync tests below were on 1.7.0."
+          zh-Hans: "后续 #2882 确认 1.8.0 在 Hyprland 启动；以下同步测试为 1.7.0。"
+      - feature: {en: "Upload and archive download parity", zh-Hans: "上传及归档下载一致性"}
+        result: works
+        note:
+          en: "Nine generated test files matched checksums."
+          zh-Hans: "九个测试文件校验和一致。"
+      - feature: {en: "Tray, close-to-tray and background upload", zh-Hans: "托盘、关闭至托盘及后台上传"}
+        result: works
+      - feature: {en: "Notifications", zh-Hans: "通知"}
+        result: works
+        note:
+          en: "Tested with temporary grant then added to final package."
+          zh-Hans: "使用临时权限测试，随后添加到最终软件包。"
+      - feature: {en: "Recovery after interruption and deduplication", zh-Hans: "中断恢复及去重"}
+        result: works
+        note:
+          en: "Following watcher trigger, missing files uploaded and existing files were skipped; config persisted."
+          zh-Hans: "触发文件监视器后补传缺失文件并跳过已存在文件；配置保留。"
+      - feature: {en: "Unavailable monitored folders", zh-Hans: "不可访问的监控文件夹"}
+        result: partial
+        note:
+          en: "No unwanted deletions occurred and missed files uploaded after access restored, but the tested build did not persist failure state correctly."
+          zh-Hans: "未发生意外删除，恢复访问后补传缺失文件，但受测构建未正确持久化失败状态。"
 update:
   command: ./resolve-update.sh
   review: "syncs or uploads the user's files; a broken update can delete or duplicate them"

@@ -23,6 +23,18 @@ catalog:
       zh-Hans: "启动器会在终端中运行 llama-server。请先使用 llama-cli 下载模型，再在浏览器中打开此地址。"
   known_limitations:
     - en: "The Python model-conversion tools are not included."
+  # Test report: https://github.com/flatpark/flatpark/pull/1285
+  tested:
+    version: "b12359"
+    date: 2026-11-16
+    results:
+      - feature: {en: "CPU inference and offline cache", zh-Hans: "CPU 推理及离线缓存"}
+        result: works
+        note:
+          en: "HIP libraries resolved but AMD GPU execution was not tested on the original host."
+          zh-Hans: "HIP 库正常解析，但原测试主机未运行 AMD GPU 推理。"
+      - feature: {en: "Web UI serving and API requests", zh-Hans: "Web UI 服务及 API 请求"}
+        result: works
 update:
   command: ./resolve-update.sh
   review: "bundles ROCm wheels beside upstream's build; a new version can need a different ROCm"

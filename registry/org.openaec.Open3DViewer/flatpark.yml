@@ -23,6 +23,35 @@ catalog:
     - Point Cloud
   known_limitations:
     - en: "Render and video export from Build film are unavailable because the sandbox cannot run Blender on the host."
+  # Test report: https://github.com/flatpark/flatpark/pull/1503
+  tested:
+    version: "2026.47.5"
+    date: 2026-11-22
+    on: ["x86_64", "Intel iGPU Mesa", "Private Xwayland"]
+    results:
+      - feature: {en: "Launch and render viewer", zh-Hans: "启动及渲染查看器"}
+        result: works
+      - feature: {en: "Open IFC, SketchUp and LAZ", zh-Hans: "打开 IFC、SketchUp 及 LAZ"}
+        result: works
+        note:
+          en: "Opened examples through MCP; file forwarding also opened an external IFC."
+          zh-Hans: "通过 MCP 打开示例；文件转发亦成功打开外部 IFC。"
+      - feature: {en: "Save and reopen IFC", zh-Hans: "保存及重新打开 IFC"}
+        result: works
+        note:
+          en: "IFC 4 and IFCX export passed; reopened IFC retained element count."
+          zh-Hans: "IFC 4 及 IFCX 导出通过；重新打开 IFC 保留元素数量。"
+      - feature: {en: "Orbit, zoom, selection and measurement", zh-Hans: "旋转、缩放、选择及测量"}
+        result: works
+      - feature: {en: "GIS data retrieval", zh-Hans: "GIS 数据获取"}
+        result: works
+        note:
+          en: "Retrieved parcels and buildings for a map area."
+          zh-Hans: "成功获取地图区域内的地块及建筑。"
+      - feature: {en: "Settings persistence", zh-Hans: "设置持久化"}
+        result: works
+      - feature: {en: "CJK names rendering", zh-Hans: "中日韩名称渲染"}
+        result: works
 # The app id is upstream's own: the desktop file, icon and MIME package in its
 # .deb are named org.openaec.Open3DViewer. The repository and the app were
 # renamed from Open 3D Viewer Studio to Open BIM Suite in 2026.46; the release

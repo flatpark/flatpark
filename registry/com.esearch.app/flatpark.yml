@@ -18,6 +18,38 @@ catalog:
   known_limitations:
     - en: "Screen capture and global shortcuts require X11. Under Wayland, XWayland capture is limited to X11 windows."
     - en: "Start at login, Switch to portable and select-text-and-search are unavailable."
+  # Test report: https://github.com/flatpark/flatpark/pull/1016; https://github.com/flatpark/flatpark/pull/1063
+  tested:
+    version: "15.7.1"
+    date: 2026-11-06
+    on: ["X11", "Isolated GNOME Wayland"]
+    results:
+      - feature: {en: "Screenshot and offline OCR", zh-Hans: "截图及离线 OCR"}
+        result: works
+        note:
+          en: "X11 functional results predate the final launcher/permission revision; later #1063 made packaging edits without reporting a functional retest."
+          zh-Hans: "X11 功能结果早于最终启动器/权限修订；后续 #1063 修改打包，但未报告功能重测。"
+      - feature: {en: "Recording, export and playback", zh-Hans: "录制、导出及播放"}
+        result: works
+        note:
+          en: "Synthetic input and system audio tested on X11."
+          zh-Hans: "在 X11 上测试模拟输入及系统音频。"
+      - feature: {en: "Pin drag, zoom and close", zh-Hans: "贴图拖动、缩放及关闭"}
+        result: works
+      - feature: {en: "Scrolling capture", zh-Hans: "滚动截图"}
+        result: partial
+        note:
+          en: "Unique-content fixture matched; repetitive content produced stitching errors. No later FlatPark fix found."
+          zh-Hans: "独特内容样本匹配；重复内容出现拼接错误。未找到后续 FlatPark 修复。"
+      - feature: {en: "Google translation and search", zh-Hans: "Google 翻译及搜索"}
+        result: works
+      - feature: {en: "Other tested search/translation services", zh-Hans: "其他受测搜索和翻译服务"}
+        result: partial
+        note:
+          en: "Bing returned no results and DeepL navigation failed in the original test; no later FlatPark retest found."
+          zh-Hans: "原测试中 Bing 无结果、DeepL 导航失败；未找到后续 FlatPark 重测。"
+      - feature: {en: "Settings persistence and tray", zh-Hans: "设置持久化及托盘"}
+        result: works
 update:
   command: ./resolve-update.sh
 policy:

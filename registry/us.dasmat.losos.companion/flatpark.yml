@@ -20,6 +20,32 @@ catalog:
     - LosOS
     - Cloud
     - Self-hosted
+  # Test report: https://github.com/flatpark/flatpark/pull/2583; https://github.com/flatpark/flatpark/pull/2856; https://github.com/flatpark/flatpark/pull/2918; https://github.com/flatpark/flatpark/pull/2964
+  tested:
+    version: "0.8.0"
+    date: 2026-12-27
+    on: ["Xvfb X11", "GNOME Keyring", "Headless Sway Waybar"]
+    results:
+      - feature: {en: "Connect to local mock HTTPS box", zh-Hans: "连接本地模拟 HTTPS 设备"}
+        result: works
+        note:
+          en: "Certificate confirmation and embedded Web UI worked."
+          zh-Hans: "证书确认及内置 Web UI 正常。"
+      - feature: {en: "Saved box and session cookie persistence", zh-Hans: "已保存设备及会话 Cookie 持久化"}
+        result: works
+        note:
+          en: "Restart reconnected without certificate prompt; real LosOS sign-in untested on 0.8.0."
+          zh-Hans: "重启后无需再次确认证书即可连接；0.8.0 未测试真实 LosOS 登录。"
+      - feature: {en: "Nested Wayland rendering and desktop cursor", zh-Hans: "嵌套 Wayland 渲染及桌面光标"}
+        result: works
+        note:
+          en: "#2856 tested runtime Mesa and normal cursor on 0.9.1; physical GPU for that package untested."
+          zh-Hans: "#2856 在 0.9.1 测试运行时 Mesa 及正常光标；未测试该软件包的真实 GPU。"
+      - feature: {en: "File synchronization and tray", zh-Hans: "文件同步及托盘"}
+        result: works
+        note:
+          en: "#2964 verified 1.0.0 tray while sync was active, including after closing window; a test file synced from a mock box."
+          zh-Hans: "#2964 验证 1.0.0 同步期间托盘，包括关闭窗口后；从模拟设备同步测试文件。"
 update:
   command: ./resolve-update.sh
 policy:

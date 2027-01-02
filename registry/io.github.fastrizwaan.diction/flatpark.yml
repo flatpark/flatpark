@@ -22,6 +22,25 @@ catalog:
       args: ["--filesystem=host:ro"]
       detail:
         en: "Read dictionary files outside the app’s own storage, including on mounted drives."
+  # Test report: https://github.com/flatpark/flatpark/pull/2570
+  tested:
+    version: "0.1.0"
+    date: 2026-12-27
+    on: ["x86_64", "Fedora 45", "Headless GNOME"]
+    results:
+      - feature: {en: "Search WordNet and Wikipedia", zh-Hans: "搜索 WordNet 及维基百科"}
+        result: works
+      - feature: {en: "Add StarDict folder via portal", zh-Hans: "通过 portal 添加 StarDict 文件夹"}
+        result: works
+        note:
+          en: "Search worked after restart with portal-path adjustment in isolated session."
+          zh-Hans: "隔离会话调整 portal 路径后重启搜索正常。"
+      - feature: {en: "Selected-text lookup window", zh-Hans: "选中文字查询窗口"}
+        result: works
+      - feature: {en: "GNOME overview search and launch", zh-Hans: "GNOME 概览搜索及启动"}
+        result: works
+      - feature: {en: "Single-instance behavior", zh-Hans: "单实例行为"}
+        result: works
 update:
   command: ./resolve-update.sh
 policy:

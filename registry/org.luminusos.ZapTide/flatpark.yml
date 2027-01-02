@@ -28,6 +28,52 @@ catalog:
       detail:
         en: "Allow drag and drop from Downloads and Pictures in file managers that pass host paths."
         zh-Hans: "允许从直接传递宿主机路径的文件管理器中拖放“下载”和“图片”文件夹的文件。"
+  # Test report: https://github.com/flatpark/flatpark/pull/1446; https://github.com/flatpark/flatpark/pull/2030
+  tested:
+    version: "0.9.0"
+    date: 2026-11-20
+    on: ["x86_64", "Xvfb", "XFCE X11"]
+    results:
+      - feature: {en: "Launch and login screen", zh-Hans: "启动及登录界面"}
+        result: works
+        note:
+          en: "Historical test under the previous app ID dev.luminusos.ZapTide, before the rename; 1.0.0 was not run in the rename PR."
+          zh-Hans: "在改名前的旧 ID dev.luminusos.ZapTide 下进行的历史测试；改名 PR 未运行 1.0.0。"
+      - feature: {en: "Phone linking and messaging", zh-Hans: "手机绑定及收发消息"}
+        result: works
+        note:
+          en: "Tested with a real account under the old ID."
+          zh-Hans: "使用真实账户在旧 ID 下测试。"
+      - feature: {en: "Voice and video", zh-Hans: "语音及视频"}
+        result: works
+        note:
+          en: "Tested under the old ID on XFCE X11."
+          zh-Hans: "在 XFCE X11 上使用旧 ID 测试。"
+      - feature: {en: "File picker", zh-Hans: "文件选择器"}
+        result: works
+        note:
+          en: "Tested under the old ID; file picker worked without a static filesystem grant."
+          zh-Hans: "在旧 ID 下测试；文件选择器无需静态文件系统授权即可工作。"
+      - feature: {en: "File drag-and-drop", zh-Hans: "文件拖放"}
+        result: partial
+        note:
+          en: "In the old-ID test, dragging from Thunar staged the filename but left the preview blank without a filesystem grant."
+          zh-Hans: "旧 ID 测试中，从 Thunar 拖入文件后文件名已载入，但未授予文件系统权限时预览为空白。"
+      - feature: {en: "Tray and single-instance handoff", zh-Hans: "托盘及单实例交接"}
+        result: works
+        note:
+          en: "Tested under the old ID."
+          zh-Hans: "在旧 ID 下测试。"
+      - feature: {en: "Archive and keyring persistence", zh-Hans: "归档及密钥环持久化"}
+        result: works
+        note:
+          en: "Verified across restart under the old ID; data migration to the new ID was not tested."
+          zh-Hans: "旧 ID 下验证重启后仍保留；未测试迁移数据到新 ID。"
+      - feature: {en: "Portuguese UI translation", zh-Hans: "葡萄牙语界面翻译"}
+        result: works
+        note:
+          en: "Tested under the old ID with pt_BR locale."
+          zh-Hans: "在旧 ID 下使用 pt_BR 语言环境测试。"
 update:
   command: ./resolve-update.sh
 upstream:

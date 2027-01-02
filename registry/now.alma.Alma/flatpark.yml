@@ -27,6 +27,28 @@ catalog:
       args: ["--device=all"]
       detail:
         en: "Webcam for camera-based skills."
+  # Test report: https://github.com/flatpark/flatpark/pull/1067
+  # The earlier tmpfs home limitation is not carried forward: #2329 now grants home by default; host CLI installation was not retested.
+  tested:
+    version: "0.4.496"
+    date: 2026-11-08
+    on: ["x86_64"]
+    results:
+      - feature: {en: "Launch desktop window", zh-Hans: "启动桌面窗口"}
+        result: works
+        note:
+          en: "The new native WebKitGTK launcher opens a window."
+          zh-Hans: "新的原生 WebKitGTK 启动器可打开窗口。"
+      - feature: {en: "Alma server and chat database startup", zh-Hans: "Alma 服务及聊天数据库启动"}
+        result: works
+        note:
+          en: "The server starts and creates the chat database; the web UI polls the API. A real conversation was not tested."
+          zh-Hans: "服务成功启动并创建聊天数据库，Web 界面轮询 API；未测试真实对话。"
+      - feature: {en: "Tray registration and icon path", zh-Hans: "托盘注册及图标路径"}
+        result: works
+        note:
+          en: "The tray registers and its icon path is readable by the host."
+          zh-Hans: "托盘成功注册，图标路径可由主机读取。"
 update:
   command: ./resolve-update.sh
 policy:

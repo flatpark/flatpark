@@ -26,6 +26,31 @@ catalog:
       detail:
         en: "Export whole assemblies as projects into Downloads."
         zh-Hans: "将整个程序集作为项目导出到“下载”文件夹。"
+  # Test report: https://github.com/flatpark/flatpark/pull/2038; https://github.com/flatpark/flatpark/pull/2066
+  tested:
+    version: "11.3"
+    date: 2026-12-13
+    on: ["x86_64", "KDE Wayland via Xwayland"]
+    results:
+      - feature: {en: "Launch under Chinese locale", zh-Hans: "中文区域设置下启动"}
+        result: works
+        note:
+          en: "Packaged locale setting avoided the original startup crash."
+          zh-Hans: "打包区域设置避免原启动崩溃。"
+      - feature: {en: "Open assembly via file chooser and decompile C#", zh-Hans: "通过文件选择器打开程序集并反编译 C#"}
+        result: works
+        note:
+          en: "Follow-up #2066 verified real assembly input and decompilation."
+          zh-Hans: "后续 #2066 验证实际程序集输入及反编译。"
+      - feature: {en: "Save single C# file through portal", zh-Hans: "通过 portal 保存单个 C# 文件"}
+        result: works
+      - feature: {en: "Drop DLL and reopen after restart", zh-Hans: "拖放 DLL 及重启后重新打开"}
+        result: works
+      - feature: {en: "Whole-project export with default permissions", zh-Hans: "默认权限下导出完整项目"}
+        result: partial
+        note:
+          en: "Sibling file creation failed through the portal; final package documents an optional writable directory grant."
+          zh-Hans: "通过 portal 创建相邻文件失败；最终软件包记录可选可写目录权限。"
 update:
   command: ./resolve-update.sh
 policy:

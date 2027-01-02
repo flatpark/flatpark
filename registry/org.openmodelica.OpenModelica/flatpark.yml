@@ -31,6 +31,24 @@ catalog:
       args: ["--env=FLATPAK_ENABLE_SDK_EXT=llvm22"]
       detail:
         en: "Use Clang for desktop launches. Install the matching LLVM SDK extension first as described in About."
+  # Test report: https://github.com/flatpark/flatpark/pull/808
+  tested:
+    version: "1.27.1-rf73b8a535a8ca199"
+    date: 2026-10-22
+    on: ["x86_64", "Wayland"]
+    results:
+      - feature: {en: "Launch OMEdit", zh-Hans: "启动 OMEdit"}
+        result: works
+      - feature: {en: "Offline model simulation", zh-Hans: "离线模型仿真"}
+        result: works
+        note:
+          en: "An offline simulation finished on the release bundle; earlier layout with the same binaries simulated a bouncing ball."
+          zh-Hans: "发布包成功完成离线仿真；相同二进制的较早布局成功仿真弹跳球模型。"
+      - feature: {en: "Library cache persistence", zh-Hans: "库缓存持久化"}
+        result: works
+        note:
+          en: "Verified on the earlier layout using the same upstream binaries and runtime."
+          zh-Hans: "在相同上游二进制及运行时的较早布局上验证。"
 update:
   command: ./resolve-update.sh
 policy:

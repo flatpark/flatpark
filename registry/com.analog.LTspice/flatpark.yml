@@ -16,6 +16,36 @@ catalog:
     - Simulation
     - Engineering
     - Wine
+  # Test report: https://github.com/flatpark/flatpark/pull/849
+  tested:
+    version: "26.1.1-20261022172601"
+    date: 2026-10-25
+    on: ["Private Xwayland display", "Wine 11.0 stable 26.08", "x86_64"]
+    results:
+      - feature: {en: "First-run installation and window", zh-Hans: "首次运行安装及窗口"}
+        result: works
+      - feature: {en: "Open, edit and save schematic", zh-Hans: "打开、编辑及保存原理图"}
+        result: works
+        note:
+          en: "Reopened a saved resistor divider after restart."
+          zh-Hans: "重启后成功重新打开保存的电阻分压电路。"
+      - feature: {en: "Transient simulation and waveform", zh-Hans: "瞬态仿真及波形"}
+        result: works
+        note:
+          en: "The simulated divider voltage matched the expected value before and after the edit."
+          zh-Hans: "修改前后仿真分压均符合预期值。"
+      - feature: {en: "Model library and schematic netlists", zh-Hans: "模型库及原理图网表"}
+        result: works
+        note:
+          en: "Generated netlists for 4,370 example schematics and passed standard semiconductor model DC sweep groups."
+          zh-Hans: "成功为 4,370 个示例原理图生成网表，标准半导体模型直流扫描组通过。"
+      - feature: {en: "Example circuit simulations", zh-Hans: "示例电路仿真"}
+        result: partial
+        note:
+          en: "123 of 136 tested circuits completed; 13 timed out and remain unverified."
+          zh-Hans: "136 个测试电路中 123 个完成；13 个超时，仍未验证。"
+      - feature: {en: "Settings persistence", zh-Hans: "设置持久化"}
+        result: works
 requires:
   - remote: flathub
     ref: org.winehq.Wine//stable-26.08

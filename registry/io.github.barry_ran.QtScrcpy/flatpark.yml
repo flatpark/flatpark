@@ -31,6 +31,26 @@ catalog:
       detail:
         en: "Allow screenshots in Pictures. Select the folder in QtScrcpy."
         zh-Hans: "允许将截图保存到“图片”文件夹。请在 QtScrcpy 中选择该文件夹。"
+  # Test report: https://github.com/flatpark/flatpark/pull/1168
+  tested:
+    version: "4.2.1"
+    date: 2026-11-12
+    on: ["Private Xwayland display", "Real USB device"]
+    results:
+      - feature: {en: "GUI and settings persistence", zh-Hans: "图形界面及设置持久化"}
+        result: works
+      - feature: {en: "Bundled ADB and key persistence", zh-Hans: "内置 ADB 及密钥持久化"}
+        result: works
+      - feature: {en: "USB connection, audio and ADB installation", zh-Hans: "USB 连接、音频及 ADB 安装"}
+        result: works
+        note:
+          en: "Confirmed by device tester; mirroring and input were not confirmed. Uses XWayland rather than native Wayland."
+          zh-Hans: "设备测试者确认；未确认镜像及输入功能。使用 XWayland 而非原生 Wayland。"
+      - feature: {en: "Single instance and tray registration", zh-Hans: "单实例及托盘注册"}
+        result: works
+        note:
+          en: "Tray protocol tested with a temporary watcher, not real desktop icon."
+          zh-Hans: "通过临时 watcher 测试托盘协议，未验证真实桌面图标。"
 update:
   command: ./resolve-update.sh
 policy:

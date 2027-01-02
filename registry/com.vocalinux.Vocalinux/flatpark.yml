@@ -27,6 +27,26 @@ catalog:
       detail:
         en: "Grant input-device access for the global hotkey."
         zh-Hans: "授予输入设备访问权限，以使用全局快捷键。"
+  # Test report: https://github.com/flatpark/flatpark/pull/1753
+  tested:
+    version: "0.19.0"
+    date: 2026-12-03
+    on: ["Private X11"]
+    results:
+      - feature: {en: "First-run and settings UI", zh-Hans: "首次运行及设置界面"}
+        result: works
+      - feature: {en: "External Activation persistence", zh-Hans: "外部激活设置持久化"}
+        result: works
+      - feature: {en: "Tray registration, settings menu and single instance", zh-Hans: "托盘注册、设置菜单及单实例"}
+        result: works
+        note:
+          en: "Used temporary watcher; real desktop tray untested."
+          zh-Hans: "使用临时 watcher；未测试真实桌面托盘。"
+      - feature: {en: "Dictation and insertion into focused field", zh-Hans: "听写及插入焦点输入框"}
+        result: works
+        note:
+          en: "D-Bus activation, virtual microphone and cached CPU Whisper model; native Wayland insertion untested."
+          zh-Hans: "使用 D-Bus 激活、模拟麦克风及缓存 CPU Whisper 模型；未测试原生 Wayland 插入。"
 update:
   command: ./resolve-update.sh
   review: "bundles Debian/RPM/wheel libraries beside upstream's build; a new version can need different ones"

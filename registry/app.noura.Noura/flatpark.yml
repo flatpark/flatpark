@@ -16,6 +16,24 @@ catalog:
   tags: [Notes, Markdown, Tasks, Calendar, AI]
   known_limitations:
     - en: "AI agent commands cannot use Noura's nested operating system sandbox inside Flatpak; Noura asks before each command when its sandbox is unavailable, unless the Orb has Full access."
+  # Test report: https://github.com/flatpark/flatpark/pull/2613
+  tested:
+    version: "0.8.1"
+    date: 2026-12-27
+    on: ["Private Xwayland display"]
+    results:
+      - feature: {en: "Create workspace, note and reopen", zh-Hans: "创建工作区、笔记及重新打开"}
+        result: works
+      - feature: {en: "Download and enable plugins", zh-Hans: "下载及启用插件"}
+        result: works
+        note:
+          en: "Graph displayed test note; Dictation model downloaded."
+          zh-Hans: "Graph 显示测试笔记；Dictation 模型成功下载。"
+      - feature: {en: "Dictation on tested CPU", zh-Hans: "受测 CPU 上的听写"}
+        result: broken
+        note:
+          en: "Model loading crashed with SIGILL on VM without AVX-512; no later FlatPark fix found."
+          zh-Hans: "缺少 AVX-512 的虚拟机加载模型时发生 SIGILL；未找到后续 FlatPark 修复。"
 update:
   command: ./resolve-update.sh
 policy:

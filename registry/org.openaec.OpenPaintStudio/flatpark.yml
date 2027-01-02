@@ -29,6 +29,26 @@ catalog:
       args: ["--share=network"]
       detail:
         en: "Connect to the separately running local API from the Automation tab."
+  # Test report: https://github.com/flatpark/flatpark/pull/1502
+  tested:
+    version: "2026.45.1"
+    date: 2026-11-22
+    on: ["Private Xwayland"]
+    results:
+      - feature: {en: "Launch and draw shapes", zh-Hans: "启动及绘制图形"}
+        result: works
+      - feature: {en: "Open PNG and other images", zh-Hans: "打开 PNG 及其他图像"}
+        result: works
+        note:
+          en: "PNG opened via forwarding; WebP and TIFF via a test portal stub."
+          zh-Hans: "PNG 通过文件转发打开，WebP 和 TIFF 通过测试 portal stub 打开。"
+      - feature: {en: "Save project and export PNG", zh-Hans: "保存项目及导出 PNG"}
+        result: works
+        note:
+          en: "Both wrote files via a test portal stub; actual desktop dialog was not verified."
+          zh-Hans: "通过测试 portal stub 成功写入两种文件；未验证真实桌面对话框。"
+      - feature: {en: "Draft and settings persistence", zh-Hans: "草稿及设置持久化"}
+        result: works
 update:
   command: ./resolve-update.sh
 policy:

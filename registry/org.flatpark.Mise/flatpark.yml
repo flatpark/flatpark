@@ -26,6 +26,26 @@ catalog:
     - Toolchain
     - CLI
     - Version Manager
+  # Test report: https://github.com/flatpark/flatpark/pull/1833; https://github.com/flatpark/flatpark/pull/2580; https://github.com/flatpark/flatpark/pull/2581
+  tested:
+    version: "2026.12.3"
+    date: 2026-12-05
+    on: ["x86_64", "OpenIDEA sandbox", "JupyterLab Desktop"]
+    results:
+      - feature: {en: "Automatic extension installation", zh-Hans: "自动安装扩展"}
+        result: works
+      - feature: {en: "Install and switch per-project tools", zh-Hans: "安装及切换项目工具"}
+        result: works
+        note:
+          en: "Node versions differed inside and outside projects; uv and project config were tested."
+          zh-Hans: "项目内外使用不同 Node 版本；已测试 uv 及项目配置。"
+      - feature: {en: "Tool persistence and disable/enable switch", zh-Hans: "工具持久化及启用/禁用开关"}
+        result: works
+      - feature: {en: "Shim execution after fix", zh-Hans: "修复后的 shim 执行"}
+        result: works
+        note:
+          en: "Follow-up #2580 on 2026.12.19 and #2581 confirmed uv/uvx shims and virtual-environment creation after the regression fix."
+          zh-Hans: "后续 #2580 在 2026.12.19 及 #2581 确认回归修复后 uv/uvx shim 及虚拟环境创建正常。"
 update:
   command: ./resolve-update.sh
 policy:

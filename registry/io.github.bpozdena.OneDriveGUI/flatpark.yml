@@ -32,6 +32,28 @@ catalog:
     - SharePoint
     - Sync
     - Cloud
+  # Test report: https://github.com/flatpark/flatpark/pull/2055
+  tested:
+    version: "2.4.0"
+    date: 2026-12-13
+    on: ["CachyOS KDE Plasma Wayland"]
+    results:
+      - feature: {en: "Launch and tray", zh-Hans: "启动及托盘"}
+        result: works
+      - feature: {en: "Setup wizard and browser sign-in", zh-Hans: "配置向导及浏览器登录"}
+        result: works
+      - feature: {en: "Continuous sync and downloads", zh-Hans: "持续同步及下载"}
+        result: works
+      - feature: {en: "Start minimized and sync via Plasma autostart", zh-Hans: "通过 Plasma 自动启动后最小化并同步"}
+        result: works
+        note:
+          en: "Built-in login startup does not configure host autostart."
+          zh-Hans: "内置登录启动功能不会配置宿主自动启动。"
+      - feature: {en: "External drive sync", zh-Hans: "外接磁盘同步"}
+        result: works
+        note:
+          en: "Tested with a filesystem override granting the selected path."
+          zh-Hans: "通过 override 授权所选路径后测试通过。"
 update:
   command: ./resolve-update.sh
   review: "syncs or uploads the user's files; a broken update can delete or duplicate them"

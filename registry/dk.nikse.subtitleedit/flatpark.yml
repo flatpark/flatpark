@@ -23,6 +23,24 @@ catalog:
     - Editor
     - SRT
     - VTT
+  # Test report: https://github.com/flatpark/flatpark/pull/233
+  tested:
+    version: "5.1.0"
+    date: 2026-08-19
+    on: ["x86_64", "Wayland", "NVIDIA proprietary 610.57.04"]
+    results:
+      - feature: {en: "Launch and render window", zh-Hans: "启动及渲染窗口"}
+        result: works
+      - feature: {en: "Open subtitle and matching video", zh-Hans: "打开字幕及关联视频"}
+        result: works
+        note:
+          en: "Opened a subtitle by argument and confirmed the matching MP4 was automatically loaded."
+          zh-Hans: "按参数打开字幕并确认自动加载同目录 MP4。"
+      - feature: {en: "Video preview on NVIDIA", zh-Hans: "NVIDIA 视频预览"}
+        result: works
+        note:
+          en: "The running app used libmpv and the NVIDIA GPU; OCR and speech recognition were not tested."
+          zh-Hans: "运行中的应用使用 libmpv 和 NVIDIA GPU；未测试 OCR 和语音识别。"
 update:
   command: ./resolve-update.sh
 # The update sweep fetches this file from source_url's default branch and opens

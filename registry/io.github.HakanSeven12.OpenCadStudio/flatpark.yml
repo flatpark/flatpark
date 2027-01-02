@@ -31,6 +31,26 @@ catalog:
         en: "External references and underlays point at other files by path, which the file chooser alone does not make reachable. Gives Open CAD Studio the folders you choose, where your drawings live; your home folder, for example, covers all of them."
         zh-Hans: "外部参照和底图按路径指向其他文件，仅靠文件选择器无法访问。开放你选的文件夹（图纸所在位置）给 Open CAD Studio；例如选整个主目录就能覆盖全部。"
       input: folders
+  # Test report: https://github.com/flatpark/flatpark/pull/432
+  tested:
+    version: "2026.38"
+    date: 2026-09-25
+    on: ["Intel Lunar Lake", "Wayland"]
+    results:
+      - feature: {en: "Native Wayland window", zh-Hans: "Wayland 原生窗口"}
+        result: works
+      - feature: {en: "Open and render DXF by path", zh-Hans: "按路径打开并渲染 DXF"}
+        result: works
+        note:
+          en: "Line, circle and text entities render in the viewport."
+          zh-Hans: "视口正常渲染直线、圆和文本。"
+      - feature: {en: "Chinese UI text", zh-Hans: "中文界面文本"}
+        result: works
+      - feature: {en: "DXF–DWG round trip (CLI)", zh-Hans: "DXF 与 DWG 往返转换（命令行）"}
+        result: works
+        note:
+          en: "Headless export to DWG AC1032 and back to DXF preserved the entities."
+          zh-Hans: "无界面导出为 DWG AC1032，再转回 DXF，图元保留完整。"
 update:
   command: ./resolve-update.sh
 policy:

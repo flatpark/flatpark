@@ -25,6 +25,24 @@ catalog:
   known_limitations:
     - en: "The in-app Start at login switch is unavailable. Use your desktop’s autostart settings instead."
     - en: "Host file-manager integrations and the native terminal command cannot reach this package. Use the tray icon to reopen the window."
+  # Test report: https://github.com/flatpark/flatpark/pull/1926
+  tested:
+    version: "3.9.11.60043"
+    date: 2026-12-08
+    on: ["CachyOS KDE Plasma"]
+    results:
+      - feature: {en: "Tray icon and menu", zh-Hans: "托盘图标及菜单"}
+        result: works
+      - feature: {en: "Google sign-in", zh-Hans: "Google 登录"}
+        result: works
+        note:
+          en: "Browser sign-in reached selective sync; actual sync was not tested."
+          zh-Hans: "浏览器登录进入选择性同步页面；未测试实际同步。"
+      - feature: {en: "Second-launch behavior", zh-Hans: "再次启动行为"}
+        result: works
+        note:
+          en: "The second launch exits without starting another sync engine."
+          zh-Hans: "再次启动正常退出，不会启动第二个同步引擎。"
 update:
   command: ./resolve-update.sh
   review: "syncs or uploads the user's files; a broken update can delete or duplicate them"
