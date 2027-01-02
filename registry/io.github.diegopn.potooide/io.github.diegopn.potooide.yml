@@ -1,0 +1,55 @@
+id: io.github.diegopn.potooide
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: potoo-ide
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # GTK display and shared memory, with X11 when Wayland is unavailable.
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  # GTK rendering.
+  - --device=dri
+  # Programs can make HTTP requests and play audio.
+  - --share=network
+  - --socket=pulseaudio
+modules:
+  - name: potoo-ide
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 potoo-ide-wrapper /app/bin/potoo-ide
+      - install -Dm644 io.github.diegopn.potooide.desktop /app/share/applications/io.github.diegopn.potooide.desktop
+      - install -Dm644 io.github.diegopn.potooide.metainfo.xml /app/share/metainfo/io.github.diegopn.potooide.metainfo.xml
+      - install -Dm644 io.github.diegopn.potooide.svg /app/share/icons/hicolor/scalable/apps/io.github.diegopn.potooide.svg
+    sources:
+      # Both DEBs require GTK 4.20+, GtkSourceView 5 and GStreamer base, good
+      # and libav. GNOME 51 provides these libraries and plugins.
+      # Keep usr/bin and usr/share together for relative resource lookup.
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: potoo-ide.deb
+        only-arches: [x86_64]
+        url: https://github.com/diegopn/potoo-ide/releases/download/v0.5.0/Potoo-IDE-0.5.0-linux-x86_64.deb
+        sha256: 1094c0edd8536e6eb4b17ab73e701ed8fc03bf797e874a7238c25a15d800d9b7
+        size: 4184116
+      - type: extra-data
+        filename: potoo-ide.deb
+        only-arches: [aarch64]
+        url: https://github.com/diegopn/potoo-ide/releases/download/v0.5.0/Potoo-IDE-0.5.0-linux-aarch64.deb
+        sha256: 634c920882038e178dbaf5fe72b066d2dced9c0eeb4e42a4910b4f7eb76f63b1
+        size: 3900510
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: potoo-ide-wrapper
+      - type: file
+        path: io.github.diegopn.potooide.desktop
+      - type: file
+        path: io.github.diegopn.potooide.metainfo.xml
+      - type: file
+        path: io.github.diegopn.potooide.svg
