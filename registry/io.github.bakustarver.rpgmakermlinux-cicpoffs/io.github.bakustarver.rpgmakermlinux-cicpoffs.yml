@@ -1,0 +1,72 @@
+id: io.github.bakustarver.rpgmakermlinux-cicpoffs
+# RPG Maker MV/MZ run on NW.js (Chromium), which the freedesktop runtime's
+# libraries cover; the bundled yad dialogs use the runtime's GTK 3.
+runtime: org.freedesktop.Platform
+runtime-version: '26.08'
+sdk: org.freedesktop.Sdk
+command: rpgmaker-linux
+separate-locales: false
+build-options:
+  no-debuginfo: true
+finish-args:
+  # Display: NW.js draws the games with OpenGL through the DRI devices.
+  # Wayland sessions use NW.js's Wayland backend (0.102 and later), older
+  # NW.js versions and X11 sessions use X11.
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # Game audio and sound effects.
+  - --socket=pulseaudio
+  # The launcher checks for new releases, downloads other NW.js versions on
+  # request, and fetches the optional mkxp-z, Electron and Godot engines.
+  - --share=network
+  # No file grant by default. Games are opened through the file chooser
+  # portal (the folder picker below) or "Open With", which expose the chosen
+  # folder or file through the document portal, read-write, so save files can
+  # be written into the game folder. Folder grants are optional overrides.
+  # The folder picker calls the file chooser portal itself.
+  # The launcher reads ~/.config/defrpgmakerlinuxpath.txt and keeps its
+  # settings in ~/.config (rpgmaker-guiconfig.txt, rpgmenu-config.json).
+  # Flatpak redirects XDG_CONFIG_HOME but not $HOME/.config, so persist it.
+  - --persist=.config
+
+modules:
+  - name: rpgmaker-linux
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 rpgmaker-linux-wrapper /app/bin/rpgmaker-linux
+      - install -Dm755 rpgmaker-linux-portal-pick /app/bin/rpgmaker-linux-portal-pick
+      - install -Dm644 io.github.bakustarver.rpgmakermlinux-cicpoffs.desktop /app/share/applications/io.github.bakustarver.rpgmakermlinux-cicpoffs.desktop
+      - install -Dm644 io.github.bakustarver.rpgmakermlinux-cicpoffs.metainfo.xml /app/share/metainfo/io.github.bakustarver.rpgmakermlinux-cicpoffs.metainfo.xml
+      - install -Dm644 io.github.bakustarver.rpgmakermlinux-cicpoffs.png /app/share/icons/hicolor/128x128/apps/io.github.bakustarver.rpgmakermlinux-cicpoffs.png
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: rpgmakerlinux.tar.gz
+        only-arches:
+          - x86_64
+        url: https://github.com/bakustarver/rpgmakermlinux-cicpoffs/releases/download/v1.1.9/rpgmakerlinux-x86_64-v1.1.9.tar.gz
+        sha256: d926a07e0c0f70bebe8671e7b0ac952a949ecb022e66992e2ccd64d372ecaf12
+        size: 230554355
+      - type: extra-data
+        filename: rpgmakerlinux.tar.gz
+        only-arches:
+          - aarch64
+        url: https://github.com/bakustarver/rpgmakermlinux-cicpoffs/releases/download/v1.1.9/rpgmakerlinux-aarch64-v1.1.9.tar.gz
+        sha256: cdf6920fed68489086db457b089c417316026014f37711651f76d5e84b3a2f49
+        size: 228425847
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: rpgmaker-linux-wrapper
+      - type: file
+        path: rpgmaker-linux-portal-pick
+      - type: file
+        path: io.github.bakustarver.rpgmakermlinux-cicpoffs.desktop
+      - type: file
+        path: io.github.bakustarver.rpgmakermlinux-cicpoffs.metainfo.xml
+      - type: file
+        path: io.github.bakustarver.rpgmakermlinux-cicpoffs.png

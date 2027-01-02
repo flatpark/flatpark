@@ -1,0 +1,86 @@
+id: io.github.bakustarver.rpgmakermlinux-cicpoffs
+name: RPG Maker for Linux
+summary: Run RPG Maker MV/MZ games and other Windows game-engine games natively
+website: https://github.com/bakustarver/rpgmakermlinux-cicpoffs
+source_url: https://github.com/bakustarver/rpgmakermlinux-cicpoffs
+developer:
+  type: person
+  github: bakustarver
+build:
+  manifest: io.github.bakustarver.rpgmakermlinux-cicpoffs.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64, aarch64]
+catalog:
+  category: Game
+  subcategories: [game-launchers]
+  upstream_issues: https://github.com/bakustarver/rpgmakermlinux-cicpoffs/issues
+  tags: [RPG Maker, RPGMaker, MV, MZ, NW.js, mkxp-z, Game, Launcher]
+  optional_overrides:
+    - id: games-folder
+      title:
+        en: Play games from ~/Games
+        zh-Hans: 运行 ~/Games 里的游戏
+      detail:
+        en: Lets the launcher read games in ~/Games and write their save files there, so games there can be started by host path from the command line.
+        zh-Hans: 允许启动器读取 ~/Games 里的游戏，并把存档写到那里，这样在命令行里用宿主机路径也能启动这些游戏。
+      args: ["--filesystem=~/Games:create"]
+    - id: downloads-games
+      title:
+        en: Play games from your Downloads folder
+        zh-Hans: 运行下载文件夹里的游戏
+      detail:
+        en: Lets the launcher read games in ~/Downloads and write their save files there.
+        zh-Hans: 允许启动器读取 ~/Downloads 里的游戏，并把存档写到那里。
+      args: ["--filesystem=xdg-download"]
+    - id: removable-drives
+      title:
+        en: Play games from external drives
+        zh-Hans: 运行外接硬盘里的游戏
+      detail:
+        en: Lets the launcher read games on drives mounted under /run/media, /media or /mnt and write their save files there.
+        zh-Hans: 允许启动器读取挂载在 /run/media、/media 或 /mnt 下的硬盘里的游戏，并把存档写到那里。
+      args: ["--filesystem=/run/media", "--filesystem=/media", "--filesystem=/mnt"]
+  known_limitations:
+    - en: "No folder is granted by default. Start the app from the menu and choose the game folder in the file chooser portal; the folder arrives as /run/user/<uid>/doc/<id>/<folder> with read-write access, so saves are written into the game folder. A host path passed on the command line is only visible if its folder is granted with one of the optional overrides."
+      zh-Hans: "默认不授予任何文件夹。请从菜单启动应用，并在文件选择门户中选择游戏目录；该目录会以 /run/user/<uid>/doc/<id>/<folder> 的形式进入沙箱，并具有读写权限，因此存档会写进游戏目录。命令行传入的宿主机路径只有在用可选开关授予该文件夹后才可见。"
+    - en: "Open With on Game.exe goes through the document portal, which exports only that file, not the rest of the game folder. If the folder was already opened with the folder picker, the launcher reuses that export and starts the game. Otherwise it asks for the game folder in the file chooser portal."
+      zh-Hans: "对 Game.exe 使用“打开方式”时会经过文档门户，门户只导出这个文件，不会导出游戏目录的其余内容。如果之前已经用文件夹选择器打开过该目录，启动器会复用那次导出并启动游戏。否则它会通过文件选择门户请你选择游戏目录。"
+    - en: "The cicpoffs case-insensitive mount (--mount-type cicpoffs) needs FUSE, which the sandbox does not provide. The default mode links the game folder instead and handles letter case with a JavaScript patch."
+      zh-Hans: "cicpoffs 大小写不敏感挂载（--mount-type cicpoffs）需要 FUSE，沙箱里没有提供。默认模式改为链接游戏目录，并用 JavaScript 补丁处理大小写。"
+    - en: "Shortcuts that the launcher creates (local, desktop or menu shortcuts) point to paths inside the sandbox and do not start from the host desktop."
+      zh-Hans: "启动器创建的快捷方式（本地、桌面或菜单快捷方式）指向沙箱内的路径，无法从宿主机桌面启动。"
+    - en: "The launcher's own update options (--fullupdate, --minimalupdate) are not meant to be used; Flatpak updates the app from upstream releases."
+      zh-Hans: "启动器自带的更新选项（--fullupdate、--minimalupdate）不建议使用；Flatpak 会根据上游发布更新应用。"
+  tested:
+    version: "1.1.9"
+    date: 2027-01-02
+    on: [Debian container, Xvfb with Mesa software rendering, xdg-desktop-portal-gtk]
+    results:
+      - feature: {en: Choose a game folder through the file chooser portal, zh-Hans: 通过文件选择门户选择游戏目录}
+        result: works
+        note:
+          en: With no filesystem permission, launching from the menu opened the portal dialog "Choose an RPG Maker game folder", starting at Home rather than ~/Games. Choosing BlockletDemo passed --gamepath /run/user/1000/doc/7b982538/BlockletDemo, and the RPG Maker MV demo ABT Dragon reached its title screen. Title music was audible on the speakers monitor (mean -16.1 dB, max -1.7 dB).
+          zh-Hans: 在没有任何文件系统权限的情况下，从菜单启动会打开门户对话框“Choose an RPG Maker game folder”，起始位置是 Home，而不是 ~/Games。选择 BlockletDemo 后传入 --gamepath /run/user/1000/doc/7b982538/BlockletDemo，RPG Maker MV 示例游戏 ABT Dragon 进入了标题画面。标题音乐可在扬声器监视源上听到（平均 -16.1 dB，最大 -1.7 dB）。
+      - feature: {en: Save into the game folder opened through the portal, zh-Hans: 把存档写入通过门户打开的游戏目录}
+        result: works
+        note:
+          en: After New Game, Save wrote www/save/file1.rpgsave and www/save/global.rpgsave into the host folder /home/box/rpgm-test-games/BlockletDemo. After a restart and choosing the same folder again through the portal, Continue listed File 1 and loaded the saved map.
+          zh-Hans: 新游戏后执行保存，在宿主机目录 /home/box/rpgm-test-games/BlockletDemo 中写入了 www/save/file1.rpgsave 和 www/save/global.rpgsave。重启并再次通过门户选择同一目录后，Continue 列出了 File 1，并载入了保存时的地图。
+      - feature: {en: Open With on Game.exe, zh-Hans: 对 Game.exe 使用打开方式}
+        result: partial
+        note:
+          en: flatpak run --file-forwarding passed Game.exe as a document-portal path. The portal exported only Game.exe. For BlockletDemo, whose folder had already been chosen in the picker, the launcher reused /run/user/1000/doc/7b982538/BlockletDemo and the title screen appeared, with Continue available. For a folder that had never been exported, Open With opened the portal folder picker; choosing OpenWithDemo started the game at /run/user/1000/doc/1c16be9c/OpenWithDemo, and Save wrote www/save/file1.rpgsave into the host folder.
+          zh-Hans: flatpak run --file-forwarding 把 Game.exe 作为文档门户路径传入。门户只导出了 Game.exe。对于已经在选择器中选过目录的 BlockletDemo，启动器复用了 /run/user/1000/doc/7b982538/BlockletDemo，标题画面出现，并且 Continue 可用。对于从未导出过的目录，“打开方式”会打开门户文件夹选择器；选择 OpenWithDemo 后，游戏在 /run/user/1000/doc/1c16be9c/OpenWithDemo 启动，保存后在宿主机目录写入了 www/save/file1.rpgsave。
+      - feature: {en: Default sandbox permissions, zh-Hans: 默认沙箱权限}
+        result: works
+        note:
+          en: Installed permissions were shared network and ipc, sockets x11, wayland, pulseaudio and fallback-x11, devices dri, and persistent .config. No filesystem grant.
+          zh-Hans: 安装后的权限为共享 network 和 ipc，套接字 x11、wayland、pulseaudio 和 fallback-x11，设备 dri，以及持久化 .config。没有文件系统授权。
+update:
+  command: ./resolve-update.sh
+  # The newest release, appimagev1, is a separate mkxp-z AppImage bundle, not a
+  # new version of the launcher.
+  stale_ignore: '^appimage'
+policy:
+  proprietary: false
