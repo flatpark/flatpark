@@ -1,0 +1,53 @@
+id: me.pinlo.coffer
+name: Coffer
+summary: Scheduled, encrypted backups with restic to S3, B2, SFTP, REST or a local drive
+website: https://github.com/MalteKiefer/coffer
+source_url: https://github.com/MalteKiefer/coffer
+developer:
+  type: person
+  github: MalteKiefer
+  name: Malte Kiefer
+build:
+  manifest: me.pinlo.coffer.yml
+  branch: stable
+  mode: extra-data
+  arches: [x86_64, aarch64]
+catalog:
+  category: Utility
+  subcategories: [files]
+  tags:
+    - Backup
+    - Restore
+    - restic
+    - S3
+    - Backblaze B2
+    - SFTP
+    - Encryption
+update:
+  command: ./resolve-update.sh
+policy:
+  proprietary: false
+  dangerous_permissions:
+    - permission: --filesystem=host
+      reason: >-
+        A backup tool reads the folders you select and restores files to their
+        original location, anywhere on your computer.
+    - permission: --filesystem=~/.var/app
+      reason: >-
+        Backs up and restores the data of other Flatpak apps, which access to the
+        whole system leaves out.
+    - permission: --talk-name=org.freedesktop.Flatpak
+      reason: >-
+        Scheduled backups are systemd user timers on the host. Coffer writes them
+        and calls systemctl --user to enable them.
+    - permission: --talk-name=org.freedesktop.secrets
+      reason: >-
+        Repository passwords and storage keys are kept in the system keyring.
+    - permission: --socket=ssh-auth
+      reason: >-
+        SFTP targets authenticate with the keys in your SSH agent.
+packaging:
+  - kind: host-command
+    detail:
+      en: "Runs systemctl --user on the host to manage the backup timers."
+      zh-Hans: "在宿主机上运行 systemctl --user 以管理备份定时器。"
